@@ -276,4 +276,4 @@ function main() {
 }
 // Als Modul geladen (tools/begleitsatz-korpus.js): nur die Funktionen bereitstellen
 if (require.main === module) main();
-else module.exports = { loadHarmonizer, analyse };
+else module.exports = { loadHarmonizer, analyse, harmonize };

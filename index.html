@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-hoL2ub1fltFgL9TYW6D6PCIzaZqRhRzpt1XwKKeXpwM=' 'sha256-3VvSRyVRKyHaU+k8izTYJE/OkJwCTm7bQXcqezO7NlA=' 'sha256-Hfz9L4v72fCOs5kHr2y9HGJcK82mJ24xv1W6yc2pNWo='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-hoL2ub1fltFgL9TYW6D6PCIzaZqRhRzpt1XwKKeXpwM=' 'sha256-3VvSRyVRKyHaU+k8izTYJE/OkJwCTm7bQXcqezO7NlA=' 'sha256-5ViiZt4KSmLgvRcgAiYires4OWnBMMFnXtMZxvc8xKU='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -18069,7 +18069,7 @@ function clTransCost(p, s, spPrev, sCur, cSeg, pSeg) {
   else {
     const iv = clMod(s.ch.root - p.ch.root, 7);
     c += (iv === 3 || iv === 4) ? 0 : (iv === 2 || iv === 5) ? 0.15 : 0.45;
-    if (cSeg && cSeg.pulses <= 1) c += 1.5; // Akkordwechsel auf kurzer Einzelnote wirkt unruhig
+    if (cSeg && cSeg.pulses <= 1) c += (globalThis._clKEinzel ?? 1.5); // Akkordwechsel auf kurzer Einzelnote wirkt unruhig
   }
   const P = [spPrev, pv.A.s, pv.T.s, pv.B.s], C = [sCur, cv.A.s, cv.T.s, cv.B.s];
   const dA = Math.abs(C[1] - P[1]), dT = Math.abs(C[2] - P[2]), dB = Math.abs(C[3] - P[3]);

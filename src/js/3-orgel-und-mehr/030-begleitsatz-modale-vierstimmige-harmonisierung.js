@@ -279,7 +279,7 @@ function clTransCost(p, s, spPrev, sCur, cSeg, pSeg) {
   else {
     const iv = clMod(s.ch.root - p.ch.root, 7);
     c += (iv === 3 || iv === 4) ? 0 : (iv === 2 || iv === 5) ? 0.15 : 0.45;
-    if (cSeg && cSeg.pulses <= 1) c += 1.5; // Akkordwechsel auf kurzer Einzelnote wirkt unruhig
+    if (cSeg && cSeg.pulses <= 1) c += (globalThis._clKEinzel ?? 1.5); // Akkordwechsel auf kurzer Einzelnote wirkt unruhig
   }
   const P = [spPrev, pv.A.s, pv.T.s, pv.B.s], C = [sCur, cv.A.s, cv.T.s, cv.B.s];
   const dA = Math.abs(C[1] - P[1]), dT = Math.abs(C[2] - P[2]), dB = Math.abs(C[3] - P[3]);

@@ -365,8 +365,10 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   Melodie). Ausgangslage: keine Invarianten-Fehler, keine gleichgerichteten Parallelen; häufig Stimmüberschneidung, Antiparallelen, weite
   Griffe rechts – dafür Kosten ergänzt (`_clKUeber` 0.6, `_clKAntiAussen` 1.5, `_clKAnti` 0.4, `_clKGriffR` 1). Schnappschuss-Änderung:
   Modus 6 beginnt in Grundstellung statt mit Sextakkord, Modus 5 bleibt einen Akkord länger auf d-Moll. **Bitte an der Orgel anhören.**
-  Verbleibend häufig: «Wechsel auf Einzelachtel» (2.4 je 100 Akkorde; trotz Kosten 1.5, vermutlich durch die Vorgabe «nach Divisio immer
-  wechseln») und «Binnenschluss nicht auf Finalis» (kein Fehler im eigentlichen Sinn).
+  Verbleibend häufig: «Wechsel auf Einzelachtel» (2.4 je 100 Akkorde): von 1458 Fällen 348 direkt nach einer Divisio (Entscheid «immer
+  wechseln»), 283 auf dem Schlussakkord, 827 mitten in der Phrase, dort meist von der Melodie erzwungen. Höhere Kosten (4, `_clKEinzel`)
+  senkten vor allem die Wechsel nach der Divisio – widerspricht dem Entscheid, verworfen. «Binnenschluss nicht auf Finalis» ist kein Fehler
+  im eigentlichen Sinn. Zwei Stellen ohne spielbaren Akkord (Pausen) liegen an Sonderfällen in den Daten (Sprung > Oktave, «Ges» gegen «E»).
 - **Custos** lässt sich nicht an der Tonhöhe erkennen (oft wiederholt die Melodie den Ton ohnehin); in manchen Drucken sieht er
   aus wie eine Note. Versuch verworfen (Build 414).
 - API-Key in der Cloud-Umgebung als `NOTATOR_API_KEY` hinterlegen: `ANTHROPIC_API_KEY` kommt dort leer an.
