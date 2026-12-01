@@ -44,6 +44,10 @@ jobs:
         run: node tests/gabc-rundlauf.test.js
       - name: Einfügen an beliebiger Stelle (Einfügemarke, Neumentyp)
         run: node tests/einfuegen.test.js
+      - name: CSP – externe Bibliotheken laden, fremde Skripte blockiert (echte CDNs)
+        run: node tests/csp.test.js --live
+      - name: XSS-Probe (fremde Texte in allen Feldern, kurzer Lauf)
+        run: node tests/xss.test.js --tief --quick
       # Bildvergleich gegen den Ziel-Branch, auf derselben Maschine gerendert (gleiche Schriften/Kantenglättung):
       # meldet nur Änderungen am Notenbild, die dieser PR verursacht. Gewollte Änderungen sind erlaubt,
       # deshalb nur als Hinweis (nicht blockierend); Bericht unter «Artifacts» und in der Zusammenfassung.

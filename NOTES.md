@@ -1,4 +1,4 @@
-# Notator – Stand Build 451 (27.11.2026)
+# Notator – Stand Build 452 (01.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -7,12 +7,14 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 ## Aufbau
 
 - Code in `src/` (CSS, `body.html`, JS in `1-start/`, `2-choral/`, `3-orgel-und-mehr/`, `vendor/exsurge.js`); `python3 build.py` erzeugt `index.html`.
-- Tests: `tests/gd-core.test.js`, `tests/silbentrennung.test.js`, `tests/pdf-geometrie.test.js`, `tests/begleitsatz.test.js`, `tests/visual/run.js` (Bildvergleich); GitHub Action «Tests» bei jedem Push.
+- Tests: `tests/xss.test.js`, `tests/csp.test.js`, `tests/gd-core.test.js`, `tests/silbentrennung.test.js`, `tests/pdf-geometrie.test.js`, `tests/begleitsatz.test.js`, `tests/visual/run.js` (Bildvergleich); GitHub Action «Tests» bei jedem Push.
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
 
-## Neu in Build 298–451 (Auszug)
+## Neu in Build 298–452 (Auszug)
+
+- **Sicherheit (452):** Eintragsliste setzte Neumentyp, Tonhöhen und Trennstrich-Art aus geladenen Dateien/Links ungefiltert als HTML ein – jetzt escaped. CSP erlaubt Skripte nur noch von den genauen Bibliothekspfaden (pdf.js 3.11.174, jsPDF 2.5.1, abcjs 6.7.1, Google-Anmeldung `/gsi/`) statt ganzer CDN-Hosts (jsdelivr liefert beliebigen GitHub-Code aus). Neue Tests `tests/xss.test.js` (vergiftete Felder über `#n=`-Link, alle Menüs und Dialoge) und `tests/csp.test.js` (Bibliothekspfade, in der Action mit den echten CDNs).
 
 - **Notenfenster (451, Meldung Matthias):** Handy: Fenster wieder oben angedockt (unten verdeckte es die PDF-Vorschau), Grösse 42 %, Neume wird darunter gerollt. Episem-Position jetzt auch bei Podatus, Clivis, Pes quassus («auf N1/N2»), Vorwahl je Neumentyp auch in der Werkzeugleiste.
 - **Notenfenster (450, Meldung Matthias):** Klick auf eine Neume öffnete nach einem Eintrag mit vielen Tönen eine Neume weiter rechts – Zuordnung zählt jetzt die Notengruppen je Eintrag. Auf dem Handy dockt das Fenster unten an (max. 42 % hoch, scrollt in sich, Knöpfe bleiben unten sichtbar) und der Notenbereich rollt die bearbeitete Neume darüber; Einfügen/Trennstrich/Töne per Klick stehen direkt unter «Neume».

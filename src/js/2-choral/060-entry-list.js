@@ -3,7 +3,7 @@ let _gregDragIdx = null;
 let gregSelectedIndices = new Set(); // indices into gregEntries currently checked for bulk actions
 
 function gregEntryLabel(e) {
-  if (e.type==='divisio') return '<span style="color:#c8a060;font-weight:bold">'+e.div+'</span>';
+  if (e.type==='divisio') return '<span style="color:#c8a060;font-weight:bold">'+gregEscHtml(e.div)+'</span>';
   if (e.type==='special') return '<span style="color:#a06030">'+gregEscHtml(e.text)+'</span>';
   if (e.type==='textonly') return '<span style="color:#c8a060">'+gregEscHtml(e.text)+'</span> <span style="color:#6b8a60;font-size:8px">standalone</span>';
   if (e.type==='linebreak') return '<span style="font-size:11px;color:#6b8a60">⏎ Neue Notenlinie</span>';
@@ -28,12 +28,13 @@ function gregEntryLabel(e) {
     }
     return (g.neume||'') + ' ' + (g.pitches||[]).join('');
   }
-  let neumeInfo = fmtGroup(e);
+  // Neumentyp und Tonhöhen kommen aus geladenen Dateien/Links (fremde Daten) – escapen
+  let neumeInfo = gregEscHtml(fmtGroup(e));
   if (e.extra && e.extra.length) {
     // Legacy support: older saved files may still have bundled extra[]
     // groups from a previous import format. Still displayed for safety,
     // though new imports no longer produce this structure.
-    neumeInfo += e.extra.map(ex => ' + ' + fmtGroup(ex)).join('');
+    neumeInfo += gregEscHtml(e.extra.map(ex => ' + ' + fmtGroup(ex)).join(''));
   }
   const isContinuation = !e.syllable && !e.hyphen;
   const sylDisplay = e.syllable

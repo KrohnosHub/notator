@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://accounts.google.com 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-V1DilAsmcCG+3zmO51PUUh+Dc6hHNNTmr1FIJ2y9pjI=' 'sha256-ZYK4/QbiwYz+9sfG/DU+bnBZozGob1c8rOFBPbFxqUY=' 'sha256-CltBp5KKFBnMlxrePKwu6DtwyBWfRNALUaWX7eqCPUo='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-kNXZvjwDhfrzOKxKkZ2la7bsUDpU2fKxvl88wZ/WYoI=' 'sha256-ZYK4/QbiwYz+9sfG/DU+bnBZozGob1c8rOFBPbFxqUY=' 'sha256-CltBp5KKFBnMlxrePKwu6DtwyBWfRNALUaWX7eqCPUo='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -2972,7 +2972,7 @@ let _gregDragIdx = null;
 let gregSelectedIndices = new Set(); // indices into gregEntries currently checked for bulk actions
 
 function gregEntryLabel(e) {
-  if (e.type==='divisio') return '<span style="color:#c8a060;font-weight:bold">'+e.div+'</span>';
+  if (e.type==='divisio') return '<span style="color:#c8a060;font-weight:bold">'+gregEscHtml(e.div)+'</span>';
   if (e.type==='special') return '<span style="color:#a06030">'+gregEscHtml(e.text)+'</span>';
   if (e.type==='textonly') return '<span style="color:#c8a060">'+gregEscHtml(e.text)+'</span> <span style="color:#6b8a60;font-size:8px">standalone</span>';
   if (e.type==='linebreak') return '<span style="font-size:11px;color:#6b8a60">⏎ Neue Notenlinie</span>';
@@ -2997,12 +2997,13 @@ function gregEntryLabel(e) {
     }
     return (g.neume||'') + ' ' + (g.pitches||[]).join('');
   }
-  let neumeInfo = fmtGroup(e);
+  // Neumentyp und Tonhöhen kommen aus geladenen Dateien/Links (fremde Daten) – escapen
+  let neumeInfo = gregEscHtml(fmtGroup(e));
   if (e.extra && e.extra.length) {
     // Legacy support: older saved files may still have bundled extra[]
     // groups from a previous import format. Still displayed for safety,
     // though new imports no longer produce this structure.
-    neumeInfo += e.extra.map(ex => ' + ' + fmtGroup(ex)).join('');
+    neumeInfo += gregEscHtml(e.extra.map(ex => ' + ' + fmtGroup(ex)).join(''));
   }
   const isContinuation = !e.syllable && !e.hyphen;
   const sylDisplay = e.syllable
@@ -9368,7 +9369,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '451';
+const NOTATOR_BUILD_ID = '452';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst

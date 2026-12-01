@@ -330,6 +330,15 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   («f_g» / «fg_»). Vorwahl beim Neumenwechsel (Podatus/Clivis 2, Torculus/Scandicus 3, Porrectus 1) – die Werkzeugleiste übergab vorher
   immer «1». exsurge zeichnet bei der Clivis das Episem in beiden Fällen oben (Darstellung, nicht geändert). Testlehre: Das Notenfenster
   speichert nur bei `change`-Ereignissen (musicDirty/textDirty) – programmatisch gesetzte Häkchen brauchen `dispatchEvent('change')`.
+- **Sicherheitsprüfung (Build 452, 01.12.2026, Auftrag Matthias):** Dynamisch statt Stelle für Stelle: `tests/xss.test.js` schickt einen
+  Zustand mit HTML-Nutzlast über einen `#n=`-Link und öffnet alle Menüs und Dialoge (95 Zustände); `--tief` vergiftet **jeden**
+  Zeichenkettenwert, denn ein präparierter Link setzt auch Felder wie `neumeType`, `pitches`, `div` frei. Einziger Fund: die Eintragsliste
+  (`gregEntryLabel`). Nicht erreicht werden Drive-Dialoge (ohne Netz) – dort von Hand geprüft, sie bauen das DOM mit `textContent`.
+  exsurge escaped Liedtext in `<tspan>` selbst. CSP: script-src nur genaue Pfade; **bei einem Versionswechsel von pdf.js, jsPDF oder abcjs
+  den Pfad in `src/shell.html` mit anpassen** (`tests/csp.test.js` meldet es). pdf.js lädt seinen Worker als Blob mit `importScripts` –
+  dafür gilt script-src, der Worker-Pfad muss dort stehen. Lokal sind die CDNs gesperrt: `--libs DIR` mit den npm-Paketen
+  (`npm pack pdfjs-dist@3.11.174 jspdf@2.5.1 abcjs@6.7.1`, entpackt). **Offen:** NOH (`noh/index.html`, gleiche Origin, gleiches
+  Google-Token) hat keine CSP und viele Inline-`onclick`; die Daten werden dort aber escaped (geprüft).
 - **Custos** lässt sich nicht an der Tonhöhe erkennen (oft wiederholt die Melodie den Ton ohnehin); in manchen Drucken sieht er
   aus wie eine Note. Versuch verworfen (Build 414).
 - API-Key in der Cloud-Umgebung als `NOTATOR_API_KEY` hinterlegen: `ANTHROPIC_API_KEY` kommt dort leer an.
