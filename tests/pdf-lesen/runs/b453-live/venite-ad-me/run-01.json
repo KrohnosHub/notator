@@ -1,0 +1,40 @@
+{
+ "model": "claude-sonnet-5-5 (über curl)",
+ "effort": "low",
+ "pipeline": "Notator, neue Erkennung (pdf.js, 172/174)",
+ "pieces": [
+  {
+   "incipit": "ALlelúia. Veníte ad me, omnes",
+   "mode": "8",
+   "clef": "c3",
+   "hasDropCap": true,
+   "systems": [
+    "AL(def)le(fefghg)lú(fhhh) (,) ia.(hihffe.ghefedfghhgehfgffe.) (;) (::)",
+    "V/.() Ve(e)ní(f)te(h) ad(h) me,(h) o(h)mnes(h) qui(h) la(h)bo(h)rá(h)tis(f) (,) et(h) o(h)ne(h)",
+    "rá(h)ti(h) es(i)tis:(h.) (;) et(h) e(h)go(h) re(h)fí(g)ci(h)am(f) vos.(e.) (::)"
+   ],
+   "unsure": [
+    0,
+    0,
+    0
+   ],
+   "verses": [
+    {},
+    {},
+    {
+     "2": "laden are, & I will-refresh you."
+    }
+   ],
+   "title": {
+    "title": "Alleluia",
+    "subtitle": ""
+   }
+  }
+ ],
+ "usage": {
+  "input_tokens": 3184,
+  "output_tokens": 179,
+  "costUsd": 0.008158
+ },
+ "durationMs": 8098
+}

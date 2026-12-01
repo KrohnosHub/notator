@@ -1,0 +1,55 @@
+{
+ "model": "gespeichert (/tmp/claude-0/-home-user-notator/1a862125-211a-58a2-a13c-b0df8aa979b8/scratchpad/ki)",
+ "effort": "low",
+ "pipeline": "Notator, neue Erkennung (pdf.js, 172/174)",
+ "pieces": [
+  {
+   "incipit": "CONditor alme síderum, aetérna lux",
+   "mode": "",
+   "clef": "c4",
+   "hasDropCap": true,
+   "systems": [
+    "CON(e)di(c)tor(e) al(g)me(h) sí(h)de(f)rum,(g) (,) ae(g)tér(h)na(f) lux(g) cre(f)dén(e)ti(d)um,(e.) (;) Chri(g)ste,(f) re(d)démp(e)tor(f)",
+    "ó(e)mni(d)um,(c) (,) ex(c)áu(e)di(f) pre(g)ces(f) süp(e)pli(d)cum.(e.) (::) 2.Qui(e) con(c)do(e)lens(g) in(h)té(h)ri(f)tu(g) (,) mor(g)tis(h) pe(f)rí(g)re(f)",
+    "saé(e)cu(d)lum,(e.) (;) sal(g)vá(f)sti(d) mun(e)dum(f) lán(e)gui(d)dum,(c) (,)",
+    "mun(g)di(h) vé(h)spe(f)re,(g) (,) u(g)ti(h) spon(f)sus(g) de(f) thá(e)la(d)mo,(e.) (;) e(g)grés(f)sus(d) ho()ne(e)stís(f)si(e)ma(d) Vír(c)gi(c)nis(e) ma(f)tris(gf) (:)",
+    "con(e)sér(d)va(e.) nos() (::) in(e) tém(dc)po(e)re(g) ho(h)stis(hf) a(g) (,) te(g)lo(h) pér(f)ti(g)di.(f) 6.Sit,(e) Chri(d)ste,(e.) (;) rex() pi(g)ís(f)si(d)me,(efe) tu(d)bi(c) (,) (:)",
+    "Pa(ce)trí(fgf)que(ede.) (::) ec(e)gló(cegh)ri(h)a(f) cum(g) Spí(ghf)ri(g)tu(f) Pa(ed)rá(e.) (;) (:)",
+    "cli(ikgfdef)to,(edc) in(cefgf) sem(ede.) (::) pi(e)tér(ceghhfggh) (,)",
+    "na(fgf) saé(ede.g) (;) cu(fdefedccefgf)la.(ede.) (::) A(efe)men.(d.e.) (:)"
+   ],
+   "unsure": [
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    0,
+    0
+   ],
+   "verses": [
+    {},
+    {},
+    {},
+    {
+     "2": "clá-su-la. 4.Cú-ius for-ti po-tén-ti-ae ge-nu cur-ván-tur ó-mni-a: cae-lé-sti-a, ter-ré-stri-á"
+    },
+    {},
+    {},
+    {},
+    {}
+   ],
+   "title": {
+    "title": "CONditor alme siderum",
+    "subtitle": ""
+   }
+  }
+ ],
+ "usage": {
+  "input_tokens": 9732,
+  "output_tokens": 1084,
+  "costUsd": 0.030304
+ },
+ "durationMs": 7730
+}

@@ -1,0 +1,47 @@
+{
+ "model": "gespeichert (/tmp/claude-0/-home-user-notator/1a862125-211a-58a2-a13c-b0df8aa979b8/scratchpad/ki)",
+ "effort": "low",
+ "pipeline": "Notator, neue Erkennung (pdf.js, 172/174)",
+ "pieces": [
+  {
+   "incipit": "PÚeri Hebræórum, portántes rámos oli",
+   "mode": "1",
+   "clef": "c4",
+   "hasDropCap": true,
+   "systems": [
+    "PÚ(d)e(f)ri(dc) He(f)bræ(g)ó(fh)rum,(ha) (,) por(h)tán(h)tes(j) rá(h)mos(g) o(hg)li(f)",
+    "vá(gh)rum,(h.) ob(f)vi(h)a(g)vé(h)runt(gf) Dó(g)mi(fe)no,(d) cla(f)mán(ffe)tes(dc) et(c) di(df)",
+    "cén(ffg)tes:(f.) „Ho()sán(f)na(gh) in(hge) ex(f)cél(e)sis(d.)",
+    "Dó(f)mi(gh)ni(h) est(h) tér(h)ra(h) et(hhixi) ple(h)ni(g)tú()do(h.) (:) e()jus,(h) or()bis(h)",
+    "ter(hh)rá(h)rum(h) et(h) há(h)bi(h)tant(g) in(f) e(gh)o.(gf)",
+    "vé(h)stra,(g.hhh) (::) Nam(h) ip(h)se...(h)"
+   ],
+   "unsure": [
+    0,
+    0,
+    1,
+    3,
+    0,
+    0
+   ],
+   "verses": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "title": {
+    "title": "Pueri Hebræorum",
+    "subtitle": ""
+   }
+  }
+ ],
+ "usage": {
+  "input_tokens": 3822,
+  "output_tokens": 314,
+  "costUsd": 0.010784
+ },
+ "durationMs": 6207
+}

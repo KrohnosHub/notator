@@ -1,0 +1,71 @@
+{
+ "model": "gespeichert (/tmp/claude-0/-home-user-notator/1a862125-211a-58a2-a13c-b0df8aa979b8/scratchpad/ki)",
+ "effort": "low",
+ "pipeline": "Notator, neue Erkennung (pdf.js, 172/174)",
+ "pieces": [
+  {
+   "incipit": "PUeri Hebraeórum vestiménta prosternébant in",
+   "mode": "",
+   "clef": "c4",
+   "hasDropCap": true,
+   "systems": [
+    "PU(d)e(f)ri(dc) He(f)brae(g)ó(fh)rum(h) (,) ves(h)ti(h)mén(hj)ta(h) pro(h)ster(g)né(h)bant(g) in(f) (;)",
+    "vi(fg)a,(g) (;) et(h) cla(f)má(g)bant(e) di(f)cén(e)tes:(d.) (;) «Ho(d)sán(f)na(d) fí(e)li(f)o(g) Da(f)vid:(g.) (;)",
+    "be(e)ne(f)dí(gh)ctus(g) qui(f) ve(fg)nit(f) (,) in(e) nó(g)mi(e)ne(fe) Dó(d)mi(d)ni».(d.) (::)"
+   ],
+   "unsure": [
+    0,
+    0,
+    0
+   ],
+   "verses": [
+    {},
+    {},
+    {}
+   ],
+   "title": {
+    "title": "Pueri Hebraeorum vestimenta prosternebant",
+    "subtitle": "2 antiphona 1 f"
+   }
+  },
+  {
+   "incipit": "OMnes gentes, plaudite mánibus: jubiláte",
+   "mode": "",
+   "clef": "c4",
+   "hasDropCap": true,
+   "systems": [
+    "OM(f)nes(gh) gen(h)tes,(h) plau(ixi)di()te(h) má()ni(g)bus:(h.) (:) ju(h)bi(h)lá(h)te(h)",
+    "De(h)o(h) in(h) vo(h)ce(h) ex(h)sul(h)ta(g)ti(f)ó(gh)nis:(g.f.h) (::) Quó(h)ni(h)am...()",
+    "Pro(h)ce(h)dá(h)mus(h) in(h) pa(h)ce.(f.) (,)"
+   ],
+   "unsure": [
+    2,
+    1,
+    0
+   ],
+   "verses": [
+    {},
+    {
+     "2": "2. Quó-ni-am Dó-mi-nus ex-cél-sus, ter-rí-bi-lis, Rex mág-nus su-per",
+     "3": "om-nem ter-ram.",
+     "5": "3. Sub-jé-cit pó-pu-los no-bis: et gen-tes sub pé-di-bus no-stris.",
+     "6": "4. E-lé-git no-bis he-re-di-tá-tem su-am: spé-ci-em Ja-cob, quam",
+     "7": "di-lé-xit.",
+     "9": "5. As-cén-dit De-us in jú-bi-lo: et Dó-mi-nus in vo-ce tu-bae.",
+     "10": "6. Psál-li-te De-o no-stro, psál-li-te: psál-li-te Re-gi no-stro, psál-li-te."
+    },
+    {}
+   ],
+   "title": {
+    "title": "Omnes gentes",
+    "subtitle": "Psalmus 46 (Textus antiquus)"
+   }
+  }
+ ],
+ "usage": {
+  "input_tokens": 5852,
+  "output_tokens": 717,
+  "costUsd": 0.018874
+ },
+ "durationMs": 5089
+}

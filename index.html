@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-QiDqU+ljpsyqvOMJUPd95eV9U8+bNFWVFPRq5wPl9lM=' 'sha256-LMS6T6BcKS40j7kCCG/WGo41hPUgtOdesx5lP90LjZg=' 'sha256-CltBp5KKFBnMlxrePKwu6DtwyBWfRNALUaWX7eqCPUo='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-J5enmM/jGG6ltONonE/X61x/Lq3KaPOBj1IvzPclmPw=' 'sha256-LMS6T6BcKS40j7kCCG/WGo41hPUgtOdesx5lP90LjZg=' 'sha256-CltBp5KKFBnMlxrePKwu6DtwyBWfRNALUaWX7eqCPUo='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -6426,6 +6426,11 @@ function pgStaves1(img) {
     }
     sts.push({lines: q, x0: best[0], x1: best[1], odd: !globalThis._pgNurPrototyp && (!!q.side || m < 0.8 * g || m > 1.25 * g)});
   }
+  // Build 454 (Conditor alme): Systeme mit so blassen, lückenhaften Linien, dass keine Zeile ein Viertel der Breite bedeckt, fehlten
+  // ganz. In grossen Lücken zwischen den gefundenen Systemen mit einem «Kamm» suchen: vier schwache Zeilenspitzen im typischen
+  // Linienabstand, zwischen den Linien wenig Tinte (Textzeilen sind dort flächig dunkel). So gefundene Systeme gelten nur mit
+  // erkanntem Schlüssel (odd, pgAnalysePage).
+  if (!globalThis._pgNurPrototyp && !globalThis._pgOhneKamm && sts.filter(o => !o.odd).length >= 2) pgCombSearch(img, sts);
   // Build 437 (Salve mater, letztes System): Beginnt ein System deutlich rechts der übrigen, fehlt oft nur der linke Teil hinter
   // einer Lücke in den Linien (> 40 px; blasse, leicht gebogene Linien). Links davon nach einem Stück mit 3 von 4 Linien (helle
   // Schwelle) suchen,
@@ -6454,6 +6459,43 @@ function pgStaves1(img) {
   // Choral vor (Trennlinie unter dem letzten System, handgeschriebene Zeile darunter) – deshalb nur mit klarer Mehrheit.
   if (five && five > sts.length / 2) { globalThis._pgFuenfLinien = true; sts.length = 0; }
   return {img, sts, g, ang};
+}
+
+function pgCombSearch(img, sts) {
+  const ok = sts.filter(o => !o.odd);
+  const gm = pgMedian(ok.map(o => (o.lines[3] - o.lines[0]) / 3)), H = 3 * gm;
+  const x0 = pgRound(pgMedian(ok.map(o => o.x0))), x1 = pgRound(pgMedian(ok.map(o => o.x1)));
+  const fm = pgThreshold(img, globalThis._pgKammSchwelle || 235), wdt = Math.max(1, x1 - x0 + 1);
+  const prof = new Float32Array(img.h);
+  for (let y = 0; y < img.h; y++) { let n = 0; for (let x = x0; x <= x1; x++) n += fm.a[y * fm.w + x]; prof[y] = n / wdt; }
+  const pm = y => { y = pgRound(y); let v = 0; for (let r = y - 1; r <= y + 1; r++) if (r >= 0 && r < img.h) v = Math.max(v, prof[r]); return v; };
+  const gaps = [];
+  const occ = sts.map(o => [o.lines[0] - 1.5 * gm, o.lines[3] + 1.5 * gm]).sort((a, b) => a[0] - b[0]);
+  let prev = 0;
+  for (const [a, b] of occ) { if (a > prev) gaps.push([prev, a]); prev = Math.max(prev, b); }
+  if (prev < img.h) gaps.push([prev, img.h]);
+  const diag = globalThis._pgKammDiag;
+  const found = [];
+  const search = (lo, hi, depth) => {
+    if (hi - lo < H + 2 || depth > 4) return;
+    let best = null;
+    for (const f of [0.97, 1, 1.03]) {
+      const g = gm * f;
+      for (let y = lo; y + 3 * g <= hi; y += 0.5) {
+        const pk = [0, 1, 2, 3].map(k => pm(y + k * g)), mid = [0, 1, 2].map(k => prof[pgRound(y + (k + 0.5) * g)]);
+        const sMin = Math.min(...pk), mMax = Math.max(...mid), score = sMin - mMax;
+        if (!best || score > best.score) best = {y, g, score, sMin, mMax};
+      }
+    }
+    if (diag) diag.push({lo: pgRound(lo), hi: pgRound(hi), best: best && {y: pgRound(best.y), s: +best.score.toFixed(3), min: +best.sMin.toFixed(3), mid: +best.mMax.toFixed(3)}});
+    if (!best || best.score < (globalThis._pgKammMin || 0.05) || best.sMin < 2 * best.mMax) return;
+    found.push([best.y, best.y + best.g, best.y + 2 * best.g, best.y + 3 * best.g]);
+    search(lo, best.y - 1.5 * gm, depth + 1); search(best.y + 3 * best.g + 1.5 * gm, hi, depth + 1);
+  };
+  for (const [a, b] of gaps) search(a, b, 0);
+  for (const q of found) { q.side = true; q.light = true; q.inferred = true; sts.push({lines: q, x0, x1, odd: true, comb: true}); }
+  sts.sort((a, b) => a.lines[0] - b.lines[0]);
+  if (found.length) console.log('PDF lesen (neu): Kammsuche, ' + found.length + ' blasse(s) System(e) ergänzt');
 }
 
 // ── Morphologie (Strich-Kerne, wie geom.py _erode1/_dilate1) ────────────

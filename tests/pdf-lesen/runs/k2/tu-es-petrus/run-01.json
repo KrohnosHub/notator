@@ -1,0 +1,35 @@
+{
+ "model": "gespeichert (/tmp/claude-0/-home-user-notator/1a862125-211a-58a2-a13c-b0df8aa979b8/scratchpad/ki)",
+ "effort": "low",
+ "pipeline": "Notator, neue Erkennung (pdf.js, 172/174)",
+ "pieces": [
+  {
+   "incipit": "TU es Pétrus, et super",
+   "mode": "7",
+   "clef": "c3",
+   "hasDropCap": true,
+   "systems": [
+    "TU(ig) es(ij) Pé(i.)trus,(i) et(i) su(i)per(g) hanc(hg) pé(fffffhe)",
+    "tram(e.) (;) ae(g)di(ghg)fi(f)cá(h)bo(g) (,) Ec(f)clé(ef)si(g)am(f) mé(ee)am.(e.)"
+   ],
+   "unsure": [
+    8,
+    1
+   ],
+   "verses": [
+    {},
+    {}
+   ],
+   "title": {
+    "title": "Tu es Petrus",
+    "subtitle": ""
+   }
+  }
+ ],
+ "usage": {
+  "input_tokens": 3358,
+  "output_tokens": 140,
+  "costUsd": 0.008116
+ },
+ "durationMs": 5827
+}
