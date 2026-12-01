@@ -226,6 +226,10 @@ function gregShowSelfTestModal(summary, results) {
   document.getElementById('modal-bg').classList.add('open');
 }
 
+// GregorioTeX in Text (Kommentar, <alt>): ℣/℟ übernehmen, Befehle und Gruppenklammern entfernen (Build 453)
+function gregStripTex(t) {
+  return String(t).replace(/\\Vbar\b/g, '℣').replace(/\\Rbar\b/g, '℟').replace(/\\\//g, '').replace(/\\[A-Za-z]+\s?/g, '').replace(/[{}]/g, '').replace(/\s{2,}/g, ' ').trim();
+}
 function gregImportGABCString(gabcStr, opts) {
   function cleanSyl(s) {
     s = s.replace(/<sp>ae<\/sp>/gi, 'æ');
@@ -269,7 +273,7 @@ function gregImportGABCString(gabcStr, opts) {
       if (k === 'name') titleStr = v;
       if (k === 'notator-subtitle') subtitleStr = v.replace(/\\n/g, '\n');
       if (k === 'drop-cap' && v === 'auto') useDropCap = true;
-      if (k === 'commentary') commentaryStr = v.replace(/\\Vbar\b/g, '℣').replace(/\\Rbar\b/g, '℟').replace(/\\[A-Za-z]+\s?/g, '');   // GregorioTeX-Befehle (Build 453)
+      if (k === 'commentary') commentaryStr = gregStripTex(v);   // GregorioTeX-Befehle (Build 453)
       if (k === 'notator-initial-lines') initialLines2 = (v === '2');
       if (k === 'mode') modeStr = v;
       if (k === 'mode-differentia') modeDiff = v;
@@ -453,12 +457,16 @@ function gregImportGABCString(gabcStr, opts) {
 
   // TeX-Befehle «<v>…</v>» stellt Notator nicht dar; «<v>(</v>» im Liedtext öffnete für exsurge eine Notengruppe (Absturz, GregoBase
   // «(In Quadr.)»), andere erschienen wörtlich im Notenbild. Leeres «<sp></sp>» ebenso (GregoBase-Volltest, Build 453).
-  body = body.replace(/<v>[\s\S]*?<\/v>/g, '').replace(/<sp>\s*<\/sp>/g, '').replace(/<sp>\s*\*\s*<\/sp>/g, '*');
+  body = body.replace(/%[^\n]*/g, '')   // GABC-Kommentar bis Zeilenende (Build 453; vorher als Liedtext übernommen, danach fehlte Text)
+    .replace(/<sp>\s*\\([VR])bar\.?\s*<\/sp>\.?|\\([VR])bar\b\.?/g, (m, a, b) => '<sp>' + (a || b) + '/</sp>.')   // «<sp>\Vbar.</sp>» = ℣ (GregorioTeX)
+    .replace(/<v>[\s\S]*?<\/v>/g, '').replace(/<sp>\s*<\/sp>/g, '').replace(/<sp>\s*\*\s*<\/sp>/g, '*')
+    .replace(/<\/?clear>/g, '')   // «<clear>*(;)»: Gregorio-Layoutbefehl, verdeckte den Stern
+    .replace(/<alt>([\s\S]*?)<\/alt>/g, (m, t) => '<alt>' + gregStripTex(t) + '</alt>');   // «<alt>{\it …}</alt>»: TeX erschien als «{» im Bild
   gregPush();
   gregEntries = [];
   const tokens = [];
   const _raw = gregGabcRawTokens(body.replace(/(^|\s)\*(\s+)\(/g, '$1*()$2('));
-  let _rawNote = 0, _rawClef = 0, _rawCustos = 0, _seenClef = false;
+  let _rawNote = 0, _rawClef = 0, _rawCustos = 0, _seenClef = false, _pendingClefLyric = null;
 
   const ctxt = new exsurge.ChantContext();
   ctxt.autoColor = false;
@@ -505,6 +513,12 @@ function gregImportGABCString(gabcStr, opts) {
           // Silbe mitten im Wort («Ae(c4)sti(d)…»): ohne Leerzeichen weiter, sonst zerfällt das Wort (Build 453)
           const clCont = !!(clTxt && _raw.clefCont && _raw.clefCont[_rawClef - 1]);
           tokens.push({type: 'raw', gabc: clTxt + '(' + rc + ')', label: '𝄢 Schlüsselwechsel ' + rc + (clTxt ? ' · ' + clTxt : ''), contAfter: clCont || undefined});
+        }
+        // erster Schlüssel mit Silbe und Note in einer Gruppe («AL(c3d)LE…», GregoBase): Silbe an die nächste Note weitergeben –
+        // vorher fehlte sie ganz (Build 453). exsurge meldet hier lyricType «Directive», die Wortlage kommt aus der Rohform.
+        if (!(_seenClef && rc) && nt.lyrics && nt.lyrics[0] && nt.lyrics[0].text) {
+          const l0 = nt.lyrics[0], cont0 = !!(_raw.clefCont && _raw.clefCont[_rawClef - 1]);
+          _pendingClefLyric = {text: l0.text, originalText: l0.originalText, gabcRaw: l0.gabcRaw, lyricType: cont0 ? 1 : 0};
         }
         _seenClef = true;
         continue;
@@ -635,7 +649,9 @@ function gregImportGABCString(gabcStr, opts) {
         continue;
       }
 
-      const lyric = (nt.lyrics && nt.lyrics[0]) ? nt.lyrics[0] : null;
+      let lyric = (nt.lyrics && nt.lyrics[0]) ? nt.lyrics[0] : null;
+      if (_pendingClefLyric && !(lyric && lyric.text)) { lyric = _pendingClefLyric; }
+      _pendingClefLyric = null;
       // GABC '!' boundary -> attach directly, no gap. Detected as: the
       // PREVIOUS notation's trailingSpace was 0 (it used keepWithNext
       // with no extra spacing) AND this notation has no new lyric (i.e.

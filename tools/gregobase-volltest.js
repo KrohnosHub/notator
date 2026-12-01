@@ -36,7 +36,7 @@ async function pruefe(gabc) {
     while ((m = rx.exec(b))) {
       text.push(m[1]);
       let g = m[2].replace(/\[[^\]]*\]/g, '').split('|')[0];
-      g = g.replace(/^\s*[cf]b?[1-5]\s*$/, '').replace(/(^|[\s,;:/!])[cf]b?[1-5](?=$|[\s,;:/!])/g, '$1');
+      g = g.replace(/[cf]b?[1-4](?![0-9])/g, ' ');   // Schlüssel: exsurge liest sie an jeder Tokengrenze
       const t = g.replace(/[a-mA-M][xy#]/g, '').replace(/[a-mA-M]\+/g, '');   // Vorzeichen und Custos sind keine Noten
       for (let i = 0; i < t.length; i++) {
         const c = t[i];

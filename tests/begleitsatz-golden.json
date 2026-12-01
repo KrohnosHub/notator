@@ -1,5 +1,5 @@
 {
- "build": "401",
+ "build": "453",
  "pieces": {
   "modus1": {
    "snap": [
@@ -74,28 +74,25 @@
     "d-Moll F4/A3/D3",
     "g-Moll D4/G3/G2",
     "d-Moll D4/F3/D3",
-    "a-Moll C4/E3/A2",
-    "C-Dur C4/E3/C3",
+    "d-Moll D4/F3/D3",
+    "C-Dur E4/G3/C3",
     "F-Dur C4/A3/F3"
    ],
    "counts": {
-    "binnenschluss-nicht-finalis": 1,
-    "stimmueberschneidung": 1
+    "binnenschluss-nicht-finalis": 1
    }
   },
   "modus6": {
    "snap": [
-    "F-Dur6 C4/F3/A2",
-    "a-Moll C4/E3/A2",
-    "C-Dur C4/E3/C3",
+    "F-Dur C4/A3/F3",
+    "F-Dur F4/C4/F3",
+    "C-Dur E4/C4/C3",
     "F-Dur C4/A3/F3",
     "F-Dur C4/A3/F3",
     "F-Dur C4/A3/F3",
     "F-Dur C4/A3/F3"
    ],
-   "counts": {
-    "stimmueberschneidung": 1
-   }
+   "counts": {}
   },
   "modus7": {
    "snap": [

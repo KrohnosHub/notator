@@ -4214,8 +4214,10 @@ var exsurge = (() => {
     static getNoteGlyphCode(note) {
       if (note.shape === NoteShape.Stropha)
         return GlyphCode.Stropha;
+      // Notator-Patch (Build 453): «StrophaLiquescent» fehlt in der Zeichentabelle – «(ii~)» (Distropha mit Liqueszenz, GregoBase)
+      // brachte das ganze Notenbild zum Absturz. Ersatz: liqueszierendes Punctum (auf- bzw. absteigend).
       if (note.liquescent !== LiquescentType.None)
-        return GlyphCode.StrophaLiquescent;
+        return (note.liquescent & LiquescentType.Ascending) ? GlyphCode.PunctumQuadratumAscLiquescent : GlyphCode.PunctumQuadratumDesLiquescent;
       if (note.shapeModifiers & NoteShapeModifiers.Cavum)
         return GlyphCode.PunctumCavum;
       return GlyphCode.PunctumQuadratum;

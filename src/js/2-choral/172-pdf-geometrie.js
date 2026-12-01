@@ -648,6 +648,7 @@ function pgAnalyseStaff(dark, st, g, ref) {
     };
     for (let i = out.length - 1; i >= 0; i--) if (pgRound(out[i].p) >= 8 && !hasLedger(out[i])) { pgDiag('über dem System ohne Hilfslinie', {x0: out[i].x, x1: out[i].x, y0: out[i].y, y1: out[i].y, area: 0}, st); out.splice(i, 1); }
   }
+  if (globalThis._pgNoteLog) globalThis._pgNoteLog.push({q: q.slice(), notes: out.map(n => ({x: pgRound(n.x), y: pgRound(n.y), w: pgRound(n.w || 0), kind: n.kind, l: n.letter}))});   // Diagnose
   st._ctx = {top, bot, xa, xb, op, reg, stepOf, ylo, blobs, gl, wref, off, lt, firstNoteX: out.length ? Math.min(...out.map(n => n.x)) : Infinity};
   if (!globalThis._pgNurPrototyp) {
     pgMarkFlats(st, out); pgMarkMoras(st, out); if (globalThis._pgVirga) pgMarkVirga(st, out);   // ♭ zuerst: dessen Teile sind keine Mora-Punkte (Build 430)
@@ -1320,6 +1321,7 @@ function pgSizeRef(dark, sts, g) {
 
 function pgAnalysePage(img) {
   const sv = pgStaves(img);
+  if (globalThis._pgNoteLog) globalThis._pgNoteImg = sv.img;      // Diagnose: gedrehtes Seitenbild
   const thr = pgInt((pgOtsu(sv.img) + pgMedianGray(sv.img)) / 2);
   const dark = pgThreshold(sv.img, thr), sts = sv.sts, g = sv.g;
   const refOf = pgSizeRef(dark, sts, g);

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-J5enmM/jGG6ltONonE/X61x/Lq3KaPOBj1IvzPclmPw=' 'sha256-LMS6T6BcKS40j7kCCG/WGo41hPUgtOdesx5lP90LjZg=' 'sha256-CltBp5KKFBnMlxrePKwu6DtwyBWfRNALUaWX7eqCPUo='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-hoL2ub1fltFgL9TYW6D6PCIzaZqRhRzpt1XwKKeXpwM=' 'sha256-3VvSRyVRKyHaU+k8izTYJE/OkJwCTm7bQXcqezO7NlA=' 'sha256-Hfz9L4v72fCOs5kHr2y9HGJcK82mJ24xv1W6yc2pNWo='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -959,7 +959,7 @@ function gregGabcRawTokens(body) {
         if (last && !sep && !pre) last.suf += br; else pre += br; i = j < 0 ? t.length : j + 1; continue; }
       const clef = /^[cf]b?[1-5](@[cf]b?[1-5])?/.exec(t.slice(i));
       // wie exsurge: «(c4d)» = Schlüssel und Note in einer Gruppe (Build 453; vorher fehlte der Schlüssel und mit ihm die Silbe)
-      if (clef && (i === 0 || /[\s/!]/.test(t[i - 1]))) {
+      if (clef) {   // wie exsurge an jeder Tokengrenze: auch «(::c4)», «(z0c2)», «(c4d)» (Build 453)
         clefs.push(clef[0]); i += clef[0].length; last = null; sep = ''; pre = ''; continue; }
       if (/[a-mA-M]/.test(c)) {
         const nx = t[i + 1] || '';
@@ -6743,6 +6743,7 @@ function pgAnalyseStaff(dark, st, g, ref) {
     };
     for (let i = out.length - 1; i >= 0; i--) if (pgRound(out[i].p) >= 8 && !hasLedger(out[i])) { pgDiag('über dem System ohne Hilfslinie', {x0: out[i].x, x1: out[i].x, y0: out[i].y, y1: out[i].y, area: 0}, st); out.splice(i, 1); }
   }
+  if (globalThis._pgNoteLog) globalThis._pgNoteLog.push({q: q.slice(), notes: out.map(n => ({x: pgRound(n.x), y: pgRound(n.y), w: pgRound(n.w || 0), kind: n.kind, l: n.letter}))});   // Diagnose
   st._ctx = {top, bot, xa, xb, op, reg, stepOf, ylo, blobs, gl, wref, off, lt, firstNoteX: out.length ? Math.min(...out.map(n => n.x)) : Infinity};
   if (!globalThis._pgNurPrototyp) {
     pgMarkFlats(st, out); pgMarkMoras(st, out); if (globalThis._pgVirga) pgMarkVirga(st, out);   // ♭ zuerst: dessen Teile sind keine Mora-Punkte (Build 430)
@@ -7415,6 +7416,7 @@ function pgSizeRef(dark, sts, g) {
 
 function pgAnalysePage(img) {
   const sv = pgStaves(img);
+  if (globalThis._pgNoteLog) globalThis._pgNoteImg = sv.img;      // Diagnose: gedrehtes Seitenbild
   const thr = pgInt((pgOtsu(sv.img) + pgMedianGray(sv.img)) / 2);
   const dark = pgThreshold(sv.img, thr), sts = sv.sts, g = sv.g;
   const refOf = pgSizeRef(dark, sts, g);
@@ -8261,6 +8263,10 @@ function gregShowSelfTestModal(summary, results) {
   document.getElementById('modal-bg').classList.add('open');
 }
 
+// GregorioTeX in Text (Kommentar, <alt>): ℣/℟ übernehmen, Befehle und Gruppenklammern entfernen (Build 453)
+function gregStripTex(t) {
+  return String(t).replace(/\\Vbar\b/g, '℣').replace(/\\Rbar\b/g, '℟').replace(/\\\//g, '').replace(/\\[A-Za-z]+\s?/g, '').replace(/[{}]/g, '').replace(/\s{2,}/g, ' ').trim();
+}
 function gregImportGABCString(gabcStr, opts) {
   function cleanSyl(s) {
     s = s.replace(/<sp>ae<\/sp>/gi, 'æ');
@@ -8304,7 +8310,7 @@ function gregImportGABCString(gabcStr, opts) {
       if (k === 'name') titleStr = v;
       if (k === 'notator-subtitle') subtitleStr = v.replace(/\\n/g, '\n');
       if (k === 'drop-cap' && v === 'auto') useDropCap = true;
-      if (k === 'commentary') commentaryStr = v.replace(/\\Vbar\b/g, '℣').replace(/\\Rbar\b/g, '℟').replace(/\\[A-Za-z]+\s?/g, '');   // GregorioTeX-Befehle (Build 453)
+      if (k === 'commentary') commentaryStr = gregStripTex(v);   // GregorioTeX-Befehle (Build 453)
       if (k === 'notator-initial-lines') initialLines2 = (v === '2');
       if (k === 'mode') modeStr = v;
       if (k === 'mode-differentia') modeDiff = v;
@@ -8488,12 +8494,16 @@ function gregImportGABCString(gabcStr, opts) {
 
   // TeX-Befehle «<v>…</v>» stellt Notator nicht dar; «<v>(</v>» im Liedtext öffnete für exsurge eine Notengruppe (Absturz, GregoBase
   // «(In Quadr.)»), andere erschienen wörtlich im Notenbild. Leeres «<sp></sp>» ebenso (GregoBase-Volltest, Build 453).
-  body = body.replace(/<v>[\s\S]*?<\/v>/g, '').replace(/<sp>\s*<\/sp>/g, '').replace(/<sp>\s*\*\s*<\/sp>/g, '*');
+  body = body.replace(/%[^\n]*/g, '')   // GABC-Kommentar bis Zeilenende (Build 453; vorher als Liedtext übernommen, danach fehlte Text)
+    .replace(/<sp>\s*\\([VR])bar\.?\s*<\/sp>\.?|\\([VR])bar\b\.?/g, (m, a, b) => '<sp>' + (a || b) + '/</sp>.')   // «<sp>\Vbar.</sp>» = ℣ (GregorioTeX)
+    .replace(/<v>[\s\S]*?<\/v>/g, '').replace(/<sp>\s*<\/sp>/g, '').replace(/<sp>\s*\*\s*<\/sp>/g, '*')
+    .replace(/<\/?clear>/g, '')   // «<clear>*(;)»: Gregorio-Layoutbefehl, verdeckte den Stern
+    .replace(/<alt>([\s\S]*?)<\/alt>/g, (m, t) => '<alt>' + gregStripTex(t) + '</alt>');   // «<alt>{\it …}</alt>»: TeX erschien als «{» im Bild
   gregPush();
   gregEntries = [];
   const tokens = [];
   const _raw = gregGabcRawTokens(body.replace(/(^|\s)\*(\s+)\(/g, '$1*()$2('));
-  let _rawNote = 0, _rawClef = 0, _rawCustos = 0, _seenClef = false;
+  let _rawNote = 0, _rawClef = 0, _rawCustos = 0, _seenClef = false, _pendingClefLyric = null;
 
   const ctxt = new exsurge.ChantContext();
   ctxt.autoColor = false;
@@ -8540,6 +8550,12 @@ function gregImportGABCString(gabcStr, opts) {
           // Silbe mitten im Wort («Ae(c4)sti(d)…»): ohne Leerzeichen weiter, sonst zerfällt das Wort (Build 453)
           const clCont = !!(clTxt && _raw.clefCont && _raw.clefCont[_rawClef - 1]);
           tokens.push({type: 'raw', gabc: clTxt + '(' + rc + ')', label: '𝄢 Schlüsselwechsel ' + rc + (clTxt ? ' · ' + clTxt : ''), contAfter: clCont || undefined});
+        }
+        // erster Schlüssel mit Silbe und Note in einer Gruppe («AL(c3d)LE…», GregoBase): Silbe an die nächste Note weitergeben –
+        // vorher fehlte sie ganz (Build 453). exsurge meldet hier lyricType «Directive», die Wortlage kommt aus der Rohform.
+        if (!(_seenClef && rc) && nt.lyrics && nt.lyrics[0] && nt.lyrics[0].text) {
+          const l0 = nt.lyrics[0], cont0 = !!(_raw.clefCont && _raw.clefCont[_rawClef - 1]);
+          _pendingClefLyric = {text: l0.text, originalText: l0.originalText, gabcRaw: l0.gabcRaw, lyricType: cont0 ? 1 : 0};
         }
         _seenClef = true;
         continue;
@@ -8670,7 +8686,9 @@ function gregImportGABCString(gabcStr, opts) {
         continue;
       }
 
-      const lyric = (nt.lyrics && nt.lyrics[0]) ? nt.lyrics[0] : null;
+      let lyric = (nt.lyrics && nt.lyrics[0]) ? nt.lyrics[0] : null;
+      if (_pendingClefLyric && !(lyric && lyric.text)) { lyric = _pendingClefLyric; }
+      _pendingClefLyric = null;
       // GABC '!' boundary -> attach directly, no gap. Detected as: the
       // PREVIOUS notation's trailingSpace was 0 (it used keepWithNext
       // with no extra spacing) AND this notation has no new lyric (i.e.
@@ -15634,8 +15652,10 @@ var exsurge = (() => {
     static getNoteGlyphCode(note) {
       if (note.shape === NoteShape.Stropha)
         return GlyphCode.Stropha;
+      // Notator-Patch (Build 453): «StrophaLiquescent» fehlt in der Zeichentabelle – «(ii~)» (Distropha mit Liqueszenz, GregoBase)
+      // brachte das ganze Notenbild zum Absturz. Ersatz: liqueszierendes Punctum (auf- bzw. absteigend).
       if (note.liquescent !== LiquescentType.None)
-        return GlyphCode.StrophaLiquescent;
+        return (note.liquescent & LiquescentType.Ascending) ? GlyphCode.PunctumQuadratumAscLiquescent : GlyphCode.PunctumQuadratumDesLiquescent;
       if (note.shapeModifiers & NoteShapeModifiers.Cavum)
         return GlyphCode.PunctumCavum;
       return GlyphCode.PunctumQuadratum;
@@ -17877,7 +17897,7 @@ function clVoicings(seg, ch, inv, opt, relaxed) {
         // rechte Hand: höchster Melodieton des Abschnitts über dem Alt
         const lh = T.s - B.s;
         if (!pedal) { if (lh > 16 && !relaxed) continue; if (lh > 12) c += 1 + 0.15 * (lh - 12); }
-        if (maxMel - A.s > 12) c += 0.25 * (maxMel - A.s - 12);
+        if (maxMel - A.s > 12) c += (globalThis._clKGriffR ?? 1) + 0.25 * (maxMel - A.s - 12);   // rechte Hand über Oktave (Regelwerk 3.6; Grundkosten seit Build 455)
         c += 0.04 * Math.abs(s0 - A.s - 5);
         c += 0.02 * Math.abs(T.s - (A.s + B.s) / 2);
         res.push({ A, T, B, c });
@@ -18062,7 +18082,11 @@ function clTransCost(p, s, spPrev, sCur, cSeg, pSeg) {
     const d1 = clMod(P[i] - P[j], 12), d2 = clMod(C[i] - C[j], 12);
     const mi = C[i] - P[i], mj = C[j] - P[j];
     if (d1 === d2 && (d1 === 0 || d1 === 7) && mi !== 0 && mj !== 0 && Math.sign(mi) === Math.sign(mj)) c += 10;
+    // Antiparallelen (Oktave/Quinte in Gegenbewegung, Regelwerk 3.5): Aussenstimmen meiden, Mittelstimmen leicht (Build 455)
+    else if (d1 === d2 && (d1 === 0 || d1 === 7) && mi !== 0 && mj !== 0) c += (i === 0 && j === 3) ? (globalThis._clKAntiAussen ?? 1.5) : (globalThis._clKAnti ?? 0.4);
   }
+  // Stimmüberschneidung (Regelwerk 3.5): eine Stimme geht über den vorigen Ton der Nachbarstimme hinaus (Build 455)
+  for (let a = 0; a < 3; a++) if (C[a + 1] > P[a] || C[a] < P[a + 1]) c += (globalThis._clKUeber ?? 0.6);
   // Dissonanz (Quarte des Vorhalts, Septime): bleibt liegen oder löst sich
   // stufenweise abwärts auf; sie wird nicht angesprungen.
   const VO = ['A', 'T', 'B'];

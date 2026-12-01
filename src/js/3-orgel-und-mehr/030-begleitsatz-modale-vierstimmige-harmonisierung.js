@@ -107,7 +107,7 @@ function clVoicings(seg, ch, inv, opt, relaxed) {
         // rechte Hand: höchster Melodieton des Abschnitts über dem Alt
         const lh = T.s - B.s;
         if (!pedal) { if (lh > 16 && !relaxed) continue; if (lh > 12) c += 1 + 0.15 * (lh - 12); }
-        if (maxMel - A.s > 12) c += 0.25 * (maxMel - A.s - 12);
+        if (maxMel - A.s > 12) c += (globalThis._clKGriffR ?? 1) + 0.25 * (maxMel - A.s - 12);   // rechte Hand über Oktave (Regelwerk 3.6; Grundkosten seit Build 455)
         c += 0.04 * Math.abs(s0 - A.s - 5);
         c += 0.02 * Math.abs(T.s - (A.s + B.s) / 2);
         res.push({ A, T, B, c });
@@ -292,7 +292,11 @@ function clTransCost(p, s, spPrev, sCur, cSeg, pSeg) {
     const d1 = clMod(P[i] - P[j], 12), d2 = clMod(C[i] - C[j], 12);
     const mi = C[i] - P[i], mj = C[j] - P[j];
     if (d1 === d2 && (d1 === 0 || d1 === 7) && mi !== 0 && mj !== 0 && Math.sign(mi) === Math.sign(mj)) c += 10;
+    // Antiparallelen (Oktave/Quinte in Gegenbewegung, Regelwerk 3.5): Aussenstimmen meiden, Mittelstimmen leicht (Build 455)
+    else if (d1 === d2 && (d1 === 0 || d1 === 7) && mi !== 0 && mj !== 0) c += (i === 0 && j === 3) ? (globalThis._clKAntiAussen ?? 1.5) : (globalThis._clKAnti ?? 0.4);
   }
+  // Stimmüberschneidung (Regelwerk 3.5): eine Stimme geht über den vorigen Ton der Nachbarstimme hinaus (Build 455)
+  for (let a = 0; a < 3; a++) if (C[a + 1] > P[a] || C[a] < P[a + 1]) c += (globalThis._clKUeber ?? 0.6);
   // Dissonanz (Quarte des Vorhalts, Septime): bleibt liegen oder löst sich
   // stufenweise abwärts auf; sie wird nicht angesprungen.
   const VO = ['A', 'T', 'B'];

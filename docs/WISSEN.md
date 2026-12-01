@@ -339,6 +339,34 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   dafür gilt script-src, der Worker-Pfad muss dort stehen. Lokal sind die CDNs gesperrt: `--libs DIR` mit den npm-Paketen
   (`npm pack pdfjs-dist@3.11.174 jspdf@2.5.1 abcjs@6.7.1`, entpackt). **Offen:** NOH (`noh/index.html`, gleiche Origin, gleiches
   Google-Token) hat keine CSP und viele Inline-`onclick`; die Daten werden dort aber escaped (geprüft).
+- **GregoBase-Volltest (Build 453, 02.12.2026, Auftrag Matthias):** `tools/gregobase-volltest.js DIR` prüft je Datei Import, Rundlauf, Noten- und
+  Textverlust, Notenbild (sichtbares Markup, fehlende Silben) und Orgelfassung (Download: Index `incipit.php?letter=A…Z` liefert 20 523 IDs,
+  `download.php?id=N&format=gabc&elem=1`; drei gleichzeitige Abrufe, etwa eine Stunde; Dateien nur im Scratchpad). Lehren: (1) **Notators
+  Rohform-Zerlegung muss Schlüssel genau wie exsurge erkennen** – exsurge liest «c1–c4/f1–f4» an jeder Tokengrenze, auch «(::c4)», «(z0c2)»,
+  «(c4d)»; jede Abweichung verschiebt die Zuordnung Rohnote↔Note und lässt Noten/Silben verschwinden. (2) Build 444 hatte für den Rundlauf
+  «<sp>V/</sp>» exportiert – exsurge zeichnet nur «V/.» als ℣; der Import liest den Schrägstrich jetzt aus `lyric.originalText` (`.text` hat
+  ihn schon verloren). Rundlauf-Test prüft seither auch das gezeichnete Bild. (3) exsurge-Lücke: Glyph «StrophaLiquescent» fehlt (Patch).
+  (4) Gregorio-Eigenheiten, die exsurge nicht kennt, beim Einlesen entfernen: `% Kommentar`, `<clear>`, `<v>…</v>`, TeX in `<alt>`/Kommentar
+  (`gregStripTex`), `<sp>\Vbar.</sp>` → ℣. Die ersten 4000 IDs sind nicht repräsentativ: dort 98.7 % ohne Befund, über alle 79.6 % (vor
+  diesen Korrekturen). Restbefunde: Leerzeichen-Unterschiede im Rundlauf, Text in `<alt>`/Zeilen ohne Noten, einzelne Zeitüberschreitungen.
+- **Testscans «PDF lesen» (02.12.2026):** liegen als `scan.pdf` (gitignored) in `tests/pdf-lesen/cases/<fall>/`; Quelle Drive-Hauptordner
+  (Scans) – Ordner `1r8NqX…` enthält Notator-Exporte (`_Choral/_Orgel`), keine Scans. Zuordnung, die nicht aus dem Namen folgt:
+  «Surrexit Dominus vere (solemnis).pdf» = Fall surrexit-ad-cenam (AM S. 458), «… (SR 452 - simplex).pdf» = surrexit-dominus-vere,
+  «Puer natus in Bethlehem.pdf» = puer-natus, Viderunt = `graduels_versets_alleluia_traits.pdf` PDF-Seite 14 (obere 49 %), Dominus dabit
+  obere 47 %, Resurrexi obere 70 %. «Audi benigne» (lateinische Liber-Seite) und «Verbum caro» fehlen im Drive. Gespeicherte KI-Antworten
+  eines Laufs (`--live DIR`, 0.76 USD für 49 Seiten) machen alle weiteren Messungen kostenlos (`--mock DIR`, identische Werte).
+- **Kammsuche (Build 453):** Conditor alme: Linien so lückenhaft, dass keine Zeile 25 % Deckung erreicht; Notenköpfe und Schlüssel klar.
+  `pgCombSearch` sucht in Lücken zwischen gefundenen Systemen vier Zeilenspitzen im typischen Abstand (Schwelle 235, Spitze ≥ 2× Tinte zwischen
+  den Linien); solche Systeme sind `odd` und gelten nur mit Schlüssel. Messung (Mock): nur Conditor alme und Ave maris stella ändern sich,
+  beide besser; 10 Gegenproben moderner Notation weiter abgewiesen. Salve mater: die «Zusatznoten» sind kleine gedruckte Zeichen neben
+  Notenköpfen (kaum kleiner als ein Kopf) – keine allgemeine Regel gefunden, nicht geändert.
+- **Begleitsatz-Korpus (Build 453):** `tools/begleitsatz-korpus.js DIR --step 20` harmonisiert ~1000 GregoBase-Stücke mit den Prüfungen aus
+  `tests/begleitsatz.test.js` (dafür als Modul ladbar). Eingabe wie Notators Export bereinigen (Neumenschrift nach «|» verfälschte sonst die
+  Melodie). Ausgangslage: keine Invarianten-Fehler, keine gleichgerichteten Parallelen; häufig Stimmüberschneidung, Antiparallelen, weite
+  Griffe rechts – dafür Kosten ergänzt (`_clKUeber` 0.6, `_clKAntiAussen` 1.5, `_clKAnti` 0.4, `_clKGriffR` 1). Schnappschuss-Änderung:
+  Modus 6 beginnt in Grundstellung statt mit Sextakkord, Modus 5 bleibt einen Akkord länger auf d-Moll. **Bitte an der Orgel anhören.**
+  Verbleibend häufig: «Wechsel auf Einzelachtel» (2.4 je 100 Akkorde; trotz Kosten 1.5, vermutlich durch die Vorgabe «nach Divisio immer
+  wechseln») und «Binnenschluss nicht auf Finalis» (kein Fehler im eigentlichen Sinn).
 - **Custos** lässt sich nicht an der Tonhöhe erkennen (oft wiederholt die Melodie den Ton ohnehin); in manchen Drucken sieht er
   aus wie eine Note. Versuch verworfen (Build 414).
 - API-Key in der Cloud-Umgebung als `NOTATOR_API_KEY` hinterlegen: `ANTHROPIC_API_KEY` kommt dort leer an.

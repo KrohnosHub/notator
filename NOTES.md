@@ -1,4 +1,4 @@
-# Notator – Stand Build 452 (01.12.2026)
+# Notator – Stand Build 453 (02.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -12,7 +12,11 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
 
-## Neu in Build 298–452 (Auszug)
+## Neu in Build 298–453 (Auszug)
+
+- **GregoBase-Volltest (453):** alle 20 502 GregoBase-Stücke durch Import, Export, Notenbild und Orgelfassung geschickt (`tools/gregobase-volltest.js`). Behoben: ℣ am Trennstrich stand als «<sp>V/</sp>» wörtlich im Notenbild (437 der ersten 4000 Stücke); «<clear>*» (sehr häufig) verlor den Stern; Bogenbefehle «[oll:1{1]» wurden zu Noten und Trennstrichen; Text an Zeilenumbruch/Custos («Lumen.(h+Z-)») und die erste Silbe bei «AL(c3d)» gingen verloren; Schlüsselwechsel im Wort zerriss das Wort, nach «(::c4)»/«(z0c2)» verschob sich die Notenzuordnung; GABC-Kommentare («% …») wurden Liedtext; TeX («<v>(</v>», «{\it …}», «\Vbar») stürzte ab oder erschien im Bild; Distropha mit Liqueszenz «(ii~)» brachte das Notenbild zum Absturz (exsurge-Patch); «*» am Trennstrich verdoppelte sich bei jedem Speichern.
+- **PDF lesen (453):** blasse Systeme mit lückenhaften Linien werden über eine Kammsuche in den Lücken zwischen den Systemen gefunden (nur mit erkanntem Schlüssel): Conditor alme Notenzahl 38 → 62 %, Tonhöhen 52 → 92 %; Testset wieder mit «Surrexit/Ad cenam» (49 Fälle).
+- **Orgel-Begleitsatz (453):** Kosten für Stimmüberschneidung, Antiparallelen (v. a. Aussenstimmen) und Griffe der rechten Hand über einer Oktave (Regelwerk 3.5/3.6). Über 1027 GregoBase-Stücke: Stimmüberschneidungen −81 %, Antioktavparallelen 320 → 15, Antiquintparallelen 63 → 9, Griffe rechts > Oktave 143 → 25. Prüfwerkzeug `tools/begleitsatz-korpus.js`.
 
 - **Sicherheit (452):** Eintragsliste setzte Neumentyp, Tonhöhen und Trennstrich-Art aus geladenen Dateien/Links ungefiltert als HTML ein – jetzt escaped. CSP erlaubt Skripte nur noch von den genauen Bibliothekspfaden (pdf.js 3.11.174, jsPDF 2.5.1, abcjs 6.7.1, Google-Anmeldung `/gsi/`) statt ganzer CDN-Hosts (jsdelivr liefert beliebigen GitHub-Code aus). Neue Tests `tests/xss.test.js` (vergiftete Felder über `#n=`-Link, alle Menüs und Dialoge) und `tests/csp.test.js` (Bibliothekspfade, in der Action mit den echten CDNs).
 

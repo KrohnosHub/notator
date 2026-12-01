@@ -76,7 +76,7 @@ function gregGabcRawTokens(body) {
         if (last && !sep && !pre) last.suf += br; else pre += br; i = j < 0 ? t.length : j + 1; continue; }
       const clef = /^[cf]b?[1-5](@[cf]b?[1-5])?/.exec(t.slice(i));
       // wie exsurge: «(c4d)» = Schlüssel und Note in einer Gruppe (Build 453; vorher fehlte der Schlüssel und mit ihm die Silbe)
-      if (clef && (i === 0 || /[\s/!]/.test(t[i - 1]))) {
+      if (clef) {   // wie exsurge an jeder Tokengrenze: auch «(::c4)», «(z0c2)», «(c4d)» (Build 453)
         clefs.push(clef[0]); i += clef[0].length; last = null; sep = ''; pre = ''; continue; }
       if (/[a-mA-M]/.test(c)) {
         const nx = t[i + 1] || '';
