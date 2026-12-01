@@ -269,7 +269,7 @@ function gregImportGABCString(gabcStr, opts) {
       if (k === 'name') titleStr = v;
       if (k === 'notator-subtitle') subtitleStr = v.replace(/\\n/g, '\n');
       if (k === 'drop-cap' && v === 'auto') useDropCap = true;
-      if (k === 'commentary') commentaryStr = v;
+      if (k === 'commentary') commentaryStr = v.replace(/\\Vbar\b/g, '℣').replace(/\\Rbar\b/g, '℟').replace(/\\[A-Za-z]+\s?/g, '');   // GregorioTeX-Befehle (Build 453)
       if (k === 'notator-initial-lines') initialLines2 = (v === '2');
       if (k === 'mode') modeStr = v;
       if (k === 'mode-differentia') modeDiff = v;
@@ -451,6 +451,9 @@ function gregImportGABCString(gabcStr, opts) {
     return div;
   }
 
+  // TeX-Befehle «<v>…</v>» stellt Notator nicht dar; «<v>(</v>» im Liedtext öffnete für exsurge eine Notengruppe (Absturz, GregoBase
+  // «(In Quadr.)»), andere erschienen wörtlich im Notenbild. Leeres «<sp></sp>» ebenso (GregoBase-Volltest, Build 453).
+  body = body.replace(/<v>[\s\S]*?<\/v>/g, '').replace(/<sp>\s*<\/sp>/g, '').replace(/<sp>\s*\*\s*<\/sp>/g, '*');
   gregPush();
   gregEntries = [];
   const tokens = [];
@@ -499,12 +502,20 @@ function gregImportGABCString(gabcStr, opts) {
         const rc = _raw.clefs[_rawClef++];
         if (_seenClef && rc) {
           const clTxt = (nt.lyrics && nt.lyrics[0]) ? (nt.lyrics[0].gabcRaw || nt.lyrics[0].originalText || '') : '';
-          tokens.push({type: 'raw', gabc: clTxt + '(' + rc + ')', label: '𝄢 Schlüsselwechsel ' + rc + (clTxt ? ' · ' + clTxt : '')});
+          // Silbe mitten im Wort («Ae(c4)sti(d)…»): ohne Leerzeichen weiter, sonst zerfällt das Wort (Build 453)
+          const clCont = !!(clTxt && _raw.clefCont && _raw.clefCont[_rawClef - 1]);
+          tokens.push({type: 'raw', gabc: clTxt + '(' + rc + ')', label: '𝄢 Schlüsselwechsel ' + rc + (clTxt ? ' · ' + clTxt : ''), contAfter: clCont || undefined});
         }
         _seenClef = true;
         continue;
       }
       if (cname === 'Virgula') { tokens.push({type: 'raw', gabc: '(`)', label: 'Virgula `'}); continue; }
+      // Text an einer Gruppe nur mit Umbruch oder Custos («Lumen.(h+Z-)», «Parce Dómine.( Z-)», GregoBase) ging verloren – als Silbe ohne Noten behalten (Build 453)
+      if ((cname === 'ChantLineBreak' || cname === 'Custos') && nt.lyrics && nt.lyrics[0] && (nt.lyrics[0].originalText || nt.lyrics[0].text)) {
+        const lt0 = cleanSyl(nt.lyrics[0].originalText || nt.lyrics[0].text).trim();
+        const it0 = /^<i>([\s\S]*)<\/i>$/.exec(lt0);
+        if (lt0) tokens.push(it0 ? {type: 'directive', text: it0[1]} : {type: 'textonly', text: lt0});
+      }
       if (cname === 'ChantLineBreak') { tokens.push({type: 'linebreak', justify: !!nt.justify}); continue; }
       if (cname === 'Custos') {
         const rcu = _raw.custos[_rawCustos++];
@@ -537,7 +548,18 @@ function gregImportGABCString(gabcStr, opts) {
         // original "C(;4)" rather than "C (;4)".
         let glueToPrevSpecial = false;
         if (nt.lyrics && nt.lyrics[0] && nt.lyrics[0].text) {
-          tokens.push({type:'special', text: cleanSyl(nt.lyrics[0].text)});
+          // «V/.» am Trennstrich: lyric.text hat den Schrägstrich schon verloren («V.» = normales V) – originalText behält ihn (Build 453)
+          // führender «*» ist oben schon als eigener Eintrag ausgegeben – sonst kam er bei jedem Rundlauf einmal mehr dazu («* ~(;)», Build 453)
+          const unStar = t => hasLeadingAsterisk ? String(t).replace(/^\s*\*\s*/, '') : t;
+          const lo = unStar(nt.lyrics[0].originalText || '');
+          const hasV = /(^|>|\s)[VRA]\/|[VRA]<\/sp>/.test(lo);
+          // «<i>ij.</i> V/.(::)»: ohne eigene Klammern zeichnet exsurge das «ij.» nicht – als eigenen Eintrag abtrennen
+          const pre = hasV && /^(.*\S)\s+((?:<sp>)?[VRA]\/(?:<\/sp>)?\.?)$/.exec(lo);
+          if (pre) {
+            const it = /^<i>([\s\S]*)<\/i>$/.exec(pre[1].trim());
+            tokens.push(it ? {type: 'directive', text: cleanSyl(it[1])} : {type: 'textonly', text: cleanSyl(pre[1])});
+            tokens.push({type:'special', text: cleanSyl(pre[2])});
+          } else { const st = cleanSyl(hasV ? lo : unStar(nt.lyrics[0].text)); if (st.trim()) tokens.push({type:'special', text: st}); }
           glueToPrevSpecial = true;
         }
         tokens.push({type:'divisio', div: getDivFromNotation(nt, cname), glueToPrevSpecial});

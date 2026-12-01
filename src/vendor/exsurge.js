@@ -4851,7 +4851,9 @@ var exsurge = (() => {
 
   // exsurge/src/Exsurge.Gabc.js
   var __syllablesRegex = /(?=.)((?:[^(])*)(?:\(?([^)]*)\)?)?/g;
-  var __notationsRegex = /z0|z|Z|::[0-9]?|:[0-9]?|;[0-9]?|,[0-9]?|`|[cf]b?[1-4](?![0-9])|\/\/|\/| |\!|-?[a-mA-M][oOwWvVrRsxy#~\+><_\.'012345]*(?:\[[^\]]*\]?)*/g;
+  // Notator-Patch (Build 453): freistehender Klammerbefehl («([oll:1{1]jl)», GregoBase) ist ein eigenes Atom und wird übersprungen –
+  // vorher wurden «ll», «:» daraus Noten und Trennstrich. Notators Rohform hängt ihn als Präfix an die nächste Note (bleibt im Export).
+  var __notationsRegex = /\[[^\]]*\]?|z0|z|Z|::[0-9]?|:[0-9]?|;[0-9]?|,[0-9]?|`|[cf]b?[1-4](?![0-9])|\/\/|\/| |\!|-?[a-mA-M][oOwWvVrRsxy#~\+><_\.'012345]*(?:\[[^\]]*\]?)*/g;
   var __braceSpecRegex = /([ou])(b|cb|cba):([01])(?:([{}])|;(\d*(?:\.\d+)?)mm)/;
   var Gabc = class {
     // takes gabc source code (without the header info) and returns an array
@@ -5120,6 +5122,7 @@ var exsurge = (() => {
         return notations;
       for (var i2 = 0; i2 < atoms.length; i2++) {
         var atom = atoms[i2];
+        if (atom[0] === "[") continue;   // Notator-Patch (Build 453): freistehender Klammerbefehl
         // Divisio atoms may carry a trailing size digit, e.g. ";4" — split
         // it off here so the base switch below still matches on the plain
         // divider character, and stash the digit as .barDivision on the

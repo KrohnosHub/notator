@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-kNXZvjwDhfrzOKxKkZ2la7bsUDpU2fKxvl88wZ/WYoI=' 'sha256-ZYK4/QbiwYz+9sfG/DU+bnBZozGob1c8rOFBPbFxqUY=' 'sha256-CltBp5KKFBnMlxrePKwu6DtwyBWfRNALUaWX7eqCPUo='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-QiDqU+ljpsyqvOMJUPd95eV9U8+bNFWVFPRq5wPl9lM=' 'sha256-LMS6T6BcKS40j7kCCG/WGo41hPUgtOdesx5lP90LjZg=' 'sha256-CltBp5KKFBnMlxrePKwu6DtwyBWfRNALUaWX7eqCPUo='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -948,16 +948,18 @@ function staffPosToGabc(sp) {
 // Note gemerkt; beim Speichern wird es wieder ausgegeben, solange die Note
 // in Notator nicht verändert wurde.
 function gregGabcRawTokens(body) {
-  const notes = [], clefs = [], custos = [];
+  const notes = [], clefs = [], custos = [], clefCont = [];
   const groupRe = /\(([^)]*)\)/g; let g;
   while ((g = groupRe.exec(body))) {
+    const nClef0 = clefs.length;
     const t = g[1].split('|')[0].replace(/\[alt:[^\]]*\]/gi, ''); let i = 0, sep = '', pre = '', last = null;   // wie exsurge (Build 444): Neumenschrift nach «|» ignorieren
     while (i < t.length) {
       const c = t[i];
       if (c === '[') { const j = t.indexOf(']', i); const br = j < 0 ? t.slice(i) : t.slice(i, j + 1);
         if (last && !sep && !pre) last.suf += br; else pre += br; i = j < 0 ? t.length : j + 1; continue; }
       const clef = /^[cf]b?[1-5](@[cf]b?[1-5])?/.exec(t.slice(i));
-      if (clef && (i === 0 || /[\s/!]/.test(t[i - 1])) && !/^[a-m]/i.test(t.slice(i + clef[0].length))) {
+      // wie exsurge: «(c4d)» = Schlüssel und Note in einer Gruppe (Build 453; vorher fehlte der Schlüssel und mit ihm die Silbe)
+      if (clef && (i === 0 || /[\s/!]/.test(t[i - 1]))) {
         clefs.push(clef[0]); i += clef[0].length; last = null; sep = ''; pre = ''; continue; }
       if (/[a-mA-M]/.test(c)) {
         const nx = t[i + 1] || '';
@@ -988,8 +990,11 @@ function gregGabcRawTokens(body) {
       if (c === ' ') { i++; continue; }
       i++; sep = ''; pre = ''; last = null; // Divisio, z, Z, sonstiges
     }
+    // Schlüssel mitten im Wort («Ae(c4)sti(d)»): direkt nach der Klammer geht der Text weiter (Build 453)
+    const cont = /\S/.test(body[groupRe.lastIndex] || ' ');
+    for (let k = nClef0; k < clefs.length; k++) clefCont[k] = cont;
   }
-  return { notes, clefs, custos };
+  return { notes, clefs, custos, clefCont };
 }
 function gregRawNoteSig(n) {
   return [n.pitch, n.shape || 0, !!n.episema, !!n.ictus, n.ictusPos || '', !!n.liquescent, !!n.mora].join('|');
@@ -1443,8 +1448,9 @@ function gregEntriesToBody(entries, clefGabc, clefRaw) {
     }
 
     if (inRun) endRun();
-    // «V/.», «R/.», «A/.» (aus «<sp>V/</sp>.») wieder in <sp> fassen – exsurge liest «V/» ohne <sp> als «V» (Build 444, GregoBase-Rundlauf)
-    if (e.type === 'special')        { frags.push({text: String(e.text).replace(/(^|\s)([VRA])\/(?=\.|\s|$)/g, '$1<sp>$2/</sp>'), glue:false, special: true}); }
+    // «V/.», «R/.», «A/.» ohne <sp> ausgeben: nur so zeichnet exsurge das ℣-Zeichen, «<sp>V/</sp>» erschien wörtlich im Notenbild
+    // (GregoBase-Volltest, Build 453; Build 444 hatte <sp> für den Rundlauf gesetzt – der Import liest den Schrägstrich jetzt aus originalText)
+    if (e.type === 'special')        { frags.push({text: String(e.text), glue:false, special: true}); }
     else if (e.type === 'textonly')  { frags.push({text: e.text + '()', glue: (() => {      // auch nach einer Silbe mit Noten desselben Worts («glo()ri(f)a()»)
       if (typeof e.mappingIdx !== 'number') return false;
       for (let j = idx - 1; j >= 0; j--) { const n = entries[j]; if (n.type === 'linebreak' || n.type === 'comment') continue; return n.mappingIdx === e.mappingIdx && (n.type === 'note' || n.type === 'textonly'); }
@@ -1516,7 +1522,7 @@ function gregEntriesToBody(entries, clefGabc, clefRaw) {
     else if (e.type === 'dropcapletter') { frags.push({text: '<sp>' + e.text + '</sp>()', glue:false}); }
     else if (e.type === 'comment')   { /* no GABC output */ }
     else if (e.type === 'linebreak') { frags.push({text: e.justify ? '(z)' : '(Z)', glue:false}); lastWasLinebreak = true; continue; }
-    else if (e.type === 'raw') { frags.push({text: e.gabc, glue:false}); }
+    else if (e.type === 'raw') { frags.push({text: e.gabc, glue:false, contAfter: !!e.contAfter}); }
     lastWasLinebreak = false;
   }
   if (inRun) endRun();
@@ -8256,7 +8262,7 @@ function gregImportGABCString(gabcStr, opts) {
       if (k === 'name') titleStr = v;
       if (k === 'notator-subtitle') subtitleStr = v.replace(/\\n/g, '\n');
       if (k === 'drop-cap' && v === 'auto') useDropCap = true;
-      if (k === 'commentary') commentaryStr = v;
+      if (k === 'commentary') commentaryStr = v.replace(/\\Vbar\b/g, '℣').replace(/\\Rbar\b/g, '℟').replace(/\\[A-Za-z]+\s?/g, '');   // GregorioTeX-Befehle (Build 453)
       if (k === 'notator-initial-lines') initialLines2 = (v === '2');
       if (k === 'mode') modeStr = v;
       if (k === 'mode-differentia') modeDiff = v;
@@ -8438,6 +8444,9 @@ function gregImportGABCString(gabcStr, opts) {
     return div;
   }
 
+  // TeX-Befehle «<v>…</v>» stellt Notator nicht dar; «<v>(</v>» im Liedtext öffnete für exsurge eine Notengruppe (Absturz, GregoBase
+  // «(In Quadr.)»), andere erschienen wörtlich im Notenbild. Leeres «<sp></sp>» ebenso (GregoBase-Volltest, Build 453).
+  body = body.replace(/<v>[\s\S]*?<\/v>/g, '').replace(/<sp>\s*<\/sp>/g, '').replace(/<sp>\s*\*\s*<\/sp>/g, '*');
   gregPush();
   gregEntries = [];
   const tokens = [];
@@ -8486,12 +8495,20 @@ function gregImportGABCString(gabcStr, opts) {
         const rc = _raw.clefs[_rawClef++];
         if (_seenClef && rc) {
           const clTxt = (nt.lyrics && nt.lyrics[0]) ? (nt.lyrics[0].gabcRaw || nt.lyrics[0].originalText || '') : '';
-          tokens.push({type: 'raw', gabc: clTxt + '(' + rc + ')', label: '𝄢 Schlüsselwechsel ' + rc + (clTxt ? ' · ' + clTxt : '')});
+          // Silbe mitten im Wort («Ae(c4)sti(d)…»): ohne Leerzeichen weiter, sonst zerfällt das Wort (Build 453)
+          const clCont = !!(clTxt && _raw.clefCont && _raw.clefCont[_rawClef - 1]);
+          tokens.push({type: 'raw', gabc: clTxt + '(' + rc + ')', label: '𝄢 Schlüsselwechsel ' + rc + (clTxt ? ' · ' + clTxt : ''), contAfter: clCont || undefined});
         }
         _seenClef = true;
         continue;
       }
       if (cname === 'Virgula') { tokens.push({type: 'raw', gabc: '(`)', label: 'Virgula `'}); continue; }
+      // Text an einer Gruppe nur mit Umbruch oder Custos («Lumen.(h+Z-)», «Parce Dómine.( Z-)», GregoBase) ging verloren – als Silbe ohne Noten behalten (Build 453)
+      if ((cname === 'ChantLineBreak' || cname === 'Custos') && nt.lyrics && nt.lyrics[0] && (nt.lyrics[0].originalText || nt.lyrics[0].text)) {
+        const lt0 = cleanSyl(nt.lyrics[0].originalText || nt.lyrics[0].text).trim();
+        const it0 = /^<i>([\s\S]*)<\/i>$/.exec(lt0);
+        if (lt0) tokens.push(it0 ? {type: 'directive', text: it0[1]} : {type: 'textonly', text: lt0});
+      }
       if (cname === 'ChantLineBreak') { tokens.push({type: 'linebreak', justify: !!nt.justify}); continue; }
       if (cname === 'Custos') {
         const rcu = _raw.custos[_rawCustos++];
@@ -8524,7 +8541,18 @@ function gregImportGABCString(gabcStr, opts) {
         // original "C(;4)" rather than "C (;4)".
         let glueToPrevSpecial = false;
         if (nt.lyrics && nt.lyrics[0] && nt.lyrics[0].text) {
-          tokens.push({type:'special', text: cleanSyl(nt.lyrics[0].text)});
+          // «V/.» am Trennstrich: lyric.text hat den Schrägstrich schon verloren («V.» = normales V) – originalText behält ihn (Build 453)
+          // führender «*» ist oben schon als eigener Eintrag ausgegeben – sonst kam er bei jedem Rundlauf einmal mehr dazu («* ~(;)», Build 453)
+          const unStar = t => hasLeadingAsterisk ? String(t).replace(/^\s*\*\s*/, '') : t;
+          const lo = unStar(nt.lyrics[0].originalText || '');
+          const hasV = /(^|>|\s)[VRA]\/|[VRA]<\/sp>/.test(lo);
+          // «<i>ij.</i> V/.(::)»: ohne eigene Klammern zeichnet exsurge das «ij.» nicht – als eigenen Eintrag abtrennen
+          const pre = hasV && /^(.*\S)\s+((?:<sp>)?[VRA]\/(?:<\/sp>)?\.?)$/.exec(lo);
+          if (pre) {
+            const it = /^<i>([\s\S]*)<\/i>$/.exec(pre[1].trim());
+            tokens.push(it ? {type: 'directive', text: cleanSyl(it[1])} : {type: 'textonly', text: cleanSyl(pre[1])});
+            tokens.push({type:'special', text: cleanSyl(pre[2])});
+          } else { const st = cleanSyl(hasV ? lo : unStar(nt.lyrics[0].text)); if (st.trim()) tokens.push({type:'special', text: st}); }
           glueToPrevSpecial = true;
         }
         tokens.push({type:'divisio', div: getDivFromNotation(nt, cname), glueToPrevSpecial});
@@ -9369,7 +9397,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '452';
+const NOTATOR_BUILD_ID = '453';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -16201,7 +16229,9 @@ var exsurge = (() => {
 
   // exsurge/src/Exsurge.Gabc.js
   var __syllablesRegex = /(?=.)((?:[^(])*)(?:\(?([^)]*)\)?)?/g;
-  var __notationsRegex = /z0|z|Z|::[0-9]?|:[0-9]?|;[0-9]?|,[0-9]?|`|[cf]b?[1-4](?![0-9])|\/\/|\/| |\!|-?[a-mA-M][oOwWvVrRsxy#~\+><_\.'012345]*(?:\[[^\]]*\]?)*/g;
+  // Notator-Patch (Build 453): freistehender Klammerbefehl («([oll:1{1]jl)», GregoBase) ist ein eigenes Atom und wird übersprungen –
+  // vorher wurden «ll», «:» daraus Noten und Trennstrich. Notators Rohform hängt ihn als Präfix an die nächste Note (bleibt im Export).
+  var __notationsRegex = /\[[^\]]*\]?|z0|z|Z|::[0-9]?|:[0-9]?|;[0-9]?|,[0-9]?|`|[cf]b?[1-4](?![0-9])|\/\/|\/| |\!|-?[a-mA-M][oOwWvVrRsxy#~\+><_\.'012345]*(?:\[[^\]]*\]?)*/g;
   var __braceSpecRegex = /([ou])(b|cb|cba):([01])(?:([{}])|;(\d*(?:\.\d+)?)mm)/;
   var Gabc = class {
     // takes gabc source code (without the header info) and returns an array
@@ -16470,6 +16500,7 @@ var exsurge = (() => {
         return notations;
       for (var i2 = 0; i2 < atoms.length; i2++) {
         var atom = atoms[i2];
+        if (atom[0] === "[") continue;   // Notator-Patch (Build 453): freistehender Klammerbefehl
         // Divisio atoms may carry a trailing size digit, e.g. ";4" — split
         // it off here so the base switch below still matches on the plain
         // divider character, and stash the digit as .barDivision on the

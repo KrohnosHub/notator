@@ -65,16 +65,18 @@ function staffPosToGabc(sp) {
 // Note gemerkt; beim Speichern wird es wieder ausgegeben, solange die Note
 // in Notator nicht verändert wurde.
 function gregGabcRawTokens(body) {
-  const notes = [], clefs = [], custos = [];
+  const notes = [], clefs = [], custos = [], clefCont = [];
   const groupRe = /\(([^)]*)\)/g; let g;
   while ((g = groupRe.exec(body))) {
+    const nClef0 = clefs.length;
     const t = g[1].split('|')[0].replace(/\[alt:[^\]]*\]/gi, ''); let i = 0, sep = '', pre = '', last = null;   // wie exsurge (Build 444): Neumenschrift nach «|» ignorieren
     while (i < t.length) {
       const c = t[i];
       if (c === '[') { const j = t.indexOf(']', i); const br = j < 0 ? t.slice(i) : t.slice(i, j + 1);
         if (last && !sep && !pre) last.suf += br; else pre += br; i = j < 0 ? t.length : j + 1; continue; }
       const clef = /^[cf]b?[1-5](@[cf]b?[1-5])?/.exec(t.slice(i));
-      if (clef && (i === 0 || /[\s/!]/.test(t[i - 1])) && !/^[a-m]/i.test(t.slice(i + clef[0].length))) {
+      // wie exsurge: «(c4d)» = Schlüssel und Note in einer Gruppe (Build 453; vorher fehlte der Schlüssel und mit ihm die Silbe)
+      if (clef && (i === 0 || /[\s/!]/.test(t[i - 1]))) {
         clefs.push(clef[0]); i += clef[0].length; last = null; sep = ''; pre = ''; continue; }
       if (/[a-mA-M]/.test(c)) {
         const nx = t[i + 1] || '';
@@ -105,8 +107,11 @@ function gregGabcRawTokens(body) {
       if (c === ' ') { i++; continue; }
       i++; sep = ''; pre = ''; last = null; // Divisio, z, Z, sonstiges
     }
+    // Schlüssel mitten im Wort («Ae(c4)sti(d)»): direkt nach der Klammer geht der Text weiter (Build 453)
+    const cont = /\S/.test(body[groupRe.lastIndex] || ' ');
+    for (let k = nClef0; k < clefs.length; k++) clefCont[k] = cont;
   }
-  return { notes, clefs, custos };
+  return { notes, clefs, custos, clefCont };
 }
 function gregRawNoteSig(n) {
   return [n.pitch, n.shape || 0, !!n.episema, !!n.ictus, n.ictusPos || '', !!n.liquescent, !!n.mora].join('|');
@@ -560,8 +565,9 @@ function gregEntriesToBody(entries, clefGabc, clefRaw) {
     }
 
     if (inRun) endRun();
-    // «V/.», «R/.», «A/.» (aus «<sp>V/</sp>.») wieder in <sp> fassen – exsurge liest «V/» ohne <sp> als «V» (Build 444, GregoBase-Rundlauf)
-    if (e.type === 'special')        { frags.push({text: String(e.text).replace(/(^|\s)([VRA])\/(?=\.|\s|$)/g, '$1<sp>$2/</sp>'), glue:false, special: true}); }
+    // «V/.», «R/.», «A/.» ohne <sp> ausgeben: nur so zeichnet exsurge das ℣-Zeichen, «<sp>V/</sp>» erschien wörtlich im Notenbild
+    // (GregoBase-Volltest, Build 453; Build 444 hatte <sp> für den Rundlauf gesetzt – der Import liest den Schrägstrich jetzt aus originalText)
+    if (e.type === 'special')        { frags.push({text: String(e.text), glue:false, special: true}); }
     else if (e.type === 'textonly')  { frags.push({text: e.text + '()', glue: (() => {      // auch nach einer Silbe mit Noten desselben Worts («glo()ri(f)a()»)
       if (typeof e.mappingIdx !== 'number') return false;
       for (let j = idx - 1; j >= 0; j--) { const n = entries[j]; if (n.type === 'linebreak' || n.type === 'comment') continue; return n.mappingIdx === e.mappingIdx && (n.type === 'note' || n.type === 'textonly'); }
@@ -633,7 +639,7 @@ function gregEntriesToBody(entries, clefGabc, clefRaw) {
     else if (e.type === 'dropcapletter') { frags.push({text: '<sp>' + e.text + '</sp>()', glue:false}); }
     else if (e.type === 'comment')   { /* no GABC output */ }
     else if (e.type === 'linebreak') { frags.push({text: e.justify ? '(z)' : '(Z)', glue:false}); lastWasLinebreak = true; continue; }
-    else if (e.type === 'raw') { frags.push({text: e.gabc, glue:false}); }
+    else if (e.type === 'raw') { frags.push({text: e.gabc, glue:false, contAfter: !!e.contAfter}); }
     lastWasLinebreak = false;
   }
   if (inRun) endRun();

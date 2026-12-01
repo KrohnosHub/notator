@@ -22,10 +22,26 @@ const FAELLE = [
   // Neumenschrift nach «|» und [alt:…] in der Gruppe sind keine Noten (Build 444)
   ['(c3) VI(d|ta) runt(fh~|pe~) Te([alt:Tonus solemnis.]e) su(d|vi)am.(cd/efe.|/toS2hhpp2) (,)', '(c3) VI(d) runt(fh~) Te(e) su(d)am.(cd/efe.) (,)'],
   // ℣ am Trennstrich, Text über dem System ohne Silbe, Gruppe mit Leerzeichen (Build 444)
-  ['(c4) ia.(f) <sp>V/</sp>.(::) Cap(f)', '(c4) ia.(f) <sp>V/</sp>.(::) Cap(f)'],
-  ['(c4) a(g) <i>ij.</i> <sp>V/</sp>.(::) M(g)', '(c4) a(g) ij. <sp>V/</sp>.(::) M(g)'],
+  // Build 453: «V/.» ohne <sp> exportieren – nur so zeichnet exsurge das ℣ (vorher stand «<sp>V/</sp>» wörtlich im Bild);
+  // «ij.» vor dem ℣ braucht eigene Klammern, sonst fehlt es im Bild
+  ['(c4) ia.(f) <sp>V/</sp>.(::) Cap(f)', '(c4) ia.(f) V/.(::) Cap(f)'],
+  ['(c4) a(g) <i>ij.</i> <sp>V/</sp>.(::) M(g)', '(c4) a(g) <i>ij.</i>() V/.(::) M(g)'],
+  ['(c4) a(g) V/.(::) Po(d)', '(c4) a(g) V/.(::) Po(d)'],
   ['(c4) a(e) (::) <alt>Hic genuflectitur</alt>() Te(e)', '(c4) a(e) (::) <alt>Hic genuflectitur</alt>() Te(e)'],
   ['(c4) a(e) <i>Chorus repetit</i>( ) At(e)', '(c4) a(e) <i>Chorus repetit</i>() At(e)'],
+  // GregoBase-Volltest (Build 453): freistehende Klammerbefehle sind keine Noten/Trennstriche
+  ['(c4) de(j)pó([oll:1{1]jl)nens(klk[oll:}]) e(ji)', '(c4) de(j)pó([oll:1{1]jl)nens(klk[oll:}]) e(ji)'],
+  ['(c4) má(h)(:)([oh:{]j!kwlk/lv_KJ)nu(jk)', '(c4) má(h)(:)([oh:{]j!kwlk/lv_KJ)nu(jk)'],
+  // Text an Umbruch/Custos bleibt erhalten
+  ['(c4) tu(f)um.(e.) (::) Lumen.(h+Z-) Quod(h)', '(c4) tu(f)um.(e.) (::) (h+) Lumen.() (Z) Quod(h)'],
+  ['(c4) bis.(d.) (::) Parce Dómine.( Z-) 1. Fle(h)', '(c4) bis.(d.) (::) Parce Dómine.() (Z) 1. Fle(h)'],
+  // Schlüsselwechsel mitten im Wort, auch mit Note in derselben Gruppe
+  ['(c4) a(g) Ae(c4)sti(d)má(fg) b(g)', '(c4) a(g) Ae(c4)sti(d)má(fg) b(g)'],
+  ['(c4) a(g) De(c4d)dé(fg) b(g)', '(c4) a(g) De(c4)(d)dé(fg) b(g)'],
+  // «*» am Trennstrich nicht verdoppeln; TeX «<v>…</v>» und «<sp>*</sp>»
+  ['(c4) {ia}.(g.) * ~(;) b(g)', '(c4) {ia}.(g.) * ~(;) b(g)'],
+  ['(c4) a(g) (z) <v>(</v><i>In Quadr.</i><v>)</v>() di(f)cit(gh)', '(c4) a(g) (z) <i>In Quadr.</i>() di(f)cit(gh)'],
+  ['(c4) a(h_) <sp>*</sp>(,) in(h)', '(c4) a(h_) * (,) in(h)'],
   // getrennte notenlose Wörter bleiben getrennt
   ['(c4) Ant.() Ps.() <i>Ant.</i>() ij.()', '(c4) Ant.() Ps.() <i>Ant.</i>() ij.()'],
 ];
@@ -50,11 +66,20 @@ const FAELLE = [
     });
   }
 
-  const res = await p.evaluate(([faelle, stuecke]) => {
+  const res = await p.evaluate(async ([faelle, stuecke]) => {
     const norm = s => s.replace(/^[\s\S]*?%%\s*/, '').replace(/\s+/g, ' ').trim();
     const rund = g => { gregImportGABCString('%%\n' + g, {deferRender: true}); return norm(gregBuildGABC()); };
     const out = {faelle: [], instabil: []};
     for (const [ein, soll] of faelle) { const ist = rund(ein); out.faelle.push([ein, soll, ist]); }
+    // Einlesen ≠ Darstellen (Build 453): der Export muss ohne sichtbares Markup gezeichnet werden
+    out.bild = [];
+    const zeichne = g => new Promise(res => { const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:-9999px;width:800px'; document.body.appendChild(el);
+      gregRenderGABCInto(g, el, svg => { res(svg ? [...svg.querySelectorAll('text')].map(t => t.textContent).join(' ') : 'KEIN SVG'); el.remove(); }); });
+    for (const [ein] of faelle) {
+      gregImportGABCString('%%\n' + ein, {deferRender: true});
+      const t = await zeichne(gregBuildGABC());
+      if (/[<>\\{}]|KEIN SVG/.test(t)) out.bild.push([ein, t]);
+    }
     for (const [id, g] of stuecke) {
       const a = rund(g), c = rund(a);
       if (a !== c) {
@@ -71,6 +96,7 @@ const FAELLE = [
     if (ist === soll) console.log('ok      ' + ein);
     else { fehler++; console.log('FEHLER  ' + ein + '\n        erwartet: ' + soll + '\n        erhalten: ' + ist); }
   }
+  for (const [ein, t] of res.bild) { fehler++; console.log('BILD    ' + ein + '\n        gezeichnet: ' + t); }
   for (const [id, a, c] of res.instabil) { fehler++; console.log('INSTABIL ' + id + '\n        1. Runde: …' + a + '\n        2. Runde: …' + c); }
   if (errs.length) { fehler += errs.length; console.log('Seitenfehler: ' + errs.join(' | ')); }
   console.log(stuecke.length + ' Stücke stabil geprüft, ' + res.faelle.length + ' gezielte Fälle.');
