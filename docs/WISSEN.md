@@ -360,6 +360,11 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   Terz verschoben, obwohl die Notenbuchstaben gleich blieben (der Volltest verglich nur Buchstaben; prüft seither auch den Kopfschlüssel).
   (3) TeX-Zwangsleerzeichen «\␣» im Kommentar («\Rbar\ Mombr.») stand im Notenbild. Messartefakt: GregoBase-Downloads haben teils
   einen zweiten Kopf («%%» … «%%»); die Analyse muss Abschnitte ohne Noten überspringen (1400 Schein-Befunde «Text fehlt am Anfang»).
+  **Lauf 4 (Build 454): 95.0 % ohne Befund** (19 491 von 20 522). Rest: Leerzeichen-Unterschiede im Rundlauf (506), Rundlauf-Inhalt (372,
+  u. a. Bogenbefehle «[ull:…]», «{}»), Text mitten im Stück (88, v. a. `<alt>` mit Klammern, «(1)» in `<alt>` öffnet für exsurge eine Gruppe),
+  24 Notenfolgen, 16 Zeitüberschreitungen im Notenbild, 6 Abstürze/Hänger (IDs 13355, 15082–15093, 20499). **Offen:** 35 Dateien ganz ohne
+  Schlüssel – Notator behält dann den Schlüssel des zuvor geladenen Stücks (nicht geändert; der Import wird womöglich auch für Ausschnitte ohne
+  Schlüssel genutzt, das wäre zuerst zu prüfen).
 - **Testscans «PDF lesen» (02.12.2026):** liegen als `scan.pdf` (gitignored) in `tests/pdf-lesen/cases/<fall>/`; Quelle Drive-Hauptordner
   (Scans) – Ordner `1r8NqX…` enthält Notator-Exporte (`_Choral/_Orgel`), keine Scans. Zuordnung, die nicht aus dem Namen folgt:
   «Surrexit Dominus vere (solemnis).pdf» = Fall surrexit-ad-cenam (AM S. 458), «… (SR 452 - simplex).pdf» = surrexit-dominus-vere,

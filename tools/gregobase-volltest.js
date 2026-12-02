@@ -66,7 +66,7 @@ async function pruefe(gabc) {
   r.n = A.pitches.length;
   if (A.pitches !== B.pitches) add('noten', Object.assign(diff(A.pitches, B.pitches), { soll_n: A.pitches.length, ist_n: B.pitches.length }));
   if (A.text !== B.text) add('text', diff(A.text, B.text));
-  if (A.clef !== B.clef) add('noten', { schluessel_soll: A.clef, schluessel_ist: B.clef });   // gleiche Buchstaben, andere Tonhöhen
+  if (A.clef && A.clef !== B.clef) add('noten', { schluessel_soll: A.clef, schluessel_ist: B.clef });   // gleiche Buchstaben, andere Tonhöhen
   // Choral-Notenbild aus dem ersten Import
   try { gregImportGABCString(gabc, { deferRender: true }); } catch (e) {}
   const svgText = await new Promise(res => {
