@@ -459,6 +459,7 @@ function gregImportGABCString(gabcStr, opts) {
   // «(In Quadr.)»), andere erschienen wörtlich im Notenbild. Leeres «<sp></sp>» ebenso (GregoBase-Volltest, Build 453).
   body = body.replace(/%[^\n]*/g, '')   // GABC-Kommentar bis Zeilenende (Build 453; vorher als Liedtext übernommen, danach fehlte Text)
     .replace(/<sp>\s*\\([VR])bar\.?\s*<\/sp>\.?|\\([VR])bar\b\.?/g, (m, a, b) => '<sp>' + (a || b) + '/</sp>.')   // «<sp>\Vbar.</sp>» = ℣ (GregorioTeX)
+    .replace(/<v>\s*\\textcolor\{[^}]*\}\{([^}]*)\}\s*<\/v>/g, '$1')   // rote Initiale «<v>\textcolor{red}{L}</v>inguis» → «Linguis»
     .replace(/<v>[\s\S]*?<\/v>/g, '').replace(/<sp>\s*<\/sp>/g, '').replace(/<sp>\s*\*\s*<\/sp>/g, '*')
     .replace(/<\/?clear>/g, '')   // «<clear>*(;)»: Gregorio-Layoutbefehl, verdeckte den Stern
     .replace(/<alt>([\s\S]*?)<\/alt>/g, (m, t) => '<alt>' + gregStripTex(t) + '</alt>');   // «<alt>{\it …}</alt>»: TeX erschien als «{» im Bild
@@ -466,7 +467,7 @@ function gregImportGABCString(gabcStr, opts) {
   gregEntries = [];
   const tokens = [];
   const _raw = gregGabcRawTokens(body.replace(/(^|\s)\*(\s+)\(/g, '$1*()$2('));
-  let _rawNote = 0, _rawClef = 0, _rawCustos = 0, _seenClef = false, _pendingClefLyric = null;
+  let _rawNote = 0, _rawClef = 0, _rawCustos = 0, _seenClef = false, _pendingClefLyric = null, _pendingClefLyricNext = null;
 
   const ctxt = new exsurge.ChantContext();
   ctxt.autoColor = false;
@@ -512,7 +513,10 @@ function gregImportGABCString(gabcStr, opts) {
           const clTxt = (nt.lyrics && nt.lyrics[0]) ? (nt.lyrics[0].gabcRaw || nt.lyrics[0].originalText || '') : '';
           // Silbe mitten im Wort («Ae(c4)sti(d)…»): ohne Leerzeichen weiter, sonst zerfällt das Wort (Build 453)
           const clCont = !!(_raw.clefCont && _raw.clefCont[_rawClef - 1]);   // auch ohne Silbe: «(c3)red(…)» bleibt beisammen (Rundlauf)
-          tokens.push({type: 'raw', gabc: clTxt + '(' + rc + ')', label: '𝄢 Schlüsselwechsel ' + rc + (clTxt ? ' · ' + clTxt : ''), contAfter: clCont || undefined});
+          // Silbe am Schlüssel («in(c4cd)guis»): exsurge zeichnet Text an einem Schlüssel nicht – an die nächste Note geben (Build 454)
+          const clNext = clTxt && nt.lyrics[0].text && _raw.clefNote && _raw.clefNote[_rawClef - 1] && !/<alt>|^\s*[*℣℟]|[VRA]\//.test(clTxt);
+          if (clNext) _pendingClefLyricNext = {text: nt.lyrics[0].text, originalText: nt.lyrics[0].originalText, gabcRaw: nt.lyrics[0].gabcRaw, lyricType: clCont ? 1 : 0};
+          tokens.push({type: 'raw', gabc: (clNext ? '' : clTxt) + '(' + rc + ')', label: '𝄢 Schlüsselwechsel ' + rc + (clTxt && !clNext ? ' · ' + clTxt : ''), contAfter: clCont || undefined});
         }
         // erster Schlüssel mit Silbe und Note in einer Gruppe («AL(c3d)LE…», GregoBase): Silbe an die nächste Note weitergeben –
         // vorher fehlte sie ganz (Build 453). exsurge meldet hier lyricType «Directive», die Wortlage kommt aus der Rohform.
@@ -521,6 +525,7 @@ function gregImportGABCString(gabcStr, opts) {
           _pendingClefLyric = {text: l0.text, originalText: l0.originalText, gabcRaw: l0.gabcRaw, lyricType: cont0 ? 1 : 0};
         }
         _seenClef = true;
+        if (_pendingClefLyricNext) { _pendingClefLyric = _pendingClefLyricNext; _pendingClefLyricNext = null; }
         continue;
       }
       if (cname === 'Virgula') { tokens.push({type: 'raw', gabc: '(`)', label: 'Virgula `'}); continue; }

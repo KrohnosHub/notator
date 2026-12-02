@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-9wjpuczVLzDDa1PdQx2jzJfSZiV+YfA+BVNTDYWva6s=' 'sha256-3VvSRyVRKyHaU+k8izTYJE/OkJwCTm7bQXcqezO7NlA=' 'sha256-5ViiZt4KSmLgvRcgAiYires4OWnBMMFnXtMZxvc8xKU='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-FiWOfGNpAZHkMdtTTX629kn+Mf26K68tXFHrVcYuMIU=' 'sha256-3VvSRyVRKyHaU+k8izTYJE/OkJwCTm7bQXcqezO7NlA=' 'sha256-5ViiZt4KSmLgvRcgAiYires4OWnBMMFnXtMZxvc8xKU='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -948,7 +948,7 @@ function staffPosToGabc(sp) {
 // Note gemerkt; beim Speichern wird es wieder ausgegeben, solange die Note
 // in Notator nicht verändert wurde.
 function gregGabcRawTokens(body) {
-  const notes = [], clefs = [], custos = [], clefCont = [];
+  const notes = [], clefs = [], custos = [], clefCont = [], clefAt = [], clefNote = [];
   const groupRe = /\(([^)]*)\)/g; let g;
   while ((g = groupRe.exec(body))) {
     const nClef0 = clefs.length;
@@ -960,7 +960,7 @@ function gregGabcRawTokens(body) {
       const clef = /^[cf]b?[1-5](@[cf]b?[1-5])?/.exec(t.slice(i));
       // wie exsurge: «(c4d)» = Schlüssel und Note in einer Gruppe (Build 453; vorher fehlte der Schlüssel und mit ihm die Silbe)
       if (clef) {   // wie exsurge an jeder Tokengrenze: auch «(::c4)», «(z0c2)», «(c4d)» (Build 453)
-        clefs.push(clef[0]); i += clef[0].length; last = null; sep = ''; pre = ''; continue; }
+        clefs.push(clef[0]); clefAt.push(notes.length); i += clef[0].length; last = null; sep = ''; pre = ''; continue; }
       if (/[a-mA-M]/.test(c)) {
         const nx = t[i + 1] || '';
         if (nx === 'x' || nx === 'y' || nx === '#') { i += 2; if (t[i] === '?') i++; last = null; continue; } // Vorzeichen
@@ -992,9 +992,9 @@ function gregGabcRawTokens(body) {
     }
     // Schlüssel mitten im Wort («Ae(c4)sti(d)»): direkt nach der Klammer geht der Text weiter (Build 453)
     const cont = /\S/.test(body[groupRe.lastIndex] || ' ');
-    for (let k = nClef0; k < clefs.length; k++) clefCont[k] = cont;
+    for (let k = nClef0; k < clefs.length; k++) { clefCont[k] = cont; clefNote[k] = notes.length > clefAt[k]; }   // Note nach dem Schlüssel in derselben Klammer
   }
-  return { notes, clefs, custos, clefCont };
+  return { notes, clefs, custos, clefCont, clefNote };
 }
 function gregRawNoteSig(n) {
   return [n.pitch, n.shape || 0, !!n.episema, !!n.ictus, n.ictusPos || '', !!n.liquescent, !!n.mora].join('|');
@@ -1451,7 +1451,11 @@ function gregEntriesToBody(entries, clefGabc, clefRaw) {
     // «V/.», «R/.», «A/.» ohne <sp> ausgeben: nur so zeichnet exsurge das ℣-Zeichen, «<sp>V/</sp>» erschien wörtlich im Notenbild
     // (GregoBase-Volltest, Build 453; Build 444 hatte <sp> für den Rundlauf gesetzt – der Import liest den Schrägstrich jetzt aus originalText)
     if (e.type === 'special')        { frags.push({text: String(e.text), glue:false, special: true}); }
-    else if (e.type === 'textonly')  { frags.push({text: e.text + '()', glue: (() => {      // auch nach einer Silbe mit Noten desselben Worts («glo()ri(f)a()»)
+    else if (e.type === 'textonly')  {
+      // Text vor «V/.»/«R/.» in derselben Gruppe («* Deus. R/. Ne.()», GregoBase) zeichnet exsurge nicht – als eigene Gruppe davor (Build 454)
+      const vSplit = /^(.*\S)\s+([VRA]\/[\s\S]*)$/.exec(e.text || '');
+      if (vSplit) { frags.push({text: vSplit[1] + '()', glue: false}); frags.push({text: vSplit[2] + '()', glue: false}); lastWasLinebreak = false; continue; }
+      frags.push({text: e.text + '()', glue: (() => {      // auch nach einer Silbe mit Noten desselben Worts («glo()ri(f)a()»)
       if (typeof e.mappingIdx !== 'number') return false;
       for (let j = idx - 1; j >= 0; j--) { const n = entries[j]; if (n.type === 'linebreak' || n.type === 'comment') continue; return n.mappingIdx === e.mappingIdx && (n.type === 'note' || n.type === 'textonly'); }
       return false; })(), contAfter: (() => {
@@ -8496,6 +8500,7 @@ function gregImportGABCString(gabcStr, opts) {
   // «(In Quadr.)»), andere erschienen wörtlich im Notenbild. Leeres «<sp></sp>» ebenso (GregoBase-Volltest, Build 453).
   body = body.replace(/%[^\n]*/g, '')   // GABC-Kommentar bis Zeilenende (Build 453; vorher als Liedtext übernommen, danach fehlte Text)
     .replace(/<sp>\s*\\([VR])bar\.?\s*<\/sp>\.?|\\([VR])bar\b\.?/g, (m, a, b) => '<sp>' + (a || b) + '/</sp>.')   // «<sp>\Vbar.</sp>» = ℣ (GregorioTeX)
+    .replace(/<v>\s*\\textcolor\{[^}]*\}\{([^}]*)\}\s*<\/v>/g, '$1')   // rote Initiale «<v>\textcolor{red}{L}</v>inguis» → «Linguis»
     .replace(/<v>[\s\S]*?<\/v>/g, '').replace(/<sp>\s*<\/sp>/g, '').replace(/<sp>\s*\*\s*<\/sp>/g, '*')
     .replace(/<\/?clear>/g, '')   // «<clear>*(;)»: Gregorio-Layoutbefehl, verdeckte den Stern
     .replace(/<alt>([\s\S]*?)<\/alt>/g, (m, t) => '<alt>' + gregStripTex(t) + '</alt>');   // «<alt>{\it …}</alt>»: TeX erschien als «{» im Bild
@@ -8503,7 +8508,7 @@ function gregImportGABCString(gabcStr, opts) {
   gregEntries = [];
   const tokens = [];
   const _raw = gregGabcRawTokens(body.replace(/(^|\s)\*(\s+)\(/g, '$1*()$2('));
-  let _rawNote = 0, _rawClef = 0, _rawCustos = 0, _seenClef = false, _pendingClefLyric = null;
+  let _rawNote = 0, _rawClef = 0, _rawCustos = 0, _seenClef = false, _pendingClefLyric = null, _pendingClefLyricNext = null;
 
   const ctxt = new exsurge.ChantContext();
   ctxt.autoColor = false;
@@ -8549,7 +8554,10 @@ function gregImportGABCString(gabcStr, opts) {
           const clTxt = (nt.lyrics && nt.lyrics[0]) ? (nt.lyrics[0].gabcRaw || nt.lyrics[0].originalText || '') : '';
           // Silbe mitten im Wort («Ae(c4)sti(d)…»): ohne Leerzeichen weiter, sonst zerfällt das Wort (Build 453)
           const clCont = !!(_raw.clefCont && _raw.clefCont[_rawClef - 1]);   // auch ohne Silbe: «(c3)red(…)» bleibt beisammen (Rundlauf)
-          tokens.push({type: 'raw', gabc: clTxt + '(' + rc + ')', label: '𝄢 Schlüsselwechsel ' + rc + (clTxt ? ' · ' + clTxt : ''), contAfter: clCont || undefined});
+          // Silbe am Schlüssel («in(c4cd)guis»): exsurge zeichnet Text an einem Schlüssel nicht – an die nächste Note geben (Build 454)
+          const clNext = clTxt && nt.lyrics[0].text && _raw.clefNote && _raw.clefNote[_rawClef - 1] && !/<alt>|^\s*[*℣℟]|[VRA]\//.test(clTxt);
+          if (clNext) _pendingClefLyricNext = {text: nt.lyrics[0].text, originalText: nt.lyrics[0].originalText, gabcRaw: nt.lyrics[0].gabcRaw, lyricType: clCont ? 1 : 0};
+          tokens.push({type: 'raw', gabc: (clNext ? '' : clTxt) + '(' + rc + ')', label: '𝄢 Schlüsselwechsel ' + rc + (clTxt && !clNext ? ' · ' + clTxt : ''), contAfter: clCont || undefined});
         }
         // erster Schlüssel mit Silbe und Note in einer Gruppe («AL(c3d)LE…», GregoBase): Silbe an die nächste Note weitergeben –
         // vorher fehlte sie ganz (Build 453). exsurge meldet hier lyricType «Directive», die Wortlage kommt aus der Rohform.
@@ -8558,6 +8566,7 @@ function gregImportGABCString(gabcStr, opts) {
           _pendingClefLyric = {text: l0.text, originalText: l0.originalText, gabcRaw: l0.gabcRaw, lyricType: cont0 ? 1 : 0};
         }
         _seenClef = true;
+        if (_pendingClefLyricNext) { _pendingClefLyric = _pendingClefLyricNext; _pendingClefLyricNext = null; }
         continue;
       }
       if (cname === 'Virgula') { tokens.push({type: 'raw', gabc: '(`)', label: 'Virgula `'}); continue; }

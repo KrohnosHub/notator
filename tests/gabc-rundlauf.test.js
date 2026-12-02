@@ -37,7 +37,10 @@ const FAELLE = [
   ['(c4) bis.(d.) (::) Parce Dómine.( Z-) 1. Fle(h)', '(c4) bis.(d.) (::) Parce Dómine.() (Z) 1. Fle(h)'],
   // Schlüsselwechsel mitten im Wort, auch mit Note in derselben Gruppe
   ['(c4) a(g) Ae(c4)sti(d)má(fg) b(g)', '(c4) a(g) Ae(c4)sti(d)má(fg) b(g)'],
-  ['(c4) a(g) De(c4d)dé(fg) b(g)', '(c4) a(g) De(c4)(d)dé(fg) b(g)'],
+  ['(c4) a(g) De(c4d)dé(fg) b(g)', '(c4) a(g) (c4)De(d)dé(fg) b(g)'],
+  ['(c4) di.(cd) (::) <v>\\textcolor{red}{L}</v>in(c4cd)guis(dh) lo(h)', '(c4) di.(cd) (::) (c4)Lin(cd)guis(dh) lo(h)'],
+  ['(c4) a(g) (::) ()* Deus. <sp>R/</sp>. Ne.()', '(c4) a(g) (::) * Deus.() R/. Ne.()'],
+  ['(c4) a(g.) (;) * <i>ij.</i>() b(h)', '(c4) a(g.) (;) * <i>ij.</i>() b(h)'],
   // «*» am Trennstrich nicht verdoppeln; TeX «<v>…</v>» und «<sp>*</sp>»
   ['(c4) {ia}.(g.) * ~(;) b(g)', '(c4) {ia}.(g.) * ~(;) b(g)'],
   ['(c4) a(g) (z) <v>(</v><i>In Quadr.</i><v>)</v>() di(f)cit(gh)', '(c4) a(g) (z) <i>In Quadr.</i>() di(f)cit(gh)'],
