@@ -118,10 +118,14 @@ async function neueSeite(b) {
 }
 
 (async () => {
-  const b = await chromium.launch();
+  // Browser bei Absturz neu starten; Seite alle 300 Dateien erneuern (sonst wird sie mit der Zeit immer langsamer)
+  let b = await chromium.launch(), bNeu = null;
+  const browser = async () => { if (b.isConnected()) return b;
+    if (!bNeu) bNeu = chromium.launch().then(x => { b = x; bNeu = null; return x; }); return bNeu; };
+  const seite = async () => { for (let k = 0; ; k++) { try { return await neueSeite(await browser()); } catch (e) { if (k > 3) throw e; } } };
   const ergebnis = {}; let next = 0, fertig = 0; const t0 = Date.now();
   async function worker() {
-    let s = await neueSeite(b);
+    let s = await seite(), n = 0;
     while (next < files.length) {
       const f = files[next++], id = f.replace('.gabc', '');
       const gabc = fs.readFileSync(path.join(DIR, f), 'utf8');
@@ -132,13 +136,15 @@ async function neueSeite(b) {
       } catch (e) {
         r = { fehler: [['absturz', String(e.message).slice(0, 160)]] };
         try { await s.p.close(); } catch (x) {}
-        s = await neueSeite(b);
+        s = await seite(); n = 0;
       }
       if (s.errs.length) r.fehler.push(['seitenfehler', [...new Set(s.errs)].join(' | ')]);
       ergebnis[id] = r;
-      if (++fertig % 500 === 0) console.error(fertig + '/' + files.length + ' (' + Math.round((Date.now() - t0) / 1000) + ' s)');
+      if (++fertig % 500 === 0) { console.error(fertig + '/' + files.length + ' (' + Math.round((Date.now() - t0) / 1000) + ' s)');
+        if (OUT) fs.writeFileSync(OUT + '.teil', JSON.stringify(ergebnis)); }
+      if (++n >= 300) { try { await s.p.close(); } catch (x) {} s = await seite(); n = 0; }
     }
-    await s.p.close();
+    try { await s.p.close(); } catch (x) {}
   }
   await Promise.all(Array.from({ length: WORKERS }, worker));
   await b.close();
