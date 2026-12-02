@@ -230,11 +230,30 @@ function gregShowSelfTestModal(summary, results) {
 function gregStripTex(t) {
   return String(t).replace(/\\Vbar\b/g, '℣').replace(/\\Rbar\b/g, '℟').replace(/\\\//g, '').replace(/\\[A-Za-z]+\s?/g, '').replace(/\\(?:[^A-Za-z]|$)/g, ' ').replace(/[{}]/g, '').replace(/\s{2,}/g, ' ').trim();
 }
+// Stil-Tags über Silbengrenzen («I<sc>n(c!d)</sc> (::)», GregoBase): exsurge sieht je Silbe nur einen Teil und schrieb ein «%»
+// (Kapitälchen-Markup) in den Text – beim nächsten Import galt der Rest der Zeile als Kommentar (Build 455). Je Silbe schliessen
+// und bei der nächsten wieder öffnen.
+function gregBalanceStyleTags(body) {
+  const parts = String(body).split(/(\([^()]*\))/), open = [];
+  for (let i = 0; i < parts.length; i += 2) {
+    let t = open.map(n => '<' + n + '>').join('') + parts[i];
+    parts[i].replace(/<(\/?)(sc|b|ul|c|e)>/gi, (m, cl, n) => {
+      n = n.toLowerCase();
+      if (!cl) open.push(n); else { const k = open.lastIndexOf(n); if (k >= 0) open.splice(k, 1); }
+      return m;
+    });
+    t += open.slice().reverse().map(n => '</' + n + '>').join('');
+    for (let u = ''; u !== t; ) { u = t; t = t.replace(/<(sc|b|ul|c|e)>(\s*)<\/\1>/gi, '$2'); }
+    parts[i] = t;
+  }
+  return parts.join('');
+}
 function gregImportGABCString(gabcStr, opts) {
   function cleanSyl(s) {
     s = s.replace(/<sp>ae<\/sp>/gi, 'æ');
     s = s.replace(/<sp>aé<\/sp>/gi, 'ǽ');
     s = s.replace(/<sp>oe<\/sp>/gi, 'œ');
+    s = s.replace(/<sp>\s*([VRA])\/\s*<\/sp>\.?/g, '$1/.');   // Gregorio «<sp>R/</sp>» = ℟; exsurge zeichnet nur «R/.» (Build 455)
     s = s.replace(/<sp>([^<]+)<\/sp>/gi, '$1');
     s = s.replace(/<\/?nlba>/gi, ''); // nlba: Gregorio-Umbruchsperre, ohne Gegenstück in exsurge
     // Standard gabc special-character tags for italic/bold/small-caps/
@@ -464,7 +483,12 @@ function gregImportGABCString(gabcStr, opts) {
     .replace(/<v>\s*\\textcolor\{[^}]*\}\{([^}]*)\}\s*<\/v>/g, '$1')   // rote Initiale «<v>\textcolor{red}{L}</v>inguis» → «Linguis»
     .replace(/<v>[\s\S]*?<\/v>/g, '').replace(/<sp>\s*<\/sp>/g, '').replace(/<sp>\s*\*\s*<\/sp>/g, '*')
     .replace(/<\/?clear>/g, '')   // «<clear>*(;)»: Gregorio-Layoutbefehl, verdeckte den Stern
-    .replace(/<alt>([\s\S]*?)<\/alt>/g, (m, t) => '<alt>' + gregStripTex(t) + '</alt>');   // «<alt>{\it …}</alt>»: TeX erschien als «{» im Bild
+    .replace(/\\P(?![A-Za-z])/g, '¶')   // «<sp>\P</sp>» (GregorioTeX-Absatzzeichen) erschien als «\P» im Bild (Build 455)
+    // «<alt>(1)</alt>»: Klammern im Hinweistext öffneten für exsurge eine Notengruppe – Text danach fehlte (Build 455)
+    .replace(/<alt>([\s\S]*?)<\/alt>/g, (m, t) => '<alt>' + gregStripTex(t).replace(/[()]/g, '') + '</alt>');   // «<alt>{\it …}</alt>»: TeX erschien als «{» im Bild
+  // Text an einem Custos allein («<i>Ant.</i>(f+)», GregoBase): zeichnet exsurge nicht – als Silbe ohne Noten davor (Build 455)
+  body = body.replace(/\)([^()]*\S)\(\s*([a-mA-M]\+)\s*\)/g, ')$1() ($2)');
+  body = gregBalanceStyleTags(body.replace(/<(c|b|sc|ul)><i>([^<]*)<\/i><\/\1>/gi, '<i><$1>$2</$1></i>'));   // «<c><i>Ps.</i></c>» → «<i><c>Ps.</c></i>»
   gregPush();
   gregEntries = [];
   const tokens = [];
@@ -498,7 +522,8 @@ function gregImportGABCString(gabcStr, opts) {
     // of a Directive-type (lyricType 4) bar notation with empty/short text,
     // by checking the raw source string for this mapping.
     const srcTrimmed = (m.source || '').trim();
-    const hasLeadingAsterisk = /^\*/.test(srcTrimmed);
+    // «†» behandelt exsurge wie «*» (Direktive) – vorher ging «†(,)» verloren (GregoBase-Volltest, Build 455)
+    const leadSym = /^[*†]/.exec(srcTrimmed), hasLeadingAsterisk = !!leadSym, leadChar = leadSym ? leadSym[0] : '*';
     let asteriskEmitted = false;
     // Reset per mapping -- see the glued-directive/italic handling below
     // (guards the srcTrimmed.includes('<i>') fallback from firing more
@@ -512,7 +537,9 @@ function gregImportGABCString(gabcStr, opts) {
         // erster Schlüssel = Kopfschlüssel; jeder weitere = Schlüsselwechsel im Stück
         const rc = _raw.clefs[_rawClef++];
         if (_seenClef && rc) {
-          const clTxt = (nt.lyrics && nt.lyrics[0]) ? (nt.lyrics[0].gabcRaw || nt.lyrics[0].originalText || '') : '';
+          let clTxt = (nt.lyrics && nt.lyrics[0]) ? (nt.lyrics[0].gabcRaw || nt.lyrics[0].originalText || '') : '';
+          // «<sp>V/</sp>. (c3)»: ℣/℟ am Schlüsselwechsel stand in der Rohform und erschien wörtlich im Bild – als eigenen Eintrag davor (Build 455)
+          if (/(^|>|\s)[VRA]\/|[VRA]<\/sp>/.test(clTxt)) { tokens.push({type: 'special', text: cleanSyl(clTxt)}); clTxt = ''; }
           // Silbe mitten im Wort («Ae(c4)sti(d)…»): ohne Leerzeichen weiter, sonst zerfällt das Wort (Build 453)
           const clCont = !!(_raw.clefCont && _raw.clefCont[_rawClef - 1]);   // auch ohne Silbe: «(c3)red(…)» bleibt beisammen (Rundlauf)
           // Silbe am Schlüssel («in(c4cd)guis»): exsurge zeichnet Text an einem Schlüssel nicht – an die nächste Note geben (Build 454)
@@ -530,7 +557,21 @@ function gregImportGABCString(gabcStr, opts) {
         if (_pendingClefLyricNext) { _pendingClefLyric = _pendingClefLyricNext; _pendingClefLyricNext = null; }
         continue;
       }
-      if (cname === 'Virgula') { tokens.push({type: 'raw', gabc: '(`)', label: 'Virgula `'}); continue; }
+      if (cname === 'Virgula') {
+        // Silbe an der Virgula («stel(`h>)la», «the(`) re»): ging verloren (GregoBase-Volltest, Build 455). Folgt in derselben Gruppe
+        // eine Note ohne eigene Silbe, bekommt sie die Silbe; sonst bleibt sie mit der Virgula in der Rohform.
+        const vl = nt.lyrics && nt.lyrics[0] && nt.lyrics[0].text ? nt.lyrics[0] : null;
+        const nxt = (m.notations || [])[(m.notations || []).indexOf(nt) + 1];
+        if (vl && nxt && !(nxt.lyrics && nxt.lyrics[0] && nxt.lyrics[0].text) && nxt.notes && nxt.notes.length) {
+          const nx2 = (m.notations || [])[(m.notations || []).indexOf(nxt) + 1];
+          _pendingClefLyric = {text: vl.text, originalText: vl.originalText, gabcRaw: vl.gabcRaw, lyricType: nx2 ? 1 : 0};
+          tokens.push({type: 'raw', gabc: '(`)', label: 'Virgula `'});
+        } else if (vl) {
+          const vt = vl.gabcRaw || vl.originalText || vl.text;
+          tokens.push({type: 'raw', gabc: vt + '(`)', label: 'Virgula ` · ' + vt, contAfter: !!nxt || undefined});   // exsurge meldet hier «Directive»; folgt im selben Wort (Mapping) mehr, geht das Wort weiter
+        } else tokens.push({type: 'raw', gabc: '(`)', label: 'Virgula `'});
+        continue;
+      }
       // Text an einer Gruppe nur mit Umbruch oder Custos («Lumen.(h+Z-)», «Parce Dómine.( Z-)», GregoBase) ging verloren – als Silbe ohne Noten behalten (Build 453)
       if ((cname === 'ChantLineBreak' || cname === 'Custos') && nt.lyrics && nt.lyrics[0] && (nt.lyrics[0].originalText || nt.lyrics[0].text)) {
         const lt0 = cleanSyl(nt.lyrics[0].originalText || nt.lyrics[0].text).trim();
@@ -557,7 +598,7 @@ function gregImportGABCString(gabcStr, opts) {
 
       if (BAR_MAP[cname] !== undefined) {
         if (hasLeadingAsterisk && !asteriskEmitted) {
-          tokens.push({type:'special', text: '*'});
+          tokens.push({type:'special', text: leadChar});
           asteriskEmitted = true;
         }
         // A syllable can be attached directly to a bare divisio notation
@@ -571,7 +612,7 @@ function gregImportGABCString(gabcStr, opts) {
         if (nt.lyrics && nt.lyrics[0] && nt.lyrics[0].text) {
           // «V/.» am Trennstrich: lyric.text hat den Schrägstrich schon verloren («V.» = normales V) – originalText behält ihn (Build 453)
           // führender «*» ist oben schon als eigener Eintrag ausgegeben – sonst kam er bei jedem Rundlauf einmal mehr dazu («* ~(;)», Build 453)
-          const unStar = t => hasLeadingAsterisk ? String(t).replace(/^\s*\*\s*/, '') : t;
+          const unStar = t => hasLeadingAsterisk ? String(t).replace(/^\s*[*†]\s*/, '') : t;
           const lo = unStar(nt.lyrics[0].originalText || '');
           const hasV = /(^|>|\s)[VRA]\/|[VRA]<\/sp>/.test(lo);
           // «<i>ij.</i> V/.(::)»: ohne eigene Klammern zeichnet exsurge das «ij.» nicht – als eigenen Eintrag abtrennen
@@ -653,7 +694,7 @@ function gregImportGABCString(gabcStr, opts) {
             tokens.push(cname === 'TextOnly' ? {type: 'textonly', text: cleanSyl(rawLyric), mappingIdx} : {type: 'special', text: cleanSyl(rawLyric)});
           }
         } else if (hasLeadingAsterisk && !asteriskEmitted) {
-          tokens.push({type:'special', text: '*'});
+          tokens.push({type:'special', text: leadChar});
           asteriskEmitted = true;
         }
         continue;
@@ -682,7 +723,7 @@ function gregImportGABCString(gabcStr, opts) {
 
       if (lyric && lyric.text) {
         if (hasLeadingAsterisk && !asteriskEmitted) {
-          tokens.push({type:'special', text: '*'});
+          tokens.push({type:'special', text: leadChar});
           asteriskEmitted = true;
         }
         const lyricType = lyric.lyricType;
@@ -697,7 +738,7 @@ function gregImportGABCString(gabcStr, opts) {
         // 'special'-Eintrag übernommen -- exsurge lässt ihn aber (anders als
         // bei Directive-Notationen) im Silbentext stehen ("* ter"). Ohne
         // Abschneiden exportierte Notator den Stern darum doppelt.
-        if (hasLeadingAsterisk) rawText = rawText.replace(/^\s*\*\s*/, '');
+        if (hasLeadingAsterisk) rawText = rawText.replace(/^\s*[*†]\s*/, '');
         let italic = false;
         // GLUED-DIRECTIVE FIX (2026-08-10): a source like GregoBase's
         // "<i>Ps.</i> Can(ehg)" (no "()" after the closing tag) has NO note
@@ -714,7 +755,8 @@ function gregImportGABCString(gabcStr, opts) {
         // "Can", AND (see italicConsumedInMapping below) the italic flag
         // then also incorrectly bled onto "tá"/"te", the OTHER syllables
         // of "Cantáte" -- not just the merged one.
-        const gluedDirectiveMatch = rawText.match(/^<i>([^<]+)<\/i>\s*(\S[\s\S]*)$/i);
+        // auch mit Tags im Kursivteil («<i><c>Ps.</c></i> Ve», GregoBase; vorher wurde das ganze Wort kursiv und «_» erschien, Build 455)
+        const gluedDirectiveMatch = rawText.match(/^<i>((?:(?!<\/?i>)[\s\S])+)<\/i>\s*(\S[\s\S]*)$/i);
         if (gluedDirectiveMatch) {
           tokens.push({type: 'directive', text: cleanSyl(gluedDirectiveMatch[1])});
           rawText = gluedDirectiveMatch[2];

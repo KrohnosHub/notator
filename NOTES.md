@@ -1,4 +1,4 @@
-# Notator – Stand Build 454 (02.12.2026)
+# Notator – Stand Build 455 (02.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -12,7 +12,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
 
-## Neu in Build 298–454 (Auszug)
+## Neu in Build 298–455 (Auszug)
+
+- **GABC/GregoBase (455):** Pes quassus (Oriscus aufwärts) bekam beim Speichern eine Zusatznote «i», sobald die Original-Schreibweise nicht mehr galt (z. B. nach Bearbeiten). Kapitälchen/Fett über eine Silbengrenze («I<sc>n(c!d)</sc>») schrieben ein «%» – beim nächsten Öffnen fehlte der Rest der Zeile. Silbe an einer Virgula («stel(`h>)la») ging verloren. ℣/℟ an einem Schlüsselwechsel und «<sp>R/</sp>» ohne Punkt erschienen wörtlich im Notenbild. «<c><i>Ps.</i></c>» machte das Folgewort kursiv. «†» am Trennstrich, Text an einem Custos («<i>Ant.</i>(f+)»), Klammern in `<alt>` und «\P» behoben; Strophae mit Liqueszenz («hs<s<s<») behalten ihre Schreibweise.
 
 - **GABC/GregoBase (454):** Stücke mit Oriscus vor gleich hoher Note («joj») waren nach dem Import ganz leer (exsurge-Patch). Steht der Kopfschlüssel mit einer Note in derselben Klammer («Jam(c4d)»), wurde c3 angenommen – alle Tonhöhen falsch. Text vor ℣/℟ in derselben Gruppe fehlte im Notenbild; «* <i>ij.</i>» verlor die Kursivschrift; Silbe an einem Schlüsselwechsel («in(c4cd)guis») geht an die Note; rote TeX-Initiale («<v>\textcolor{red}{L}</v>») wird zum Buchstaben; TeX-Leerzeichen im Kommentar erschien im Bild. Voller GregoBase-Lauf: 79.6 → 83.4 % ohne Befund (vor diesen letzten Korrekturen). Begleitsatz: Kosten für Einzelachtel als Schalter `_clKEinzel` (Standard unverändert).
 

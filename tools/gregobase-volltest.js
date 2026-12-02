@@ -34,7 +34,8 @@ async function pruefe(gabc) {
   const analyse = src => {
     let b = body(src).replace(/%[^\n]*/g, '');
     b = b.replace(/<v>\s*\\textcolor\{[^}]*\}\{([^}]*)\}\s*<\/v>/g, '$1');   // rote Initiale: Notator übernimmt den Buchstaben
-    b = b.replace(/<v>[\s\S]*?<\/v>/g, '');                 // TeX-Befehle: stellt Notator bewusst nicht dar
+    b = b.replace(/<v>[\s\S]*?<\/v>/g, '');
+    b = b.replace(/<alt>[\s\S]*?<\/alt>/g, '');   // Hinweistext; Klammern darin sind keine Noten                 // TeX-Befehle: stellt Notator bewusst nicht dar
     const pitches = [], text = [];
     const rx = /([^()]*)\(([^)]*)\)/g; let m;
     while ((m = rx.exec(b))) {
@@ -42,13 +43,15 @@ async function pruefe(gabc) {
       let g = m[2].replace(/\[[^\]]*\]/g, '').split('|')[0];
       g = g.replace(/[cf]b?[1-4](?![0-9])/g, ' ');   // Schlüssel: exsurge liest sie an jeder Tokengrenze
       const t = g.replace(/[a-mA-M][xy#]/g, '').replace(/[a-mA-M]\+/g, '');   // Vorzeichen und Custos sind keine Noten
+      let hat = '';   // wie exsurge: weiteres «s»/«v» derselben Note = neue Note («gvv», «hs<s<»)
       for (let i = 0; i < t.length; i++) {
         const c = t[i];
-        if (/[a-mA-M]/.test(c)) pitches.push(c.toLowerCase());
-        else if ((c === 'v' || c === 's') && t[i - 1] === c && pitches.length) pitches.push(pitches[pitches.length - 1]);   // vv, ss: weitere Note
+        if (/[a-mA-M]/.test(c)) { pitches.push(c.toLowerCase()); hat = ''; }
+        else if ((c === 'v' || c === 's') && pitches.length) { if (hat.indexOf(c) >= 0) { pitches.push(pitches[pitches.length - 1]); hat = ''; } hat += c; }
+        else if (/[\/!,;:() ]/.test(c)) hat = '';
       }
     }
-    const norm = s => s.replace(/<sp>\s*[VRA]\/\s*<\/sp>|\b[VRA]\/|[℣℟]/g, '').replace(/<sp>\s*'?(ae|æ)\s*<\/sp>/gi, 'ae').replace(/<sp>\s*'?(oe|œ)\s*<\/sp>/gi, 'oe').replace(/<sp>[^<]*<\/sp>/g, '')
+    const norm = s => s.replace(/<sp>\s*[VRA]\/\s*<\/sp>|(?<![A-Za-z])[VRA]\/|[℣℟]/g, '').replace(/<sp>\s*'?(ae|æ)\s*<\/sp>/gi, 'ae').replace(/<sp>\s*'?(oe|œ)\s*<\/sp>/gi, 'oe').replace(/<sp>[^<]*<\/sp>/g, '')
       .replace(/<alt>[\s\S]*?<\/alt>/g, '').replace(/<[^>]*>/g, '').replace(/[æǽ]/g, 'ae').replace(/[œ]/g, 'oe').replace(/[ÆǼ]/g, 'AE').replace(/Œ/g, 'OE')
       .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z]/g, '').toLowerCase();
     const k = b.match(/\(\s*([cf]b?[1-4])(?![0-9])/);
@@ -61,7 +64,8 @@ async function pruefe(gabc) {
   try { gregImportGABCString(exp1, { deferRender: true }); exp2 = gregBuildGABC(); }
   catch (e) { add('rundlauf', 'Reimport: ' + String(e && e.message || e).slice(0, 160)); }
   const nb = s => body(s).replace(/\s+/g, ' ').trim();
-  if (exp2 !== undefined && nb(exp1) !== nb(exp2)) { const d = diff(nb(exp1), nb(exp2)); add('rundlauf', d); }
+  // nur Leerzeichen verschieden (z. B. «(e)(;) Men» → «(;)Men» → «(;) Men»): eigene Kategorie, im Notenbild nicht sichtbar
+  if (exp2 !== undefined && nb(exp1) !== nb(exp2)) { const d = diff(nb(exp1), nb(exp2)); add(nb(exp1).replace(/ /g, '') === nb(exp2).replace(/ /g, '') ? 'rundlauf-abstand' : 'rundlauf', d); }
   const A = analyse(gabc), B = analyse(exp1);
   r.n = A.pitches.length;
   if (A.pitches !== B.pitches) add('noten', Object.assign(diff(A.pitches, B.pitches), { soll_n: A.pitches.length, ist_n: B.pitches.length }));

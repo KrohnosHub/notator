@@ -89,12 +89,17 @@ function gregGabcRawTokens(body) {
           if (d === '[') { const k = t.indexOf(']', j); j = k < 0 ? t.length : k + 1; continue; }
           break;
         }
-        const suf = t.slice(i + 1, j), rep = /^(v{2,3}|s{2,3})(?![0-9])/.exec(suf);
-        if (rep) {                                               // Bivirga/Trivirga «gvv», Distropha/Tristropha «gss»: je Zeichen eine Note (Build 444)
-          for (let r = 0; r < rep[1].length; r++) {
-            last = { pitch: c.toLowerCase(), pre: r ? '' : pre, suf: rep[1][0] + (r === rep[1].length - 1 ? suf.slice(rep[1].length) : ''), sep: r ? '' : sep, cont: r > 0 };
-            notes.push(last);
-          }
+        const suf = t.slice(i + 1, j);
+        // wie exsurge: jedes weitere «s»/«v» derselben Note beginnt eine neue Note gleicher Tonhöhe – «gvv», «gss» (Build 444),
+        // auch mit Zeichen dazwischen: «hs<s<s<» = drei Strophae (Build 455)
+        const teile = []; let cur = '';
+        for (const ch of suf) {
+          if ((ch === 's' || ch === 'v') && cur.indexOf(ch) >= 0) { teile.push(cur); cur = ''; }
+          cur += ch;
+        }
+        teile.push(cur);
+        if (teile.length > 1) {
+          teile.forEach((sf, r) => { last = { pitch: c.toLowerCase(), pre: r ? '' : pre, suf: sf, sep: r ? '' : sep, cont: r > 0 }; notes.push(last); });
           i = j; sep = ''; pre = ''; continue;
         }
         last = { pitch: c.toLowerCase(), pre, suf, sep };
@@ -131,8 +136,6 @@ function buildSingleNeumeGABC(e) {
   if (e.notes && e.notes.length) {
     // NoteShapeModifiers constants (from exsurge):
     // Ascending=1, Descending=2, Liquescent=4, Cavum=8, ...
-    const SM_ASCENDING  = 1;
-    const SM_DESCENDING = 2;
     // Accidentals are NOT emitted here — emitParenGroup() always prepends a
     // standalone accidental group ("(ix)(hi)" GABC convention) before
     // calling this function, for single- AND multi-note neumes alike, using
@@ -147,13 +150,9 @@ function buildSingleNeumeGABC(e) {
         if (n.gabcCont && i > 0 && e.notes[i - 1].pitch === n.pitch && e.notes[i - 1].gabcSuf !== undefined) return n.gabcSuf;   // «hvv»: Folge-Virga ohne Tonbuchstaben
         return (n.gabcPre || '') + pc + n.gabcSuf;
       }
-      // ix prefix (ascending quilisma/oriscus variant) = shapeModifiers & Ascending
-      let prefix = '';
-      if (n.shapeModifiers) {
-        if (n.shapeModifiers & SM_ASCENDING)  prefix = 'i';
-        // > (descending modifier) not represented in GABC pitch notation
-      }
-      let s = prefix;
+      // shapeModifiers Ascending/Descending setzt exsurge beim Oriscus selbst (Richtung zur Folgenote) – nicht ausgeben.
+      // Früher stand hier ein Präfix «i»: in GABC eine eigene Tonhöhe, jeder Pes quassus ohne Rohform bekam eine Zusatznote (Build 455).
+      let s = '';
       // Pitch: Inclinatum (shape 2) = uppercase
       const pitchChar = (n.shape === 2) ? n.pitch.toUpperCase() : n.pitch;
       s += pitchChar;
@@ -662,7 +661,8 @@ function gregEntriesToBody(entries, clefGabc, clefRaw) {
     if (f.special && nx && !nx.div && !nx.glue && /^\(/.test(nx.text)) t += '()';
     body += (f.glue || (frags[i - 1] && frags[i - 1].contAfter) ? '' : ' ') + t;
   });
-  return body.trim();
+  // leere Gruppe «()» am Stückende (GregoBase «… (::) ()»): fiel beim nächsten Import weg – gleich weglassen (Build 455)
+  return body.trim().replace(/\s\(\)$/, '');
 }
 
 function gregBuildGABC() {
