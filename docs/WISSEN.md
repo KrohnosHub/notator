@@ -349,6 +349,11 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   (4) Gregorio-Eigenheiten, die exsurge nicht kennt, beim Einlesen entfernen: `% Kommentar`, `<clear>`, `<v>…</v>`, TeX in `<alt>`/Kommentar
   (`gregStripTex`), `<sp>\Vbar.</sp>` → ℣. Die ersten 4000 IDs sind nicht repräsentativ: dort 98.7 % ohne Befund, über alle 79.6 % (vor
   diesen Korrekturen). Restbefunde: Leerzeichen-Unterschiede im Rundlauf, Text in `<alt>`/Zeilen ohne Noten, einzelne Zeitüberschreitungen.
+- **GregoBase-Volltest, zweite Runde (Build 454, 02.12.2026):** weitere Muster aus den späteren GregoBase-IDs: Text vor «V/.»/«R/.» in derselben
+  Gruppe («* Deus. R/. Ne.()») zeichnet exsurge nicht → beim Export als eigene Gruppe davor; «* <i>ij.</i>()» verlor die Kursivschrift (Stern
+  vor der Kursiv-Prüfung abtrennen); Silbe an einem Schlüsselwechsel mit Note in derselben Klammer («in(c4cd)guis», «De(c4d)») an die Note
+  weitergeben – ohne Note in der Klammer («Ae(c3)sti») bleibt sie am Schlüssel; rote Initiale `<v>\textcolor{red}{L}</v>` → «L».
+  Bewusst nicht geändert: Leerzeichen nach einem Trennstrich vor einer Silbe («(;)et») – nur Abstand, meist Tippfehler in GregoBase.
 - **Testscans «PDF lesen» (02.12.2026):** liegen als `scan.pdf` (gitignored) in `tests/pdf-lesen/cases/<fall>/`; Quelle Drive-Hauptordner
   (Scans) – Ordner `1r8NqX…` enthält Notator-Exporte (`_Choral/_Orgel`), keine Scans. Zuordnung, die nicht aus dem Namen folgt:
   «Surrexit Dominus vere (solemnis).pdf» = Fall surrexit-ad-cenam (AM S. 458), «… (SR 452 - simplex).pdf» = surrexit-dominus-vere,
