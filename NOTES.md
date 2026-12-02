@@ -1,4 +1,4 @@
-# Notator – Stand Build 453 (02.12.2026)
+# Notator – Stand Build 454 (02.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -12,7 +12,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
 
-## Neu in Build 298–453 (Auszug)
+## Neu in Build 298–454 (Auszug)
+
+- **GABC/GregoBase (454):** Stücke mit Oriscus vor gleich hoher Note («joj») waren nach dem Import ganz leer (exsurge-Patch). Steht der Kopfschlüssel mit einer Note in derselben Klammer («Jam(c4d)»), wurde c3 angenommen – alle Tonhöhen falsch. Text vor ℣/℟ in derselben Gruppe fehlte im Notenbild; «* <i>ij.</i>» verlor die Kursivschrift; Silbe an einem Schlüsselwechsel («in(c4cd)guis») geht an die Note; rote TeX-Initiale («<v>\textcolor{red}{L}</v>») wird zum Buchstaben; TeX-Leerzeichen im Kommentar erschien im Bild. Voller GregoBase-Lauf: 79.6 → 83.4 % ohne Befund (vor diesen letzten Korrekturen). Begleitsatz: Kosten für Einzelachtel als Schalter `_clKEinzel` (Standard unverändert).
 
 - **GregoBase-Volltest (453):** alle 20 502 GregoBase-Stücke durch Import, Export, Notenbild und Orgelfassung geschickt (`tools/gregobase-volltest.js`). Behoben: ℣ am Trennstrich stand als «<sp>V/</sp>» wörtlich im Notenbild (437 der ersten 4000 Stücke); «<clear>*» (sehr häufig) verlor den Stern; Bogenbefehle «[oll:1{1]» wurden zu Noten und Trennstrichen; Text an Zeilenumbruch/Custos («Lumen.(h+Z-)») und die erste Silbe bei «AL(c3d)» gingen verloren; Schlüsselwechsel im Wort zerriss das Wort, nach «(::c4)»/«(z0c2)» verschob sich die Notenzuordnung; GABC-Kommentare («% …») wurden Liedtext; TeX («<v>(</v>», «{\it …}», «\Vbar») stürzte ab oder erschien im Bild; Distropha mit Liqueszenz «(ii~)» brachte das Notenbild zum Absturz (exsurge-Patch); «*» am Trennstrich verdoppelte sich bei jedem Speichern.
 - **PDF lesen (453):** blasse Systeme mit lückenhaften Linien werden über eine Kammsuche in den Lücken zwischen den Systemen gefunden (nur mit erkanntem Schlüssel): Conditor alme Notenzahl 38 → 62 %, Tonhöhen 52 → 92 %; Testset wieder mit «Surrexit/Ad cenam» (49 Fälle).

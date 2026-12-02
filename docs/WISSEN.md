@@ -354,6 +354,12 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   vor der Kursiv-Prüfung abtrennen); Silbe an einem Schlüsselwechsel mit Note in derselben Klammer («in(c4cd)guis», «De(c4d)») an die Note
   weitergeben – ohne Note in der Klammer («Ae(c3)sti») bleibt sie am Schlüssel; rote Initiale `<v>\textcolor{red}{L}</v>` → «L».
   Bewusst nicht geändert: Leerzeichen nach einem Trennstrich vor einer Silbe («(;)et») – nur Abstand, meist Tippfehler in GregoBase.
+  Voller Lauf danach: 83.4 % ohne Befund (vorher 79.6 %). Drei weitere echte Fehler: (1) **exsurge-Absturz bei Oriscus vor gleich hoher
+  Note** («joj») – der Zustandsautomat in `createNeumesFromNotes` gab `undefined` zurück, das **ganze Stück** war leer (Patch: Oriscus
+  abschliessen). (2) Kopfschlüssel wurde nur als reine Klammer «(c4)» erkannt; bei «<v>…</v>am(c4d)» blieb c3 – alle Tonhöhen um eine
+  Terz verschoben, obwohl die Notenbuchstaben gleich blieben (der Volltest verglich nur Buchstaben; prüft seither auch den Kopfschlüssel).
+  (3) TeX-Zwangsleerzeichen «\␣» im Kommentar («\Rbar\ Mombr.») stand im Notenbild. Messartefakt: GregoBase-Downloads haben teils
+  einen zweiten Kopf («%%» … «%%»); die Analyse muss Abschnitte ohne Noten überspringen (1400 Schein-Befunde «Text fehlt am Anfang»).
 - **Testscans «PDF lesen» (02.12.2026):** liegen als `scan.pdf` (gitignored) in `tests/pdf-lesen/cases/<fall>/`; Quelle Drive-Hauptordner
   (Scans) – Ordner `1r8NqX…` enthält Notator-Exporte (`_Choral/_Orgel`), keine Scans. Zuordnung, die nicht aus dem Namen folgt:
   «Surrexit Dominus vere (solemnis).pdf» = Fall surrexit-ad-cenam (AM S. 458), «… (SR 452 - simplex).pdf» = surrexit-dominus-vere,

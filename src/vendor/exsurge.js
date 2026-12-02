@@ -5323,6 +5323,8 @@ var exsurge = (() => {
               prevNote2.shapeModifiers |= NoteShapeModifiers.Descending;
               return createNeume(new Clivis(), true);
             }
+            // Notator-Patch: Oriscus vor gleich hoher Note («joj») gab undefined zurück – ganzes Stück verloren
+            return createNeume(new Oriscus(), false);
           } else
             return createNeume(new Oriscus(), true);
         }

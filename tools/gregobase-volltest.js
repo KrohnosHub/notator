@@ -26,10 +26,14 @@ if (LIMIT) files = files.slice(0, LIMIT);
 async function pruefe(gabc) {
   const r = { fehler: [] };
   const add = (k, d) => r.fehler.push([k, d]);
-  const body = s => { const i = s.indexOf('%%'); return i >= 0 ? s.slice(i + 2) : s; };
+  // Notenteil: nach «%%»; GregoBase-Downloads haben teils einen zweiten Kopf («%%» … «%%») – Abschnitte ohne Noten überspringen
+  const body = s => { let i = s.indexOf('%%'); if (i < 0) return s; let b = s.slice(i + 2);
+    for (let j; (j = b.indexOf('\n%%')) >= 0 && !/\([^)]*\)/.test(b.slice(0, j).replace(/%[^\n]*/g, '')); ) b = b.slice(j + 3);
+    return b; };
   // Tonhöhen und Silbentext aus GABC (gleicher Parser für Original und Export)
   const analyse = src => {
     let b = body(src).replace(/%[^\n]*/g, '');
+    b = b.replace(/<v>\s*\\textcolor\{[^}]*\}\{([^}]*)\}\s*<\/v>/g, '$1');   // rote Initiale: Notator übernimmt den Buchstaben
     b = b.replace(/<v>[\s\S]*?<\/v>/g, '');                 // TeX-Befehle: stellt Notator bewusst nicht dar
     const pitches = [], text = [];
     const rx = /([^()]*)\(([^)]*)\)/g; let m;
@@ -47,7 +51,8 @@ async function pruefe(gabc) {
     const norm = s => s.replace(/<sp>\s*[VRA]\/\s*<\/sp>|\b[VRA]\/|[℣℟]/g, '').replace(/<sp>\s*'?(ae|æ)\s*<\/sp>/gi, 'ae').replace(/<sp>\s*'?(oe|œ)\s*<\/sp>/gi, 'oe').replace(/<sp>[^<]*<\/sp>/g, '')
       .replace(/<alt>[\s\S]*?<\/alt>/g, '').replace(/<[^>]*>/g, '').replace(/[æǽ]/g, 'ae').replace(/[œ]/g, 'oe').replace(/[ÆǼ]/g, 'AE').replace(/Œ/g, 'OE')
       .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z]/g, '').toLowerCase();
-    return { pitches: pitches.join(''), text: norm(text.join(' ')) };
+    const k = b.match(/\(\s*([cf]b?[1-4])(?![0-9])/);
+    return { pitches: pitches.join(''), text: norm(text.join(' ')), clef: k ? k[1] : '' };
   };
   const diff = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return { pos: i, soll: a.slice(Math.max(0, i - 12), i + 12), ist: b.slice(Math.max(0, i - 12), i + 12) }; };
   let exp1, exp2;
@@ -61,6 +66,7 @@ async function pruefe(gabc) {
   r.n = A.pitches.length;
   if (A.pitches !== B.pitches) add('noten', Object.assign(diff(A.pitches, B.pitches), { soll_n: A.pitches.length, ist_n: B.pitches.length }));
   if (A.text !== B.text) add('text', diff(A.text, B.text));
+  if (A.clef !== B.clef) add('noten', { schluessel_soll: A.clef, schluessel_ist: B.clef });   // gleiche Buchstaben, andere Tonhöhen
   // Choral-Notenbild aus dem ersten Import
   try { gregImportGABCString(gabc, { deferRender: true }); } catch (e) {}
   const svgText = await new Promise(res => {

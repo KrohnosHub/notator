@@ -45,6 +45,9 @@ const FAELLE = [
   ['(c4) {ia}.(g.) * ~(;) b(g)', '(c4) {ia}.(g.) * ~(;) b(g)'],
   ['(c4) a(g) (z) <v>(</v><i>In Quadr.</i><v>)</v>() di(f)cit(gh)', '(c4) a(g) (z) <i>In Quadr.</i>() di(f)cit(gh)'],
   ['(c4) a(h_) <sp>*</sp>(,) in(h)', '(c4) a(h_) * (,) in(h)'],
+  // Build 454: Oriscus vor gleich hoher Note (exsurge-Absturz, ganzes Stück fehlte); Kopfschlüssel mit Note in derselben Klammer
+  ['(c4) Hal(i)le(joj)lú(gi)', '(c4) Hal(i)le(jo/j)lú(gi)'],
+  ['<v>\\textcolor{red}{J}</v>am(c4d) lu(d)cis(f)', '(c4) Jam(d) lu(d)cis(f)'],
   // getrennte notenlose Wörter bleiben getrennt
   ['(c4) Ant.() Ps.() <i>Ant.</i>() ij.()', '(c4) Ant.() Ps.() <i>Ant.</i>() ij.()'],
 ];

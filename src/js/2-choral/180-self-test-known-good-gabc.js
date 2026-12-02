@@ -228,7 +228,7 @@ function gregShowSelfTestModal(summary, results) {
 
 // GregorioTeX in Text (Kommentar, <alt>): ℣/℟ übernehmen, Befehle und Gruppenklammern entfernen (Build 453)
 function gregStripTex(t) {
-  return String(t).replace(/\\Vbar\b/g, '℣').replace(/\\Rbar\b/g, '℟').replace(/\\\//g, '').replace(/\\[A-Za-z]+\s?/g, '').replace(/[{}]/g, '').replace(/\s{2,}/g, ' ').trim();
+  return String(t).replace(/\\Vbar\b/g, '℣').replace(/\\Rbar\b/g, '℟').replace(/\\\//g, '').replace(/\\[A-Za-z]+\s?/g, '').replace(/\\(?:[^A-Za-z]|$)/g, ' ').replace(/[{}]/g, '').replace(/\s{2,}/g, ' ').trim();
 }
 function gregImportGABCString(gabcStr, opts) {
   function cleanSyl(s) {
@@ -308,7 +308,9 @@ function gregImportGABCString(gabcStr, opts) {
   if (dc2El) dc2El.checked = initialLines2;
   gregHdrExtra = hdrExtraLines.join('\n');
 
-  const clefM = body.match(/\(([cf]b?[1-5](?:@[cf]b?[1-5])?)\)/);
+  // auch Schlüssel mit Note in derselben Klammer («<v>…</v>am(c4d)», GregoBase) – sonst blieb c3 und alle Tonhöhen verschoben sich (Build 454)
+  const clefM = [body.match(/\(([cf]b?[1-5](?:@[cf]b?[1-5])?)\)/), body.match(/\(\s*([cf]b?[1-4])(?![0-9@])[^)]*\)/)]
+    .filter(Boolean).sort((x, y) => x.index - y.index)[0];
   if (clefM) {
     if (/^[cf]b?[1-4]$/.test(clefM[1])) { gregClefRaw = ''; gregSetClef(clefM[1]); }
     else {
