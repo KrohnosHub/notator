@@ -52,10 +52,12 @@ const FAELLE = [
   ['(c4) I<sc>n(c!d)</sc> (::) om(d)', '(c4) I<sc>n</sc>(c!d) (::) om(d)'],
   ['(c4) a(g) (::) <c><i>Ps.</i></c> Ve(g)ni(h)', '(c4) a(g) (::) <i><c>Ps.</c></i>() Ve(g)ni(h)'],
   ['(c4) b(cod..) c(hs<s<s<) d(g)', '(c4) b(co.d.) c(hs<s<s<) d(g)'],
+  ['(c3) KY({hr[cs:sol]}er[cs:re]ef!hv)ri(f)e(fhhvGE)', '(c3) KY({hr[cs:sol]/}er[cs:re]/ef!hv)ri(f)e(fh/hvGE)'],  // «s» in «[cs:sol]» ist keine Stropha
   ['(c4) no.(d) (::) <sp>V/</sp>. (c3) Ex(h)súr(h)ge,(h)', '(c4) no.(d) (::) V/.() (c3) Ex(h)súr(h)ge,(h)'],
   ['(c4) a(g) (::) <sp>R/</sp> O(f) jus(f)to(e)', '(c4) a(g) (::) R/. O(f) jus(f)to(e)'],
   ['(c4) es,(f) †(,) et(h) e.(g.) (::) ()', '(c4) es,(f) † (,) et(h) e.(g.) (::)'],
   ['(c4) e(h) stel(`h>)la(g) the(`) re(jh) glo(`)ri(c)', '(c4) e(h) (`) stel(h>)la(g) the(`) re(jh) glo(`)ri(c)'],
+  ['(c4) ia.(h) (::Z) vel <sp>R/</sp> Gus(h)tá(h)te(g)', '(c4) ia.(h) (::) (Z) vel() R/. Gus(h)tá(h)te(g)'],
   ['(c4) lem.(f.) (::) <i>Ant.</i>(f+) Qui(g)', '(c4) lem.(f.) (::) <i>Ant.</i>() (f+) Qui(g)'],
   // getrennte notenlose Wörter bleiben getrennt
   ['(c4) Ant.() Ps.() <i>Ant.</i>() ij.()', '(c4) Ant.() Ps.() <i>Ant.</i>() ij.()'],

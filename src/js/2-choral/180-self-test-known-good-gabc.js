@@ -762,6 +762,10 @@ function gregImportGABCString(gabcStr, opts) {
           rawText = gluedDirectiveMatch[2];
           italicConsumedInMapping = true;
         }
+        // Text vor «R/.» auf einer Silbe mit Noten («vel <sp>R/</sp> Gus(h)», GregoBase): exsurge zeichnet ihn nicht –
+        // als eigenen Eintrag davor; «R/. Gus» bleibt an der Note (Build 455)
+        const vorV = /^(.*\S)\s+((?:<sp>)?[VRA]\/(?:<\/sp>)?\.?\s+\S[\s\S]*)$/.exec(rawText);
+        if (vorV && !/[VRA]\//.test(vorV[1])) { tokens.push({type: 'textonly', text: cleanSyl(vorV[1])}); rawText = vorV[2]; }
         // exsurge's lyric.text can literally include the <i>...</i> wrapper
         // (it does not always strip it the way it strips e.g. <sp>); detect
         // and remove it here, keeping the italic flag separately so the

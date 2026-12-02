@@ -92,9 +92,11 @@ function gregGabcRawTokens(body) {
         const suf = t.slice(i + 1, j);
         // wie exsurge: jedes weitere «s»/«v» derselben Note beginnt eine neue Note gleicher Tonhöhe – «gvv», «gss» (Build 444),
         // auch mit Zeichen dazwischen: «hs<s<s<» = drei Strophae (Build 455)
-        const teile = []; let cur = '';
+        // Inhalt von «[…]» («[cs:sol]», «[oh:h]») zählt nicht
+        const teile = []; let cur = '', seen = '', tief = 0;
         for (const ch of suf) {
-          if ((ch === 's' || ch === 'v') && cur.indexOf(ch) >= 0) { teile.push(cur); cur = ''; }
+          if (ch === '[') tief++; else if (ch === ']') tief = Math.max(0, tief - 1);
+          else if (!tief && (ch === 's' || ch === 'v')) { if (seen.indexOf(ch) >= 0) { teile.push(cur); cur = ''; seen = ''; } seen += ch; }
           cur += ch;
         }
         teile.push(cur);

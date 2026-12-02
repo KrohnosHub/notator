@@ -365,6 +365,18 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   24 Notenfolgen, 16 Zeitüberschreitungen im Notenbild, 6 Abstürze/Hänger (IDs 13355, 15082–15093, 20499). **Offen:** 35 Dateien ganz ohne
   Schlüssel – Notator behält dann den Schlüssel des zuvor geladenen Stücks (nicht geändert; der Import wird womöglich auch für Ausschnitte ohne
   Schlüssel genutzt, das wäre zuerst zu prüfen).
+- **GregoBase-Volltest, dritte Runde (Build 455, 02.12.2026):** Fehler, die Notator beim Speichern selbst erzeugte: ein Pes quassus bekam
+  ein «i» vor den Oriscus (= Zusatznote), sobald die gespeicherte Rohform nicht mehr galt; Kapitälchen/Fett über eine Silbengrenze
+  («I<sc>n(c!d)</sc>») wurden als «%» ohne Ende geschrieben – exsurge machte den Rest der Zeile zu Kapitälchen bzw. liess ihn weg (jetzt
+  `gregBalanceStyleTags`: Tags je Textstück schliessen und wieder öffnen). exsurge-Eigenheiten: eine Virgula mit Silbe ist eine Directive
+  (lyricType 4) – Wortfortsetzung aus der nächsten Notation ableiten; «s»/«v» in «[cs:sol]» sind keine Strophae (Klammerinhalt beim
+  Zerlegen überspringen – erst Lauf 5 fand das); Text vor «R/.» zeichnet exsurge auch auf Silben mit Noten nicht («vel R/. Gus») – als
+  eigene Gruppe davor. **Volltest-Lehren:** Die Testseite wird über Stunden immer langsamer und der Browser stürzte bei 12 500 Dateien ab
+  (Ergebnis verloren) – Seite alle 300 Dateien erneuern, Browser bei Absturz neu starten, Zwischenstand (`--out` + `.teil`) speichern;
+  so dauert der volle Lauf 27 statt über 120 Minuten. Nach jeder Korrektur Lauf gegen Lauf vergleichen (neue Befunde je Datei), nicht nur
+  die Prozentzahl. **Lauf 5: 95.7 % ohne Befund**; Rest fast nur Leerzeichen nach Trennstrichen (805, im Bild unsichtbar), Text in `<alt>`
+  bzw. mitten im Stück (55), 11 Bild- und 5 Rundlauf-Befunde (Quellfehler wie «* >», Bogenbefehle «[ull:…]», leere «{}»). Kursiv nur auf
+  einem Teil einer Silbe («tr<i>i</i>») kennt Notator nicht (nur ganze Silben).
 - **Testscans «PDF lesen» (02.12.2026):** liegen als `scan.pdf` (gitignored) in `tests/pdf-lesen/cases/<fall>/`; Quelle Drive-Hauptordner
   (Scans) – Ordner `1r8NqX…` enthält Notator-Exporte (`_Choral/_Orgel`), keine Scans. Zuordnung, die nicht aus dem Namen folgt:
   «Surrexit Dominus vere (solemnis).pdf» = Fall surrexit-ad-cenam (AM S. 458), «… (SR 452 - simplex).pdf» = surrexit-dominus-vere,
