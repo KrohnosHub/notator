@@ -1,0 +1,38 @@
+{
+ "model": "gespeichert (/tmp/claude-0/-home-user-notator/1a862125-211a-58a2-a13c-b0df8aa979b8/scratchpad/ki)",
+ "effort": "low",
+ "pipeline": "Notator, neue Erkennung (pdf.js, 172/174)",
+ "pieces": [
+  {
+   "incipit": "DOminus dabit benignitátem: et terra",
+   "mode": "1",
+   "clef": "c4",
+   "hasDropCap": true,
+   "systems": [
+    "DO(ff)mi(fhg)nus(ghfefedcd.c.) (,) da(ff)bit(ffg) be(fd)ni(f)gni(gh)tá(hjkjh)tem:(h.) et(h)",
+    "ter(ghg)ra(ef) no(ghhg)stra(g.) (;) da(h.fhghfed)bit(dfddc.) (,) fru(fg)ctum(edfgfef) su(ded)um.(d.) (::)",
+    "V/.() Com(f)pla(gh)cu(h)í(h)sti(h) ti(h)bi,(h) Dó(h)mi(h)ne,(h) in(h) ter(hj)ra(h) tu(hg)a,(g.h.) (;)"
+   ],
+   "unsure": [
+    0,
+    0,
+    0
+   ],
+   "verses": [
+    {},
+    {},
+    {}
+   ],
+   "title": {
+    "title": "Dominus dabit benignitatem",
+    "subtitle": "Communion · First Sunday of Advent, EF"
+   }
+  }
+ ],
+ "usage": {
+  "input_tokens": 4286,
+  "output_tokens": 208,
+  "costUsd": 0.010652
+ },
+ "durationMs": 6009
+}

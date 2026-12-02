@@ -1,0 +1,45 @@
+{
+ "model": "gespeichert (/tmp/claude-0/-home-user-notator/1a862125-211a-58a2-a13c-b0df8aa979b8/scratchpad/ki)",
+ "effort": "low",
+ "pipeline": "Notator, neue Erkennung (pdf.js, 172/174)",
+ "pieces": [
+  {
+   "incipit": "STabat Mater dolorósa Juxta crucem",
+   "mode": "6",
+   "clef": "c4",
+   "hasDropCap": true,
+   "systems": [
+    "STa(f)bat(g) Ma(h)ter(g) do(h)lo(j)ró(ixi)sa(h.) (;) Jux(h)ta(g) cru(f)cem(e) la(d)cri(e)mó(d)sa,(c.) (;)",
+    "Dum(g) pen(f)dé(g)bat(h) Fí(g)li(f)us.(f.) (::)"
+   ],
+   "unsure": [
+    0,
+    0
+   ],
+   "verses": [
+    {},
+    {
+     "2": "2. Cu-jus á-ni-mam ge-mén-tem, 11. Sancta Ma-ter, i-stud a-gas,",
+     "3": "Con-tri-stá-tam et do-lén-tem Cru-ci-fí-xi fi-ge pla-gas",
+     "4": "Per-tran-sí-vit glá-di-us. Cor-di me-o vá-li-de.",
+     "5": "3. O quam tri-stis et af-flí-cta 12. Tui na-ti vul-ne-rá-ti,",
+     "6": "Fu-it il-la be-ne-dí-cta Tam dig-ná-ti pro me pa-ti,",
+     "7": "Ma-ter u-ni-gé-ni-ti! Poe-nas me-cum dí-vi-de.",
+     "8": "4. Quae mae-ré-bat et do-lé-bat, 13. Fac me te-cum pi-e fle-re,",
+     "9": "Pi-a Ma-ter, dum vi-dé-bat Cru-ci-fí-xo con-do-lé-re,",
+     "10": "Na-ti poe-nas ín-cly-ti. Do-nec e-go ví-xe-ro."
+    }
+   ],
+   "title": {
+    "title": "Stabat Mater",
+    "subtitle": "Tempore Passionis"
+   }
+  }
+ ],
+ "usage": {
+  "input_tokens": 5330,
+  "output_tokens": 631,
+  "costUsd": 0.01697
+ },
+ "durationMs": 6956
+}

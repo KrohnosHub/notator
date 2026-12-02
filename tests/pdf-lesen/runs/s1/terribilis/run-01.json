@@ -1,0 +1,72 @@
+{
+ "model": "gespeichert (/tmp/claude-0/-home-user-notator/1a862125-211a-58a2-a13c-b0df8aa979b8/scratchpad/ki)",
+ "effort": "low",
+ "pipeline": "Notator, neue Erkennung (pdf.js, 172/174)",
+ "pieces": [
+  {
+   "incipit": "TErríbilis est locus iste: hic",
+   "mode": "2",
+   "clef": "f3",
+   "hasDropCap": true,
+   "systems": [
+    "TEr(f)rí(f)bi(e)lis(c) est(cef) (,) lo(h)cus(hhh) i(kxhihh)ste:(gfjj) hic(e) do(efg)mus(igge)",
+    "De(jefghgf)i(ef) est,(jf.) et(fh) por(h)ta(ghi) cae(ih)li:(hihhefe.) (:) et(e) vo(f)cá(fhih)bi(hkxhjh.)tur(fgejjce.)",
+    "au(jcefj)la(fhhegf) De(fgf)i.(f.) T.P.() (::) Al()le(efh)lú(hg)ia,(hih) al(hhhffe.) (,) le(fhhghf)lú(fgf)ia.(f.) (;)",
+    "<i>Ps.</i>() Quam(e) di(fe)lé(eh)cta(h) ta(h)ber(h)ná(h)cu(h)la(h) tu(h)a,(h) Dó(h)mi(hg)ne(hij) vir(i)tú(hi)tum!(hj) (:)",
+    "con(h)cu(fh)pí(h)scit,(h) et(h) dé(h)fi(h)cit(h) á(h)ni(h)ma(h) me(h)a(h) (,) in(h) á(h)tri(i)a(hf) Dó(h)mi(ge)",
+    "ni.(fgf) (:)"
+   ],
+   "unsure": [
+    3,
+    6,
+    4,
+    4,
+    1,
+    0
+   ],
+   "verses": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "title": {
+    "title": "Terribilis est locus iste",
+    "subtitle": "In ipsa ecclesia dedicata · Gen. 28, 17. 22 Ps. 83"
+   }
+  },
+  {
+   "incipit": "GLória Patri, et Fílio, et",
+   "mode": "2",
+   "clef": "f3",
+   "hasDropCap": true,
+   "systems": [
+    "GLó(e)ri(fe)a(eh) Pa(h)tri,(h) et(h) Fí(h)li(h)o,(h.) et(h) Spi(h)rí(hg)tu(hi)i(i) San(hi)",
+    "cto.(h.) (:) Sic(hf)ut(fh) e(h)rat(h) in(h) prin(h)cí(hj)pi(h)o,(h.) et(hg) nunc,(hi) et(i) sem(hi)per,(h.j) (:)",
+    "et(hf) in(fh) sae(h)cu(h)la(h) sae(h)cu(i)ló(hf)rum.(h) A(ge)men.(fgfj.) (:)"
+   ],
+   "unsure": [
+    1,
+    5,
+    3
+   ],
+   "verses": [
+    {},
+    {},
+    {}
+   ],
+   "title": {
+    "title": "Gloria Patri",
+    "subtitle": ""
+   }
+  }
+ ],
+ "usage": {
+  "input_tokens": 4866,
+  "output_tokens": 518,
+  "costUsd": 0.014912
+ },
+ "durationMs": 6896
+}

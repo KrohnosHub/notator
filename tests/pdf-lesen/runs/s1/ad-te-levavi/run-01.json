@@ -1,0 +1,69 @@
+{
+ "model": "gespeichert (/tmp/claude-0/-home-user-notator/1a862125-211a-58a2-a13c-b0df8aa979b8/scratchpad/ki)",
+ "effort": "low",
+ "pipeline": "Notator, neue Erkennung (pdf.js, 172/174)",
+ "pieces": [
+  {
+   "incipit": "Ad te levávi ánimam meam",
+   "mode": "8",
+   "clef": "c4",
+   "hasDropCap": true,
+   "systems": [
+    "Ad(dg) te(f) le(gh)vá(h)vi(g.) á(gjj)ni(h)mam(gh) me(fg)am:(ghggf) (;)",
+    "De(h)us(jj) me(jjkj)us(j.k.) in(fg) te(g) con(f)fí(fhji)do,(ih) (,)",
+    "non(jjj) e(hg)ru(ghffg)bé(ghg)scam:(g.) (:) ne(j)que(j.jjjhih) ir(h)rí(jkj)de(ih)ant(jjj) me(g.) (,)",
+    "in(g)i(g)mí(ghij)ci(jh) me(hf)i:(f.) ét(fh)e(hg)nim(g.) u(g)ni(g)vér(gihi)si(g.) (,) qui(g) te(g) ex(hji)spé(ijkj)",
+    "ctant,(hih) (;) non(gh) con(h)fun(hfhg)dén(ghg)tur.(g.) (::) <i>Ps.</i>() Vi(g)as(hg) tu(gj)as,(j) Dó(j)mi(j)ne,(j) de(ji)",
+    "món(jk)stra(k) mi(jk)hi:(j.) (:) et(hj) sé(hj)mi(j)tas(j) tu(j)as(jji) é(gh)do(ji)ce(h) me.(g.) (::)"
+   ],
+   "unsure": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "verses": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "title": {
+    "title": "Ad te levavi animam",
+    "subtitle": ""
+   }
+  },
+  {
+   "incipit": "Glória Patri, et Fílio, et",
+   "mode": "8",
+   "clef": "c4",
+   "hasDropCap": true,
+   "systems": [
+    "Gló(g)ri(hg)a(gj) Pa(j)tri,(j) et(j) Fí(j)li(j)o,(j.) (,) et(j) Spi(j)rí(ji)tu(jk)i(k) San(jk)cto.(j.) (:) Si(jh)cut(hj) e(j)rat(j) in(j)",
+    "prin(j)cí(j)pi(j)o,(j.) (,) et(ji) nunc,(jk) et(k) sem(jk)per,(j.) (:) et(jh) in(hj) sae(j)cu(j)la(j) sae(j)cu(jji.)ló(gh)rum.(ji) A(h)men.(ghdfff.g.) (::)"
+   ],
+   "unsure": [
+    0,
+    1
+   ],
+   "verses": [
+    {},
+    {}
+   ],
+   "title": {
+    "title": "Gloria Patri",
+    "subtitle": ""
+   }
+  }
+ ],
+ "usage": {
+  "input_tokens": 6664,
+  "output_tokens": 448,
+  "costUsd": 0.017808
+ },
+ "durationMs": 7650
+}

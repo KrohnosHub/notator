@@ -1,0 +1,57 @@
+{
+ "model": "gespeichert (/tmp/claude-0/-home-user-notator/1a862125-211a-58a2-a13c-b0df8aa979b8/scratchpad/ki)",
+ "effort": "low",
+ "pipeline": "Notator, neue Erkennung (pdf.js, 172/174)",
+ "pieces": [
+  {
+   "incipit": "PArce Dómine, párce pópulo túo",
+   "mode": "1",
+   "clef": "c4",
+   "hasDropCap": true,
+   "systems": [
+    "PAr(h)ce(h) Dó(h)mi(g)ne,(g.f.) (,) pár(h)ce(h) pó(h)pu(g)lo(gf) tú(gf)o:(e.d.) (;) ne(f) in(e) æ(f)tér(g)",
+    "num(h.) i(e)ra(f)scá(gf)ris(e) nó(fe)bis.(d.) (::)",
+    "Flec(h)tá(h)mus(g) í(h)ram(hixi) vín(h)di(gf)cem,(f) (,) Plo(g)ré(hixi)mus(i) an(h)te(f) Jú(g)di(g)cem;(g.h.) (;)",
+    "Cla(j)mé(k)mus(hh) ó(ixi)re(h) súp(g)pli(f)ci,(f.) (,) Di(e)cá(f)mus(g) óm(h)nes(d) cér(f)nu(fe)i:(d.) (::)",
+    "Nó(h)stris(h) má(g)lis(h) of(ixhi)fén(h)di(gf)mus(f) (,) Tú(gh)am(ixi) Dé(hixi)us(h) cle(f)mén(g)ti(g)am(g.h.) (;)",
+    "Ef(j)fún(k)de(h) nó(h)bis(ixih) dé(g)su(f)per(f.) (,) Re(e)mís(f)sor(g) in(h)dul(d)gén(f)ti(fe)am.(d.) (::)",
+    "Dans(h) tém(h)pus(g) ac(h)cep(hixiixi)tá(h)bi(gf)le,(f) (,) Da(g) la(hi)cri(i)má(h)rum(f) rí(g)vu(g)lis(g.h.) (;)",
+    "La(j)vá(k)re(h) cór(iixii)dis(h) víc(g)ti(f)mam,(f.) (,) Quam(e) læ(f)ta(g) a(g)dú(h)rat(d) cá(f)ri(fe)tas.(d.) (::)"
+   ],
+   "unsure": [
+    0,
+    0,
+    0,
+    2,
+    0,
+    1,
+    4,
+    0
+   ],
+   "verses": [
+    {},
+    {},
+    {},
+    {
+     "2": "℟. Pár-ce Dó-mi-ne."
+    },
+    {},
+    {},
+    {},
+    {
+     "2": "℟. Pár-ce Dó-mi-ne."
+    }
+   ],
+   "title": {
+    "title": "Parce Domine",
+    "subtitle": "Lenten Season"
+   }
+  }
+ ],
+ "usage": {
+  "input_tokens": 4982,
+  "output_tokens": 537,
+  "costUsd": 0.015334
+ },
+ "durationMs": 7478
+}

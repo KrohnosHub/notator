@@ -1,0 +1,59 @@
+{
+ "model": "gespeichert (/tmp/claude-0/-home-user-notator/1a862125-211a-58a2-a13c-b0df8aa979b8/scratchpad/ki)",
+ "effort": "low",
+ "pipeline": "Notator, neue Erkennung (pdf.js, 172/174)",
+ "pieces": [
+  {
+   "incipit": "Roráte, cæli, désuper, et nubes",
+   "mode": "1",
+   "clef": "c4",
+   "hasDropCap": false,
+   "systems": [
+    "Ro(f)rá(gh)te,(h.) cæ(k)li,(j) dé(ixji)su(h)per,(hg.) (;) et(h) nu(ixi)bes(h) plu(gf)ant(de) ju(fe)stum.(d.) (::)",
+    "Ne(f) i(g)ra(h)cá(hg)ris,(h) Dó(hi)mi(h)ne,(h.) ne(h) ul(h)tra(h) me(h)mí(h)ne(h)ris(h)",
+    "i(g)ni(i)qui(h)tá(hg)tis:(f.) (:) ec(h)ce(i) cí(j)vi(j)tas(j) San(j)cti(j.) fac(j)ta(j)",
+    "est(j) de(j)sér(j)ta:(j.) Si(j)on(j) de(j)sér(jk)ta(j) (,) fac(ixji)ta(h) est:(h.) (;)",
+    "Je(f)rú(fh)sa(h)lem(h.) de(ixgi)so(h)lá(hg)ta(f) est:(f.) (:) do(h)mus(h) san(h)cti(h)",
+    "fi(h)ca(h)ti(h)ó(h)nis(h) tu(h)æ(h.) et(h) gló(h)ri(g)æ(j) tu(ji)æ,(h.) (;)",
+    "u(f)bi(gh) lau(h)da(h)vé(ixhi)runt(h) te(h.) pa(gf)tres(e) no(fe)stri.(d.) (::) R/.() Ro()rá()te.()",
+    "Pec(f)cá(fh)vi(h)mus,(h.) et(h) fac(h)ti(h) su(h)mus(h) tam(h)quam(g) im(h) (,) mún(ixhi)dus(h) nos,(h.) (;)",
+    "et(h) ce(g)cí(f)di(e)mus(d.) (;) qua(h)si(h) fó(h)li(h)um(g) u(i)ni(h)vér(hg)si:(f.) (:) et(h) i(ixi)ni(j)",
+    "qui(j)tá(j)tes(j) no(j)stræ(j.) qua(j)si(j) ven(j)tus(j) abs(k)tu(j)lé(ji)runt(h) nos:() (;) (;)"
+   ],
+   "unsure": [
+    1,
+    0,
+    2,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    1
+   ],
+   "verses": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "title": {
+    "title": "Rorate",
+    "subtitle": ""
+   }
+  }
+ ],
+ "usage": {
+  "input_tokens": 5794,
+  "output_tokens": 521,
+  "costUsd": 0.016798
+ },
+ "durationMs": 7443
+}

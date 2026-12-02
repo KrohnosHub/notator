@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-hoL2ub1fltFgL9TYW6D6PCIzaZqRhRzpt1XwKKeXpwM=' 'sha256-3VvSRyVRKyHaU+k8izTYJE/OkJwCTm7bQXcqezO7NlA=' 'sha256-5ViiZt4KSmLgvRcgAiYires4OWnBMMFnXtMZxvc8xKU='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-9wjpuczVLzDDa1PdQx2jzJfSZiV+YfA+BVNTDYWva6s=' 'sha256-3VvSRyVRKyHaU+k8izTYJE/OkJwCTm7bQXcqezO7NlA=' 'sha256-5ViiZt4KSmLgvRcgAiYires4OWnBMMFnXtMZxvc8xKU='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -8548,7 +8548,7 @@ function gregImportGABCString(gabcStr, opts) {
         if (_seenClef && rc) {
           const clTxt = (nt.lyrics && nt.lyrics[0]) ? (nt.lyrics[0].gabcRaw || nt.lyrics[0].originalText || '') : '';
           // Silbe mitten im Wort («Ae(c4)sti(d)…»): ohne Leerzeichen weiter, sonst zerfällt das Wort (Build 453)
-          const clCont = !!(clTxt && _raw.clefCont && _raw.clefCont[_rawClef - 1]);
+          const clCont = !!(_raw.clefCont && _raw.clefCont[_rawClef - 1]);   // auch ohne Silbe: «(c3)red(…)» bleibt beisammen (Rundlauf)
           tokens.push({type: 'raw', gabc: clTxt + '(' + rc + ')', label: '𝄢 Schlüsselwechsel ' + rc + (clTxt ? ' · ' + clTxt : ''), contAfter: clCont || undefined});
         }
         // erster Schlüssel mit Silbe und Note in einer Gruppe («AL(c3d)LE…», GregoBase): Silbe an die nächste Note weitergeben –
@@ -8646,7 +8646,10 @@ function gregImportGABCString(gabcStr, opts) {
           // constructor argument, independent of that scan, so it still
           // reliably contains the literal <i>...</i> (mirrors the existing,
           // already-verified originalText-based nativeItalicMatch check below).
-          const rawLyric = nt.lyrics[0].gabcRaw || nt.lyrics[0].originalText || nt.lyrics[0].text;
+          let rawLyric = nt.lyrics[0].gabcRaw || nt.lyrics[0].originalText || nt.lyrics[0].text;
+          // «* <i>ij.</i>()»: Stern als eigener Eintrag, sonst erkennt die Kursiv-Prüfung unten das «ij.» nicht (GregoBase-Volltest, Build 454)
+          const starPre = /^\s*\*\s+(?=<i>)/.exec(rawLyric);
+          if (starPre) { if (!asteriskEmitted) { tokens.push({type: 'special', text: '*'}); asteriskEmitted = true; } rawLyric = rawLyric.slice(starPre[0].length); }
           // A TextOnly notation whose ENTIRE raw text is wrapped in <i>...</i>
           // (e.g. GregoBase's "<i>Ant.</i>()") is exactly the same concept as
           // Notator's own "ij."/"iij." buttons — italic, zero-note "Sonder"

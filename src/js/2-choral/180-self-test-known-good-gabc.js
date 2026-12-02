@@ -511,7 +511,7 @@ function gregImportGABCString(gabcStr, opts) {
         if (_seenClef && rc) {
           const clTxt = (nt.lyrics && nt.lyrics[0]) ? (nt.lyrics[0].gabcRaw || nt.lyrics[0].originalText || '') : '';
           // Silbe mitten im Wort («Ae(c4)sti(d)…»): ohne Leerzeichen weiter, sonst zerfällt das Wort (Build 453)
-          const clCont = !!(clTxt && _raw.clefCont && _raw.clefCont[_rawClef - 1]);
+          const clCont = !!(_raw.clefCont && _raw.clefCont[_rawClef - 1]);   // auch ohne Silbe: «(c3)red(…)» bleibt beisammen (Rundlauf)
           tokens.push({type: 'raw', gabc: clTxt + '(' + rc + ')', label: '𝄢 Schlüsselwechsel ' + rc + (clTxt ? ' · ' + clTxt : ''), contAfter: clCont || undefined});
         }
         // erster Schlüssel mit Silbe und Note in einer Gruppe («AL(c3d)LE…», GregoBase): Silbe an die nächste Note weitergeben –
@@ -609,7 +609,10 @@ function gregImportGABCString(gabcStr, opts) {
           // constructor argument, independent of that scan, so it still
           // reliably contains the literal <i>...</i> (mirrors the existing,
           // already-verified originalText-based nativeItalicMatch check below).
-          const rawLyric = nt.lyrics[0].gabcRaw || nt.lyrics[0].originalText || nt.lyrics[0].text;
+          let rawLyric = nt.lyrics[0].gabcRaw || nt.lyrics[0].originalText || nt.lyrics[0].text;
+          // «* <i>ij.</i>()»: Stern als eigener Eintrag, sonst erkennt die Kursiv-Prüfung unten das «ij.» nicht (GregoBase-Volltest, Build 454)
+          const starPre = /^\s*\*\s+(?=<i>)/.exec(rawLyric);
+          if (starPre) { if (!asteriskEmitted) { tokens.push({type: 'special', text: '*'}); asteriskEmitted = true; } rawLyric = rawLyric.slice(starPre[0].length); }
           // A TextOnly notation whose ENTIRE raw text is wrapped in <i>...</i>
           // (e.g. GregoBase's "<i>Ant.</i>()") is exactly the same concept as
           // Notator's own "ij."/"iij." buttons — italic, zero-note "Sonder"

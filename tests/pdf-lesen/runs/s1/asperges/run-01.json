@@ -1,0 +1,47 @@
+{
+ "model": "gespeichert (/tmp/claude-0/-home-user-notator/1a862125-211a-58a2-a13c-b0df8aa979b8/scratchpad/ki)",
+ "effort": "low",
+ "pipeline": "Notator, neue Erkennung (pdf.js, 172/174)",
+ "pieces": [
+  {
+   "incipit": "Aspérges me, Dómine, hyssópo, et",
+   "mode": "4",
+   "clef": "c4",
+   "hasDropCap": true,
+   "systems": [
+    "A(f)spér(fe)ges(de) me,(e.) (,) Dó(e)mi(g)ne,(gh) hys(hhi)só(h)po,(gf) et(gh)",
+    "mun(gf)dá(ef)bor:(e.d.) la(cd)vá(fe)bis(fg) me,(g.) (,) et(g) sú(hjhi)per(h) ní(g)vem(gf) de(gh)al(gf)bá(e.)bor.(e.) (::)",
+    "<i>Ps.</i>() Mi(h)se(gh)ré(h)re(h) mé(g)i(h) De(i)us,(h) (:) se(h)cún(h)dum(h) mág(h)nam(h)",
+    "mi(h)se(h)ri(h)cór(g)di(h)am(ih) tu(gf)am.(e.) (::) Glo(h)ri(gh)a(h) Pá(h)tri,(h) et(h) Fí(h)li(h)o,(h.)",
+    "et(h) Spi(h)rí(h)tu(g)i(h) Sanc(i)to.(h.) (:) Sí(h)cut(gh) e(h)rat(h) in(h) prin(h)cí(h)pi(h)o,(h.)",
+    "et(h) nunc,(g) et(h) sé(i)mper,(h.) (:) et(h) in(h) sæ(h)cu(h)la(h) sæ(h)cu(g)ló(h)rum.(ih) A(gf)men.(e.) (::)"
+   ],
+   "unsure": [
+    1,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "verses": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "title": {
+    "title": "Asperges II",
+    "subtitle": "XII. Jh."
+   }
+  }
+ ],
+ "usage": {
+  "input_tokens": 4518,
+  "output_tokens": 374,
+  "costUsd": 0.012776
+ },
+ "durationMs": 7762
+}

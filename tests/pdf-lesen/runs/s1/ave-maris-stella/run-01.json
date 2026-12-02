@@ -1,0 +1,50 @@
+{
+ "model": "gespeichert (/tmp/claude-0/-home-user-notator/1a862125-211a-58a2-a13c-b0df8aa979b8/scratchpad/ki)",
+ "effort": "low",
+ "pipeline": "Notator, neue Erkennung (pdf.js, 172/174)",
+ "pieces": [
+  {
+   "incipit": "AVEMáris stélla, Déi máter álma",
+   "mode": "",
+   "clef": "c4",
+   "hasDropCap": false,
+   "systems": [
+    "A()VE(hi)Má(g)ris(hi) stél(k)la,(jihgh.) (,) Dé(h)i(h) má(de)ter(g) ál(fe)ma,(d.) (;) at(f)que(e) sem(g)per(h) vír(h)go,(defedc) fé(e)lix(g) ca(e)é()li(f) pór(e)ta.(d.)",
+    "Sú(d)mens(hi) il(g)lud(hj) a(k)ve(jihgh.) Ga(h)bri(h)è(de)lis(g) ó(fe)re,(d.) fún(f)da(e) nos(g) in(h) pá(h)ce,(dedfedc) mú(e)tans(g) Hé(e)vae(f) nó(e)men.(d.)",
+    "Sól(d)ve(hi) vin(g)cla(hi) ré(k)is,(jihgh.) pró(h)fer(h) lú(de)men(g) ca(f)é(e)cis,(d.) má(f)la(e) nó(g)stra(h) pél(h)le(dfdedc) bó(e)na(g) cún(e)cta(f) pó(e)sce.(d.) (:)",
+    "Món(d)stra(hi) te(g)és(g)se(hi) má(k)trem,(jihgh.) sú(h)mat(h) per(de) te(g) pré(fe)ces,(d.) qui(f) pro(e) nó(g)bis(h) ná(h)tus,(dedfedc) tú(e)lit(g) és(e)se(f) tú(e)us.(d.) (::)",
+    "Ví(d)tam(hi) prae(g)sta(hi) pú(k)ram,(jihgh.) i(h)ter(h) pá(de)ra(g) tú(fe)tum,(d.) ut(f) vi(e)dén(g)tes(h) Jé(h)sum(defedc) sem(e)per(g) col(e)lae(f)té(e)mur.(d.)",
+    "Sit(d) laus(hi) Dé(g)o(hi) Pá(k)tri,(jiihgh.) súm(h)mo(h) Chri(de)sto(g) dé(fe)cus,(d.) (;) Spi(f)rí(e)tu(g)i(h) Sánc(h)to,(dfdedc) tri(e)bus(g) hó(e)nor(f) ú(e)nus.(d.)",
+    "(dedc.d.)"
+   ],
+   "unsure": [
+    2,
+    1,
+    3,
+    3,
+    1,
+    3,
+    0
+   ],
+   "verses": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "title": {
+    "title": "AVEMaris stella",
+    "subtitle": ""
+   }
+  }
+ ],
+ "usage": {
+  "input_tokens": 4286,
+  "output_tokens": 456,
+  "costUsd": 0.013132
+ },
+ "durationMs": 7588
+}

@@ -1,0 +1,50 @@
+{
+ "model": "gespeichert (/tmp/claude-0/-home-user-notator/1a862125-211a-58a2-a13c-b0df8aa979b8/scratchpad/ki)",
+ "effort": "low",
+ "pipeline": "Notator, neue Erkennung (pdf.js, 172/174)",
+ "pieces": [
+  {
+   "incipit": "RESURREXI, et adhuc te cum",
+   "mode": "",
+   "clef": "c4",
+   "hasDropCap": true,
+   "systems": [
+    "RE(d)SUR(dfd)RE(f)XI,(fffded) (;) et(fe) ad(fg)huc(g) te(g)",
+    "cum(f) sum,(efgf.g.) (,) al(gfff)le(dfe)lú(egff)ia:(f.e.) (:)",
+    "po(fgf)su(ff)í(fgh)sti(ghg) su(gfff)per(defgf) me(f.) (,) ma(fff)num(def) tu(fgfe)am,(f.) (;) al(fff)le(dfe)",
+    "lú(fgff)ia:(dffdf.) (:) mi(c)rá(cdfef)bi(f)lis(f) fa(fffg)cta(dedcd) est(d.c.) (,) sci(efg)én(ghg)ti(f)a(fff)",
+    "tu(gfhg)a,(g.) (;) al(gf)le(efg)lú(gf)ia,(efgfg.) (,) al(gfff)le(dfe)lú(egff)ia.(f.e.) (::) <i>Ps.</i>() Dó(hg)mi(gh)ne(h)",
+    "pro(h)bá(h)sti(h) me,(h) et(hg) co(gi)gno(i)ví(hi)sti(h) me:(h.) tu(hg) co(gh)gno(h)ví(h)sti(h) ses(h)si(h)ó(h)nem(h)",
+    "me(h)am,(h.) (,) et(h) re(h)sur(h)re(h)cti(h)ó(gf)nem(gh) me(g)am.(e.) (:)"
+   ],
+   "unsure": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "verses": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "title": {
+    "title": "Resurrexi",
+    "subtitle": "Introit Easter Sunday Extraordinary Form · 1961 Graduale p. 240-241 Ps. 138:18, 5-6"
+   }
+  }
+ ],
+ "usage": {
+  "input_tokens": 3764,
+  "output_tokens": 375,
+  "costUsd": 0.011278
+ },
+ "durationMs": 7603
+}

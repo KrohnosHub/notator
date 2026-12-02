@@ -1,0 +1,41 @@
+{
+ "model": "gespeichert (/tmp/claude-0/-home-user-notator/1a862125-211a-58a2-a13c-b0df8aa979b8/scratchpad/ki)",
+ "effort": "low",
+ "pipeline": "Notator, neue Erkennung (pdf.js, 172/174)",
+ "pieces": [
+  {
+   "incipit": "Ad te, Dómine, levávi ánimam",
+   "mode": "1",
+   "clef": "c4",
+   "hasDropCap": true,
+   "systems": [
+    "Ad(f) te,(gh) Dó(h)mi(h)ne,(h) le(h)vá(h)vi(h) á(ixi)ni(h)mam(h) me(g)am:(h.) (;)",
+    "De(h)us(h) me(h)us,(h) in(h) te(g) con(f)fí(gh)do,(g.) (::) non(h) e(h)ru(h)bé(h)scam:(h) (,)",
+    "ne(h)que(h) ir(h)rí(h)de(h)ant(h) me(h) in(h)i(h)mí(h)ci(h) me(h)i:(g) (,) é(h)te(h)nim(h) u(h)",
+    "ni(h)vér(h)si,(h) qui(h) te(ixi) ex(h)spé(g)ctant,(h.) (;) non(h) con(g)fun(f)dén(gh)tur.(g.) (::)"
+   ],
+   "unsure": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "verses": [
+    {},
+    {},
+    {},
+    {}
+   ],
+   "title": {
+    "title": "Ad te",
+    "subtitle": "Offertory · 10th Sunday after Pentecost, EF"
+   }
+  }
+ ],
+ "usage": {
+  "input_tokens": 4750,
+  "output_tokens": 260,
+  "costUsd": 0.0121
+ },
+ "durationMs": 7272
+}

@@ -360,6 +360,11 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   den Linien); solche Systeme sind `odd` und gelten nur mit Schlüssel. Messung (Mock): nur Conditor alme und Ave maris stella ändern sich,
   beide besser; 10 Gegenproben moderner Notation weiter abgewiesen. Salve mater: die «Zusatznoten» sind kleine gedruckte Zeichen neben
   Notenköpfen (kaum kleiner als ein Kopf) – keine allgemeine Regel gefunden, nicht geändert.
+- **Versuch schraffierte Notenköpfe (02.12.2026, verworfen):** Rorate/O gloriosa: Köpfe sind schraffiert (weisse Querstreifen), das Öffnen
+  löscht sie. Senkrechtes Schliessen (3 px) vor dem Öffnen: Rorate 40 → 80 %, Veni Creator 50 → 100 %, Salve mater 29 → 57 % Notenzahl,
+  aber global 77 → 73 % (Attende 75 → 0, Terribilis 78 → 22) und Trennstriche 81 → 76 %. Ein Schalter je System fand kein Merkmal: die
+  Schraffur zerfällt nicht in getrennte Teile (diagonal verbunden), der Füllgrad der Köpfe trennt nicht (Rorate 0.90, andere 0.92–0.95).
+  Offene Richtung: Schraffur direkt im Graubild erkennen (periodisches Hell-Dunkel-Muster senkrecht im Kopf).
 - **Begleitsatz-Korpus (Build 453):** `tools/begleitsatz-korpus.js DIR --step 20` harmonisiert ~1000 GregoBase-Stücke mit den Prüfungen aus
   `tests/begleitsatz.test.js` (dafür als Modul ladbar). Eingabe wie Notators Export bereinigen (Neumenschrift nach «|» verfälschte sonst die
   Melodie). Ausgangslage: keine Invarianten-Fehler, keine gleichgerichteten Parallelen; häufig Stimmüberschneidung, Antiparallelen, weite
