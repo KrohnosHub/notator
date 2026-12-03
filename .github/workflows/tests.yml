@@ -48,6 +48,8 @@ jobs:
         run: node tests/csp.test.js --live
       - name: XSS-Probe (fremde Texte in allen Feldern, kurzer Lauf)
         run: node tests/xss.test.js --tief --quick
+      - name: NOH-Notenbibliothek (CSP, Knöpfe ohne Inline-Handler)
+        run: node tests/noh.test.js
       # Bildvergleich gegen den Ziel-Branch, auf derselben Maschine gerendert (gleiche Schriften/Kantenglättung):
       # meldet nur Änderungen am Notenbild, die dieser PR verursacht. Gewollte Änderungen sind erlaubt,
       # deshalb nur als Hinweis (nicht blockierend); Bericht unter «Artifacts» und in der Zusammenfassung.

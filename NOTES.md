@@ -1,4 +1,4 @@
-# Notator – Stand Build 455 (02.12.2026)
+# Notator – Stand Build 456 (03.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -7,12 +7,14 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 ## Aufbau
 
 - Code in `src/` (CSS, `body.html`, JS in `1-start/`, `2-choral/`, `3-orgel-und-mehr/`, `vendor/exsurge.js`); `python3 build.py` erzeugt `index.html`.
-- Tests: `tests/xss.test.js`, `tests/csp.test.js`, `tests/gd-core.test.js`, `tests/silbentrennung.test.js`, `tests/pdf-geometrie.test.js`, `tests/begleitsatz.test.js`, `tests/visual/run.js` (Bildvergleich); GitHub Action «Tests» bei jedem Push.
+- Tests: `tests/xss.test.js`, `tests/csp.test.js`, `tests/gd-core.test.js`, `tests/silbentrennung.test.js`, `tests/pdf-geometrie.test.js`, `tests/begleitsatz.test.js`, `tests/visual/run.js` (Bildvergleich), `tests/noh.test.js` (NOH); GitHub Action «Tests» bei jedem Push.
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
 
-## Neu in Build 298–455 (Auszug)
+## Neu in Build 298–456 (Auszug)
+
+- **NOH abgesichert (456):** Content-Security-Policy ohne Inline-Skripte; Daten in `noh/data.js`, Programm in `noh/app.js`, Knöpfe über `data-act` statt `onclick`. Test `tests/noh.test.js` (auch in der GitHub-Prüfung).
 
 - **GABC/GregoBase (455):** Pes quassus (Oriscus aufwärts) bekam beim Speichern eine Zusatznote «i», sobald die Original-Schreibweise nicht mehr galt (z. B. nach Bearbeiten). Kapitälchen/Fett über eine Silbengrenze («I<sc>n(c!d)</sc>») schrieben ein «%» – beim nächsten Öffnen fehlte der Rest der Zeile. Silbe an einer Virgula («stel(`h>)la») ging verloren. ℣/℟ an einem Schlüsselwechsel und «<sp>R/</sp>» ohne Punkt erschienen wörtlich im Notenbild. «<c><i>Ps.</i></c>» machte das Folgewort kursiv. «†» am Trennstrich, Text an einem Custos («<i>Ant.</i>(f+)»), Klammern in `<alt>` und «\P» behoben; Strophae mit Liqueszenz («hs<s<s<») behalten ihre Schreibweise. Text vor ℟ auf einer Silbe mit Noten («vel ℟. Gustate») fehlte im Notenbild. GregoBase-Volltest Lauf 5: 95.7 % ohne Befund.
 

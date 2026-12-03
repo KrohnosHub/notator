@@ -337,8 +337,11 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   exsurge escaped Liedtext in `<tspan>` selbst. CSP: script-src nur genaue Pfade; **bei einem Versionswechsel von pdf.js, jsPDF oder abcjs
   den Pfad in `src/shell.html` mit anpassen** (`tests/csp.test.js` meldet es). pdf.js lädt seinen Worker als Blob mit `importScripts` –
   dafür gilt script-src, der Worker-Pfad muss dort stehen. Lokal sind die CDNs gesperrt: `--libs DIR` mit den npm-Paketen
-  (`npm pack pdfjs-dist@3.11.174 jspdf@2.5.1 abcjs@6.7.1`, entpackt). **Offen:** NOH (`noh/index.html`, gleiche Origin, gleiches
-  Google-Token) hat keine CSP und viele Inline-`onclick`; die Daten werden dort aber escaped (geprüft).
+  (`npm pack pdfjs-dist@3.11.174 jspdf@2.5.1 abcjs@6.7.1`, entpackt). NOH (`noh/`, gleiche Origin, gleiches Google-Token) hat seit
+  Build 456 (03.12.2026, Auftrag Matthias) eine CSP ohne `'unsafe-inline'` für Skripte: Daten in `noh/data.js` (mit der Marke `__FILEMAP__` für das
+  Apps-Script – falls es NOH neu erzeugt, schreibt es womöglich wieder in `index.html`; dann neu auslagern), Programm in `noh/app.js`, Klicks über
+  `data-act` und einen zentralen Listener. Test `tests/noh.test.js` liefert die Seiten über einen abgefangenen Ursprung aus (file:// hat keinen
+  eigenen Ursprung für 'self'); ein lokaler Server im Hintergrund war in der Cloud-Umgebung nicht erlaubt.
 - **GregoBase-Volltest (Build 453, 02.12.2026, Auftrag Matthias):** `tools/gregobase-volltest.js DIR` prüft je Datei Import, Rundlauf, Noten- und
   Textverlust, Notenbild (sichtbares Markup, fehlende Silben) und Orgelfassung (Download: Index `incipit.php?letter=A…Z` liefert 20 523 IDs,
   `download.php?id=N&format=gabc&elem=1`; drei gleichzeitige Abrufe, etwa eine Stunde; Dateien nur im Scratchpad). Lehren: (1) **Notators
