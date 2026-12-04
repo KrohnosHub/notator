@@ -142,12 +142,24 @@ function gdTrySilent() {
 // selbst, ohne Kontoauswahl). Läuft der Zugang (ca. 1 h) bald ab, wird er bei
 // der nächsten Aktion ebenso still erneuert.
 let _gdAutoBusy = false;
+// Build 460 (Nutzerwunsch 2026-12-04, wie Gesangs-App v2.63.0): Während der Wiedergabe oder beim Tippen in ein Feld
+// öffnet ein Klick kein Google-Fenster. Eigene Änderungen sind lokal gesichert; Drive-Aktionen per Knopf
+// melden bei Bedarf weiterhin selbst an. Erneuerung startet 15 statt 10 Minuten vor Ablauf.
+function gdPracticeBusy() {
+  try {
+    if (typeof ntPlay !== 'undefined' && ntPlay && ntPlay.state === 'play') return true;
+    const ae = document.activeElement;
+    if (ae && (/^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName) || ae.isContentEditable)) return true;
+  } catch (e) {}
+  return false;
+}
 function gdAutoConnectInit() {
   if (!GD.hint() || !gdConfigured()) return; // noch nie verbunden: erst über die Bibliothek anmelden
   GD.loadGis().catch(() => {}); // Google-Skript schon laden, damit die Erneuerung im Klick sofort geht
   const onAct = () => {
     if (_gdAutoBusy || !navigator.onLine) return;
-    if (GD.expiresIn() > 10 * 60000) return; // noch mind. 10 Min. gültig
+    if (gdPracticeBusy()) return;
+    if (GD.expiresIn() > 15 * 60000) return; // noch mind. 15 Min. gültig
     if (!(window.google && google.accounts && google.accounts.oauth2)) { GD.loadGis().catch(() => {}); return; }
     _gdAutoBusy = true;
     // force: erneuern, ohne den alten Token vorher zu löschen (Schola-Planer im anderen Tab bleibt angemeldet)
