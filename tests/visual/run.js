@@ -16,7 +16,8 @@ const ROOT = path.resolve(process.env.VISUAL_ROOT || path.join(__dirname, '../..
 const DIR = __dirname;
 const CASES = path.join(DIR, 'cases'), BASE = path.resolve(process.env.VISUAL_BASELINE || path.join(DIR, 'baseline')), DIFF = path.join(DIR, 'diff');
 const UPDATE = process.argv.includes('--update');
-const TOL = 0.00002; // erlaubter Anteil abweichender Pixel (Render ist lokal deterministisch; Spielraum für Kantenglättung)
+const TOL = 0.00002;
+const TOL_HANDY = 0.0005; // ganze Oberfläche: Spielraum für Cursor/Fokusrahmen // erlaubter Anteil abweichender Pixel (Render ist lokal deterministisch; Spielraum für Kantenglättung)
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 function serve() {
@@ -82,6 +83,45 @@ async function compare(page, aB64, bB64) {
       fs.writeFileSync(path.join(DIFF, name + '.png'), Buffer.from(r.diff, 'base64'));
       fs.writeFileSync(path.join(DIFF, name + '.neu.png'), shot);
     }
+    results.push({ name, status: ok ? 'ok' : 'abweichung', ratio: r.ratio, sizeChanged: r.sizeChanged });
+  }
+  // Handy-Ansicht (Build 459): ganze Oberfläche bei 412 × 915 (Android-Handy), nicht nur das Notenbild –
+  // Handy-Fehler kamen bisher nur über Screenshots von Matthias herein. Fälle «handy-…».
+  const mctx = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  // abcjs (Orgelansicht) aus dem npm-Paket statt vom CDN, sonst «Notensatz-Bibliothek konnte nicht geladen werden»
+  let abcjsDatei = process.env.VISUAL_ABCJS || null;
+  if (!abcjsDatei) try { abcjsDatei = require.resolve('abcjs/dist/abcjs-basic-min.js', { paths: [process.cwd(), ROOT] }); } catch (e) {}
+  await mctx.route(/^https?:\/\/(?!localhost)/, r => (abcjsDatei && /abcjs-basic-min\.js$/.test(r.request().url()))
+    ? r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(abcjsDatei) }) : r.abort());
+  const mp = await mctx.newPage();
+  mp.on('pageerror', e => errors.push('Handy: ' + e.message));
+  await mp.goto(url);
+  await mp.waitForFunction(() => typeof gregImportGABCString === 'function');
+  await mp.waitForTimeout(2500);   // Bibliothek öffnet sich nach ca. 2 s
+  const kyrie = fs.readFileSync(path.join(CASES, '01-kyrie-xi.gabc'), 'utf8');
+  const ruhe = async () => { await mp.evaluate(() => { const t = document.querySelector('.nt-toast, #nt-toast'); if (t) t.remove(); }); await mp.evaluate(() => document.fonts && document.fonts.ready); await mp.waitForTimeout(700); };
+  const zustaende = [
+    ['handy-1-noten', g => { try { closeModal(); } catch (e) {} switchTab('greg'); gregImportGABCString(g); gregRender(); window.scrollTo(0, 0); }],
+    ['handy-2-notenfenster', () => { gregEditEntry(2); }],
+    ...(abcjsDatei ? [] : [['__ohne_abcjs', null]]),
+    ['handy-3-orgel', () => { try { gregEditPopRemove(); } catch (e) {} switchTab('editor'); window.scrollTo(0, 0); }],
+    ['handy-4-menue', () => { switchTab('greg'); try { gregEditPopRemove(); } catch (e) {} const b = document.querySelector('[data-onclick^="ntMoreMenu"]'); if (b) b.click(); }],
+  ];
+  for (const [name, fn] of zustaende) {
+    if (!fn) continue;
+    if (name === 'handy-3-orgel' && !abcjsDatei) { console.log('(handy-3-orgel übersprungen: abcjs nicht installiert – npm install --no-save abcjs@6.7.1)'); continue; }
+    await mp.evaluate(fn, kyrie);
+    // Build-Nummer im Menü ändert sich mit jedem Build – ausblenden
+    await mp.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) if (/Build \d+/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/Build \d+/g, 'Build NNN'); });
+    if (name === 'handy-3-orgel') await mp.waitForSelector('#cl-score svg', { timeout: 15000 }).catch(() => {});
+    await ruhe();
+    const shot = await mp.screenshot({ animations: 'disabled' });
+    const bp = path.join(BASE, name + '.png');
+    if (UPDATE || !fs.existsSync(bp)) { fs.writeFileSync(bp, shot); results.push({ name, status: 'neu' }); continue; }
+    const r = await compare(page, fs.readFileSync(bp).toString('base64'), shot.toString('base64'));
+    const ok = !r.sizeChanged && r.ratio <= TOL_HANDY;
+    if (!ok) { fs.mkdirSync(DIFF, { recursive: true }); fs.writeFileSync(path.join(DIFF, name + '.png'), Buffer.from(r.diff, 'base64')); fs.writeFileSync(path.join(DIFF, name + '.neu.png'), shot); }
     results.push({ name, status: ok ? 'ok' : 'abweichung', ratio: r.ratio, sizeChanged: r.sizeChanged });
   }
   await browser.close(); srv.close();

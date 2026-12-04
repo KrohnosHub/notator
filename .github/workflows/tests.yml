@@ -38,7 +38,7 @@ jobs:
           python3 tools/check-version.py "origin/${{ github.base_ref }}"
       - name: Playwright installieren (für den Bildvergleich)
         run: |
-          npm install --no-save playwright@1
+          npm install --no-save playwright@1 abcjs@6.7.1
           npx playwright install --with-deps chromium
       - name: GABC-Rundlauf (Import/Export stabil, keine verlorenen Silben)
         run: node tests/gabc-rundlauf.test.js

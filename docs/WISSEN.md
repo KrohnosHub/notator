@@ -391,6 +391,11 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   keine Note/Silbe mehr folgt; (2) nach einem Trennstrich (nicht mitten im Melisma) nie die Folgesilbe ankleben; (3) leerer Text am Trennstrich
   («</eu>(::)») klebt ihn nicht an die Noten; (4) Umbruch mitten im Wort («tu(fez)i») wird wie die Folgesilbe angeklebt. Rest: Virgula vor
   Notengruppe, «**», `{…}` nach Umbruch – im Bild unsichtbar.
+- **Bildvergleich Handy (04.12.2026, Auftrag Matthias):** `tests/visual/run.js` prüft zusätzlich die ganze Oberfläche bei 412 × 915 px
+  (Noten, Notenfenster, Orgel, Menü). Orgel braucht abcjs aus npm (`npm install --no-save abcjs@6.7.1` oder `VISUAL_ABCJS`). Die
+  Referenzbilder hängen an Chromium und Schriften der Maschine: die GitHub-Prüfung vergleicht nur bei Pull Requests (gegen den Ziel-Branch),
+  bei direkten Pushes nach `main` also nur der lokale Lauf vor dem Push. Auffällig beim Erstellen: Die Orgelansicht nutzt auf dem Handy nur
+  etwa die halbe Breite (bei 100 %) – nicht geprüft, ob gewollt.
 - **Testscans «PDF lesen» (02.12.2026):** liegen als `scan.pdf` (gitignored) in `tests/pdf-lesen/cases/<fall>/`; Quelle Drive-Hauptordner
   (Scans) – Ordner `1r8NqX…` enthält Notator-Exporte (`_Choral/_Orgel`), keine Scans. Zuordnung, die nicht aus dem Namen folgt:
   «Surrexit Dominus vere (solemnis).pdf» = Fall surrexit-ad-cenam (AM S. 458), «… (SR 452 - simplex).pdf» = surrexit-dominus-vere,
