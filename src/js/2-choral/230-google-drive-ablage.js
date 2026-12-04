@@ -142,14 +142,15 @@ function gdTrySilent() {
 // selbst, ohne Kontoauswahl). Läuft der Zugang (ca. 1 h) bald ab, wird er bei
 // der nächsten Aktion ebenso still erneuert.
 let _gdAutoBusy = false;
-// Build 460 (Nutzerwunsch 2026-12-04, wie Gesangs-App v2.63.0): Während der Wiedergabe oder beim Tippen in ein Feld
-// öffnet ein Klick kein Google-Fenster. Eigene Änderungen sind lokal gesichert; Drive-Aktionen per Knopf
-// melden bei Bedarf weiterhin selbst an. Erneuerung startet 15 statt 10 Minuten vor Ablauf.
+// Build 461 (Nutzerwunsch 2026-12-04, wie Gesangs-App v2.63.0): Werden Choral- oder Orgelnoten nur angezeigt (Choral «Ansehen»,
+// Orgel-Tab) oder läuft die Wiedergabe, öffnet ein Klick kein Google-Fenster. Beim Bearbeiten (Choral «Bearbeiten»/«Details»)
+// darf die Erneuerung laden/speichern. Eigene Änderungen sind lokal gesichert; Drive-Knöpfe melden bei Bedarf selbst an.
+// Erneuerung startet 15 statt 10 Minuten vor Ablauf.
 function gdPracticeBusy() {
   try {
     if (typeof ntPlay !== 'undefined' && ntPlay && ntPlay.state === 'play') return true;
-    const ae = document.activeElement;
-    if (ae && (/^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName) || ae.isContentEditable)) return true;
+    if (window._ntTab === 'editor') return true;                               // Orgelnoten
+    if ((window._ntTab || 'greg') === 'greg' && window._gregMode === 'view') return true; // Choralnoten im «Ansehen»-Modus
   } catch (e) {}
   return false;
 }

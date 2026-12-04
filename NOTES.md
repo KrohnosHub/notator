@@ -1,4 +1,4 @@
-# Notator – Stand Build 460 (04.12.2026)
+# Notator – Stand Build 461 (04.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -12,9 +12,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
 
-## Neu in Build 298–460 (Auszug)
+## Neu in Build 298–461 (Auszug)
 
-- **Google-Anmeldung stört nicht mehr (460):** Die automatische Erneuerung per Klick öffnet kein Google-Fenster mehr, solange die Wiedergabe läuft oder ein Eingabefeld Fokus hat; Erneuerung 15 statt 10 Minuten vor Ablauf. Drive-Knöpfe melden bei Bedarf weiterhin selbst an. (Gleiche Idee wie Gesangs-App v2.63.0 / Band-Trainer v1.18.0.)
+- **Google-Anmeldung stört nicht mehr (460/461):** Die automatische Erneuerung per Klick öffnet kein Google-Fenster mehr, solange Choral-Noten im «Ansehen»-Modus, die Orgelnoten oder die Wiedergabe angezeigt werden/laufen; beim Bearbeiten darf sie laden. Erneuerung 15 statt 10 Minuten vor Ablauf. Drive-Knöpfe melden bei Bedarf weiterhin selbst an. (Gleiche Idee wie Gesangs-App v2.63.0 / Band-Trainer v1.18.0.)
 - **PDF lesen (459):** Zwei kurze Systeme nebeneinander (je mit eigener Initiale, z. B. «Hagios | Sanctus» bei Popule meus) werden beide gelesen; vorher fehlte das rechte. Der Bundsteg-Schatten am Rand der rechten Seite gilt nicht mehr als Initiale.
 
 - **GABC-Export (458):** Trennstriche und Zeilenumbrüche werden beim Speichern gleich gesetzt wie beim nächsten Speichern (vorher wanderte bei 805 GregoBase-Stücken ein Leerzeichen; jetzt 17). Nebenbei: «be(ih)(::) c» zeigte ein falsches «be-».
