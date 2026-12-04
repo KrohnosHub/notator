@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-f/g3zc/z8HTns86zPZC+t7mExHEYxs887vM7QYYczAs=' 'sha256-UVjWMJnLzk/ub/QGvIyOigfNfE3HBk8cBtilCqCVWrI=' 'sha256-5ViiZt4KSmLgvRcgAiYires4OWnBMMFnXtMZxvc8xKU='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-8OuWJrd3sUphxLDRRLTth7PIa7W0N8lFJachMaxHIds=' 'sha256-UVjWMJnLzk/ub/QGvIyOigfNfE3HBk8cBtilCqCVWrI=' 'sha256-5ViiZt4KSmLgvRcgAiYires4OWnBMMFnXtMZxvc8xKU='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -8063,7 +8063,7 @@ function gregSelfTest() {
 
   function check(name, clef, gabcIn, expectedOut) {
     try {
-      gregImportGABCString(gabcIn);
+      gregImportGABCString(gabcIn, {quietClef: true});
       const actualOut = gregEntriesToBody(gregEntries, clef).trim();
       const expected = (expectedOut || gabcIn).trim();
       results.push({name, pass: actualOut === expected, expected, actual: actualOut});
@@ -8382,6 +8382,12 @@ function gregImportGABCString(gabcStr, opts) {
       gregClefRaw = clefM[1];
       gregSetClef(first);
     }
+  } else if (/\([^)]*[a-mA-M][^)]*\)/.test(body.replace(/<[^>]*>/g, '')) && !(opts && opts.quietClef)) {
+    // Kein Schlüssel im Code (35 GregoBase-Dateien, Ausschnitte): der bisherige Schlüssel bleibt – darauf hinweisen (Build 457).
+    // Dialog statt Statuszeile: die Statuszeile überschreibt das Neuzeichnen gleich wieder.
+    const cv = typeof gregClefVal !== 'undefined' ? gregClefVal : '';
+    setTimeout(() => { try { showModal('Kein Schlüssel im GABC', 'Im eingelesenen GABC-Code steht kein Schlüssel. Der bisherige Schlüssel (' + cv +
+      ') bleibt eingestellt – bitte prüfen und bei Bedarf oben ändern.'); } catch (e) { gregGst('Kein Schlüssel im GABC – bisheriger Schlüssel ' + cv + ' beibehalten'); } }, 0);
   }
 
   // Maps exsurge's AccidentalType enum (Flat:-1, Natural:0, Sharp:1) back to
@@ -9519,7 +9525,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '456';
+const NOTATOR_BUILD_ID = '457';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst

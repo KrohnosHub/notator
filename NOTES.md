@@ -1,4 +1,4 @@
-# Notator – Stand Build 456 (03.12.2026)
+# Notator – Stand Build 457 (04.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -7,12 +7,14 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 ## Aufbau
 
 - Code in `src/` (CSS, `body.html`, JS in `1-start/`, `2-choral/`, `3-orgel-und-mehr/`, `vendor/exsurge.js`); `python3 build.py` erzeugt `index.html`.
-- Tests: `tests/xss.test.js`, `tests/csp.test.js`, `tests/gd-core.test.js`, `tests/silbentrennung.test.js`, `tests/pdf-geometrie.test.js`, `tests/begleitsatz.test.js`, `tests/visual/run.js` (Bildvergleich), `tests/noh.test.js` (NOH); GitHub Action «Tests» bei jedem Push.
+- Tests: `tests/xss.test.js`, `tests/csp.test.js`, `tests/gd-core.test.js`, `tests/silbentrennung.test.js`, `tests/pdf-geometrie.test.js`, `tests/begleitsatz.test.js`, `tests/visual/run.js` (Bildvergleich), `tests/noh.test.js` (NOH), `tests/gregobase-stichprobe.test.js` (324 GregoBase-Stücke); GitHub Action «Tests» bei jedem Push.
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
 
-## Neu in Build 298–456 (Auszug)
+## Neu in Build 298–457 (Auszug)
+
+- **GABC ohne Schlüssel (457):** Hinweis-Dialog, dass der bisherige Schlüssel bleibt (vorher stillschweigend). **GregoBase-Stichprobe** (324 Stücke, `tests/gregobase-stichprobe.test.js`) läuft bei jedem Push.
 
 - **NOH abgesichert (456):** Content-Security-Policy ohne Inline-Skripte; Daten in `noh/data.js`, Programm in `noh/app.js`, Knöpfe über `data-act` statt `onclick`. Test `tests/noh.test.js` (auch in der GitHub-Prüfung).
 

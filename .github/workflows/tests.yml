@@ -10,7 +10,7 @@ jobs:
   tests:
     name: Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,6 +50,14 @@ jobs:
         run: node tests/xss.test.js --tief --quick
       - name: NOH-Notenbibliothek (CSP, Knöpfe ohne Inline-Handler)
         run: node tests/noh.test.js
+      - name: GregoBase-Dateien der Stichprobe aus dem Zwischenspeicher
+        uses: actions/cache@v4
+        with:
+          path: .cache/gregobase
+          key: gregobase-${{ hashFiles('tests/gregobase-stichprobe.json') }}
+          restore-keys: gregobase-
+      - name: GregoBase-Stichprobe (~320 Stücke; neue Befunde gegenüber tests/gregobase-stichprobe.json)
+        run: node tests/gregobase-stichprobe.test.js
       # Bildvergleich gegen den Ziel-Branch, auf derselben Maschine gerendert (gleiche Schriften/Kantenglättung):
       # meldet nur Änderungen am Notenbild, die dieser PR verursacht. Gewollte Änderungen sind erlaubt,
       # deshalb nur als Hinweis (nicht blockierend); Bericht unter «Artifacts» und in der Zusammenfassung.

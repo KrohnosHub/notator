@@ -20,7 +20,7 @@ function gregSelfTest() {
 
   function check(name, clef, gabcIn, expectedOut) {
     try {
-      gregImportGABCString(gabcIn);
+      gregImportGABCString(gabcIn, {quietClef: true});
       const actualOut = gregEntriesToBody(gregEntries, clef).trim();
       const expected = (expectedOut || gabcIn).trim();
       results.push({name, pass: actualOut === expected, expected, actual: actualOut});
@@ -339,6 +339,12 @@ function gregImportGABCString(gabcStr, opts) {
       gregClefRaw = clefM[1];
       gregSetClef(first);
     }
+  } else if (/\([^)]*[a-mA-M][^)]*\)/.test(body.replace(/<[^>]*>/g, '')) && !(opts && opts.quietClef)) {
+    // Kein Schlüssel im Code (35 GregoBase-Dateien, Ausschnitte): der bisherige Schlüssel bleibt – darauf hinweisen (Build 457).
+    // Dialog statt Statuszeile: die Statuszeile überschreibt das Neuzeichnen gleich wieder.
+    const cv = typeof gregClefVal !== 'undefined' ? gregClefVal : '';
+    setTimeout(() => { try { showModal('Kein Schlüssel im GABC', 'Im eingelesenen GABC-Code steht kein Schlüssel. Der bisherige Schlüssel (' + cv +
+      ') bleibt eingestellt – bitte prüfen und bei Bedarf oben ändern.'); } catch (e) { gregGst('Kein Schlüssel im GABC – bisheriger Schlüssel ' + cv + ' beibehalten'); } }, 0);
   }
 
   // Maps exsurge's AccidentalType enum (Flat:-1, Natural:0, Sharp:1) back to

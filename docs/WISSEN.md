@@ -380,6 +380,12 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   die Prozentzahl. **Lauf 5: 95.7 % ohne Befund**; Rest fast nur Leerzeichen nach Trennstrichen (805, im Bild unsichtbar), Text in `<alt>`
   bzw. mitten im Stück (55), 11 Bild- und 5 Rundlauf-Befunde (Quellfehler wie «* >», Bogenbefehle «[ull:…]», leere «{}»). Kursiv nur auf
   einem Teil einer Silbe («tr<i>i</i>») kennt Notator nicht (nur ganze Silben).
+- **GregoBase-Stichprobe in der GitHub-Prüfung (Build 457, 04.12.2026, Auftrag Matthias):** `tests/gregobase-stichprobe.test.js` prüft 324 feste
+  Stücke (v. a. solche, deren Befunde in Builds 453–455 behoben wurden, dazu 40 mit bekannten Restbefunden und 40 unauffällige) gegen die erwarteten
+  Befunde in `tests/gregobase-stichprobe.json`; neue Befunde lassen die Prüfung fehlschlagen, nach gewollten Verbesserungen `--update`. Die Dateien
+  liegen **nicht** im Repo (Rechte der GregoBase-Transkriptionen ungeklärt), sondern werden geladen und zwischengespeichert (`.cache/gregobase`,
+  in der Action per `actions/cache`). Dauer ~1.5 min. **Kein Schlüssel im GABC:** jetzt Hinweis-Dialog (Statuszeile wurde vom Neuzeichnen sofort
+  überschrieben); interne Aufrufe ohne Schlüssel mit `{quietClef: true}` (Selbsttest).
 - **Testscans «PDF lesen» (02.12.2026):** liegen als `scan.pdf` (gitignored) in `tests/pdf-lesen/cases/<fall>/`; Quelle Drive-Hauptordner
   (Scans) – Ordner `1r8NqX…` enthält Notator-Exporte (`_Choral/_Orgel`), keine Scans. Zuordnung, die nicht aus dem Namen folgt:
   «Surrexit Dominus vere (solemnis).pdf» = Fall surrexit-ad-cenam (AM S. 458), «… (SR 452 - simplex).pdf» = surrexit-dominus-vere,
