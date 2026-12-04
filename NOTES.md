@@ -1,4 +1,4 @@
-# Notator – Stand Build 457 (04.12.2026)
+# Notator – Stand Build 458 (04.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -12,7 +12,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
 
-## Neu in Build 298–457 (Auszug)
+## Neu in Build 298–458 (Auszug)
+
+- **GABC-Export (458):** Trennstriche und Zeilenumbrüche werden beim Speichern gleich gesetzt wie beim nächsten Speichern (vorher wanderte bei 805 GregoBase-Stücken ein Leerzeichen; jetzt 17). Nebenbei: «be(ih)(::) c» zeigte ein falsches «be-».
 
 - **GABC ohne Schlüssel (457):** Hinweis-Dialog, dass der bisherige Schlüssel bleibt (vorher stillschweigend). **GregoBase-Stichprobe** (324 Stücke, `tests/gregobase-stichprobe.test.js`) läuft bei jedem Push.
 

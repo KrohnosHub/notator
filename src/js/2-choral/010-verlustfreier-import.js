@@ -558,8 +558,11 @@ function gregEntriesToBody(entries, clefGabc, clefRaw) {
       frags.push({text: '(' + e.div + ')', glue: glueDivisio, div: true});
       if (midMelisma) {
         openGroupGlue = true;
-      } else if (inRun) {
-        endRun();
+      } else {
+        if (inRun) endRun();
+        // Trennstrich (nicht mitten im Melisma) beendet das Wort: Folgesilbe nicht ankleben («be(ih) (::)Gló», «num,(;)qui» wurden
+        // beim nächsten Speichern zu «(::) Gló», «(;) qui» – Rundlauf-Abstand, Build 457)
+        prevRunHyphen = false;
       }
       lastWasLinebreak = false;
       continue;
@@ -643,7 +646,11 @@ function gregEntriesToBody(entries, clefGabc, clefRaw) {
     else if (e.type === 'directive') { frags.push({text: '<i>' + e.text + '</i>()', glue:false}); prevRunHyphen = false; /* folgende Noten nie ins gleiche Wort ziehen (sonst «ij.-») */ }
     else if (e.type === 'dropcapletter') { frags.push({text: '<sp>' + e.text + '</sp>()', glue:false}); }
     else if (e.type === 'comment')   { /* no GABC output */ }
-    else if (e.type === 'linebreak') { frags.push({text: e.justify ? '(z)' : '(Z)', glue:false}); lastWasLinebreak = true; continue; }
+    // Umbruch mitten im Wort («Spi-rí-tu(fez)i»): wie die Folgesilbe ankleben, sonst wurde aus «tu(fe) (z)i» beim nächsten Speichern
+    // «(z) i» (Rundlauf-Abstand, Build 457)
+    else if (e.type === 'linebreak') { frags.push({text: e.justify ? '(z)' : '(Z)', glue: prevRunHyphen && (() => {
+      for (let j = idx + 1; j < entries.length; j++) { const n = entries[j]; if (n.type === 'comment') continue; return n.type === 'note' && !n.startsWord; } return false; })()});
+      lastWasLinebreak = true; continue; }
     else if (e.type === 'raw') { frags.push({text: e.gabc, glue:false, contAfter: !!e.contAfter}); }
     lastWasLinebreak = false;
   }

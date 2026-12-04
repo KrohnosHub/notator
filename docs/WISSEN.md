@@ -386,6 +386,11 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   liegen **nicht** im Repo (Rechte der GregoBase-Transkriptionen ungeklärt), sondern werden geladen und zwischengespeichert (`.cache/gregobase`,
   in der Action per `actions/cache`). Dauer ~1.5 min. **Kein Schlüssel im GABC:** jetzt Hinweis-Dialog (Statuszeile wurde vom Neuzeichnen sofort
   überschrieben); interne Aufrufe ohne Schlüssel mit `{quietClef: true}` (Selbsttest).
+- **Leerzeichen im Rundlauf (Build 458, 04.12.2026):** 805 GregoBase-Stücke änderten beim zweiten Speichern ein Leerzeichen; jetzt 17. Ursachen:
+  (1) exsurge zählt einen Trennstrich ohne Leerzeichen davor zum Wort («be(ih)(::) c» → «be» = Wortanfang, im Bild «be-»): Wortende, wenn im Mapping
+  keine Note/Silbe mehr folgt; (2) nach einem Trennstrich (nicht mitten im Melisma) nie die Folgesilbe ankleben; (3) leerer Text am Trennstrich
+  («</eu>(::)») klebt ihn nicht an die Noten; (4) Umbruch mitten im Wort («tu(fez)i») wird wie die Folgesilbe angeklebt. Rest: Virgula vor
+  Notengruppe, «**», `{…}` nach Umbruch – im Bild unsichtbar.
 - **Testscans «PDF lesen» (02.12.2026):** liegen als `scan.pdf` (gitignored) in `tests/pdf-lesen/cases/<fall>/`; Quelle Drive-Hauptordner
   (Scans) – Ordner `1r8NqX…` enthält Notator-Exporte (`_Choral/_Orgel`), keine Scans. Zuordnung, die nicht aus dem Namen folgt:
   «Surrexit Dominus vere (solemnis).pdf» = Fall surrexit-ad-cenam (AM S. 458), «… (SR 452 - simplex).pdf» = surrexit-dominus-vere,

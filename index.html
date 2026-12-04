@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-8OuWJrd3sUphxLDRRLTth7PIa7W0N8lFJachMaxHIds=' 'sha256-UVjWMJnLzk/ub/QGvIyOigfNfE3HBk8cBtilCqCVWrI=' 'sha256-5ViiZt4KSmLgvRcgAiYires4OWnBMMFnXtMZxvc8xKU='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-/VzdEgH4vob+2G0/DcIAt8swwAiP32SqRGJT3F2A4Lg=' 'sha256-UVjWMJnLzk/ub/QGvIyOigfNfE3HBk8cBtilCqCVWrI=' 'sha256-5ViiZt4KSmLgvRcgAiYires4OWnBMMFnXtMZxvc8xKU='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -1441,8 +1441,11 @@ function gregEntriesToBody(entries, clefGabc, clefRaw) {
       frags.push({text: '(' + e.div + ')', glue: glueDivisio, div: true});
       if (midMelisma) {
         openGroupGlue = true;
-      } else if (inRun) {
-        endRun();
+      } else {
+        if (inRun) endRun();
+        // Trennstrich (nicht mitten im Melisma) beendet das Wort: Folgesilbe nicht ankleben («be(ih) (::)Gló», «num,(;)qui» wurden
+        // beim nächsten Speichern zu «(::) Gló», «(;) qui» – Rundlauf-Abstand, Build 457)
+        prevRunHyphen = false;
       }
       lastWasLinebreak = false;
       continue;
@@ -1526,7 +1529,11 @@ function gregEntriesToBody(entries, clefGabc, clefRaw) {
     else if (e.type === 'directive') { frags.push({text: '<i>' + e.text + '</i>()', glue:false}); prevRunHyphen = false; /* folgende Noten nie ins gleiche Wort ziehen (sonst «ij.-») */ }
     else if (e.type === 'dropcapletter') { frags.push({text: '<sp>' + e.text + '</sp>()', glue:false}); }
     else if (e.type === 'comment')   { /* no GABC output */ }
-    else if (e.type === 'linebreak') { frags.push({text: e.justify ? '(z)' : '(Z)', glue:false}); lastWasLinebreak = true; continue; }
+    // Umbruch mitten im Wort («Spi-rí-tu(fez)i»): wie die Folgesilbe ankleben, sonst wurde aus «tu(fe) (z)i» beim nächsten Speichern
+    // «(z) i» (Rundlauf-Abstand, Build 457)
+    else if (e.type === 'linebreak') { frags.push({text: e.justify ? '(z)' : '(Z)', glue: prevRunHyphen && (() => {
+      for (let j = idx + 1; j < entries.length; j++) { const n = entries[j]; if (n.type === 'comment') continue; return n.type === 'note' && !n.startsWord; } return false; })()});
+      lastWasLinebreak = true; continue; }
     else if (e.type === 'raw') { frags.push({text: e.gabc, glue:false, contAfter: !!e.contAfter}); }
     lastWasLinebreak = false;
   }
@@ -8670,8 +8677,10 @@ function gregImportGABCString(gabcStr, opts) {
             const it = /^<i>([\s\S]*)<\/i>$/.exec(pre[1].trim());
             tokens.push(it ? {type: 'directive', text: cleanSyl(it[1])} : {type: 'textonly', text: cleanSyl(pre[1])});
             tokens.push({type:'special', text: cleanSyl(pre[2])});
-          } else { const st = cleanSyl(hasV ? lo : unStar(nt.lyrics[0].text)); if (st.trim()) tokens.push({type:'special', text: st}); }
-          glueToPrevSpecial = true;
+            glueToPrevSpecial = true;
+          } else { const st = cleanSyl(hasV ? lo : unStar(nt.lyrics[0].text));
+            // nur ankleben, wenn wirklich Text davorsteht – «e.(ih) </eu>(::)»: das Tag bleibt leer, sonst klebte der Strich an die Noten (Build 457)
+            if (st.trim()) { tokens.push({type:'special', text: st}); glueToPrevSpecial = true; } }
         }
         tokens.push({type:'divisio', div: getDivFromNotation(nt, cname), glueToPrevSpecial});
         continue;
@@ -8837,7 +8846,11 @@ function gregImportGABCString(gabcStr, opts) {
           italicConsumedInMapping = true;
         }
         const hyphen = (lyricType === 1 || lyricType === 2);
-        const wordEnd = (lyricType === 3 || lyricType === 0); // EndingSyllable or SingleSyllable
+        let wordEnd = (lyricType === 3 || lyricType === 0); // EndingSyllable or SingleSyllable
+        // «be(ih)(::) c(g)»: exsurge zählt den Trennstrich zum Wort, «be» gilt als Wortanfang – folgt im Mapping keine Note und keine Silbe mehr,
+        // endet das Wort hier (sonst klebte der Export das Folgewort an: «be(ih) (::)c(g)», Rundlauf-Abstand, Build 457)
+        if (!wordEnd) { const _mn = m.notations || [], _k = _mn.indexOf(nt);
+          if (_k >= 0 && !_mn.slice(_k + 1).some(x => (x.notes && x.notes.length) || (x.lyrics && x.lyrics[0] && (x.lyrics[0].text || '').trim()))) wordEnd = true; }
         const entry = makeNeumeEntry(nt, cleanSyl(rawText), hyphen, false, italic, accLetter, accPitch);
         entry.mappingIdx = mappingIdx;
         entry.wordEnd = wordEnd;
@@ -9525,7 +9538,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '457';
+const NOTATOR_BUILD_ID = '458';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst

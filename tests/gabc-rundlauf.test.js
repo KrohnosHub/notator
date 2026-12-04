@@ -59,6 +59,11 @@ const FAELLE = [
   ['(c4) e(h) stel(`h>)la(g) the(`) re(jh) glo(`)ri(c)', '(c4) e(h) (`) stel(h>)la(g) the(`) re(jh) glo(`)ri(c)'],
   ['(c4) ia.(h) (::Z) vel <sp>R/</sp> Gus(h)tá(h)te(g)', '(c4) ia.(h) (::) (Z) vel() R/. Gus(h)tá(h)te(g)'],
   ['(c4) lem.(f.) (::) <i>Ant.</i>(f+) Qui(g)', '(c4) lem.(f.) (::) <i>Ant.</i>() (f+) Qui(g)'],
+  // Build 458: Leerzeichen beim zweiten Speichern (GregoBase-Volltest: 805 → 17 Stücke)
+  ['(c4) a(g) be(ih)(::) c(g)', '(c4) a(g) be(ih) (::) c(g)'],
+  ['(c4) hó(d)mi(cd)num, (;)qui(d) mé(dg)', '(c4) hó(d)mi(cd) num,(;) qui(d) mé(dg)'],
+  ['(c4) a(h) e.(ih) </eu>(::)', '(c4) a(h) e.(ih) (::)'],
+  ['(c4) et(f) Spi(f)rí(ghf)tu(fez)i(f!go1h) San(i)', '(c4) et(f) Spi(f)rí(ghf)tu(fe)(z)i(f!go1h) San(i)'],
   // getrennte notenlose Wörter bleiben getrennt
   ['(c4) Ant.() Ps.() <i>Ant.</i>() ij.()', '(c4) Ant.() Ps.() <i>Ant.</i>() ij.()'],
 ];

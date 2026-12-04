@@ -627,8 +627,10 @@ function gregImportGABCString(gabcStr, opts) {
             const it = /^<i>([\s\S]*)<\/i>$/.exec(pre[1].trim());
             tokens.push(it ? {type: 'directive', text: cleanSyl(it[1])} : {type: 'textonly', text: cleanSyl(pre[1])});
             tokens.push({type:'special', text: cleanSyl(pre[2])});
-          } else { const st = cleanSyl(hasV ? lo : unStar(nt.lyrics[0].text)); if (st.trim()) tokens.push({type:'special', text: st}); }
-          glueToPrevSpecial = true;
+            glueToPrevSpecial = true;
+          } else { const st = cleanSyl(hasV ? lo : unStar(nt.lyrics[0].text));
+            // nur ankleben, wenn wirklich Text davorsteht – «e.(ih) </eu>(::)»: das Tag bleibt leer, sonst klebte der Strich an die Noten (Build 457)
+            if (st.trim()) { tokens.push({type:'special', text: st}); glueToPrevSpecial = true; } }
         }
         tokens.push({type:'divisio', div: getDivFromNotation(nt, cname), glueToPrevSpecial});
         continue;
@@ -794,7 +796,11 @@ function gregImportGABCString(gabcStr, opts) {
           italicConsumedInMapping = true;
         }
         const hyphen = (lyricType === 1 || lyricType === 2);
-        const wordEnd = (lyricType === 3 || lyricType === 0); // EndingSyllable or SingleSyllable
+        let wordEnd = (lyricType === 3 || lyricType === 0); // EndingSyllable or SingleSyllable
+        // «be(ih)(::) c(g)»: exsurge zählt den Trennstrich zum Wort, «be» gilt als Wortanfang – folgt im Mapping keine Note und keine Silbe mehr,
+        // endet das Wort hier (sonst klebte der Export das Folgewort an: «be(ih) (::)c(g)», Rundlauf-Abstand, Build 457)
+        if (!wordEnd) { const _mn = m.notations || [], _k = _mn.indexOf(nt);
+          if (_k >= 0 && !_mn.slice(_k + 1).some(x => (x.notes && x.notes.length) || (x.lyrics && x.lyrics[0] && (x.lyrics[0].text || '').trim()))) wordEnd = true; }
         const entry = makeNeumeEntry(nt, cleanSyl(rawText), hyphen, false, italic, accLetter, accPitch);
         entry.mappingIdx = mappingIdx;
         entry.wordEnd = wordEnd;
