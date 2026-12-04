@@ -292,13 +292,16 @@ function pgStaves1(img) {
       }
     }
     let best = [0, 0], st0 = null, last = null;
+    const segs = [];                                                  // alle Läufe (Build 459: Systeme nebeneinander)
     for (let x = 0; x < dark.w; x++) {
       if (cnt[x] < (need || (globalThis._pgErsatz || q.inferred ? 3 : 4))) continue;      // ergänzte Linie: 3 von 4 genügen
       if (st0 === null) st0 = x;
-      else if (x - last > (globalThis._pgErsatz || q.inferred ? 160 : 40)) { if (last - st0 > best[1] - best[0]) best = [st0, last]; st0 = x; }   // Ersatzweg: gestrichelte Linien (Build 430)
+      else if (x - last > (globalThis._pgErsatz || q.inferred ? 160 : 40)) { segs.push([st0, last]); if (last - st0 > best[1] - best[0]) best = [st0, last]; st0 = x; }   // Ersatzweg: gestrichelte Linien (Build 430)
       last = x;
     }
+    if (last !== null) segs.push([st0, last]);
     if (last !== null && last - st0 > best[1] - best[0]) best = [st0, last];
+    best.segs = segs;
     return best;
   };
   for (let q of out) {
@@ -330,6 +333,15 @@ function pgStaves1(img) {
       if (nq) { q = Object.assign(nq, {side: q.side, inferred: q.inferred, light: q.light}); best = extent(q); }
     }
     sts.push({lines: q, x0: best[0], x1: best[1], odd: !globalThis._pgNurPrototyp && (!!q.side || m < 0.8 * g || m > 1.25 * g)});
+    // Build 459 (Popule meus: «Hagios o Theos | Sanctus Deus»): zwei kurze Systeme nebeneinander auf gleicher Höhe, jedes mit
+    // eigener Initiale. Bisher galt nur der längste Lauf der Linien, das zweite System fiel weg. Weitere Läufe ab 6 Linienabständen
+    // Länge und 3 Linienabständen Abstand (Platz für eine Initiale; Satz in zwei Hälften hat schmale Lücken, Build 431) werden
+    // eigene Systeme – nur mit erkanntem Schlüssel (odd), gelesen nach dem linken.
+    if (!globalThis._pgNurPrototyp && !globalThis._pgErsatz) {
+      const segs = (extent1(q, dark).segs || []).filter(s => s[1] - s[0] >= 6 * m && (s[0] > best[1] + 3 * m || s[1] < best[0] - 3 * m));
+      for (const s of segs) sts.push({lines: q, x0: s[0], x1: s[1], odd: true, beside: true});
+      if (segs.length) { const k = sts.length - 1 - segs.length; const grp = sts.splice(k); grp.sort((a, b) => a.x0 - b.x0); sts.push(...grp); }
+    }
   }
   // Build 454 (Conditor alme): Systeme mit so blassen, lückenhaften Linien, dass keine Zeile ein Viertel der Breite bedeckt, fehlten
   // ganz. In grossen Lücken zwischen den gefundenen Systemen mit einem «Kamm» suchen: vier schwache Zeilenspitzen im typischen
@@ -977,7 +989,9 @@ function pgDropcapBox(dark, st, gl, others) {
     // Build 417 (nicht im Prototyp): mindestens 0.6 Linienabstände breit – senkrechte Scannerstreifen am Rand sind keine Initiale
     let fill = 0; for (const r of runs) fill += r[2] - r[1] + 1; fill /= (b[2] - b[0] + 1) * (b[3] - b[1] + 1);
     // Build 430: fast vollflächig schwarzer, hoher Fleck = Schatten vom Buchrücken (Tota pulchra), keine Initiale
-    const narrow = !globalThis._pgNurPrototyp && (b[2] - b[0] + 1 < 0.6 * gl || (fill > 0.75 && b[3] - b[1] > 4 * gl));
+    // Build 459: hoher Fleck am Bildrand (Bundsteg-Schatten der rechten Hälfte einer Doppelseite, Popule meus) ebenso
+    const narrow = !globalThis._pgNurPrototyp && (b[2] - b[0] + 1 < 0.6 * gl || (fill > 0.75 && b[3] - b[1] > 4 * gl)
+      || (xa + b[0] <= 0.6 * gl && b[3] - b[1] > 6 * gl));
     // Build 430: auch kleine Initialen (1.3–2.5 Linienabstände, Asperges «A», Tu es Petrus «T»), wenn sie auf Höhe der Textzeile stehen
     const small = !globalThis._pgNurPrototyp && yt0 !== null && b[3] - b[1] >= 1.3 * gl && b[2] - b[0] + 1 >= 0.8 * gl
       && b[3] + ya > yt - 0.3 * gl && b[3] + ya < yt + 1.8 * gl && b[1] + ya > q[0] + 1.5 * gl;

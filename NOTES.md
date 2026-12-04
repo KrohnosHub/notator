@@ -1,4 +1,4 @@
-# Notator – Stand Build 458 (04.12.2026)
+# Notator – Stand Build 459 (04.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -12,7 +12,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
 
-## Neu in Build 298–458 (Auszug)
+## Neu in Build 298–459 (Auszug)
+
+- **PDF lesen (459):** Zwei kurze Systeme nebeneinander (je mit eigener Initiale, z. B. «Hagios | Sanctus» bei Popule meus) werden beide gelesen; vorher fehlte das rechte. Der Bundsteg-Schatten am Rand der rechten Seite gilt nicht mehr als Initiale.
 
 - **GABC-Export (458):** Trennstriche und Zeilenumbrüche werden beim Speichern gleich gesetzt wie beim nächsten Speichern (vorher wanderte bei 805 GregoBase-Stücken ein Leerzeichen; jetzt 17). Nebenbei: «be(ih)(::) c» zeigte ein falsches «be-».
 

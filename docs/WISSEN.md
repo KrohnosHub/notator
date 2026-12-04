@@ -391,6 +391,8 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   keine Note/Silbe mehr folgt; (2) nach einem Trennstrich (nicht mitten im Melisma) nie die Folgesilbe ankleben; (3) leerer Text am Trennstrich
   («</eu>(::)») klebt ihn nicht an die Noten; (4) Umbruch mitten im Wort («tu(fez)i») wird wie die Folgesilbe angeklebt. Rest: Virgula vor
   Notengruppe, «**», `{…}` nach Umbruch – im Bild unsichtbar.
+  **Lauf 6 (Build 458): 99.6 % ohne Befund** (20 433 von 20 522; Lauf 5: 95.7 %), keine neuen Befunde gegenüber Lauf 5. Rest: 55 Text
+  (v. a. `<alt>`), 17 Abstand, 11 Bild (Quellfehler «* >», «< … >»), 1 Notenfolge.
 - **Bildvergleich Handy (04.12.2026, Auftrag Matthias):** `tests/visual/run.js` prüft zusätzlich die ganze Oberfläche bei 412 × 915 px
   (Noten, Notenfenster, Orgel, Menü). Orgel braucht abcjs aus npm (`npm install --no-save abcjs@6.7.1` oder `VISUAL_ABCJS`). Die
   Referenzbilder hängen an Chromium und Schriften der Maschine: die GitHub-Prüfung vergleicht nur bei Pull Requests (gegen den Ziel-Branch),
@@ -421,6 +423,13 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   wechseln»), 283 auf dem Schlussakkord, 827 mitten in der Phrase, dort meist von der Melodie erzwungen. Höhere Kosten (4, `_clKEinzel`)
   senkten vor allem die Wechsel nach der Divisio – widerspricht dem Entscheid, verworfen. «Binnenschluss nicht auf Finalis» ist kein Fehler
   im eigentlichen Sinn. Zwei Stellen ohne spielbaren Akkord (Pausen) liegen an Sonderfällen in den Daten (Sprung > Oktave, «Ges» gegen «E»).
+- **Systeme nebeneinander (Build 459, 04.12.2026):** Bei Popule meus stehen zwei kurze Systeme auf gleicher Höhe («Hagios o Theos | Sanctus
+  Deus»), jedes mit Initiale. Die Ausdehnung eines Systems war nur der längste Lauf der Linien – das rechte fiel weg. Jetzt werden weitere
+  Läufe ab 6 Linienabständen Länge und 3 Linienabständen Abstand eigene Systeme (nur mit Schlüssel, Lesereihenfolge links → rechts); Satz in
+  zwei Hälften (Build 431) hat schmalere Lücken. Zusätzlich: ein hoher Fleck (> 6 Linienabstände) am linken Bildrand ist der Bundsteg-Schatten
+  der rechten Hälfte einer Doppelseite, keine Initiale (er hatte die H-Initialen verdrängt). Mock-Vergleich: alle 49 Fälle unverändert,
+  10 Gegenproben weiter abgewiesen. Popule meus (live): Sanctus Deus/Fortis jetzt gelesen; offen bleiben kurze Schluss-Systeme
+  («hymás», «nóbis»), deren Text die KI der Übersetzungszeile zuschlägt.
 - **Custos** lässt sich nicht an der Tonhöhe erkennen (oft wiederholt die Melodie den Ton ohnehin); in manchen Drucken sieht er
   aus wie eine Note. Versuch verworfen (Build 414).
 - API-Key in der Cloud-Umgebung als `NOTATOR_API_KEY` hinterlegen: `ANTHROPIC_API_KEY` kommt dort leer an.
