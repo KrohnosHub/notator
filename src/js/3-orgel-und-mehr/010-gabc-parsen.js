@@ -223,7 +223,12 @@ function clParseGabc(gabc, popts) {
     // gewöhnliche notenlose Silbe -- z.B. das elidierte "i" in "e-lé-i-son"
     // -- wird dem Text der nächsten Silbe vorangestellt.)
     if (!hadNote && sylNotesStart && textHere) {
-      if (/<i>|<sp>/i.test(s.raw)) {
+      // Direkt nach einem Trennstrich («(::) ℟. Roráte.()», «Text ohne Noten»): eigener Textblock an dieser Stelle,
+      // nicht vor die erste Silbe des nächsten Abschnitts kleben (Build 465)
+      let lastEv = null; for (let k = out.events.length - 1; k >= 0; k--) { if (out.events[k].k !== 'brk') { lastEv = out.events[k]; break; } }
+      if (!pendingText && lastEv && (lastEv.k === 'bar' || (lastEv.k === 'text' && lastEv.alone))) {
+        out.events.push({ k: 'text', alone: true, text: textHere });
+      } else if (/<i>|<sp>/i.test(s.raw)) {
         out.events.push({ k: 'text', text: pendingText ? pendingText + ' ' + textHere : textHere }); pendingText = '';
       } else {
         pendingText = pendingText ? pendingText + (pendingTextHyphen ? '-' : ' ') + textHere : textHere;

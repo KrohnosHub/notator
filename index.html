@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-hNgfjMijcRukPCSsLsAUNba0wUiS2ICMpvGma3GoPTY=' 'sha256-UVjWMJnLzk/ub/QGvIyOigfNfE3HBk8cBtilCqCVWrI=' 'sha256-rYCC5XxUNpbCYWaNRhbO1u+zgKVPw9AZzz7Y5pXFlXs='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-nYthOh5dAUaXWZYmmqK0V9ulW9Sun/IwokvvetMP5io=' 'sha256-UVjWMJnLzk/ub/QGvIyOigfNfE3HBk8cBtilCqCVWrI=' 'sha256-vDYI+kuJ6GqOn+8bdQXVIKC7QewPoDQPOYD4I4s/8D8='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -2724,7 +2724,10 @@ function gregHandleClick(svgEl, clientX, clientY) {
   const nPitch = NEUME_PITCHES[neume] || 1;
   const _noSyl = !!(window._gregShiftClick || window._gregNoSylOnce) && !!gregTextQueue();
   if (_noSyl && !_gregPending) window._gregNoSylOnce = false;
-  const _sylRaw = _noSyl ? '' : (document.getElementById('greg-syllable')||{value:''}).value;
+  // «Text zuerst»: Beim Einfügen vor dem Ende nicht die nächste Silbe aus dem Text nehmen – nur eine selbst getippte (Build 464)
+  const _sylField = (document.getElementById('greg-syllable')||{value:''}).value;
+  const _tqIns = !_noSyl && !!gregTextQueue() && gregTextQueueInsert() && _sylField === window._gregTqFilled;
+  const _sylRaw = (_noSyl || _tqIns) ? '' : _sylField;
   const syllable = _sylRaw.trim(); // Leerzeichen am Ende = Wortende (Nutzerwunsch 2026-10-22)
   // Unified Mora-Checkboxen (N1..N4, kein separater ".mora"-Hacken mehr,
   // 2026-08-10 Runde 2 -- Nutzerwunsch): welche Note die "letzte" ist,
@@ -2746,7 +2749,7 @@ function gregHandleClick(svgEl, clientX, clientY) {
   const quilisma = !!(document.getElementById('greg-quilisma')||{}).checked;
   const quilismaPos = parseInt((document.getElementById('greg-quilisma-pos')||{value:'1'}).value) || 1;
   const accidental = _gregAccidental || null;
-  const wordEnd = !_noSyl && (!!(document.getElementById('greg-wordend')||{}).checked || (/\s$/.test(_sylRaw) && !!syllable));
+  const wordEnd = !_noSyl && !_tqIns && (!!(document.getElementById('greg-wordend')||{}).checked || (/\s$/.test(_sylRaw) && !!syllable));
   const episemaPos = parseInt((document.getElementById('greg-episema-pos')||{value:'1'}).value) || 1;   // Vorwahl je Neumentyp: gregUpdateEpisemaUI (Build 451)
 
   const isDescending = ['clivis','porrectus','climacus','puncta_inclinata','porrectus_flexus'].includes(neume);
@@ -2762,10 +2765,10 @@ function gregHandleClick(svgEl, clientX, clientY) {
       if (document.getElementById('greg-syllable')) document.getElementById('greg-syllable').value = '';
       _gregAccidental = null; // consume accidental
       gregInputConsumed();
-      if (!syllable) gregSylAsk(ni);
+      if (!syllable) gregSylAsk(ni, _tqIns);
       gregRefreshList();
     } else {
-      _gregPending = {type:'note', syllable, neume, pitches:[gregDefaultNoteCase(neume, 0, gabcLetter)], mora, moraExtra, iktus, iktusPos, episema, episemaPos, liquescent, oriscus, strophicus, pressus, quilisma, quilismaPos, _need:nPitch};
+      _gregPending = {type:'note', _tqIns, syllable, neume, pitches:[gregDefaultNoteCase(neume, 0, gabcLetter)], mora, moraExtra, iktus, iktusPos, episema, episemaPos, liquescent, oriscus, strophicus, pressus, quilisma, quilismaPos, _need:nPitch};
       if (wordEnd) _gregPending.wordEnd = true;
       if (isDescending && nPitch > 1) gregGst(neume + ': höchste Note gewählt (' + gabcLetter + ') — jetzt tiefere Note(n) klicken');
       else gregUpdateStatus();
@@ -2796,12 +2799,12 @@ function gregHandleClick(svgEl, clientX, clientY) {
 // (see NEUME_OPEN_ENDED) once their minimum has been met.
 function gregFinishPendingNeume() {
   if (!_gregPending) return;
-  const e = _gregPending; delete e._need;
+  const e = _gregPending; delete e._need; const _tqIns = !!e._tqIns; delete e._tqIns;
   e.accidental = _gregAccidental || null;
   { const ap = parseInt((document.getElementById('greg-acc-pos')||{}).value); if (e.accidental && ap) e.accidentalPos = ap; }
   const ni = gregAddEntries(e);
   if (window._gregInsTemp) { window._gregInsTemp = false; window._gregInsAt = null; }
-  if (!e.syllable) gregSylAsk(ni);
+  if (!e.syllable) gregSylAsk(ni, _tqIns);
   if (document.getElementById('greg-syllable')) document.getElementById('greg-syllable').value = '';
   _gregAccidental = null;
   _gregPending = null;
@@ -5374,7 +5377,7 @@ function gregTextQueueFill() {
     return;
   }
   const c = q.syls[q.pos];
-  if (ls) ls.value = c.t + (c.we ? ' ' : '');
+  if (ls) ls.value = c.t + (c.we ? ' ' : ''); window._gregTqFilled = ls ? ls.value : null;
   if (lw) { lw.checked = !!c.we; lw._auto = !!c.we; }
   gregQuickbarSync(); gregTextQueueUi();
 }
@@ -5400,6 +5403,8 @@ function gregTextQueueUi() {
     box.querySelectorAll('[data-tq]').forEach(b => { const k = b.dataset.tq; b.onclick = () => { if (k === 'end') gregTextQueueEnd(); else if (k === 'nosyl') gregTextNoSyl(); else gregTextQueueStep(+k); }; });
   });
 }
+// Einfügen vor dem Ende (Einfügemarke oder getippte Stelle zwischen Neumen)? Dann gehört die nächste Text-Silbe nicht dorthin.
+function gregTextQueueInsert() { const at = gregInsAt(); return at != null && at < gregEntries.length; }
 // Nach dem Setzen: war es die erwartete Silbe -> weiter zur nächsten
 function gregTextQueueAfterPlace(e) {
   const q = gregTextQueue(); if (!q) return;
@@ -5413,7 +5418,7 @@ function gregNoAutoCaps(el) { ['autocapitalize', 'autocorrect', 'autocomplete'].
 // ── Silbe direkt unter der gesetzten Note eingeben ──
 function gregAskSylOn() { try { return localStorage.getItem('notatorAskSyl') !== '0'; } catch (e) { return true; } }
 function gregAskSylSet(on) { try { localStorage.setItem('notatorAskSyl', on ? '1' : '0'); } catch (e) {} const q = document.getElementById('greg-qb-ask'); if (q) q.checked = !!on; }
-function gregSylAsk(i) { if (gregAskSylOn() && !gregTextQueue()) gregAfterRenderOnce(() => gregSylInlineOpen(i)); }
+function gregSylAsk(i, ins) { if (gregAskSylOn() && (ins || !gregTextQueue())) gregAfterRenderOnce(() => gregSylInlineOpen(i)); }
 function gregSylInlineClose(commit) {
   const inp = document.getElementById('greg-syl-inline'); if (!inp) return;
   const f = inp._commit; inp._commit = null; inp.remove();
@@ -9561,7 +9566,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '463';
+const NOTATOR_BUILD_ID = '464';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -17758,7 +17763,12 @@ function clParseGabc(gabc, popts) {
     // gewöhnliche notenlose Silbe -- z.B. das elidierte "i" in "e-lé-i-son"
     // -- wird dem Text der nächsten Silbe vorangestellt.)
     if (!hadNote && sylNotesStart && textHere) {
-      if (/<i>|<sp>/i.test(s.raw)) {
+      // Direkt nach einem Trennstrich («(::) ℟. Roráte.()», «Text ohne Noten»): eigener Textblock an dieser Stelle,
+      // nicht vor die erste Silbe des nächsten Abschnitts kleben (Build 465)
+      let lastEv = null; for (let k = out.events.length - 1; k >= 0; k--) { if (out.events[k].k !== 'brk') { lastEv = out.events[k]; break; } }
+      if (!pendingText && lastEv && (lastEv.k === 'bar' || (lastEv.k === 'text' && lastEv.alone))) {
+        out.events.push({ k: 'text', alone: true, text: textHere });
+      } else if (/<i>|<sp>/i.test(s.raw)) {
         out.events.push({ k: 'text', text: pendingText ? pendingText + ' ' + textHere : textHere }); pendingText = '';
       } else {
         pendingText = pendingText ? pendingText + (pendingTextHyphen ? '-' : ' ') + textHere : textHere;
@@ -18350,7 +18360,8 @@ function clGabcToAbc(gabcList, opts) {
         units.push(bu);
         if (pendingAnn.length) { pendingAnn._bar = bu; }
       } else if (e.k === 'text') {
-        if (e.bar) pendingAnn.push(e.text); else pendingFree.push(e.text);
+        if (e.alone) { flush(); const u = units[units.length - 1]; if (u && u.kind === 'ann' && u.alone) u.ann.push(e.text); else units.push({ kind: 'ann', free: true, alone: true, ann: [e.text] }); }
+        else if (e.bar) pendingAnn.push(e.text); else pendingFree.push(e.text);
       } else if (e.k === 'brk') {
         flush(); // nächste Silbe beginnt eine neue Zeile
         pendingBrk = true;

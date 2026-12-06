@@ -59,7 +59,7 @@ function gregTextQueueFill() {
     return;
   }
   const c = q.syls[q.pos];
-  if (ls) ls.value = c.t + (c.we ? ' ' : '');
+  if (ls) ls.value = c.t + (c.we ? ' ' : ''); window._gregTqFilled = ls ? ls.value : null;
   if (lw) { lw.checked = !!c.we; lw._auto = !!c.we; }
   gregQuickbarSync(); gregTextQueueUi();
 }
@@ -85,6 +85,8 @@ function gregTextQueueUi() {
     box.querySelectorAll('[data-tq]').forEach(b => { const k = b.dataset.tq; b.onclick = () => { if (k === 'end') gregTextQueueEnd(); else if (k === 'nosyl') gregTextNoSyl(); else gregTextQueueStep(+k); }; });
   });
 }
+// Einfügen vor dem Ende (Einfügemarke oder getippte Stelle zwischen Neumen)? Dann gehört die nächste Text-Silbe nicht dorthin.
+function gregTextQueueInsert() { const at = gregInsAt(); return at != null && at < gregEntries.length; }
 // Nach dem Setzen: war es die erwartete Silbe -> weiter zur nächsten
 function gregTextQueueAfterPlace(e) {
   const q = gregTextQueue(); if (!q) return;
@@ -98,7 +100,7 @@ function gregNoAutoCaps(el) { ['autocapitalize', 'autocorrect', 'autocomplete'].
 // ── Silbe direkt unter der gesetzten Note eingeben ──
 function gregAskSylOn() { try { return localStorage.getItem('notatorAskSyl') !== '0'; } catch (e) { return true; } }
 function gregAskSylSet(on) { try { localStorage.setItem('notatorAskSyl', on ? '1' : '0'); } catch (e) {} const q = document.getElementById('greg-qb-ask'); if (q) q.checked = !!on; }
-function gregSylAsk(i) { if (gregAskSylOn() && !gregTextQueue()) gregAfterRenderOnce(() => gregSylInlineOpen(i)); }
+function gregSylAsk(i, ins) { if (gregAskSylOn() && (ins || !gregTextQueue())) gregAfterRenderOnce(() => gregSylInlineOpen(i)); }
 function gregSylInlineClose(commit) {
   const inp = document.getElementById('greg-syl-inline'); if (!inp) return;
   const f = inp._commit; inp._commit = null; inp.remove();

@@ -52,6 +52,12 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   behalten das Kennzeichen `italic`. Ältere Dateien mit «_é_», «_minus_» in den Silben bleiben kursiv – Stück neu aus GregoBase laden.
 - **Build 463:** Die Orgel-Textzeile (`clCleanText`) entfernt «_» (Kursivzeichen); abcjs zentriert jede Strophenzeile einzeln, deshalb
   rückt `clAlignVerseNums` nach dem Zeichnen Zeilen mit Strophennummer auf einen gemeinsamen linken Rand (wie im Choral).
+- **Build 464 (06.12.2026, Meldung Matthias):** «Text zuerst» + Einfügen: Das Silbenfeld enthält die nächste Silbe aus dem Text – beim Einfügen
+  vor dem Ende landete sie an der Einfügestelle. Jetzt gilt sie dort nicht (`gregTextQueueInsert`); nur eine selbst getippte Silbe (Feld ≠
+  `window._gregTqFilled`) wird übernommen, die Warteschlange rückt nicht vor. Die Silbe kann direkt unter der Note eingegeben werden.
+  Orgel: notenlose Silben wurden der nächsten Silbe vorangestellt (gedacht für elidierte Vokale «e-lé-i-son»). Steht der Text direkt
+  nach einem Trennstrich («(::) ℟. Roráte.()», Meldung Rorate caeli), ist er jetzt ein eigener Textblock (`alone`) vor einem Zeilenumbruch.
+  Offen: «1. Nei-» – abcjs setzt die breite Silbe «1. Ne» unter einer Achtel so, dass die Lücke zur Folgesilbe fehlt (schon vor Build 463).
 - `<i>…</i>` wird intern wie `_…_` als Kursiv behandelt (exsurge kannte nur `_`). Folge: `lyric.text` verliert
   die Tags schon beim Parsen – für die Erkennung `lyric.originalText` lesen.
 - exsurge färbt «V/.», «R/.», «A/.» fest rot → `gregNeutralizeRubricRed()` setzt nach dem Rendern auf Schwarz.

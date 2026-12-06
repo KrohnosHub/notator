@@ -224,6 +224,13 @@ function unitTests(env) {
     const deg = r => r.segs.map(s => cl.clMod(s.chord.root - r.hctx.finalisStep, 7) + (s.inv ? 'i' : '')).join(' ');
     return eq(deg(harmonize(env, g, { targetPc: 4 })), deg(harmonize(env, g)));
   });
+  // «Text ohne Noten» nach einem Doppelstrich (Rorate: «(::) ℟. Roráte.() 1. Ne(f)») bleibt ein eigener Textblock (Build 464)
+  t('Text ohne Noten nach Strich nicht an der Folgesilbe', () => {
+    const ev = cl.clParseGabc('(c4) stum.(f) (::) ℟. Roráte.() (z) 1. Ne(f) i(g)').events;
+    const ne = ev.find(e => e.k === 'note' && e.sylStart && /Ne/.test(e.text || ''));
+    const tx = ev.find(e => e.k === 'text');
+    return (tx && tx.alone && /Roráte/.test(tx.text) && ne && !/Roráte/.test(ne.text)) || JSON.stringify(ev.filter(e => e.k !== 'note' || e.sylStart).map(e => e.k + ':' + (e.text || '')));
+  });
   return out;
 }
 

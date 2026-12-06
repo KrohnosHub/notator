@@ -33,6 +33,18 @@ const path = require('path');
     ok('ergänzte Töne nicht verloren', /a\(fg\)/.test(gregBuildGABC()), gregBuildGABC().replace(/^[\s\S]*?%%\s*/, ''));
     return out;
   });
+  // «Text zuerst» (Build 464): Einfügen vor dem Ende nimmt nicht die nächste Silbe aus dem Text, eine getippte schon
+  await p.evaluate(() => { try { closeModal(); } catch (e) {} gregImportGABCString('%%\n(c4) a(f) b(g) c(h)', {}); window._gregTextQ = {syls: [{t: 'd'}, {t: 'e', we: true}], pos: 0}; gregTextQueueFill(); });
+  await p.waitForTimeout(400);
+  const bx = await p.evaluate(() => { const r = [...document.querySelectorAll('svg')].find(x => x.onclick).getBoundingClientRect(); return {x: r.x + r.width * 0.8, y: r.y + r.height * 0.45}; });
+  const klick = async () => { await p.mouse.click(bx.x, bx.y); await p.waitForTimeout(300); };
+  const tq = () => p.evaluate(() => gregEntries.filter(e => e.type === 'note').map(e => e.syllable || '·').join(' ') + ' | ' + gregTextQueue().pos);
+  await p.evaluate(() => gregInsSet(1)); await klick();
+  res.push(['Text zuerst: Einfügen ohne Text-Silbe', (await tq()) === 'a · b c | 0', await tq()]);
+  await p.evaluate(() => { document.getElementById('greg-syllable').value = 'X'; }); await klick();
+  res.push(['Text zuerst: getippte Silbe beim Einfügen', (await tq()) === 'a · X b c | 0', await tq()]);
+  await p.evaluate(() => gregInsClear(true)); await klick();
+  res.push(['Text zuerst: am Ende nächste Silbe', (await tq()) === 'a · X b c d | 1', await tq()]);
   await b.close();
   let bad = 0;
   for (const [n, pass, info] of res) { if (!pass) bad++; console.log((pass ? 'ok      ' : 'FEHLER  ') + n + (pass ? '' : '  ' + info)); }

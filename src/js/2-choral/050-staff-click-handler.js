@@ -83,7 +83,10 @@ function gregHandleClick(svgEl, clientX, clientY) {
   const nPitch = NEUME_PITCHES[neume] || 1;
   const _noSyl = !!(window._gregShiftClick || window._gregNoSylOnce) && !!gregTextQueue();
   if (_noSyl && !_gregPending) window._gregNoSylOnce = false;
-  const _sylRaw = _noSyl ? '' : (document.getElementById('greg-syllable')||{value:''}).value;
+  // «Text zuerst»: Beim Einfügen vor dem Ende nicht die nächste Silbe aus dem Text nehmen – nur eine selbst getippte (Build 464)
+  const _sylField = (document.getElementById('greg-syllable')||{value:''}).value;
+  const _tqIns = !_noSyl && !!gregTextQueue() && gregTextQueueInsert() && _sylField === window._gregTqFilled;
+  const _sylRaw = (_noSyl || _tqIns) ? '' : _sylField;
   const syllable = _sylRaw.trim(); // Leerzeichen am Ende = Wortende (Nutzerwunsch 2026-10-22)
   // Unified Mora-Checkboxen (N1..N4, kein separater ".mora"-Hacken mehr,
   // 2026-08-10 Runde 2 -- Nutzerwunsch): welche Note die "letzte" ist,
@@ -105,7 +108,7 @@ function gregHandleClick(svgEl, clientX, clientY) {
   const quilisma = !!(document.getElementById('greg-quilisma')||{}).checked;
   const quilismaPos = parseInt((document.getElementById('greg-quilisma-pos')||{value:'1'}).value) || 1;
   const accidental = _gregAccidental || null;
-  const wordEnd = !_noSyl && (!!(document.getElementById('greg-wordend')||{}).checked || (/\s$/.test(_sylRaw) && !!syllable));
+  const wordEnd = !_noSyl && !_tqIns && (!!(document.getElementById('greg-wordend')||{}).checked || (/\s$/.test(_sylRaw) && !!syllable));
   const episemaPos = parseInt((document.getElementById('greg-episema-pos')||{value:'1'}).value) || 1;   // Vorwahl je Neumentyp: gregUpdateEpisemaUI (Build 451)
 
   const isDescending = ['clivis','porrectus','climacus','puncta_inclinata','porrectus_flexus'].includes(neume);
@@ -121,10 +124,10 @@ function gregHandleClick(svgEl, clientX, clientY) {
       if (document.getElementById('greg-syllable')) document.getElementById('greg-syllable').value = '';
       _gregAccidental = null; // consume accidental
       gregInputConsumed();
-      if (!syllable) gregSylAsk(ni);
+      if (!syllable) gregSylAsk(ni, _tqIns);
       gregRefreshList();
     } else {
-      _gregPending = {type:'note', syllable, neume, pitches:[gregDefaultNoteCase(neume, 0, gabcLetter)], mora, moraExtra, iktus, iktusPos, episema, episemaPos, liquescent, oriscus, strophicus, pressus, quilisma, quilismaPos, _need:nPitch};
+      _gregPending = {type:'note', _tqIns, syllable, neume, pitches:[gregDefaultNoteCase(neume, 0, gabcLetter)], mora, moraExtra, iktus, iktusPos, episema, episemaPos, liquescent, oriscus, strophicus, pressus, quilisma, quilismaPos, _need:nPitch};
       if (wordEnd) _gregPending.wordEnd = true;
       if (isDescending && nPitch > 1) gregGst(neume + ': höchste Note gewählt (' + gabcLetter + ') — jetzt tiefere Note(n) klicken');
       else gregUpdateStatus();
@@ -155,12 +158,12 @@ function gregHandleClick(svgEl, clientX, clientY) {
 // (see NEUME_OPEN_ENDED) once their minimum has been met.
 function gregFinishPendingNeume() {
   if (!_gregPending) return;
-  const e = _gregPending; delete e._need;
+  const e = _gregPending; delete e._need; const _tqIns = !!e._tqIns; delete e._tqIns;
   e.accidental = _gregAccidental || null;
   { const ap = parseInt((document.getElementById('greg-acc-pos')||{}).value); if (e.accidental && ap) e.accidentalPos = ap; }
   const ni = gregAddEntries(e);
   if (window._gregInsTemp) { window._gregInsTemp = false; window._gregInsAt = null; }
-  if (!e.syllable) gregSylAsk(ni);
+  if (!e.syllable) gregSylAsk(ni, _tqIns);
   if (document.getElementById('greg-syllable')) document.getElementById('greg-syllable').value = '';
   _gregAccidental = null;
   _gregPending = null;

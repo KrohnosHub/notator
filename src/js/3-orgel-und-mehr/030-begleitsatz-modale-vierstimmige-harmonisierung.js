@@ -436,7 +436,8 @@ function clGabcToAbc(gabcList, opts) {
         units.push(bu);
         if (pendingAnn.length) { pendingAnn._bar = bu; }
       } else if (e.k === 'text') {
-        if (e.bar) pendingAnn.push(e.text); else pendingFree.push(e.text);
+        if (e.alone) { flush(); const u = units[units.length - 1]; if (u && u.kind === 'ann' && u.alone) u.ann.push(e.text); else units.push({ kind: 'ann', free: true, alone: true, ann: [e.text] }); }
+        else if (e.bar) pendingAnn.push(e.text); else pendingFree.push(e.text);
       } else if (e.k === 'brk') {
         flush(); // nächste Silbe beginnt eine neue Zeile
         pendingBrk = true;
