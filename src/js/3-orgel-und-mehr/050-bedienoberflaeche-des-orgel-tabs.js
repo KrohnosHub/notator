@@ -129,7 +129,8 @@ function clScoreWidth() {
   if (clState.width) {
     // Anpassen: gespeicherte Breite nur verwenden, wenn sie auf den Bildschirm passt
     // Ausnahme: Breite wurde auf diesem Gerät gerade von Hand eingestellt -> gilt (Anzeige wird eingepasst)
-    if (window._clWidthTouched || !(ntFit('cl') && wrap && wrap.clientWidth > 0 && clState.width * ntViewScale('cl') + 60 > wrap.clientWidth - 24)) return clState.width;
+    // Seitenansicht: gespeicherte Seitenbreite gilt immer (gleiche Umbrüche wie im PDF, wie im Choral)
+    if (ntPaperOn() || window._clWidthTouched || !(ntFit('cl') && wrap && wrap.clientWidth > 0 && clState.width * ntViewScale('cl') + 60 > wrap.clientWidth - 24)) return clState.width;
   }
   // clientWidth enthält das Padding (2x12) des Wrappers; abcjs addiert
   // paddingleft/right (2x10) zur staffwidth -> Rest als Sicherheitsrand.

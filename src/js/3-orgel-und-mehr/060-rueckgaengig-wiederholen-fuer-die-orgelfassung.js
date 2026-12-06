@@ -76,13 +76,13 @@ function clRenderInner() {
   // Von Hand eingestellte Breite mit «An Seitenbreite anpassen»: breiter als der
   // Bildschirm = mehr Noten pro Zeile, verkleinert eingepasst (kein Seitwärts-Scrollen)
   const mobDef = clMobileDefaultW();
-  if ((clState.width || mobDef) && !ntViewScale._override && (gregIsMobileViewport() || (ntFit('cl') && (window._clWidthTouched || ntPaperOn())))) {
+  // Seitenansicht (PC) wie im Choral: Blatt = Seitenbreite × Anzeigegrösse, kein Einpassen – sonst hob das Einpassen
+  // jede Änderung der Anzeigegrösse wieder auf (Build 467)
+  if (!ntPaperOn() && (clState.width || mobDef) && !ntViewScale._override && (gregIsMobileViewport() || (ntFit('cl') && window._clWidthTouched))) {
     const wrap = document.getElementById('cl-score-wrap');
     const avail = wrap ? wrap.clientWidth - 24 : 0;
     const f = (avail - 40) / (sw * vs); // Ergebnis: sw*vs+40 = avail (kein Seitwärts-Scrollen)
-    // Seitenansicht (PC): nie über die Fensterbreite vergrössern – das Blatt behält seine Breite,
-    // nur ein zu breites Blatt wird mit «an Breite anpassen» verkleinert
-    if (ntPaperOn() ? (f > 0 && f < 1) : (f > 1 || (f > 0 && f < 1 && (mobDef || (ntFit('cl') && window._clWidthTouched))))) vs *= f;
+    if (f > 1 || (f > 0 && f < 1 && (mobDef || (ntFit('cl') && window._clWidthTouched)))) vs *= f;
   }
   el.style.width = Math.round(sw * vs + 40) + 'px';
   window._clTuneObjs = clRenderAbc(el, abc, liq, sw, (!clState[clMK()] && clLast && !clUi().view) ? clChordClick : null,

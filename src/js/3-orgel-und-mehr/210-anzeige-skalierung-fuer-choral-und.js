@@ -150,7 +150,7 @@ function ntViewScalePop(btn) {
     d.style.flexWrap = 'wrap';
     d.appendChild(pb);
   }
-  if (src === 'cl') {
+  if (src === 'cl' && !ntPaperOn()) { // Seitenansicht (PC): kein Einpassen, wie im Choral
     const fl = document.createElement('label');
     fl.style.cssText = 'display:flex;align-items:center;gap:4px;font-size:11px;white-space:nowrap;cursor:pointer';
     fl.title = 'Notenblatt auf Bildschirmbreite umbrechen, damit nicht seitwärts gescrollt werden muss (PDF unverändert)';

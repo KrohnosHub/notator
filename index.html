@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-uPo0fxvXdEapeNq7Typ9uk12ENSn6gQpgb0CTtF1jX8=' 'sha256-UVjWMJnLzk/ub/QGvIyOigfNfE3HBk8cBtilCqCVWrI=' 'sha256-JizoOF4EnfauGea8Myz2XBt8dXppcafLWinKPwJj1oo='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-KFJ7zq1JccX0pctoarJmhyWsVfGacsRRBfUirt1LUZ8=' 'sha256-UVjWMJnLzk/ub/QGvIyOigfNfE3HBk8cBtilCqCVWrI=' 'sha256-qsrd98AKjmIiddPKZDpFlmOVM+oXYoqLhS1oyevBI3M='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -227,7 +227,8 @@ input[type=file]{display:none}
   body.nt-paper #greg-canvas-wrap, body.nt-paper #cl-score-wrap{background:#2b3524 !important;align-items:center}
   body.nt-paper #greg-quickbar{align-self:stretch}
   body.nt-paper #greg-mobile-scale-outer{position:relative;flex-shrink:0;background:#fff;color:#000;width:var(--greg-paper-w,812px);max-width:100%;padding:var(--greg-paper-pad,20px);min-height:calc(var(--greg-paper-w,812px) * 1.414);margin:0 auto 24px;box-shadow:0 2px 10px rgba(0,0,0,.55)}
-  body.nt-paper #cl-score{position:relative;background:#fff;color:#000;margin:0 auto 24px;max-width:100%;min-height:calc(var(--cl-paper-w,780px) * 1.414);box-shadow:0 2px 10px rgba(0,0,0,.55);padding-top:8px}
+  body.nt-paper #cl-score-wrap{align-items:safe center}
+  body.nt-paper #cl-score{position:relative;flex-shrink:0;background:#fff;color:#000;margin:0 auto 24px;max-width:none;min-height:calc(var(--cl-paper-w,780px) * 1.414);box-shadow:0 2px 10px rgba(0,0,0,.55);padding-top:8px}
   body.nt-paper .cl-grp-w{display:none !important}
   .nt-paper-h{position:absolute;top:0;bottom:0;width:12px;cursor:ew-resize;z-index:40;touch-action:none}
   .nt-paper-h.l{left:-12px}.nt-paper-h.r{right:-12px}
@@ -9566,7 +9567,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '466';
+const NOTATOR_BUILD_ID = '467';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -19055,7 +19056,8 @@ function clScoreWidth() {
   if (clState.width) {
     // Anpassen: gespeicherte Breite nur verwenden, wenn sie auf den Bildschirm passt
     // Ausnahme: Breite wurde auf diesem Gerät gerade von Hand eingestellt -> gilt (Anzeige wird eingepasst)
-    if (window._clWidthTouched || !(ntFit('cl') && wrap && wrap.clientWidth > 0 && clState.width * ntViewScale('cl') + 60 > wrap.clientWidth - 24)) return clState.width;
+    // Seitenansicht: gespeicherte Seitenbreite gilt immer (gleiche Umbrüche wie im PDF, wie im Choral)
+    if (ntPaperOn() || window._clWidthTouched || !(ntFit('cl') && wrap && wrap.clientWidth > 0 && clState.width * ntViewScale('cl') + 60 > wrap.clientWidth - 24)) return clState.width;
   }
   // clientWidth enthält das Padding (2x12) des Wrappers; abcjs addiert
   // paddingleft/right (2x10) zur staffwidth -> Rest als Sicherheitsrand.
@@ -19219,13 +19221,13 @@ function clRenderInner() {
   // Von Hand eingestellte Breite mit «An Seitenbreite anpassen»: breiter als der
   // Bildschirm = mehr Noten pro Zeile, verkleinert eingepasst (kein Seitwärts-Scrollen)
   const mobDef = clMobileDefaultW();
-  if ((clState.width || mobDef) && !ntViewScale._override && (gregIsMobileViewport() || (ntFit('cl') && (window._clWidthTouched || ntPaperOn())))) {
+  // Seitenansicht (PC) wie im Choral: Blatt = Seitenbreite × Anzeigegrösse, kein Einpassen – sonst hob das Einpassen
+  // jede Änderung der Anzeigegrösse wieder auf (Build 467)
+  if (!ntPaperOn() && (clState.width || mobDef) && !ntViewScale._override && (gregIsMobileViewport() || (ntFit('cl') && window._clWidthTouched))) {
     const wrap = document.getElementById('cl-score-wrap');
     const avail = wrap ? wrap.clientWidth - 24 : 0;
     const f = (avail - 40) / (sw * vs); // Ergebnis: sw*vs+40 = avail (kein Seitwärts-Scrollen)
-    // Seitenansicht (PC): nie über die Fensterbreite vergrössern – das Blatt behält seine Breite,
-    // nur ein zu breites Blatt wird mit «an Breite anpassen» verkleinert
-    if (ntPaperOn() ? (f > 0 && f < 1) : (f > 1 || (f > 0 && f < 1 && (mobDef || (ntFit('cl') && window._clWidthTouched))))) vs *= f;
+    if (f > 1 || (f > 0 && f < 1 && (mobDef || (ntFit('cl') && window._clWidthTouched)))) vs *= f;
   }
   el.style.width = Math.round(sw * vs + 40) + 'px';
   window._clTuneObjs = clRenderAbc(el, abc, liq, sw, (!clState[clMK()] && clLast && !clUi().view) ? clChordClick : null,
@@ -22262,7 +22264,7 @@ function ntViewScalePop(btn) {
     d.style.flexWrap = 'wrap';
     d.appendChild(pb);
   }
-  if (src === 'cl') {
+  if (src === 'cl' && !ntPaperOn()) { // Seitenansicht (PC): kein Einpassen, wie im Choral
     const fl = document.createElement('label');
     fl.style.cssText = 'display:flex;align-items:center;gap:4px;font-size:11px;white-space:nowrap;cursor:pointer';
     fl.title = 'Notenblatt auf Bildschirmbreite umbrechen, damit nicht seitwärts gescrollt werden muss (PDF unverändert)';

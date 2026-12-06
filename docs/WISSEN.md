@@ -449,6 +449,11 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 - API-Key in der Cloud-Umgebung als `NOTATOR_API_KEY` hinterlegen: `ANTHROPIC_API_KEY` kommt dort leer an.
 
 - **Dateiname der PDFs (Build 466, 06.12.2026, Meldung Matthias):** Beginnt der gesetzte Titel mit dem Namen der Notator-Datei («Rorate caeli» → Titel «Rorate caeli (SR 430)»), schlägt `ntFileBaseName` den **vollen Titel** vor – der Abgleich im Schola-Planer findet sonst die Nummer nicht. Weicht der Titel ab («Messe XVII – Kyrie» gegen «Kyrie»), gilt weiter der Dateiname.
+- **Orgel-Seitenansicht (Build 467, 06.12.2026, Meldung Matthias):** Mit «an Breite anpassen» wurde ein Blatt breiter als das Fenster auf
+  Fensterbreite verkleinert – damit hob das Einpassen jede Änderung der Anzeigegrösse auf (70 % und 100 % gleich gross). Jetzt am PC wie im
+  Choral: Blatt = Seitenbreite × Anzeigegrösse, gespeicherte Seitenbreite gilt immer (gleiche Umbrüche wie im PDF), «an Breite anpassen»
+  nur auf dem Handy. Unterschied zum Choral: die Orgel-Zeilenumbrüche liegen im Satz fest (abcjs ohne Umbruch nach Breite) – schmaler
+  umbrechen bei zu breitem Blatt geht nicht; stattdessen seitwärts scrollen (`#cl-score` ohne `max-width`, `align-items: safe center`).
 
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 

@@ -1,4 +1,4 @@
-# Notator – Stand Build 466 (06.12.2026)
+# Notator – Stand Build 467 (06.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,10 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 467 (06.12.2026)
+
+- Orgel am PC (Seitenansicht) wie im Choral: Blatt = Seitenbreite × Anzeigegrösse. Der Grössenregler wirkt jetzt auch bei einer Seitenbreite breiter als das Fenster (vorher wurde das Blatt immer aufs Fenster eingepasst). «an Breite anpassen» gibt es nur noch auf dem Handy; ein Blatt breiter als das Fenster lässt sich seitwärts scrollen statt abgeschnitten zu werden.
 
 ## Build 465 (06.12.2026)
 
