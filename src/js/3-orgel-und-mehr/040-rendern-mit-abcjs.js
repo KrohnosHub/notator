@@ -183,3 +183,18 @@ function clPlaceLyricAnnotations(svg, grand) {
   });
 }
 
+
+// Strophennummern («2. Mens», «3. E») linksbündig untereinander wie im Choral – abcjs zentriert jede Zeile
+// einzeln unter der Note, die Nummern standen dadurch versetzt (Build 463)
+function clAlignVerseNums(el) {
+  const NUM = /^\s*\d+\.[\s\u00a0]/;
+  el.querySelectorAll('text.abcjs-lyric').forEach(t => {
+    const sp = Array.from(t.querySelectorAll('tspan'));
+    const num = sp.filter(s => NUM.test(s.textContent || ''));
+    if (!num.length) return;
+    let left = Infinity;
+    num.forEach(s => { const x = parseFloat(s.getAttribute('x')), w = s.getComputedTextLength(); if (isFinite(x) && w) left = Math.min(left, x - w / 2); });
+    if (!isFinite(left)) return;
+    num.forEach(s => { const w = s.getComputedTextLength(); s.setAttribute('x', (left + w / 2).toFixed(2)); });
+  });
+}

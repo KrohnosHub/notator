@@ -50,6 +50,8 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 - **Build 462:** Kursiv in einem Teil einer Silbe («é(h)m<i>i</i>nus(fh)», nicht gesungener Vokal im Antiphonale) bleibt als «_» in der Silbe
   («m_i_nus»); vorher wurde das ganze Wort kursiv (auch die erste Silbe, über den Rückgriff auf die Wortquelle). Ganz kursive Silben
   behalten das Kennzeichen `italic`. Ältere Dateien mit «_é_», «_minus_» in den Silben bleiben kursiv – Stück neu aus GregoBase laden.
+- **Build 463:** Die Orgel-Textzeile (`clCleanText`) entfernt «_» (Kursivzeichen); abcjs zentriert jede Strophenzeile einzeln, deshalb
+  rückt `clAlignVerseNums` nach dem Zeichnen Zeilen mit Strophennummer auf einen gemeinsamen linken Rand (wie im Choral).
 - `<i>…</i>` wird intern wie `_…_` als Kursiv behandelt (exsurge kannte nur `_`). Folge: `lyric.text` verliert
   die Tags schon beim Parsen – für die Erkennung `lyric.originalText` lesen.
 - exsurge färbt «V/.», «R/.», «A/.» fest rot → `gregNeutralizeRubricRed()` setzt nach dem Rendern auf Schwarz.

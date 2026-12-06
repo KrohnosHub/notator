@@ -12,6 +12,11 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
 
+## Build 463 (06.12.2026)
+
+- Orgel: Strophennummern («2. Mens», «3. E») linksbündig untereinander wie im Choral.
+- Orgel: gabc-Kursivzeichen «_» erscheinen nicht mehr als Text («_é_-_minus_»).
+
 ## Build 462 (06.12.2026)
 
 - GABC-Reiter: Textfeld nutzt die ganze Fensterhöhe (PC und Handy).

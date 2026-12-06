@@ -42,6 +42,7 @@ function clCleanText(t) {
     .replace(/<sp>([^<]*)<\/sp>/gi, '$1')
     .replace(/<[^>]+>/g, '')
     .replace(/[{}]/g, '')
+    .replace(/_/g, '') // gabc-Kursivzeichen («_é_», «m_i_nus») gehört nicht in die Orgel-Textzeile (Build 463)
     .replace(/\s+/g, ' ')
     .trim();
 }
