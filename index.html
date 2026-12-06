@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-51T1Y6mtTGwzn8s16RdFy0feVvTsPCwEyeHSY74EsO0=' 'sha256-UVjWMJnLzk/ub/QGvIyOigfNfE3HBk8cBtilCqCVWrI=' 'sha256-1B/oQjxwF4O5ySG/ia67Qx3RGkHfEzdxt+x7/06ykUo='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-uPo0fxvXdEapeNq7Typ9uk12ENSn6gQpgb0CTtF1jX8=' 'sha256-UVjWMJnLzk/ub/QGvIyOigfNfE3HBk8cBtilCqCVWrI=' 'sha256-JizoOF4EnfauGea8Myz2XBt8dXppcafLWinKPwJj1oo='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -9566,7 +9566,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '465';
+const NOTATOR_BUILD_ID = '466';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -22493,7 +22493,18 @@ function ntFileBaseName() {
   let n = (window._ntFileTitle || '').trim();
   if (!n) { try { n = ntPieceTitle(gregBuildStateObject()); } catch (e) {} if (n === 'Unbenanntes Stück') n = ''; }
   if (!n && typeof clEffectiveHead === 'function') { try { n = (clEffectiveHead(0).title || '').trim(); } catch (e) {} }
-  return (n || 'Stueck').replace(/\.(notator|pdf)$/i, '').replace(/[\\/:*?"<>|]+/g, '_');
+  n = (n || '').replace(/\.(notator|pdf)$/i, '').trim();
+  // Der gesetzte Titel (z. B. «Rorate caeli (SR 430)») ergänzt den Dateinamen («Rorate caeli»), damit der Abgleich im
+  // Schola-Planer die Nummer findet. Nur wenn der Titel mit dem Dateinamen beginnt; sonst (z. B. «Messe XVII – Kyrie») gilt der Dateiname.
+  if (n) {
+    const cands = [];
+    try { cands.push(ntPieceTitle(gregBuildStateObject())); } catch (e) {}
+    if (typeof clEffectiveHead === 'function') { try { cands.push(clEffectiveHead(0).title); } catch (e) {} }
+    const lc = n.toLowerCase();
+    const t = cands.map(x => String(x || '').trim()).filter(x => x.length > n.length && x.toLowerCase().startsWith(lc + ' ')).sort((a, b) => b.length - a.length)[0];
+    if (t) n = t;
+  }
+  return (n || 'Stueck').replace(/[\\/:*?"<>|]+/g, '_');
 }
 function clFileBase() { return ntFileBaseName(); }
 

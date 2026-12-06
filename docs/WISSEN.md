@@ -448,6 +448,8 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   aus wie eine Note. Versuch verworfen (Build 414).
 - API-Key in der Cloud-Umgebung als `NOTATOR_API_KEY` hinterlegen: `ANTHROPIC_API_KEY` kommt dort leer an.
 
+- **Dateiname der PDFs (Build 466, 06.12.2026, Meldung Matthias):** Beginnt der gesetzte Titel mit dem Namen der Notator-Datei («Rorate caeli» → Titel «Rorate caeli (SR 430)»), schlägt `ntFileBaseName` den **vollen Titel** vor – der Abgleich im Schola-Planer findet sonst die Nummer nicht. Weicht der Titel ab («Messe XVII – Kyrie» gegen «Kyrie»), gilt weiter der Dateiname.
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein

@@ -61,7 +61,18 @@ function ntFileBaseName() {
   let n = (window._ntFileTitle || '').trim();
   if (!n) { try { n = ntPieceTitle(gregBuildStateObject()); } catch (e) {} if (n === 'Unbenanntes Stück') n = ''; }
   if (!n && typeof clEffectiveHead === 'function') { try { n = (clEffectiveHead(0).title || '').trim(); } catch (e) {} }
-  return (n || 'Stueck').replace(/\.(notator|pdf)$/i, '').replace(/[\\/:*?"<>|]+/g, '_');
+  n = (n || '').replace(/\.(notator|pdf)$/i, '').trim();
+  // Der gesetzte Titel (z. B. «Rorate caeli (SR 430)») ergänzt den Dateinamen («Rorate caeli»), damit der Abgleich im
+  // Schola-Planer die Nummer findet. Nur wenn der Titel mit dem Dateinamen beginnt; sonst (z. B. «Messe XVII – Kyrie») gilt der Dateiname.
+  if (n) {
+    const cands = [];
+    try { cands.push(ntPieceTitle(gregBuildStateObject())); } catch (e) {}
+    if (typeof clEffectiveHead === 'function') { try { cands.push(clEffectiveHead(0).title); } catch (e) {} }
+    const lc = n.toLowerCase();
+    const t = cands.map(x => String(x || '').trim()).filter(x => x.length > n.length && x.toLowerCase().startsWith(lc + ' ')).sort((a, b) => b.length - a.length)[0];
+    if (t) n = t;
+  }
+  return (n || 'Stueck').replace(/[\\/:*?"<>|]+/g, '_');
 }
 function clFileBase() { return ntFileBaseName(); }
 
