@@ -454,6 +454,20 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   Choral: Blatt = Seitenbreite × Anzeigegrösse, gespeicherte Seitenbreite gilt immer (gleiche Umbrüche wie im PDF), «an Breite anpassen»
   nur auf dem Handy. Unterschied zum Choral: die Orgel-Zeilenumbrüche liegen im Satz fest (abcjs ohne Umbruch nach Breite) – schmaler
   umbrechen bei zu breitem Blatt geht nicht; stattdessen seitwärts scrollen (`#cl-score` ohne `max-width`, `align-items: safe center`).
+- **Neumen trennen, «Os» (Build 468, 06.12.2026, Meldung Matthias, Universi/Alleluja Ostende):** (1) Notator schrieb die Noten einer Silbe
+  ohne Trenner; exsurge bildet aus jedem Ab-Auf-Schritt einen Porrectus bzw. (mit Auf davor) Torculus resupinus. Jetzt «/» vor der tiefen
+  Note, wenn die nächste senkrecht darüber steht (Podatus), sonst danach – ausser der Druck zeigt einen Schrägbalken (beide Noten `kind: 'bar'`).
+  Falsch gebildete Porrectus/Torculus resupinus in 6 Fällen: 17 → 3; keine richtige Silbe schlechter. (2) **Abstand taugt nicht als Merkmal:**
+  Kopfbreite ≈ 0.5 Linienabstände, Lücke zwischen getrennten Neumen im Mittel 0.17, innerhalb einer Neume oft ebenso gross (beste Schwelle
+  0.3: 4 von 86 Trennungen) – verworfen. (3) Steht vor dem ersten Text eines Systems ein Trennstrich mit Noten davor, sind diese Noten
+  eine textlose Gruppe (Fortsetzung des vorigen Systems); vorher hatte die erste Silbe die Grenze −∞. (4) **Mess-Lehre:** `evaluate.js`
+  vergleicht nur den Tonverlauf je Silbe und sieht nicht, ob exsurge Neumen zusammenzieht – dafür `neumen-vergleich.js` (exsurge-Klassen
+  je Silbe). Ein Teil der Abweichungen ist nur Benennung («Punctum+Podatus» ↔ «Scandicus» sieht gleich aus). Grundlinie 6 Campion-Fälle mit
+  Soll-Text als KI-Antwort: 82.7 % → 83.2 % gleich gezeichnet. Offen: Punctum inclinatum (Rauten) erkennt die Geometrie nicht («hjIH» → «hjih»,
+  exsurge zeichnet dann Torculus + Punctum statt Pes subpunctis), Quilisma ebenso nicht.
+  **Notensatz:** exsurge setzt «/» als `intraNeumeSpacing` (0.5 Linienabstände) – doppelt so weit wie im Druck; jetzt die Hälfte (Notator-Patch).
+  Notator schreibt mehrere Neumen derselben Silbe schon mit «/»; als eigene Gruppe «(f)(gwhg)» wären es 13 statt 4 Einheiten.
+  GregoBase ist in dieser Cloud-Umgebung gesperrt (403), Soll für neue Seiten vom Druck ablesen.
 
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 

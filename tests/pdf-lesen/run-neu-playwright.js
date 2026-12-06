@@ -5,7 +5,7 @@
 // Ohne --mock: echter Aufruf, Key aus NOTATOR_API_KEY (Kosten ca. 0.01 USD pro Seite).
 // --live DIR: echter Aufruf, aber über curl (TLS über die CA-Bündel der Umgebung) statt aus dem Browser; die Antworten
 //   werden als DIR/ki-<fall>.json gespeichert und taugen danach für --mock.
-// --set NAME[,NAME]: globale Schalter setzen (z. B. _pgEinDurchgang).
+// --set NAME[,NAME]: globale Schalter setzen (z. B. _pgEinDurchgang); NAME=ZAHL setzt einen Wert (z. B. _pgSepGap=1.1).
 // --pdfjs DIR: pdf.js (3.11.174, Ordner build/ aus dem npm-Paket pdfjs-dist) lokal statt vom CDN, falls cdnjs gesperrt ist.
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
@@ -54,7 +54,8 @@ const cases = arg('--case', null) ? [arg('--case')] : fs.readdirSync(path.join(R
       });
     }
     // --set NAME[,NAME]: globale Schalter vor dem Laden setzen (z. B. _pgEinDurchgang = ohne zweiten Durchgang, Build 429)
-    if (arg('--set', null)) await page.addInitScript(names => { for (const n of names.split(',')) globalThis[n] = true; }, arg('--set'));
+    if (arg('--dump', null)) await page.addInitScript(() => { globalThis._pgSepLog = []; });
+    if (arg('--set', null)) await page.addInitScript(names => { for (const n of names.split(',')) { const [k, v] = n.split('='); globalThis[k] = v == null ? true : +v; } }, arg('--set'));
     await page.goto('file://' + path.resolve(ROOT, '../../index.html'));
     await page.waitForTimeout(2500);
     await page.evaluate(() => { try { closeModal(); } catch (e) {} });
@@ -65,6 +66,7 @@ const cases = arg('--case', null) ? [arg('--case')] : fs.readdirSync(path.join(R
     await page.waitForTimeout(500);
     const all = await page.$('#modal-btns button:has-text("Stücke laden")'); if (all && await all.isVisible()) await all.click();
     const res = await page.evaluate(() => window._pgLetzteErkennung || null);
+    if (arg('--dump', null)) fs.writeFileSync(path.join(arg('--dump'), 'sep-' + c + '.json'), JSON.stringify(await page.evaluate(() => globalThis._pgSepLog || [])));
     if (!res) { console.log(c + ': kein Ergebnis'); await page.close(); continue; }
     const out = {model: mock ? 'gespeichert (' + mock + ')' : 'claude-sonnet-5-5' + (live ? ' (über curl)' : ''), effort: 'low', pipeline: 'Notator, neue Erkennung (pdf.js, 172/174)',
       pieces: res.pieces.map(p => ({incipit: p.incipit, mode: p.mode === '?' ? '' : p.mode, clef: p.clef, hasDropCap: p.hasDropCap, systems: p.systems, unsure: p.unsure, verses: p.verses, title: p.title})),

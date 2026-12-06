@@ -1239,6 +1239,10 @@ function pgToGabcText(notes, bars, syls, gl, dirs, out_) {
     const u = units[units.length - 1];
     if (u && n.x - u[u.length - 1].x <= PG_UNIT_GAP * gl) u.push(n); else units.push([n]);
   }
+  // Build 468: Beginnt der Text erst nach einem Trennstrich, gehören die Noten davor zu keiner Silbe dieses Systems – sie setzen
+  // das letzte Wort des vorigen Systems fort (Jubilus vor «℣. Osténde»). Sonst zog die erste Silbe sie an sich.
+  if (!globalThis._pgNurPrototyp && notes.length && bars.some(bb => bb.x < syls[0].x - 0.4 * gl && notes[0].x < bb.x))
+    syls = [{text: '', x: notes[0].x, x1: notes[0].x, word: true}].concat(syls);
   const S = syls.length, U = units.length;
   const a = syls.map(s => s.x - 0.4 * gl), b = a.map((v, i) => i + 1 < S ? a[i + 1] : 1e9);
   a[0] = -1e9;
@@ -1266,7 +1270,22 @@ function pgToGabcText(notes, bars, syls, gl, dirs, out_) {
   }
   // Silben ohne Noten merken (Build 430): Hinweis «⚠ prüfen» – meist ist die Zuordnung dort verrutscht
   if (out_ && U) out_.emptyX = syls.filter((s, i) => !groups[i].length && s.text && /\p{L}/u.test(s.text)).map(s => s.x);
-  let toks = syls.map((s, i) => [groups[i].length ? groups[i][0].x : s.x, i, s.text + '(' + groups[i].map(pgNoteGabc).join('') + ')', s.word]);
+  // Getrennte Neumen einer Silbe am Abstand zu erkennen, misslang (Build 468: Lücke im Druck zwischen Neumen und innerhalb
+  // einer Neume gleich gross, beste Schwelle fand 4 von 86 Trennungen). Ab-Auf ohne Schrägbalken (Build 468): exsurge bildet aus jedem Ab-Auf-Schritt einer Silbe einen Porrectus bzw. Torculus
+  // resupinus. Im Druck hat ein echter Porrectus einen Schrägbalken (Noten vom Typ «bar»); fehlt er, sind es getrennte Neumen –
+  // Trennung vor der tiefen Note, wenn darüber senkrecht die nächste steht (Podatus), sonst nach ihr.
+  const cut = g => { const c = new Set(); if (globalThis._pgNurPrototyp || globalThis._pgOhneSchraeg) return c;
+    for (let k = 1; k + 1 < g.length; k++) {
+      const a = g[k - 1], m = g[k], z = g[k + 1];
+      if (!(pgRound(a.p) > pgRound(m.p) && pgRound(z.p) > pgRound(m.p))) continue;
+      if (a.kind === 'bar' && m.kind === 'bar') continue;                  // gedruckter Porrectus
+      c.add(Math.abs(z.x - m.x) < 0.3 * gl ? k : k + 1);
+    }
+    return c; };
+  const grp = g => { const c = cut(g); return g.map((n, k) => (k && c.has(k) ? '/' : '') + pgNoteGabc(n)).join(''); };
+  let toks = syls.map((s, i) => [groups[i].length ? groups[i][0].x : s.x, i, s.text + '(' + grp(groups[i]) + ')', s.word]);
+  if (Array.isArray(globalThis._pgSepLog)) syls.forEach((s, i) => { const g = groups[i]; if (g.length > 1) globalThis._pgSepLog.push({t: s.text, gl,
+    n: g.map(n => ({l: n.letter, x: n.x, xa: n.xa, xb: n.xb, w: n.w, k: n.kind, p: n.p}))}); });
   let m = -1e9;
   toks = toks.map(t => { m = Math.max(m, t[0]); return [m, t[1], t[2], t[3]]; });
   toks = toks.concat(bars.map(bb => [bb.x, 1e6, '(' + bb.type + ')', true]));

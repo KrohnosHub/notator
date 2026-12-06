@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-KFJ7zq1JccX0pctoarJmhyWsVfGacsRRBfUirt1LUZ8=' 'sha256-UVjWMJnLzk/ub/QGvIyOigfNfE3HBk8cBtilCqCVWrI=' 'sha256-qsrd98AKjmIiddPKZDpFlmOVM+oXYoqLhS1oyevBI3M='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-pSn+kSw5AAPElikVTG00aq8Eze/ip/45Xlrtfskwwi4=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-qsrd98AKjmIiddPKZDpFlmOVM+oXYoqLhS1oyevBI3M='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -1921,7 +1921,13 @@ function gregRenderAllSections() {
         gregRenderAllSections(); if (typeof gregScheduleAutosave === 'function') gregScheduleAutosave();
         gregGst(sc.hidden ? 'Abschnitt ' + (curIdx + 1) + ' ausgeblendet – erscheint nicht im PDF und nicht in der Orgel.' : 'Abschnitt ' + (curIdx + 1) + ' wieder eingeblendet.');
       };
+      // Nach oben/unten (Build 468): Ziehen geht nur mit der Maus – auf dem Handy gab es keinen Weg, Abschnitte umzustellen
+      const mvBtn = (cls, txt, dir, tip) => { const b = document.createElement('span'); b.className = cls; b.textContent = txt; b.title = tip;
+        b.style.cssText = 'cursor:pointer;padding:0 7px;margin-left:6px;border:1px solid #c0b898;border-radius:3px;font-size:11px;line-height:16px';
+        b.onclick = function(e) { e.stopPropagation(); gregMoveSection(gregSections.findIndex(s2 => s2.id === sec.id), dir); }; return b; };
       handle.appendChild(label);
+      handle.appendChild(mvBtn('greg-sec-up', '▲', -1, 'Abschnitt nach oben verschieben'));
+      handle.appendChild(mvBtn('greg-sec-down', '▼', 1, 'Abschnitt nach unten verschieben'));
       handle.appendChild(pbBtn);
       handle.appendChild(hideBtn);
       handle.appendChild(closeBtn);
@@ -1961,6 +1967,9 @@ function gregRenderAllSections() {
         hB.style.background = sec.hidden ? '#e8c8a8' : 'transparent';
         hB.title = sec.hidden ? 'Abschnitt ist ausgeblendet (nicht im PDF, nicht in der Orgel) – tippen zum Einblenden' : 'Abschnitt ausblenden (bleibt gespeichert, erscheint nicht im PDF und nicht in der Orgel)';
       } }
+    { const up = box.querySelector('.greg-sec-up'), dn = box.querySelector('.greg-sec-down');
+      if (up) up.style.visibility = curIdx === 0 ? 'hidden' : '';
+      if (dn) dn.style.visibility = curIdx === gregSections.length - 1 ? 'hidden' : ''; }
     box.style.opacity = sec.hidden ? '0.85' : '';
 
     const content = box.querySelector('.greg-sec-content');
@@ -1989,6 +1998,21 @@ function gregRenderAllSections() {
   // window resize before the NEXT render pass is still picked up. A
   // permanent one (loaded from a file) is left untouched.
   if (!hadPermanentForcedWidth) window._gregForcedCanvasWidth = null;
+}
+
+function gregMoveSection(idx, dir) {
+  const to = idx + dir;
+  if (idx < 0 || to < 0 || to >= gregSections.length) return;
+  gregSectionFromUI();
+  const activeId = gregSections[gregActiveIdx] && gregSections[gregActiveIdx].id;
+  const [sec] = gregSections.splice(idx, 1); gregSections.splice(to, 0, sec);
+  if (gregSections[0] && gregSections[0].pb) gregSections[0].pb = false;      // erster Abschnitt: kein Seitenumbruch davor
+  const cont = document.getElementById('greg-sections-container');            // Kästen in die neue Reihenfolge bringen
+  if (cont) gregSections.forEach(s => { const b = document.getElementById('greg-secbox-' + s.id); if (b) cont.appendChild(b); });
+  gregActiveIdx = Math.max(0, gregSections.findIndex(s => s.id === activeId));
+  gregRenderAllSections();
+  if (typeof gregScheduleAutosave === 'function') gregScheduleAutosave();
+  gregGst('Abschnitt ' + (idx + 1) + ' ist jetzt Abschnitt ' + (to + 1) + '.');
 }
 
 function gregStartSectionDrag(e, box, sec) {
@@ -7353,6 +7377,10 @@ function pgToGabcText(notes, bars, syls, gl, dirs, out_) {
     const u = units[units.length - 1];
     if (u && n.x - u[u.length - 1].x <= PG_UNIT_GAP * gl) u.push(n); else units.push([n]);
   }
+  // Build 468: Beginnt der Text erst nach einem Trennstrich, gehören die Noten davor zu keiner Silbe dieses Systems – sie setzen
+  // das letzte Wort des vorigen Systems fort (Jubilus vor «℣. Osténde»). Sonst zog die erste Silbe sie an sich.
+  if (!globalThis._pgNurPrototyp && notes.length && bars.some(bb => bb.x < syls[0].x - 0.4 * gl && notes[0].x < bb.x))
+    syls = [{text: '', x: notes[0].x, x1: notes[0].x, word: true}].concat(syls);
   const S = syls.length, U = units.length;
   const a = syls.map(s => s.x - 0.4 * gl), b = a.map((v, i) => i + 1 < S ? a[i + 1] : 1e9);
   a[0] = -1e9;
@@ -7380,7 +7408,22 @@ function pgToGabcText(notes, bars, syls, gl, dirs, out_) {
   }
   // Silben ohne Noten merken (Build 430): Hinweis «⚠ prüfen» – meist ist die Zuordnung dort verrutscht
   if (out_ && U) out_.emptyX = syls.filter((s, i) => !groups[i].length && s.text && /\p{L}/u.test(s.text)).map(s => s.x);
-  let toks = syls.map((s, i) => [groups[i].length ? groups[i][0].x : s.x, i, s.text + '(' + groups[i].map(pgNoteGabc).join('') + ')', s.word]);
+  // Getrennte Neumen einer Silbe am Abstand zu erkennen, misslang (Build 468: Lücke im Druck zwischen Neumen und innerhalb
+  // einer Neume gleich gross, beste Schwelle fand 4 von 86 Trennungen). Ab-Auf ohne Schrägbalken (Build 468): exsurge bildet aus jedem Ab-Auf-Schritt einer Silbe einen Porrectus bzw. Torculus
+  // resupinus. Im Druck hat ein echter Porrectus einen Schrägbalken (Noten vom Typ «bar»); fehlt er, sind es getrennte Neumen –
+  // Trennung vor der tiefen Note, wenn darüber senkrecht die nächste steht (Podatus), sonst nach ihr.
+  const cut = g => { const c = new Set(); if (globalThis._pgNurPrototyp || globalThis._pgOhneSchraeg) return c;
+    for (let k = 1; k + 1 < g.length; k++) {
+      const a = g[k - 1], m = g[k], z = g[k + 1];
+      if (!(pgRound(a.p) > pgRound(m.p) && pgRound(z.p) > pgRound(m.p))) continue;
+      if (a.kind === 'bar' && m.kind === 'bar') continue;                  // gedruckter Porrectus
+      c.add(Math.abs(z.x - m.x) < 0.3 * gl ? k : k + 1);
+    }
+    return c; };
+  const grp = g => { const c = cut(g); return g.map((n, k) => (k && c.has(k) ? '/' : '') + pgNoteGabc(n)).join(''); };
+  let toks = syls.map((s, i) => [groups[i].length ? groups[i][0].x : s.x, i, s.text + '(' + grp(groups[i]) + ')', s.word]);
+  if (Array.isArray(globalThis._pgSepLog)) syls.forEach((s, i) => { const g = groups[i]; if (g.length > 1) globalThis._pgSepLog.push({t: s.text, gl,
+    n: g.map(n => ({l: n.letter, x: n.x, xa: n.xa, xb: n.xb, w: n.w, k: n.kind, p: n.p}))}); });
   let m = -1e9;
   toks = toks.map(t => { m = Math.max(m, t[0]); return [m, t[1], t[2], t[3]]; });
   toks = toks.concat(bars.map(bb => [bb.x, 1e6, '(' + bb.type + ')', true]));
@@ -9567,7 +9610,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '467';
+const NOTATOR_BUILD_ID = '468';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -16759,7 +16802,9 @@ var exsurge = (() => {
             addNotation(null);
             break;
           case "/":
-            trailingSpace = ctxt2.intraNeumeSpacing;
+            // Notator (Build 468): halber Abstand – im Druck stehen getrennte Neumen einer Silbe etwa 0.2 Linienabstände
+            // auseinander, exsurge setzte 0.5 (Punctum + Torculus, Punctum + Distropha wirkten auseinandergerissen)
+            trailingSpace = ctxt2.intraNeumeSpacing * 0.5;
             addNotation(null);
             break;
           case "//":

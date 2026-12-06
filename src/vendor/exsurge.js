@@ -5194,7 +5194,9 @@ var exsurge = (() => {
             addNotation(null);
             break;
           case "/":
-            trailingSpace = ctxt2.intraNeumeSpacing;
+            // Notator (Build 468): halber Abstand – im Druck stehen getrennte Neumen einer Silbe etwa 0.2 Linienabstände
+            // auseinander, exsurge setzte 0.5 (Punctum + Torculus, Punctum + Distropha wirkten auseinandergerissen)
+            trailingSpace = ctxt2.intraNeumeSpacing * 0.5;
             addNotation(null);
             break;
           case "//":

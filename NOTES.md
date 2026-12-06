@@ -1,4 +1,4 @@
-# Notator – Stand Build 467 (06.12.2026)
+# Notator – Stand Build 468 (06.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,13 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 468 (06.12.2026)
+
+- PDF lesen: Ab-Auf-Schritt ohne gedruckten Schrägbalken wird mit «/» getrennt – exsurge machte daraus sonst Porrectus/Torculus resupinus (z. B. «le(fefghg)» statt Clivis + Torculus). Noten vor dem ersten Text eines Systems hinter einem Trennstrich (Jubilus vor «℣. Osténde») bekommen keine Silbe mehr; vorher zog die erste Silbe sie an sich.
+- Notensatz: Abstand «/» zwischen getrennten Neumen einer Silbe halbiert (0,25 statt 0,5 Linienabstände, wie im Druck).
+- Abschnitte lassen sich mit ▲/▼ in der Kopfzeile verschieben (auch auf dem Handy; Ziehen ging nur mit der Maus).
+- Messwerkzeuge: `tests/pdf-lesen/neumen-vergleich.js` (gezeichnete Neumen je Silbe, Soll gegen Lauf), `tests/pdf-lesen/soll-als-ki.js` (Soll-Text als gespeicherte KI-Antwort); `run-neu-playwright.js --set NAME=ZAHL`, `--dump DIR`.
 
 ## Build 467 (06.12.2026)
 

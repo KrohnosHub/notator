@@ -307,7 +307,13 @@ function gregRenderAllSections() {
         gregRenderAllSections(); if (typeof gregScheduleAutosave === 'function') gregScheduleAutosave();
         gregGst(sc.hidden ? 'Abschnitt ' + (curIdx + 1) + ' ausgeblendet – erscheint nicht im PDF und nicht in der Orgel.' : 'Abschnitt ' + (curIdx + 1) + ' wieder eingeblendet.');
       };
+      // Nach oben/unten (Build 468): Ziehen geht nur mit der Maus – auf dem Handy gab es keinen Weg, Abschnitte umzustellen
+      const mvBtn = (cls, txt, dir, tip) => { const b = document.createElement('span'); b.className = cls; b.textContent = txt; b.title = tip;
+        b.style.cssText = 'cursor:pointer;padding:0 7px;margin-left:6px;border:1px solid #c0b898;border-radius:3px;font-size:11px;line-height:16px';
+        b.onclick = function(e) { e.stopPropagation(); gregMoveSection(gregSections.findIndex(s2 => s2.id === sec.id), dir); }; return b; };
       handle.appendChild(label);
+      handle.appendChild(mvBtn('greg-sec-up', '▲', -1, 'Abschnitt nach oben verschieben'));
+      handle.appendChild(mvBtn('greg-sec-down', '▼', 1, 'Abschnitt nach unten verschieben'));
       handle.appendChild(pbBtn);
       handle.appendChild(hideBtn);
       handle.appendChild(closeBtn);
@@ -347,6 +353,9 @@ function gregRenderAllSections() {
         hB.style.background = sec.hidden ? '#e8c8a8' : 'transparent';
         hB.title = sec.hidden ? 'Abschnitt ist ausgeblendet (nicht im PDF, nicht in der Orgel) – tippen zum Einblenden' : 'Abschnitt ausblenden (bleibt gespeichert, erscheint nicht im PDF und nicht in der Orgel)';
       } }
+    { const up = box.querySelector('.greg-sec-up'), dn = box.querySelector('.greg-sec-down');
+      if (up) up.style.visibility = curIdx === 0 ? 'hidden' : '';
+      if (dn) dn.style.visibility = curIdx === gregSections.length - 1 ? 'hidden' : ''; }
     box.style.opacity = sec.hidden ? '0.85' : '';
 
     const content = box.querySelector('.greg-sec-content');
@@ -375,6 +384,21 @@ function gregRenderAllSections() {
   // window resize before the NEXT render pass is still picked up. A
   // permanent one (loaded from a file) is left untouched.
   if (!hadPermanentForcedWidth) window._gregForcedCanvasWidth = null;
+}
+
+function gregMoveSection(idx, dir) {
+  const to = idx + dir;
+  if (idx < 0 || to < 0 || to >= gregSections.length) return;
+  gregSectionFromUI();
+  const activeId = gregSections[gregActiveIdx] && gregSections[gregActiveIdx].id;
+  const [sec] = gregSections.splice(idx, 1); gregSections.splice(to, 0, sec);
+  if (gregSections[0] && gregSections[0].pb) gregSections[0].pb = false;      // erster Abschnitt: kein Seitenumbruch davor
+  const cont = document.getElementById('greg-sections-container');            // Kästen in die neue Reihenfolge bringen
+  if (cont) gregSections.forEach(s => { const b = document.getElementById('greg-secbox-' + s.id); if (b) cont.appendChild(b); });
+  gregActiveIdx = Math.max(0, gregSections.findIndex(s => s.id === activeId));
+  gregRenderAllSections();
+  if (typeof gregScheduleAutosave === 'function') gregScheduleAutosave();
+  gregGst('Abschnitt ' + (idx + 1) + ' ist jetzt Abschnitt ' + (to + 1) + '.');
 }
 
 function gregStartSectionDrag(e, box, sec) {
