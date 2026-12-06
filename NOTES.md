@@ -1,4 +1,4 @@
-# Notator – Stand Build 464 (06.12.2026)
+# Notator – Stand Build 465 (06.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,10 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 465 (06.12.2026)
+
+- Orgel: Silbe mit Strophennummer («1. Ne», «2. Pec-») hat wieder einen normalen Abstand zur Folgesilbe (vorher «1. Nei- ra-», «2. Pec-ca-»).
 
 ## Build 464 (06.12.2026)
 

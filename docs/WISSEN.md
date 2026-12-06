@@ -57,7 +57,10 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   `window._gregTqFilled`) wird übernommen, die Warteschlange rückt nicht vor. Die Silbe kann direkt unter der Note eingegeben werden.
   Orgel: notenlose Silben wurden der nächsten Silbe vorangestellt (gedacht für elidierte Vokale «e-lé-i-son»). Steht der Text direkt
   nach einem Trennstrich («(::) ℟. Roráte.()», Meldung Rorate caeli), ist er jetzt ein eigener Textblock (`alone`) vor einem Zeilenumbruch.
-  Offen: «1. Nei-» – abcjs setzt die breite Silbe «1. Ne» unter einer Achtel so, dass die Lücke zur Folgesilbe fehlt (schon vor Build 463).
+- **Build 465:** «1. Nei-»: abcjs zentriert die breite Silbe «1. Ne» unter der Note, die Lücke zur Folgesilbe war ~6 px (Wortabstand sonst ~9 px).
+  Jetzt hängt die Orgel-Textzeile an Silben mit Strophennummer «\u00a0~» an (mit Trennstrich: «\\-» als Zeichen, dann «\u00a0~»).
+  Verworfen: Platzhalter «y» nach der Silbe (belegt immer einen ganzen Notenplatz, ~36 px); abcjs entfernt angehängte reine «\u00a0»,
+  «~~» ergibt nur ein Leerzeichen (SVG fasst zusammen); «\u2800» (Braille-Leerzeichen) wirkt, hängt aber von der Schrift ab.
 - `<i>…</i>` wird intern wie `_…_` als Kursiv behandelt (exsurge kannte nur `_`). Folge: `lyric.text` verliert
   die Tags schon beim Parsen – für die Erkennung `lyric.originalText` lesen.
 - exsurge färbt «V/.», «R/.», «A/.» fest rot → `gregNeutralizeRubricRed()` setzt nach dem Rendern auf Schwarz.

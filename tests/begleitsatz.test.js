@@ -225,6 +225,12 @@ function unitTests(env) {
     return eq(deg(harmonize(env, g, { targetPc: 4 })), deg(harmonize(env, g)));
   });
   // «Text ohne Noten» nach einem Doppelstrich (Rorate: «(::) ℟. Roráte.() 1. Ne(f)») bleibt ein eigener Textblock (Build 464)
+  // Strophennummer vor der Silbe: Abstand zur Folgesilbe («1. Nei- ra-», Build 465)
+  t('Strophennummer: Abstand nach der Silbe', () => {
+    const r = cl.clGabcToAbc([{ gabc: '(c4) 1. Ne(f) i(g)ra(h) 2. Pec(f)ca(g)' }], {});
+    const abc = r.abc || r.abcAll || '';
+    return (/1\.~Ne\u00a0~ /.test(abc) && /2\.~Pec\\-\u00a0~ /.test(abc)) || (abc.split('\n').filter(l => /^w:/.test(l)).join(' | ') || Object.keys(r).join(','));
+  });
   t('Text ohne Noten nach Strich nicht an der Folgesilbe', () => {
     const ev = cl.clParseGabc('(c4) stum.(f) (::) ℟. Roráte.() (z) 1. Ne(f) i(g)').events;
     const ne = ev.find(e => e.k === 'note' && e.sylStart && /Ne/.test(e.text || ''));

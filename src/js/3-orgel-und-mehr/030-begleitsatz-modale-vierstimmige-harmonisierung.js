@@ -738,7 +738,11 @@ function clGabcToAbc(gabcList, opts) {
           lyrs.forEach((arr, vi) => {
             const vt = toLast ? (vi === nVerse ? u.text : '') : vi === 0 ? u.text : (u.verses && u.verses[vi - 1] ? u.verses[vi - 1].text : '');
             const vh = toLast ? (vi === nVerse && u.hyphen) : vi === 0 ? u.hyphen : !!(u.verses && u.verses[vi - 1] && u.verses[vi - 1].hyphen);
-            if (vt) arr.push(clAbcEscapeLyric(vt) + (vh ? '-' : ''));
+            // Strophennummer vor der Silbe («1. Ne», Wortende): abcjs zentriert den breiten Text unter der Note, rechts fehlte dann
+            // die Lücke zur Folgesilbe («1. Nei- ra-») – zwei geschützte Leerzeichen anhängen (zählen bei der Breite mit, Build 465)
+            // Mit Trennstrich: Strich als Zeichen («\\-») und danach Abstand (der abcjs-Silbenstrich klebte sonst an der Folgesilbe: «2. Pec-ca-»)
+            const vNum = vt && /^\s*\d+\.\s+\S/.test(vt);
+            if (vt) arr.push(clAbcEscapeLyric(vt) + (vNum ? (vh ? '\\-\u00a0~' : '\u00a0~') : vh ? '-' : ''));
             else arr.push('*');
             for (let k = 0; k < u.notes.length; k++) {
               if (k > 0) arr.push(vh || !vt ? '*' : '_');
