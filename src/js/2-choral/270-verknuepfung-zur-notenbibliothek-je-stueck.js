@@ -270,7 +270,11 @@ function gregSideRestructure() {
   if (secRow) secRow.remove(); // «+ Abschnitt» steht jetzt in der Bearbeiten-Leiste (mehr ▾, neben «⏎ Linie»)
   tEn.appendChild(entries); entries.style.flex = '1';
   [gabcOut, gabcImp].forEach(e => e && tGa.appendChild(e));
-  const gta = document.getElementById('greg-gabc-out'); if (gta) gta.style.height = '50vh';
+  // GABC-Reiter: Textfeld nutzt die ganze verfügbare Höhe (PC, Tablet, Handy; Build 462)
+  if (gabcOut) { gabcOut.style.flex = '1 1 auto'; gabcOut.style.display = 'flex'; gabcOut.style.flexDirection = 'column'; gabcOut.style.minHeight = '0'; }
+  if (gabcImp) gabcImp.style.flexShrink = '0';
+  const gta = gabcOut && gabcOut.querySelector('#greg-gabc-out'); // hängt hier noch nicht im Dokument (getElementById = null)
+  if (gta) { gta.style.height = 'auto'; gta.style.flex = '1 1 auto'; gta.style.minHeight = '160px'; gta.style.fontSize = '11px'; gta.style.lineHeight = '1.35'; }
   P.innerHTML = '';
   [back, pdfRow, tabs, tSt, tEn, tGa, hidden].forEach(e => e && P.appendChild(e));
   if (!P.style.width || P.style.width === '540px') P.style.width = '360px';

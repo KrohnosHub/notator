@@ -12,6 +12,11 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
 
+## Build 462 (06.12.2026)
+
+- GABC-Reiter: Textfeld nutzt die ganze Fensterhöhe (PC und Handy).
+- Kursiv nur in einem Teil einer Silbe («é-m<i>i</i>nus», GregoBase) wird nicht mehr aufs ganze Wort übertragen.
+
 ## Neu in Build 298–461 (Auszug)
 
 - **Google-Anmeldung stört nicht mehr (460/461):** Die automatische Erneuerung per Klick öffnet kein Google-Fenster mehr, solange Choral-Noten im «Ansehen»-Modus, die Orgelnoten oder die Wiedergabe angezeigt werden/laufen; beim Bearbeiten darf sie laden. Erneuerung 15 statt 10 Minuten vor Ablauf. Drive-Knöpfe melden bei Bedarf weiterhin selbst an. (Gleiche Idee wie Gesangs-App v2.63.0 / Band-Trainer v1.18.0.)

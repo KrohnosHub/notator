@@ -536,6 +536,9 @@ function gregImportGABCString(gabcStr, opts) {
     // than once per mapping, so an <i> tag consumed by one syllable can't
     // also bleed onto later, unrelated syllables of the same mapping).
     let italicConsumedInMapping = false;
+    // Steht das <i> im Silbentext einer Notation dieses Wortes («é(h)m<i>i</i>nus(fh)», GregoBase), gilt der Rückgriff
+    // auf die Wortquelle unten nicht – sonst wurde die erste Silbe «é» kursiv (Build 462)
+    const _inlineIInMapping = (m.notations || []).some(x => x.lyrics && x.lyrics[0] && /<i>/i.test(x.lyrics[0].gabcRaw || x.lyrics[0].originalText || ''));
 
     for (const nt of (m.notations || [])) {
       const cname = nt.constructor.name.replace(/^_/, '');
@@ -778,11 +781,17 @@ function gregImportGABCString(gabcStr, opts) {
         // (it does not always strip it the way it strips e.g. <sp>); detect
         // and remove it here, keeping the italic flag separately so the
         // exporter can re-wrap it without doubling the tags.
-        if (/<i>/.test(rawText)) {
-          italic = true;
-          rawText = rawText.replace(/<i>/gi, '').replace(/<\/i>/gi, '');
+        if (/<i>/i.test(rawText)) {
+          if (/^\s*<i>(?:(?!<\/?i>)[\s\S])*<\/i>\s*$/i.test(rawText)) {
+            italic = true;
+            rawText = rawText.replace(/<i>/gi, '').replace(/<\/i>/gi, '');
+          } else {
+            // nur ein Teil der Silbe kursiv («m<i>i</i>nus» = nicht gesungener Vokal): als gabc-Kursivzeichen «_» in der Silbe
+            // behalten statt die ganze Silbe kursiv zu machen (Build 462)
+            rawText = rawText.replace(/<\/?i>/gi, '_');
+          }
           italicConsumedInMapping = true;
-        } else if (!italicConsumedInMapping && srcTrimmed.includes('<i>')) {
+        } else if (!italicConsumedInMapping && !_inlineIInMapping && srcTrimmed.includes('<i>')) {
           // Fallback for the case where exsurge already stripped the tag
           // from THIS notation's own lyric.text (observed to happen
           // inconsistently) but the mapping's raw source still shows an

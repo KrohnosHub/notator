@@ -47,6 +47,9 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 - **Build 444 (exsurge-Patches):** In `createNoteFromData` erzeugte das zweite «v»/«s» («hvv», «gss») eine neue Note ohne Tonhöhe
   (Standard = «g») – jetzt übernimmt sie die Tonhöhe der ersten. In `createMappingFromWord` wird Neumenschrift nach «|» (nabc) und
   «[alt:…]» aus der Gruppe entfernt und «( )» wie «()» behandelt.
+- **Build 462:** Kursiv in einem Teil einer Silbe («é(h)m<i>i</i>nus(fh)», nicht gesungener Vokal im Antiphonale) bleibt als «_» in der Silbe
+  («m_i_nus»); vorher wurde das ganze Wort kursiv (auch die erste Silbe, über den Rückgriff auf die Wortquelle). Ganz kursive Silben
+  behalten das Kennzeichen `italic`. Ältere Dateien mit «_é_», «_minus_» in den Silben bleiben kursiv – Stück neu aus GregoBase laden.
 - `<i>…</i>` wird intern wie `_…_` als Kursiv behandelt (exsurge kannte nur `_`). Folge: `lyric.text` verliert
   die Tags schon beim Parsen – für die Erkennung `lyric.originalText` lesen.
 - exsurge färbt «V/.», «R/.», «A/.» fest rot → `gregNeutralizeRubricRed()` setzt nach dem Rendern auf Schwarz.

@@ -38,7 +38,7 @@ function gregEntryLabel(e) {
   }
   const isContinuation = !e.syllable && !e.hyphen;
   const sylDisplay = e.syllable
-    ? (e.italic ? '<i>' + gregEscHtml(e.syllable) + '</i>' : gregEscHtml(e.syllable))
+    ? (e.italic ? '<i>' + gregEscHtml(e.syllable) + '</i>' : gregEscHtml(e.syllable).replace(/_([^_]*)_/g, '<i>$1</i>'))
     : (isContinuation ? '<span style="color:#5a7a50">↳</span>' : '—');
   return '<b style="color:#c0d890">'+sylDisplay+hmark+wemark+'</b><span style="color:#6b8a60;font-size:9px"> '+neumeInfo+'</span>';
 }
