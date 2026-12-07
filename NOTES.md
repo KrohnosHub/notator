@@ -1,4 +1,4 @@
-# Notator – Stand Build 469 (07.12.2026)
+# Notator – Stand Build 470 (07.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,10 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 470 (07.12.2026)
+
+- Orgel auf dem Handy: Werkzeugleiste bricht um, statt rechts aus dem Bild zu laufen (Oktave, Pedal, ♭, Akkorde). Abschnitts- und Grundton-Auswahl in voller Breite, «→ alle Abschnitte» und Oktave in einer Zeile, Notiz und Exportieren nebeneinander, Breite zuletzt; Knöpfe mindestens 34 px hoch.
 
 ## Build 469 (07.12.2026)
 

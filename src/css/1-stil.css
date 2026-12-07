@@ -27,7 +27,23 @@ html,body{height:100%;overflow:hidden}
 #greg-svg-wrap .greg-blocksel, #greg-svg-wrap .greg-blocksel *{fill:#1565c0 !important}
 #cl-toolbar .cl-grp{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;min-width:0;max-width:100%}
 #cl-toolbar .cl-grp-w{flex:1 1 280px;max-width:420px}
-@media (max-width:700px){#cl-toolbar > span[style^="color:#3a4a30"]{display:none}}
+@media (max-width:700px){#cl-toolbar > span[style^="color:#3a4a30"]{display:none}
+  /* Handy (Build 470): Gruppen umbrechen statt rechts aus dem Bild laufen; grosse Gruppen je auf eigener Zeile, Tippflächen ≥ 34 px */
+  #cl-toolbar{gap:6px;padding:8px}
+  #cl-toolbar .cl-grp{flex-wrap:wrap;white-space:normal;row-gap:6px;column-gap:6px}
+  #cl-toolbar .cl-g[data-l="Tonart"], #cl-toolbar .cl-g[data-l="Satz"], #cl-toolbar .cl-grp-w{flex:1 1 100%;max-width:100%}
+  #cl-toolbar .b{min-height:34px;padding:4px 10px !important;font-size:13px !important}
+  #cl-toolbar select{min-height:34px;font-size:13px !important;max-width:100% !important}
+  #cl-toolbar label, #cl-toolbar .cl-grp > span{font-size:13px !important}
+  #cl-sec-wrap{flex:1 1 100%;min-width:0;flex-wrap:wrap}
+  #cl-sec-wrap select{flex:1 1 160px;min-width:0}
+  #cl-toolbar .cl-g[data-l="Tonart"] > .cl-grp:has(#cl-target){display:contents}   /* Grundton-Auswahl volle Breite, «→ alle» + Oktave darunter */
+  #cl-toolbar .cl-g[data-l="Tonart"] label:has(#cl-target){flex:1 1 100%}
+  #cl-target{flex:1 1 auto}
+  #cl-toolbar .cl-grp-w{order:5}  #cl-status{order:6}                                   /* Notiz und Exportieren nebeneinander, Breite zuletzt */
+  #cl-toolbar .cl-grp-w input[type=range]{max-width:none !important}
+  #cl-status{flex:1 1 100%;margin-left:0 !important}
+}
 .nt-playing, .nt-playing path, .nt-playing text{fill:#c0392b !important;stroke:#c0392b}
 body{font-family:var(--fu);background:#2a2318;color:var(--ink)}
 #shell{display:flex;flex-direction:column;height:100vh;height:var(--nt-vh,100dvh)}

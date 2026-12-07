@@ -474,6 +474,10 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   (13 statt 4 Einheiten). Jetzt gehört ein Eintrag ohne `mappingIdx` zur laufenden Silbe (`continuesRun`); über einen Trennstrich hinweg
   gilt weiter die strenge Prüfung (sonst rutschte eine Neume nach «(;)» ins Melisma davor). Eingelesene silbenlose Gruppen eines anderen
   Worts (Jubilus am Systemanfang) bleiben getrennt.
+- **Orgel-Leiste Handy (Build 470, 07.12.2026, Meldung Matthias):** `#cl-toolbar .cl-grp` hatte `white-space:nowrap` – verschachtelte Gruppen
+  (Tonart: Abschnitt-Auswahl, Grundton, «→ alle», Oktave; Satz: Begleitsatz, Pedal, ♭, Akkorde) liefen rechts aus dem Bild. Unter 700 px jetzt
+  Umbruch, Tonart/Satz/Breite je eigene Zeile, Grundton-Gruppe `display:contents` (Auswahl volle Breite, «→ alle» + Oktave darunter),
+  Breite per `order` zuletzt. Geprüft bei 412 und 360 px, Menü voll und halb (Playwright, Überstand-Messung aller Elemente). PC unverändert.
 
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
