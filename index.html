@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-pSn+kSw5AAPElikVTG00aq8Eze/ip/45Xlrtfskwwi4=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-qsrd98AKjmIiddPKZDpFlmOVM+oXYoqLhS1oyevBI3M='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-YwYibK98Whgjqggqc763pUJLLwXYsKGDz40NOQkIa0Q=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-qsrd98AKjmIiddPKZDpFlmOVM+oXYoqLhS1oyevBI3M='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -1299,12 +1299,16 @@ function gregEntriesToBody(entries, clefGabc, clefRaw) {
   // Both conditions are required — an empty syllable alone isn't enough,
   // since a standalone trailing melisma (its own mapping, after a divisio)
   // also has empty syllable text but must NOT be glued to the previous word.
+  // Silbenlose Neume gehört zur laufenden Silbe, wenn sie aus demselben eingelesenen Wort stammt – oder von Hand gesetzt
+  // wurde (ohne mappingIdx). Vorher wurde eine von Hand ergänzte Neume hinter einer eingelesenen Silbe zur eigenen Gruppe
+  // «le(f_e)(f)(gwhg)» – exsurge setzt dazwischen den grossen Gruppenabstand statt «/» (Build 469).
+  function continuesRun(e, runIdx) { return !e.syllable && (e.mappingIdx === runIdx || e.mappingIdx == null); }
   function nextNoteContinuesRun(fromIdx, expectedMappingIdx) {
     for (let j = fromIdx + 1; j < entries.length; j++) {
       const t = entries[j].type;
       if (t === 'divisio') continue;
       if (t === 'note') {
-        return !entries[j].syllable && entries[j].mappingIdx === expectedMappingIdx;
+        return !entries[j].syllable && entries[j].mappingIdx === expectedMappingIdx; // über einen Trennstrich hinweg weiterhin streng
       }
       return false;
     }
@@ -1415,7 +1419,7 @@ function gregEntriesToBody(entries, clefGabc, clefRaw) {
   for (let idx = 0; idx < entries.length; idx++) {
     const e = entries[idx];
     if (e.type === 'note') {
-      const continuesCurrentRun = inRun && !e.syllable && e.mappingIdx === runMappingIdx;
+      const continuesCurrentRun = inRun && continuesRun(e, runMappingIdx);
       if (!continuesCurrentRun) {
         if (inRun) endRun();
         runSyllable = e.syllable; runItalic = e.italic; runHyphenForThisRun = e.hyphen; runWordEnd = e.wordEnd;
@@ -9610,7 +9614,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '468';
+const NOTATOR_BUILD_ID = '469';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst

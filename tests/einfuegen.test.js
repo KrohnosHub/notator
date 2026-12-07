@@ -45,6 +45,12 @@ const path = require('path');
   res.push(['Text zuerst: getippte Silbe beim Einfügen', (await tq()) === 'a · X b c | 0', await tq()]);
   await p.evaluate(() => gregInsClear(true)); await klick();
   res.push(['Text zuerst: am Ende nächste Silbe', (await tq()) === 'a · X b c d | 1', await tq()]);
+  // Build 469: von Hand ergänzte silbenlose Neume (ohne mappingIdx) hinter eingelesener Silbe → «/» statt eigener Gruppe «(f)»
+  const mix = await p.evaluate(() => { gregImportGABCString('%%\n(c4) le(fe) lú(fh)', {});
+    const i = gregEntries.findIndex(e => e.syllable === 'le');
+    gregEntries.splice(i + 1, 0, {type: 'note', syllable: '', neume: 'punctum', pitches: ['f']});
+    return gregBuildGABC().replace(/^[\s\S]*%%\s*/, '').trim(); });
+  res.push(['Handneume hinter eingelesener Silbe', /le\(fe\/f\)/.test(mix), mix]);
   await b.close();
   let bad = 0;
   for (const [n, pass, info] of res) { if (!pass) bad++; console.log((pass ? 'ok      ' : 'FEHLER  ') + n + (pass ? '' : '  ' + info)); }

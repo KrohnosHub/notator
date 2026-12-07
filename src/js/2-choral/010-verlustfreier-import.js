@@ -415,12 +415,16 @@ function gregEntriesToBody(entries, clefGabc, clefRaw) {
   // Both conditions are required — an empty syllable alone isn't enough,
   // since a standalone trailing melisma (its own mapping, after a divisio)
   // also has empty syllable text but must NOT be glued to the previous word.
+  // Silbenlose Neume gehört zur laufenden Silbe, wenn sie aus demselben eingelesenen Wort stammt – oder von Hand gesetzt
+  // wurde (ohne mappingIdx). Vorher wurde eine von Hand ergänzte Neume hinter einer eingelesenen Silbe zur eigenen Gruppe
+  // «le(f_e)(f)(gwhg)» – exsurge setzt dazwischen den grossen Gruppenabstand statt «/» (Build 469).
+  function continuesRun(e, runIdx) { return !e.syllable && (e.mappingIdx === runIdx || e.mappingIdx == null); }
   function nextNoteContinuesRun(fromIdx, expectedMappingIdx) {
     for (let j = fromIdx + 1; j < entries.length; j++) {
       const t = entries[j].type;
       if (t === 'divisio') continue;
       if (t === 'note') {
-        return !entries[j].syllable && entries[j].mappingIdx === expectedMappingIdx;
+        return !entries[j].syllable && entries[j].mappingIdx === expectedMappingIdx; // über einen Trennstrich hinweg weiterhin streng
       }
       return false;
     }
@@ -531,7 +535,7 @@ function gregEntriesToBody(entries, clefGabc, clefRaw) {
   for (let idx = 0; idx < entries.length; idx++) {
     const e = entries[idx];
     if (e.type === 'note') {
-      const continuesCurrentRun = inRun && !e.syllable && e.mappingIdx === runMappingIdx;
+      const continuesCurrentRun = inRun && continuesRun(e, runMappingIdx);
       if (!continuesCurrentRun) {
         if (inRun) endRun();
         runSyllable = e.syllable; runItalic = e.italic; runHyphenForThisRun = e.hyphen; runWordEnd = e.wordEnd;

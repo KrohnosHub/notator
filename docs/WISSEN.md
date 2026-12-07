@@ -468,6 +468,12 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   **Notensatz:** exsurge setzt «/» als `intraNeumeSpacing` (0.5 Linienabstände) – doppelt so weit wie im Druck; jetzt die Hälfte (Notator-Patch).
   Notator schreibt mehrere Neumen derselben Silbe schon mit «/»; als eigene Gruppe «(f)(gwhg)» wären es 13 statt 4 Einheiten.
   GregoBase ist in dieser Cloud-Umgebung gesperrt (403), Soll für neue Seiten vom Druck ablesen.
+- **Grosser Abstand zwischen Neumen einer Silbe (Build 469, 07.12.2026, Meldung Matthias, Universi):** Nicht die Neumenwahl, sondern der
+  Export: Eine silbenlose Neume wurde nur dann in die Gruppe der Silbe geschrieben, wenn sie dasselbe `mappingIdx` hatte (gleiches eingelesenes
+  Wort). Von Hand gesetzte/geänderte Einträge haben keines → eigene Gruppe «le(f_e)(f)(gwhg)», exsurge setzt dazwischen den Gruppenabstand
+  (13 statt 4 Einheiten). Jetzt gehört ein Eintrag ohne `mappingIdx` zur laufenden Silbe (`continuesRun`); über einen Trennstrich hinweg
+  gilt weiter die strenge Prüfung (sonst rutschte eine Neume nach «(;)» ins Melisma davor). Eingelesene silbenlose Gruppen eines anderen
+  Worts (Jubilus am Systemanfang) bleiben getrennt.
 
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 

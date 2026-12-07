@@ -1,4 +1,4 @@
-# Notator – Stand Build 468 (06.12.2026)
+# Notator – Stand Build 469 (07.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,10 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 469 (07.12.2026)
+
+- Von Hand gesetzte oder geänderte silbenlose Neumen hinter einer eingelesenen Silbe werden wieder zur Silbe gezählt («le(f_e/f/gwhg)» statt «le(f_e)(f)(gwhg)»). Vorher bekam jede eine eigene Notengruppe mit grossem Abstand (Punctum + Torculus mit Quilisma, Apostropha/Bistropha, Jubilus).
 
 ## Build 468 (06.12.2026)
 
