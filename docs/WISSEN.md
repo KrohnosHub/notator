@@ -478,6 +478,14 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   (Tonart: Abschnitt-Auswahl, Grundton, «→ alle», Oktave; Satz: Begleitsatz, Pedal, ♭, Akkorde) liefen rechts aus dem Bild. Unter 700 px jetzt
   Umbruch, Tonart/Satz/Breite je eigene Zeile, Grundton-Gruppe `display:contents` (Auswahl volle Breite, «→ alle» + Oktave darunter),
   Breite per `order` zuletzt. Geprüft bei 412 und 360 px, Menü voll und halb (Playwright, Überstand-Messung aller Elemente). PC unverändert.
+- **Netzstatus und Offline-Kopie (Build 471, 08.12.2026, Auftrag Matthias; gleiches Konzept im Schola-Planer Build 68/69):** Tablet hat nur WLAN, unterwegs
+  der Handy-Hotspot. Kopfzeile: Pille «● Online/Offline» (`#nt-net`, grün/rot). `navigator.onLine` ist unzuverlässig – geprüft wird mit einem echten
+  `fetch` (no-cors, `cache:'no-store'`) auf googleapis; Hotspot und Heim-WLAN kann der Browser nicht unterscheiden. Offline-Kopie
+  (`src/js/2-choral/235-netz-und-offline.js`): Der Schola-Planer lädt Noten-PDFs (Termine der nächsten 28 Tage + alle Messen) und schreibt die
+  benötigten Notator-Drive-IDs in `localStorage['sp.needNt']` (gleiche Origin); Notator holt diese Dateien automatisch in die IndexedDB-Bibliothek
+  (alle 6 h, 8 s nach Netzwechsel; Schalter `notator-offline-auto`; Stand in `notator-offline`). Nicht überschrieben werden Stücke mit
+  ungespeicherten Änderungen. **Der Planer muss einmal geöffnet worden sein**, sonst fehlt die Liste. Im Browser mit Drive-Anmeldung noch
+  nicht geprüft. Gesangs-App/Band-App nicht Teil dieses Schritts. Bildvergleich-Referenzen wegen der Pille neu erzeugt.
 
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-MFBtoo/V2AbPTBqDlc7TQuGeoLUxoadt7nYnSVo1wxU=' 'sha256-A0otV6OsSzOaDip1vKpYqlYtdfiwo9opFXAnQ3vRAV8=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-qsrd98AKjmIiddPKZDpFlmOVM+oXYoqLhS1oyevBI3M='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-/BvwGknADBmYIAnr62C4+jwBY2oWpuLKu1MKwCxSjJQ=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-qsrd98AKjmIiddPKZDpFlmOVM+oXYoqLhS1oyevBI3M='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -235,6 +235,11 @@ input[type=file]{display:none}
   #greg-panel.greg-mobile-edit #greg-entry-list button{font-size:14px !important;padding:5px 8px !important;min-width:28px !important}
   #greg-panel.greg-mobile-edit #greg-entry-list input[type=checkbox]{width:18px !important;height:18px !important}
 }
+
+/* Netzstatus (Build 471) */
+.nt-net{min-height:20px;padding:2px 10px;font-size:11px;font-weight:600;white-space:nowrap;margin-right:6px;border:1px solid currentColor;border-radius:999px;background:transparent}
+.nt-net.on{color:#6fd49b;background:#16332a}
+.nt-net.off{color:#ff8a80;background:#3d1b18}
 </style>
 <style>
 /* ── Bearbeiten an der Note / Werkzeugleiste / Komfort (Build 317) ── */
@@ -355,7 +360,7 @@ body.nt-comfort #greg-entry-list [data-idx] input[type=checkbox]{width:15px;heig
  <div id="hdr">
   <div id="hdr-left"><h1>Not<em>a</em>tor</h1>
   <span id="hdr-sub" style="font-size:10px;color:#6b7a60;margin-left:4px">Klassisch &amp; Gregorianisch</span></div>
-  <div id="hdr-right"><a class="b" id="nt-noh-link" href="https://krohnoshub.github.io/notator/noh/" target="_blank" rel="noopener" style="min-height:20px;padding:2px 10px;font-size:11px;text-decoration:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap" title="NOH-Notenbibliothek (Orgel- und Choralnoten) in neuem Tab öffnen">&#128218;<span class="nt-noh-txt">Notenbibliothek</span></a><button class="b" id="nt-install-btn" data-onclick="ntInstall()" style="display:none;margin-left:10px;min-height:20px;padding:2px 10px;font-size:11px;background:#2a4a6a;color:#fff;border-color:#2a4a6a" title="Notator als App auf diesem Gerät installieren">&#128242; Installieren</button><button class="b" id="nt-more-btn" data-onclick="ntMoreMenu(this)" style="margin-left:6px;min-height:20px;padding:2px 9px;font-size:13px;line-height:1" title="Mehr: Version, Selbsttest, Aktualisieren">&#8942;</button>
+  <div id="hdr-right"><button class="b nt-net on" id="nt-net" data-onclick="ntNetClick()" title="Netzstatus">● Online</button><a class="b" id="nt-noh-link" href="https://krohnoshub.github.io/notator/noh/" target="_blank" rel="noopener" style="min-height:20px;padding:2px 10px;font-size:11px;text-decoration:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap" title="NOH-Notenbibliothek (Orgel- und Choralnoten) in neuem Tab öffnen">&#128218;<span class="nt-noh-txt">Notenbibliothek</span></a><button class="b" id="nt-install-btn" data-onclick="ntInstall()" style="display:none;margin-left:10px;min-height:20px;padding:2px 10px;font-size:11px;background:#2a4a6a;color:#fff;border-color:#2a4a6a" title="Notator als App auf diesem Gerät installieren">&#128242; Installieren</button><button class="b" id="nt-more-btn" data-onclick="ntMoreMenu(this)" style="margin-left:6px;min-height:20px;padding:2px 9px;font-size:13px;line-height:1" title="Mehr: Version, Selbsttest, Aktualisieren">&#8942;</button>
 </div>
   <div id="hdr-tabs">
     <button class="b nt-tab" id="tab-greg" data-onclick="switchTab('greg')" title="Gregorianischer Choral (Quadratnotation)">&#128220; Choral</button>
@@ -812,6 +817,7 @@ const NT_INLINE_HANDLERS = {
     "ntInsertMenu(this)": function (event) { ntInsertMenu(this) },
     "ntInstall()": function (event) { ntInstall() },
     "ntMoreMenu(this)": function (event) { ntMoreMenu(this) },
+    "ntNetClick()": function (event) { ntNetClick() },
     "ntPdfSave('cl')": function (event) { ntPdfSave('cl') },
     "ntPdfSave('greg')": function (event) { ntPdfSave('greg') },
     "ntPlayMore(this)": function (event) { ntPlayMore(this) },
@@ -9630,7 +9636,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '470';
+const NOTATOR_BUILD_ID = '471';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -10651,6 +10657,105 @@ function gregLibFormatDate(ts) {
   return d.toLocaleDateString('de-CH') + ' ' + d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
 }
 
+// Netzstatus (grün/rot) und automatische Offline-Kopie der Notator-Dateien, die der Schola-Planer braucht.
+// Der Planer (gleiche Origin) schreibt die Liste «sp.needNt» (Termine der nächsten 4 Wochen + alle Messen) in den localStorage.
+const NT_NET = { ok: true, shown: false };
+let ntOffBusy = false;
+
+function ntNetShow() {
+  const e = document.getElementById('nt-net'); if (!e) return;
+  e.className = 'b nt-net ' + (NT_NET.ok ? 'on' : 'off');
+  e.textContent = (NT_NET.ok ? '● Online' : '● Offline');
+  e.title = NT_NET.ok ? 'Internet erreichbar (WLAN oder Hotspot) – für Offline-Stand tippen'
+    : 'Kein Internet – WLAN oder Hotspot des Handys prüfen. Die lokale Bibliothek bleibt nutzbar. Tippen für Offline-Stand.';
+}
+// navigator.onLine meldet auch «online», wenn das WLAN keinen Internetzugang hat – deshalb zusätzlich eine echte Anfrage (no-cors, Antwort egal).
+async function ntNetCheck() {
+  let ok = false;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) ok = false;
+  else {
+    try {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 6000);
+      await fetch('https://www.googleapis.com/drive/v3/about?fields=kind&_=' + Date.now(), { mode: 'no-cors', cache: 'no-store', signal: c.signal });
+      clearTimeout(t); ok = true;
+    } catch (e) { ok = false; }
+  }
+  if (ok !== NT_NET.ok || !NT_NET.shown) {
+    NT_NET.ok = ok; NT_NET.shown = true; ntNetShow();
+    if (ok) {
+      setTimeout(() => { try { ntOffAuto(); } catch (e) {} }, 8000);
+      try { if (typeof gregLibSyncPending === 'function' && GD.cached()) gregLibSyncPending(false).catch(() => {}); } catch (e) {}
+    }
+  }
+  return ok;
+}
+
+function ntOffState() { try { return JSON.parse(localStorage.getItem('notator-offline') || '{}') || {}; } catch (e) { return {}; } }
+function ntOffNeeded() {
+  try {
+    const a = JSON.parse(localStorage.getItem('sp.needNt') || '[]');
+    return Array.isArray(a) ? a.filter(x => x && /^[\w-]{15,}$/.test(String(x.id))).slice(0, 300) : [];
+  } catch (e) { return []; }
+}
+function ntOffStamp(ms) { const d = new Date(ms), p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '. ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+
+// Holt fehlende oder neuere Notator-Dateien aus Drive in die lokale Bibliothek (ohne sie zu öffnen). Nie Rückfragen, nie Anmeldefenster.
+async function ntOffSync() {
+  if (ntOffBusy) return null;
+  if (!GD.cached() || !NT_NET.ok) return null;
+  ntOffBusy = true;
+  const need = ntOffNeeded(); let got = 0, have = 0, fail = 0;
+  try {
+    for (const x of need) {
+      try {
+        const local = await gregLibFindByDriveId(x.id);
+        if (local && local.pending) { have++; continue; }
+        const meta = await (await gdFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(x.id) + '?fields=id,name,modifiedTime,trashed,appProperties', {}, false)).json();
+        if (meta.trashed) continue;
+        const mt = Date.parse(meta.modifiedTime) || 0;
+        if (local && (local.updatedAt || 0) >= mt) { have++; continue; }
+        const state = await gdDownload(x.id, false);
+        if (!state || (!state.entries && !state.sections)) { fail++; continue; }
+        if (meta.appProperties && typeof ntMetaFromAppProps === 'function') state.meta = Object.assign(ntMetaFromAppProps(meta.appProperties), { txt: (state.meta && state.meta.txt) || meta.appProperties.txt || '' });
+        const rec = Object.assign({}, local || {}, { title: gdTitleFromName(meta.name), state: state, driveId: x.id, pending: false, updatedAt: mt || Date.now(), driveGone: false });
+        if (!rec.savedAt) rec.savedAt = rec.updatedAt;
+        await gregLibPut(rec); got++;
+      } catch (e) { fail++; }
+    }
+    const all = await gregLibAll().catch(() => []);
+    const st = { ms: Date.now(), need: need.length, got: got, have: have, fail: fail, lib: all.length };
+    try { localStorage.setItem('notator-offline', JSON.stringify(st)); } catch (e) {}
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+    return st;
+  } finally { ntOffBusy = false; }
+}
+// automatisch: höchstens alle 6 Stunden
+async function ntOffAuto() {
+  try {
+    if (localStorage.getItem('notator-offline-auto') === '0') return;
+    if (Date.now() - (ntOffState().ms || 0) < 6 * 3600 * 1000) return;
+    await ntOffSync();
+  } catch (e) {}
+}
+function ntNetClick() {
+  const s = ntOffState(), need = ntOffNeeded().length;
+  const txt = (NT_NET.ok ? 'Internet erreichbar.' : 'Kein Internet.') + '\n\n'
+    + 'Offline-Stand der Notator-Dateien: ' + (s.ms ? ntOffStamp(s.ms) + ' – ' + s.need + ' vom Schola-Planer vorgemerkt (' + s.got + ' neu geladen, ' + s.fail + ' fehlgeschlagen), ' + s.lib + ' Stücke in der lokalen Bibliothek.' : 'noch nicht abgeglichen.')
+    + '\nVorgemerkt vom Schola-Planer: ' + need + ' (Termine der nächsten 4 Wochen + alle Messen; der Planer muss dafür geöffnet worden sein).'
+    + '\nAutomatisch alle 6 Stunden, sobald Internet da ist. Zuletzt geöffnete Stücke liegen ohnehin lokal.';
+  showModal('Netz und Offline', txt, [
+    { label: 'Jetzt abgleichen', fn: function() { closeModal(); gregGst('Offline-Abgleich läuft …'); ntOffSync().then(function(r) { gregGst(r ? 'Offline-Abgleich fertig: ' + r.got + ' neu, ' + r.fail + ' Fehler.' : 'Offline-Abgleich nicht möglich (kein Internet oder nicht bei Google angemeldet).'); }); } },
+    { label: 'OK', fn: closeModal }
+  ]);
+}
+function ntNetInit() {
+  ntNetShow(); ntNetCheck();
+  window.addEventListener('online', ntNetCheck);
+  window.addEventListener('offline', () => { NT_NET.ok = false; ntNetShow(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) ntNetCheck(); });
+  setInterval(() => { if (!document.hidden) { ntNetCheck(); ntOffAuto(); } }, 15000);
+}
+setTimeout(() => { try { ntNetInit(); } catch (e) {} }, 1200);
 // ── Bibliothek ordnen: Kategorien + freie Tags ──────────────────────
 // Gespeichert im Stück (state.meta) und – für Suche ohne Herunterladen –
 // zusätzlich als Drive-"appProperties" an der .notator-Datei.

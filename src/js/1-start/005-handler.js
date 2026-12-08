@@ -93,6 +93,7 @@ const NT_INLINE_HANDLERS = {
     "ntInsertMenu(this)": function (event) { ntInsertMenu(this) },
     "ntInstall()": function (event) { ntInstall() },
     "ntMoreMenu(this)": function (event) { ntMoreMenu(this) },
+    "ntNetClick()": function (event) { ntNetClick() },
     "ntPdfSave('cl')": function (event) { ntPdfSave('cl') },
     "ntPdfSave('greg')": function (event) { ntPdfSave('greg') },
     "ntPlayMore(this)": function (event) { ntPlayMore(this) },

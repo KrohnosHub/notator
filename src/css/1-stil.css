@@ -210,3 +210,8 @@ input[type=file]{display:none}
   #greg-panel.greg-mobile-edit #greg-entry-list button{font-size:14px !important;padding:5px 8px !important;min-width:28px !important}
   #greg-panel.greg-mobile-edit #greg-entry-list input[type=checkbox]{width:18px !important;height:18px !important}
 }
+
+/* Netzstatus (Build 471) */
+.nt-net{min-height:20px;padding:2px 10px;font-size:11px;font-weight:600;white-space:nowrap;margin-right:6px;border:1px solid currentColor;border-radius:999px;background:transparent}
+.nt-net.on{color:#6fd49b;background:#16332a}
+.nt-net.off{color:#ff8a80;background:#3d1b18}
