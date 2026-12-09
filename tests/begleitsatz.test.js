@@ -226,6 +226,16 @@ function unitTests(env) {
   });
   // «Text ohne Noten» nach einem Doppelstrich (Rorate: «(::) ℟. Roráte.() 1. Ne(f)») bleibt ein eigener Textblock (Build 464)
   // Strophennummer vor der Silbe: Abstand zur Folgesilbe («1. Nei- ra-», Build 465)
+  // Build 472: G-Dur und g-Moll (Zusatzvorschlag mit b) haben dieselbe Stufe – die genaue Vorgabe (x) muss g-Moll ergeben
+  t('Gleiche Stufe, anderes Tongeschlecht: genaue Akkordvorgabe wirkt', () => {
+    const g = '(c4) De(d)us(f) in(g) ad(h)ju(g)tó(f)ri(g)um(d) me(f)um(e) in(d)tén(c)de(d) (::)';
+    const r0 = cl.clGabcToAbc([{ gabc: g }], { accomp: true });
+    const seg = Object.entries(r0.segInfo || {}).find(([k, v]) => v.candidates.some(c => c.name === 'g-Moll') && v.candidates.some(c => c.name === 'G-Dur'));
+    if (!seg) return 'kein Abschnitt mit G-Dur/g-Moll: ' + Object.keys(r0).join(',');
+    const c = seg[1].candidates.find(x => x.name === 'g-Moll');
+    const r1 = cl.clGabcToAbc([{ gabc: g }], { accomp: true, chordOverrides: { [seg[0]]: { d: c.deg, i: null, x: c.x } } });
+    return /^g-Moll/.test(r1.segInfo[seg[0]].currentName) || r1.segInfo[seg[0]].currentName;
+  });
   t('Strophennummer: Abstand nach der Silbe', () => {
     const r = cl.clGabcToAbc([{ gabc: '(c4) 1. Ne(f) i(g)ra(h) 2. Pec(f)ca(g)' }], {});
     const abc = r.abc || r.abcAll || '';

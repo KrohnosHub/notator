@@ -486,6 +486,11 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   (alle 6 h, 8 s nach Netzwechsel; Schalter `notator-offline-auto`; Stand in `notator-offline`). Nicht überschrieben werden Stücke mit
   ungespeicherten Änderungen. **Der Planer muss einmal geöffnet worden sein**, sonst fehlt die Liste. Im Browser mit Drive-Anmeldung noch
   nicht geprüft. Gesangs-App/Band-App nicht Teil dieses Schritts. Bildvergleich-Referenzen wegen der Pille neu erzeugt.
+- **Akkordmenü, gleiche Stufe (Build 472, 09.12.2026, Meldung Matthias, Audi benigne):** Fehlt die b/h-Stufe in der Melodie eines Abschnitts,
+  kommen Akkorde mit der anderen Form als Zusatzvorschlag dazu (`alt2`, z. B. g-Moll neben G-Dur). Das Menü speicherte nur die Stufe
+  `{d}` – `clHarmonize` nahm für diese Stufe den ersten passenden Akkord (G-Dur), und die Aktiv-Markierung (`cur.d === c.deg`) traf beide.
+  Jetzt: bei mehreren Vorschlägen mit gleicher Stufe genaue Vorgabe `{d, i, x}` wie bei «Weitere Akkorde» (`segInfo.candidates[].x/pcs`),
+  aktiv ist der Vorschlag, dessen Töne erklingen (`curPcs`). Test in `tests/begleitsatz.test.js`.
 
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 

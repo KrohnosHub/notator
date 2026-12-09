@@ -587,7 +587,8 @@ function clGabcToAbc(gabcList, opts) {
         sg.tieNext = !!(nx && !sg.endBar && nx.line === sg.line);
         sg.next = nx;
         segInfo[sg.key] = {
-          candidates: (sg.candidates || []).map(c => ({ deg: clMod(c.root - tgt.step, 7), name: clChordName(c) })),
+          candidates: (sg.candidates || []).map(c => ({ deg: clMod(c.root - tgt.step, 7), name: clChordName(c), pcs: c.pcs.slice(),
+            x: { d: clMod(c.root - tgt.step, 7), s: clMod(c.pcs[0] - finalisPc, 12), m: clMod(c.pcs[1] - c.pcs[0], 12) === 3 } })),
           current: sg.chord ? clMod(sg.chord.root - tgt.step, 7) : null,
           currentName: sg.chord ? clChordName(sg.chord) + (sg.inv ? ' (Sextakkord)' : '') : '',
           inv: sg.inv || 0,

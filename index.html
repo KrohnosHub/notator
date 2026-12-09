@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-/BvwGknADBmYIAnr62C4+jwBY2oWpuLKu1MKwCxSjJQ=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-qsrd98AKjmIiddPKZDpFlmOVM+oXYoqLhS1oyevBI3M='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-fyDRh9+gwCfWDVd2VmQmDOpHOSjoE3MxSL465maTbxI=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-hvFb5teOBXjhm2Kl7M0zSRiJ0/CoCtjGW4JgveetVbY='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -9636,7 +9636,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '471';
+const NOTATOR_BUILD_ID = '472';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -18682,7 +18682,8 @@ function clGabcToAbc(gabcList, opts) {
         sg.tieNext = !!(nx && !sg.endBar && nx.line === sg.line);
         sg.next = nx;
         segInfo[sg.key] = {
-          candidates: (sg.candidates || []).map(c => ({ deg: clMod(c.root - tgt.step, 7), name: clChordName(c) })),
+          candidates: (sg.candidates || []).map(c => ({ deg: clMod(c.root - tgt.step, 7), name: clChordName(c), pcs: c.pcs.slice(),
+            x: { d: clMod(c.root - tgt.step, 7), s: clMod(c.pcs[0] - finalisPc, 12), m: clMod(c.pcs[1] - c.pcs[0], 12) === 3 } })),
           current: sg.chord ? clMod(sg.chord.root - tgt.step, 7) : null,
           currentName: sg.chord ? clChordName(sg.chord) + (sg.inv ? ' (Sextakkord)' : '') : '',
           inv: sg.inv || 0,
@@ -22761,12 +22762,17 @@ function clChordClick(absChar, ev, absEnd) {
     else clState.chordOverrides[r.key] = x ? { d, i, x } : { d, i };
     clRender();
   };
-  inf.candidates.forEach(c => mk(c.name, () => setOv(c.deg, cur.i), cur.d === c.deg && !cur.x));
+  // Build 472: Zwei Vorschläge mit gleichem Grundton (G-Dur / g-Moll, Zusatzvorschlag mit b) liessen sich über die Stufe allein
+  // nicht unterscheiden – g-Moll wählte wieder G-Dur, und beide galten als aktiv. Dann genau speichern (wie «Weitere Akkorde»).
+  const sameDeg = c => inf.candidates.filter(o => o.deg === c.deg).length > 1;
+  const isCur = c => inf.overridden && !!inf.curPcs && !!c.pcs && inf.curPcs.join() === c.pcs.join();
+  inf.candidates.forEach(c => mk(c.name, () => sameDeg(c) && c.x ? setOv(c.deg, cur.i, c.x) : setOv(c.deg, cur.i),
+    c.pcs ? (cur.d != null || !!cur.x) && isCur(c) : cur.d === c.deg && !cur.x));
   // Freie Wahl: jeder Dur-/Moll-Dreiklang (auch ausserhalb der Vorschläge)
   if (inf.fPc != null) {
     const more = document.createElement('details');
     more.style.cssText = 'margin:2px 0';
-    if (cur.x) more.open = true;
+    if (cur.x && !inf.candidates.some(c => c.pcs && inf.curPcs && c.pcs.join() === inf.curPcs.join())) more.open = true;
     const sum = document.createElement('summary'); sum.textContent = 'Weitere Akkorde …'; sum.style.cssText = 'cursor:pointer;font-size:12px;padding:3px 2px;color:#e0d4b0';
     more.appendChild(sum);
     const grid = document.createElement('div'); grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:3px';
@@ -22774,7 +22780,7 @@ function clChordClick(absChar, ev, absEnd) {
     ROOTS.forEach(([st, al]) => [false, true].forEach(minor => {
       const ch = clMakeChord(st, clPcOf(st, al), minor);
       const x = { d: clMod(st - inf.fStep, 7), s: clMod(clPcOf(st, al) - inf.fPc, 12), m: minor };
-      const on = !!(inf.curPcs && inf.curPcs.join() === ch.pcs.join() && cur.x);
+      const on = !!(inf.curPcs && inf.curPcs.join() === ch.pcs.join() && cur.x) && !inf.candidates.some(c => c.pcs && c.pcs.join() === ch.pcs.join());
       const bt = document.createElement('button');
       bt.className = 'b'; bt.textContent = clChordName(ch);
       bt.style.cssText = 'font-size:11px;padding:3px 4px' + (on ? ';background:#3d6b35;color:#fff' : '');

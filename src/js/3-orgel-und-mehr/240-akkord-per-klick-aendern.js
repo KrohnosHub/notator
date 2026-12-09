@@ -41,12 +41,17 @@ function clChordClick(absChar, ev, absEnd) {
     else clState.chordOverrides[r.key] = x ? { d, i, x } : { d, i };
     clRender();
   };
-  inf.candidates.forEach(c => mk(c.name, () => setOv(c.deg, cur.i), cur.d === c.deg && !cur.x));
+  // Build 472: Zwei Vorschläge mit gleichem Grundton (G-Dur / g-Moll, Zusatzvorschlag mit b) liessen sich über die Stufe allein
+  // nicht unterscheiden – g-Moll wählte wieder G-Dur, und beide galten als aktiv. Dann genau speichern (wie «Weitere Akkorde»).
+  const sameDeg = c => inf.candidates.filter(o => o.deg === c.deg).length > 1;
+  const isCur = c => inf.overridden && !!inf.curPcs && !!c.pcs && inf.curPcs.join() === c.pcs.join();
+  inf.candidates.forEach(c => mk(c.name, () => sameDeg(c) && c.x ? setOv(c.deg, cur.i, c.x) : setOv(c.deg, cur.i),
+    c.pcs ? (cur.d != null || !!cur.x) && isCur(c) : cur.d === c.deg && !cur.x));
   // Freie Wahl: jeder Dur-/Moll-Dreiklang (auch ausserhalb der Vorschläge)
   if (inf.fPc != null) {
     const more = document.createElement('details');
     more.style.cssText = 'margin:2px 0';
-    if (cur.x) more.open = true;
+    if (cur.x && !inf.candidates.some(c => c.pcs && inf.curPcs && c.pcs.join() === inf.curPcs.join())) more.open = true;
     const sum = document.createElement('summary'); sum.textContent = 'Weitere Akkorde …'; sum.style.cssText = 'cursor:pointer;font-size:12px;padding:3px 2px;color:#e0d4b0';
     more.appendChild(sum);
     const grid = document.createElement('div'); grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:3px';
@@ -54,7 +59,7 @@ function clChordClick(absChar, ev, absEnd) {
     ROOTS.forEach(([st, al]) => [false, true].forEach(minor => {
       const ch = clMakeChord(st, clPcOf(st, al), minor);
       const x = { d: clMod(st - inf.fStep, 7), s: clMod(clPcOf(st, al) - inf.fPc, 12), m: minor };
-      const on = !!(inf.curPcs && inf.curPcs.join() === ch.pcs.join() && cur.x);
+      const on = !!(inf.curPcs && inf.curPcs.join() === ch.pcs.join() && cur.x) && !inf.candidates.some(c => c.pcs && c.pcs.join() === ch.pcs.join());
       const bt = document.createElement('button');
       bt.className = 'b'; bt.textContent = clChordName(ch);
       bt.style.cssText = 'font-size:11px;padding:3px 4px' + (on ? ';background:#3d6b35;color:#fff' : '');
