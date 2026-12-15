@@ -3,14 +3,15 @@ function gregEditPopRemove() { const p = document.getElementById('greg-edit-pop'
 function gregEditPopCreate(i) {
   gregEditPopRemove(); gregSylInlineClose(false);
   const pop = document.createElement('div');
-  pop.id = 'greg-edit-pop'; pop.className = 'greg-pop'; pop._idx = i;
+  pop.id = 'greg-edit-pop'; pop.className = 'greg-pop' + (typeof gregIsMobileViewport === 'function' && gregIsMobileViewport() ? ' greg-pop-m' : ''); pop._idx = i;
   const e = gregEntries[i] || {};
   const hd = document.createElement('div'); hd.className = 'greg-pop-hd';
   const nNotes = gregEntries.slice(0, i + 1).filter(x => x.type === 'note').length;
   hd.textContent = e.type === 'note' ? 'Eintrag ' + (i + 1) + ' · Note ' + nNotes + (e.syllable ? ' · «' + e.syllable + '»' : '') : 'Eintrag ' + (i + 1);
   pop.appendChild(hd);
   if (e.type === 'note') {
-    const pbRow = document.createElement('label'); pbRow.className = 'greg-pop-row';
+    const brRow = document.createElement('div'); brRow.className = 'greg-pop-row greg-pop-br';   // Build 473: beide Umbrüche in einer Zeile
+    const pbRow = document.createElement('label');
     pbRow.style.cssText = 'font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer';
     pbRow.title = 'Im PDF beginnt vor der Notenzeile, in der diese Note steht, eine neue Seite';
     const pbCb = document.createElement('input'); pbCb.type = 'checkbox'; pbCb.checked = !!e.pb;
@@ -19,10 +20,10 @@ function gregEditPopCreate(i) {
       gregRender();
       gregGst(pbCb.checked ? 'Seitenumbruch vor der Zeile mit dieser Note gesetzt.' : 'Seitenumbruch entfernt.');
     };
-    pbRow.appendChild(pbCb); pbRow.appendChild(document.createTextNode('⤓ Seitenumbruch vor dieser Zeile'));
-    pop.appendChild(pbRow);
+    pbRow.appendChild(pbCb); pbRow.appendChild(document.createTextNode('⤓ Seitenumbruch'));
+    brRow.appendChild(pbRow); pop.appendChild(brRow);
     // Zeilenumbruch vor dieser Note: fügt vor dem Eintrag einen {type:'linebreak'} ein bzw. entfernt ihn (wie ⏎ in der Eintragsliste)
-    const lbRow = document.createElement('label'); lbRow.className = 'greg-pop-row';
+    const lbRow = document.createElement('label');
     lbRow.style.cssText = 'font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer';
     lbRow.title = 'Vor dieser Note beginnt eine neue Notenzeile';
     const lbCb = document.createElement('input'); lbCb.type = 'checkbox';
@@ -39,8 +40,8 @@ function gregEditPopCreate(i) {
       gregRefreshListNoRender(); gregRender();
       gregGst(lbCb.checked ? 'Zeilenumbruch vor dieser Note gesetzt.' : 'Zeilenumbruch entfernt.');
     };
-    lbRow.appendChild(lbCb); lbRow.appendChild(document.createTextNode('⏎ Zeilenumbruch vor dieser Note'));
-    pop.appendChild(lbRow);
+    lbRow.appendChild(lbCb); lbRow.appendChild(document.createTextNode('⏎ Zeilenumbruch davor'));
+    brRow.appendChild(lbRow);
   }
   // Tasten im Fenster: Enter = übernehmen, Esc = abbrechen, Alt+←/→ = vorige/nächste Note
   pop.addEventListener('keydown', ev => {
@@ -70,12 +71,11 @@ function gregEditPopButtons(host, i, save) {
     put(row);
     const e0 = gregEntries[i];
     if (e0 && e0.type === 'note') {
-      const row2 = document.createElement('div'); row2.className = 'greg-pop-row greg-pop-div';
-      row2.style.cssText = row.style.cssText;
-      const lab2 = document.createElement('span'); lab2.textContent = 'Trennstrich danach:'; lab2.style.color = '#8aa070'; row2.appendChild(lab2);
+      const row2 = row; row.classList.add('greg-pop-div');   // Build 473: Trennstrich in derselben Zeile wie «Einfügen»
+      const lab2 = document.createElement('span'); lab2.textContent = host.classList.contains('greg-pop-m') ? 'Trennstrich:' : 'Trennstrich danach:'; lab2.style.cssText = 'color:#8aa070;margin-left:6px'; row2.appendChild(lab2);
       const nxt = () => { let k = cur() + 1; return gregEntries[k] && gregEntries[k].type === 'divisio' ? k : -1; };
       [[',', 'Divisio minima'], [';', 'Divisio minor'], [':', 'Divisio maior'], ['::', 'Divisio finalis']].forEach(([d, nm]) => {
-        const x = document.createElement('button'); x.className = 'b'; x.textContent = d; x.style.cssText = 'font-size:12px;padding:1px 9px;font-weight:bold';
+        const x = document.createElement('button'); x.className = 'b'; x.textContent = d; x.style.cssText = 'font-size:12px;padding:1px 8px;font-weight:bold';
         const k0 = nxt(); if (k0 >= 0 && gregEntries[k0].div === d) { x.style.background = '#5a8a40'; x.style.color = '#fff'; }
         x.title = nm + ' nach dieser Note setzen; nochmals tippen = entfernen, anderes Zeichen = ersetzen';
         x.onclick = () => {
@@ -88,16 +88,14 @@ function gregEditPopButtons(host, i, save) {
         };
         row2.appendChild(x);
       });
-      put(row2);
       const pit = host.querySelector('.greg-pop-pitches');
       if (pit) {
-        const row3 = document.createElement('div'); row3.className = 'greg-pop-row'; row3.style.cssText = row.style.cssText;
         const tb = document.createElement('button'); tb.className = 'b'; tb.style.cssText = 'font-size:11px;padding:2px 7px';
-        const upd = () => { const on = window._gregPitchInput === pit; tb.textContent = on ? '● Töne per Klick (aktiv)' : '＋ Töne per Klick'; tb.style.background = on ? '#8a3020' : ''; tb.style.color = on ? '#fff' : ''; };
+        const upd = () => { const on = window._gregPitchInput === pit; tb.textContent = on ? '● per Klick (aktiv)' : '＋ per Klick'; tb.style.background = on ? '#8a3020' : ''; tb.style.color = on ? '#fff' : ''; };
         tb.title = 'Danach ins Notensystem klicken: jeder Klick hängt einen Ton an diese Silbe an (Feld «Töne»); dann «✓ Übernehmen». Der Neumentyp passt sich an.';
         tb.onclick = () => { window._gregPitchInput = window._gregPitchInput === pit ? null : pit; upd();
           gregGst(window._gregPitchInput ? 'Töne per Klick: ins Notensystem klicken – jeder Klick hängt einen Ton an diese Silbe an. Dann «✓ Übernehmen».' : 'Töne per Klick beendet.'); };
-        upd(); row3.appendChild(tb); put(row3);
+        upd(); pit.parentNode.insertBefore(tb, pit.nextSibling);   // Build 473: Knopf direkt neben dem Feld «Töne»
       }
     }
   }
@@ -105,9 +103,10 @@ function gregEditPopButtons(host, i, save) {
   const mk = (txt, title, fn, cls) => { const b = document.createElement('button'); b.className = 'b' + (cls ? ' ' + cls : ''); b.textContent = txt; b.title = title; b.onclick = fn; bar.appendChild(b); return b; };
   mk('◀', 'Vorige Note (Alt+←) – Änderungen werden übernommen', () => gregEditStep(cur(), -1));
   mk('▶', 'Nächste Note (Alt+→) – Änderungen werden übernommen', () => gregEditStep(cur(), 1));
-  mk('🗑 Löschen', 'Eintrag löschen (Entf)', () => { gregCloseEditForm(); gregPush(); gregEntries.splice(cur(), 1); gregRefreshList(); });
+  const m = host.classList.contains('greg-pop-m');
+  mk(m ? '🗑' : '🗑 Löschen', 'Eintrag löschen (Entf)', () => { gregCloseEditForm(); gregPush(); gregEntries.splice(cur(), 1); gregRefreshList(); });
   const sp = document.createElement('span'); sp.style.flex = '1'; bar.appendChild(sp);
-  mk('✕ Abbrechen', 'Schliessen ohne Übernehmen (Esc)', () => { gregCloseEditForm(); gregRefreshListNoRender(); });
+  mk(m ? '✕' : '✕ Abbrechen', 'Schliessen ohne Übernehmen (Esc)', () => { gregCloseEditForm(); gregRefreshListNoRender(); });
   if (save) { save.textContent = '✓ Übernehmen'; save.title = 'Übernehmen (Enter)'; save.className = 'b greg-pop-ok'; save.style.cssText = ''; bar.appendChild(save); }
   host.appendChild(bar);
 }
@@ -159,7 +158,7 @@ function gregEditPopPlace() {
   // sich scrollbar; der Notenbereich rollt beim Öffnen die bearbeitete Neume unter das Fenster (Platzhalter oben/unten, falls nötig)
   if (typeof gregIsMobileViewport === 'function' && gregIsMobileViewport()) {
     pop.style.left = '6px'; pop.style.right = '6px'; pop.style.top = '6px'; pop.style.bottom = 'auto';
-    pop.style.maxHeight = '42vh'; pop.style.overflowY = 'auto'; pop.style.width = 'auto';
+    pop.style.maxHeight = '50vh'; pop.style.overflowY = 'auto'; pop.style.width = 'auto';   // Build 473: 42 % → 50 % (grössere Schrift)
     const cw = document.getElementById('greg-canvas-wrap');
     if (cw && r && !pop._scrolled) {
       const pr = pop.getBoundingClientRect(), cr = cw.getBoundingClientRect();

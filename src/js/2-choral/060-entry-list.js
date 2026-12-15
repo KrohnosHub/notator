@@ -387,7 +387,7 @@ function gregEditEntryInner(i) {
     const iktPosSel = document.createElement('select');
     iktPosSel.title = 'Iktus-Position: oben oder unten erzwingen';
     iktPosSel.style.cssText = 'font-size:9px;background:#0a1406;color:#a8d878;border:1px solid #3a4a30;outline:none;padding:1px';
-    [['','Standard'],['above','oben'],['below','unten']].forEach(([v,t])=>{
+    [['','auto'],['above','oben'],['below','unten']].forEach(([v,t])=>{
       const o=document.createElement('option');o.value=v;o.textContent=t;
       if(initIktusPos===v) o.selected=true;
       iktPosSel.appendChild(o);
@@ -537,9 +537,10 @@ function gregEditEntryInner(i) {
     grp('Neume', [neuSel, lbl(' Töne:'), pitI]);
     neuSel.classList.add('greg-pop-neume');
     if (typeof gregNeumeSelectWithIcons === 'function') gregNeumeSelectWithIcons(neuSel);   // Auswahl mit Bild (Build 449)
-    grp('', [moraW, iktW, iktPosSel, epW, epPosW]);
-    grp('Vorzeichen', [accSel, accPosSel]);
-    grp('Modifier', [liqW, orisW, strW, presW, quilW, quilPosW]);
+    // Build 473 (Meldung Matthias): kompakter, damit Mora/Iktus/Episem/Vorzeichen/Modifier im Handy-Fenster ohne Scrollen sichtbar sind
+    grp('', [moraW, iktW, iktPosSel]);
+    grp('', [epW, epPosW, lbl('Vorzeichen'), accSel, accPosSel]);
+    grp('', [liqW, orisW, strW, presW, quilW, quilPosW]);
     // Nur Silbe/Wortende geändert -> nur diese übernehmen (genaue Notendaten
     // aus dem Import bleiben erhalten); ohne Änderung nur schliessen.
     sylI.addEventListener('input', () => { if (/\S\s$/.test(sylI.value) && !weI.checked) { weI.checked = true; weI._auto = true; } else if (!/\s$/.test(sylI.value) && weI._auto) { weI.checked = false; weI._auto = false; } });

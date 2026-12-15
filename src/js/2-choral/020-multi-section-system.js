@@ -607,7 +607,7 @@ function gregRenderActiveOnly() {
   // for the active slot (never call gregRender() from there — infinite loop).
   const gabc = gregBuildGABC();
   const outEl = document.getElementById('greg-gabc-out');
-  if (outEl) outEl.value = gabc;
+  if (outEl && !outEl._dirty) outEl.value = gabc;   // Build 473: nicht überschreiben, solange dort von Hand bearbeitet wird
   const wrap = document.getElementById('greg-svg-wrap');
   gregRenderGABCInto(gabc, wrap, function(svgEl, score) {
     if (svgEl) {

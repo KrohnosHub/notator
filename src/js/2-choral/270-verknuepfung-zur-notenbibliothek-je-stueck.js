@@ -275,6 +275,7 @@ function gregSideRestructure() {
   if (gabcImp) gabcImp.style.flexShrink = '0';
   const gta = gabcOut && gabcOut.querySelector('#greg-gabc-out'); // hängt hier noch nicht im Dokument (getElementById = null)
   if (gta) { gta.style.height = 'auto'; gta.style.flex = '1 1 auto'; gta.style.minHeight = '160px'; gta.style.fontSize = '11px'; gta.style.lineHeight = '1.35'; }
+  if (gta && typeof gregGabcEditSetup === 'function') gregGabcEditSetup(gta);
   P.innerHTML = '';
   [back, pdfRow, tabs, tSt, tEn, tGa, hidden].forEach(e => e && P.appendChild(e));
   if (!P.style.width || P.style.width === '540px') P.style.width = '360px';
@@ -444,3 +445,32 @@ setTimeout(function(){
   setTimeout(() => { if (typeof ntSongCheckIncoming === 'function') ntSongCheckIncoming(); }, 1000); // Titel-Link (#song=…)
   setTimeout(gregMobileInit,700); // nach Autosave-Restore + erstem Render
 },500);
+
+// GABC direkt bearbeiten (Build 473, Wunsch Matthias): Das Feld im Reiter GABC ist bearbeitbar; sobald sich der Text ändert,
+// erscheinen «✓ Übernehmen» (liest den Text neu ein, rückgängig möglich) und «↺ Verwerfen». Solange bearbeitet wird,
+// überschreibt das Neuzeichnen das Feld nicht.
+function gregGabcEditSetup(ta) {
+  if (ta._gabcEdit) return; ta._gabcEdit = true;
+  ta.style.color = '#c0d890';
+  const bar = document.createElement('div'); bar.id = 'greg-gabc-edit-bar';
+  bar.style.cssText = 'display:none;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 0;flex-shrink:0';
+  const info = document.createElement('span'); info.textContent = 'GABC geändert'; info.style.cssText = 'color:#e0b060;font-size:12px';
+  const ok = document.createElement('button'); ok.className = 'b'; ok.textContent = '✓ Übernehmen'; ok.title = 'Geänderten GABC-Code einlesen (rückgängig mit ↶)';
+  ok.style.cssText = 'background:#1e4a1e;color:#d8f0c0;border-color:#3a6a3a';
+  const no = document.createElement('button'); no.className = 'b'; no.textContent = '↺ Verwerfen'; no.title = 'Änderungen im Feld verwerfen';
+  bar.appendChild(info); bar.appendChild(ok); bar.appendChild(no);
+  ta.parentNode ? ta.parentNode.insertBefore(bar, ta) : null;
+  const show = on => { ta._dirty = on; bar.style.display = on ? 'flex' : 'none'; };
+  ta.addEventListener('input', () => show(true));
+  no.onclick = () => { show(false); ta.value = gregBuildGABC(); };
+  ok.onclick = () => {
+    const code = ta.value.trim();
+    if (!code) { gregGst('Kein GABC-Code'); return; }
+    try {
+      gregImportGABCString(code);   // legt selbst einen Rückgängig-Schritt an
+      show(false);
+      gregRefreshList();
+      gregGst('GABC übernommen — ' + gregEntries.length + ' Einträge');
+    } catch (e) { gregGst('GABC-Fehler: ' + e.message); }
+  };
+}

@@ -492,6 +492,11 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   Jetzt: bei mehreren Vorschlägen mit gleicher Stufe genaue Vorgabe `{d, i, x}` wie bei «Weitere Akkorde» (`segInfo.candidates[].x/pcs`),
   aktiv ist der Vorschlag, dessen Töne erklingen (`curPcs`). Test in `tests/begleitsatz.test.js`.
 
+- **Build 473 (15.12.2026, Meldungen Matthias):** «Mora usw. nicht mehr da» – die Felder gab es noch, aber im Handy-Fenster (oben, max. Höhe)
+  lagen sie unter der klebenden Knopfleiste; der schmale Scrollbalken fällt nicht auf. Lehre: bei jedem neuen Element im Notenfenster auf dem Handy
+  (412 und 360 px) prüfen, dass `scrollHeight == clientHeight` bleibt. GABC-Feld war immer `readonly` (seit Build 462 volle Höhe – wirkte wie ein
+  Editor); jetzt bearbeitbar, `_dirty` verhindert das Überschreiben beim Neuzeichnen, «Übernehmen» nutzt `gregImportGABCString` (eigener Undo-Schritt).
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein
