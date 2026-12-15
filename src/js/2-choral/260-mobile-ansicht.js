@@ -99,7 +99,7 @@ function ntGbLinkClick(ev, a) {
   if (m) { const same = m._anchor === a; m.remove(); if (same) return false; }
   m = document.createElement('div'); m.id = 'nt-gb-menu'; m._anchor = a;
   m.style.cssText = 'position:fixed;z-index:10050;background:#142010;border:1px solid #6a8a50;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.5);padding:3px 0;font-size:12px;max-width:min(90vw,360px)';
-  m.innerHTML = ids.map((id, i) => '<a href="https://gregobase.selapa.net/chant.php?id=' + id + '" target="_blank" rel="noopener" style="display:block;padding:5px 10px;color:#9cc8ff;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">↗ #' + id + (labels[i] ? ' · ' + ntEscAttr(labels[i]) : '') + '</a>').join('');
+  m.innerHTML = ids.map((id, i) => '<a href="https://gregobase.net/chant/' + id + '" target="_blank" rel="noopener" style="display:block;padding:5px 10px;color:#9cc8ff;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">↗ #' + id + (labels[i] ? ' · ' + ntEscAttr(labels[i]) : '') + '</a>').join('');
   document.body.appendChild(m);
   const rc = a.getBoundingClientRect();
   m.style.top = Math.round(rc.bottom + 3) + 'px';

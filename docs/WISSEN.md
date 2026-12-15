@@ -497,6 +497,13 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   (412 und 360 px) prüfen, dass `scrollHeight == clientHeight` bleibt. GABC-Feld war immer `readonly` (seit Build 462 volle Höhe – wirkte wie ein
   Editor); jetzt bearbeitbar, `_dirty` verhindert das Überschreiben beim Neuzeichnen, «Übernehmen» nutzt `gregImportGABCString` (eigener Undo-Schritt).
 
+- **GregoBase-Umbau (Build 474, 15.12.2026, Meldung Matthias):** GregoBase läuft jetzt unter `gregobase.net`. Die Incipit-Seite verlinkt
+  `/chant/<id>` statt `chant.php?id=<id>` – `gregSearchGregoBase` fand deshalb **jede** Suche leer (kein Fehler, nur «Keine Ergebnisse»).
+  Der Proxy (`_gregobase_incipit`, `_gregobase_download`) funktioniert unverändert; der Download liefert im Kopf `% https://gregobase.net/chant/<id>`.
+  Ersatz-Vorschaubild `gregobase.selapa.net/chant_img.php` lädt nicht mehr (nur Rückfall, wenn die eigene exsurge-Vorschau scheitert; neue Adresse
+  unbekannt). `tests/gregobase-stichprobe.test.js` nutzt noch `selapa.net/download.php` – die Action war danach grün (evtl. aus dem Cache);
+  bei Fehlern dort zuerst die Adresse prüfen. Suche: j = i, æ = ae beim Vergleich; GregoBase schreibt «Alleluia», nicht «Alleluja».
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein

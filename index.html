@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-Xa36myEYcAKTJ4SP+YsQFk+FURGPZ+hrJPsxzfNbjxk=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-hvFb5teOBXjhm2Kl7M0zSRiJ0/CoCtjGW4JgveetVbY='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-N1wBlLeq3lz9QA6EJGqrElgN8rCI5Vm1JFUKovE7eQg=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-hvFb5teOBXjhm2Kl7M0zSRiJ0/CoCtjGW4JgveetVbY='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -5778,10 +5778,15 @@ async function gregSearchGregoBase(incipit, opts) {
   const firstLetter = incipit.normalize('NFD').replace(/[\u0300-\u036f]/g, '')[0].toUpperCase();
   if (!/[A-Z]/.test(firstLetter)) return [];
   const gbProxyBase = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? '' : 'https://notator-gregobase-proxy.matthias-krohn.workers.dev';
-  const resp = await fetch(gbProxyBase + '/_gregobase_incipit?letter=' + firstLetter);
-  if (!resp.ok) throw new Error('GregoBase HTTP ' + resp.status);
-  const html = await resp.text();
-  const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  // I und J: GregoBase führt «Iesu …» unter I, «Jesu …» unter J – beide Seiten lesen (Build 474)
+  let html = '';
+  for (const L of (/[IJ]/.test(firstLetter) ? ['I', 'J'] : [firstLetter])) {
+    const resp = await fetch(gbProxyBase + '/_gregobase_incipit?letter=' + L);
+    if (!resp.ok) throw new Error('GregoBase HTTP ' + resp.status);
+    html += await resp.text();
+  }
+  // j = i (Alleluja/Alleluia, Jesu/Iesu), æ/œ = ae/oe (Build 474)
+  const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/j/g, 'i').replace(/æ/g, 'ae').replace(/œ/g, 'oe').trim();
   const incipitNorm = norm(incipit);
   const matches = [];
   // Parsed via the browser's own HTML parser rather than a hand-written
@@ -5795,8 +5800,9 @@ async function gregSearchGregoBase(incipit, opts) {
   // display, and querySelectorAll finds every real link reliably.
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const seenIds = new Set();
-  doc.querySelectorAll('a[href*="chant.php?id="]').forEach(a => {
-    const idMatch = (a.getAttribute('href') || '').match(/id=(\d+)/);
+  // GregoBase-Umbau (Dezember 2026, gregobase.net): Links «/chant/1234» statt «chant.php?id=1234» – beide Formate lesen (Build 474)
+  doc.querySelectorAll('a[href*="chant.php?id="], a[href*="/chant/"]').forEach(a => {
+    const idMatch = (a.getAttribute('href') || '').match(/(?:chant\.php\?id=|\/chant\/)(\d+)/);
     if (!idMatch) return;
     const id = idMatch[1];
     if (seenIds.has(id)) return;
@@ -5830,7 +5836,7 @@ async function gregSearchGregoBase(incipit, opts) {
     }
     if (ok) {
       seenIds.add(id);
-      matches.push({ id, title, source, score, url: 'https://gregobase.selapa.net/chant.php?id=' + id });
+      matches.push({ id, title, source, score, url: 'https://gregobase.net/chant/' + id });
     }
   });
   // Sort by relevance instead of leaving GregoBase's raw page order (which
@@ -9645,7 +9651,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '473';
+const NOTATOR_BUILD_ID = '474';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -11278,7 +11284,7 @@ function ntGbLinkClick(ev, a) {
   if (m) { const same = m._anchor === a; m.remove(); if (same) return false; }
   m = document.createElement('div'); m.id = 'nt-gb-menu'; m._anchor = a;
   m.style.cssText = 'position:fixed;z-index:10050;background:#142010;border:1px solid #6a8a50;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.5);padding:3px 0;font-size:12px;max-width:min(90vw,360px)';
-  m.innerHTML = ids.map((id, i) => '<a href="https://gregobase.selapa.net/chant.php?id=' + id + '" target="_blank" rel="noopener" style="display:block;padding:5px 10px;color:#9cc8ff;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">↗ #' + id + (labels[i] ? ' · ' + ntEscAttr(labels[i]) : '') + '</a>').join('');
+  m.innerHTML = ids.map((id, i) => '<a href="https://gregobase.net/chant/' + id + '" target="_blank" rel="noopener" style="display:block;padding:5px 10px;color:#9cc8ff;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">↗ #' + id + (labels[i] ? ' · ' + ntEscAttr(labels[i]) : '') + '</a>').join('');
   document.body.appendChild(m);
   const rc = a.getBoundingClientRect();
   m.style.top = Math.round(rc.bottom + 3) + 'px';
@@ -11429,7 +11435,7 @@ function ntUpdateGbLinks() {
   document.querySelectorAll('.nt-gb-link').forEach(a => {
     if (!ids.length) { a.style.display = 'none'; return; }
     a.style.display = '';
-    a.href = 'https://gregobase.selapa.net/chant.php?id=' + ids[0];
+    a.href = 'https://gregobase.net/chant/' + ids[0];
     a.textContent = '↗ GregoBase #' + ids[0] + (ids.length > 1 ? ' +' + (ids.length - 1) : '');
     a.textContent = ids.length > 1 ? '↗ GregoBase (' + ids.length + ') ▾' : a.textContent;
     a.title = ids.length > 1 ? 'Mehrere GregoBase-Stücke – klicken zur Auswahl' : 'In GregoBase öffnen (neuer Tab)';

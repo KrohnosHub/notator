@@ -129,10 +129,15 @@ async function gregSearchGregoBase(incipit, opts) {
   const firstLetter = incipit.normalize('NFD').replace(/[\u0300-\u036f]/g, '')[0].toUpperCase();
   if (!/[A-Z]/.test(firstLetter)) return [];
   const gbProxyBase = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? '' : 'https://notator-gregobase-proxy.matthias-krohn.workers.dev';
-  const resp = await fetch(gbProxyBase + '/_gregobase_incipit?letter=' + firstLetter);
-  if (!resp.ok) throw new Error('GregoBase HTTP ' + resp.status);
-  const html = await resp.text();
-  const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  // I und J: GregoBase führt «Iesu …» unter I, «Jesu …» unter J – beide Seiten lesen (Build 474)
+  let html = '';
+  for (const L of (/[IJ]/.test(firstLetter) ? ['I', 'J'] : [firstLetter])) {
+    const resp = await fetch(gbProxyBase + '/_gregobase_incipit?letter=' + L);
+    if (!resp.ok) throw new Error('GregoBase HTTP ' + resp.status);
+    html += await resp.text();
+  }
+  // j = i (Alleluja/Alleluia, Jesu/Iesu), æ/œ = ae/oe (Build 474)
+  const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/j/g, 'i').replace(/æ/g, 'ae').replace(/œ/g, 'oe').trim();
   const incipitNorm = norm(incipit);
   const matches = [];
   // Parsed via the browser's own HTML parser rather than a hand-written
@@ -146,8 +151,9 @@ async function gregSearchGregoBase(incipit, opts) {
   // display, and querySelectorAll finds every real link reliably.
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const seenIds = new Set();
-  doc.querySelectorAll('a[href*="chant.php?id="]').forEach(a => {
-    const idMatch = (a.getAttribute('href') || '').match(/id=(\d+)/);
+  // GregoBase-Umbau (Dezember 2026, gregobase.net): Links «/chant/1234» statt «chant.php?id=1234» – beide Formate lesen (Build 474)
+  doc.querySelectorAll('a[href*="chant.php?id="], a[href*="/chant/"]').forEach(a => {
+    const idMatch = (a.getAttribute('href') || '').match(/(?:chant\.php\?id=|\/chant\/)(\d+)/);
     if (!idMatch) return;
     const id = idMatch[1];
     if (seenIds.has(id)) return;
@@ -181,7 +187,7 @@ async function gregSearchGregoBase(incipit, opts) {
     }
     if (ok) {
       seenIds.add(id);
-      matches.push({ id, title, source, score, url: 'https://gregobase.selapa.net/chant.php?id=' + id });
+      matches.push({ id, title, source, score, url: 'https://gregobase.net/chant/' + id });
     }
   });
   // Sort by relevance instead of leaving GregoBase's raw page order (which

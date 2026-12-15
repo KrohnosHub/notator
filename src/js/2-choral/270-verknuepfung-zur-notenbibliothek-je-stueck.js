@@ -137,7 +137,7 @@ function ntUpdateGbLinks() {
   document.querySelectorAll('.nt-gb-link').forEach(a => {
     if (!ids.length) { a.style.display = 'none'; return; }
     a.style.display = '';
-    a.href = 'https://gregobase.selapa.net/chant.php?id=' + ids[0];
+    a.href = 'https://gregobase.net/chant/' + ids[0];
     a.textContent = '↗ GregoBase #' + ids[0] + (ids.length > 1 ? ' +' + (ids.length - 1) : '');
     a.textContent = ids.length > 1 ? '↗ GregoBase (' + ids.length + ') ▾' : a.textContent;
     a.title = ids.length > 1 ? 'Mehrere GregoBase-Stücke – klicken zur Auswahl' : 'In GregoBase öffnen (neuer Tab)';
