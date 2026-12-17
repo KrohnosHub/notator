@@ -150,7 +150,7 @@ function ntPsalmToneGabc(o) {
     const ms = ntPtSyllables(first);
     g += ntPtGabcSyls(ms, ntPtApply(ms, med, into && !flex).notes) + ' *(:) ';
     const ts = ntPtSyllables(parts.slice(1).join(' '));
-    g += ntPtGabcSyls(ts, ntPtApply(ts, term, false).notes) + ' (::)';
+    g += ntPtGabcSyls(ts, ntPtApply(ts, term, false).notes) + ' (::)' + ntPtAntCue(o, T.c);
     return g;
   });
   const ann = o.tone.replace(/\.$/, '').replace(/^per$/, 'per.') + (o.ending ? ' ' + o.ending : '');
@@ -184,7 +184,7 @@ function ntIntroitToneGabc(o) {
   const verses = lines.map((l, vi) => {
     const parts = l.split('*');
     if (parts.length < 2) throw new Error('Vers ' + (vi + 1) + ': Stern * für die Mitte fehlt');
-    return ntIntroitVersePart(parts[0], T.m) + ' *(:) ' + ntIntroitVersePart(parts.slice(1).join(' '), T.t) + ' (::)';
+    return ntIntroitVersePart(parts[0], T.m) + ' *(:) ' + ntIntroitVersePart(parts.slice(1).join(' '), T.t) + ' (::)' + ntPtAntCue(o, T.c);
   });
   if (o.gloria) {
     // Gloria Patri in Introitus-Form (jgabc psalmToneIntroitGloriaPatri): 1. Mediante · 2. Intonation der Endung + Mediante · 3. Endung
@@ -195,11 +195,49 @@ function ntIntroitToneGabc(o) {
     })();
     verses.push(ntIntroitVersePart('Glória Patri, et Fílio, et Spirítui Sancto.', T.m) + ' *(:) ' +
       ntIntroitVersePart('Sicut erat in princípio, et nunc, et semper,', tert) + ' (:) ' +
-      ntIntroitVersePart('et in sǽcula sæculórum. Amen.', T.t) + ' (::)');
+      ntIntroitVersePart('et in sǽcula sæculórum. Amen.', T.t) + ' (::)' + ntPtAntCue(o, T.c));
   }
   const clef = o.clef && o.clef !== T.c ? o.clef : T.c;
   const body = clef === T.c ? verses.join(' (z)\n') : ntGpShiftGabc(verses.join(' (z)\n'), ntGpDoIdx(clef) - ntGpDoIdx(T.c));
   return 'name: ' + (o.title || 'Psalm') + ';\nannotation: ' + key + ';\nmode: ' + key + ';\n%%\n(' + clef + ') ' + body;
+}
+// Antiphon nach jedem Vers (Build 477, Wunsch Matthias): Anfangswort + Custos auf dem Anfangston, wie im Graduale
+// («… Ja-cob. (::) Dóminus.(f+)»). o.ant = { text, note, clef }; note im Schlüssel der Antiphon, hier in den Schlüssel des Psalmtons umgerechnet.
+function ntPtAntCue(o, toneClef) {
+  const a = o.ant; if (!a || !a.on || !/^[a-m]$/i.test(a.note || '')) return '';
+  const txt = String(a.text || '').replace(/[()]/g, '').trim();
+  const shift = a.clef && typeof ntGpShiftNotes === 'function' ? ntGpDoIdx(toneClef) - ntGpDoIdx(a.clef) : 0;
+  const n = shift ? ntGpShiftNotes(a.note.toLowerCase(), shift) : a.note.toLowerCase();
+  return ' ' + (txt || '') + '(' + n + '+)';
+}
+// Vorschlag aus der Antiphon: aktiver Abschnitt (falls er Noten hat), sonst der vorherige; erstes Wort + erster Ton
+function ntPtAntGuess() {
+  const multi = window._gregMultiSection && gregSections.length > 1;
+  const cands = [];
+  const hasNotes = es => (es || []).some(e => e.type === 'note');
+  if (hasNotes(gregEntries)) cands.push({ entries: gregEntries, clef: gregClefVal, raw: '' });
+  if (multi) for (let i = gregActiveIdx - 1; i >= 0; i--) {
+    const sc = gregSections[i]; if (sc && hasNotes(sc.entries)) { cands.push({ entries: sc.entries, clef: GREG_CLEF_MAP[sc.clef] || 'c3', raw: sc.clefRaw || '' }); break; }
+  }
+  for (const c of cands) {
+    let body; try { body = gregEntriesToBody(c.entries, c.clef, c.raw); } catch (e) { continue; }
+    let clef = c.clef, text = '', note = '', re = /([^()]*)\(([^)]*)\)/g, m;
+    while ((m = re.exec(body))) {
+      const n = m[2], t = m[1];
+      if (/^[cf]b?[1-5]$/.test(n)) { if (!note) clef = n; continue; }
+      const hasN = /[a-mA-M]/.test(n.replace(/\[[^\]]*\]/g, ''));
+      if (!note && !hasN) { text = ''; continue; }              // Anweisung ohne Noten («Ant.», «℟.») vor dem ersten Ton
+      if (text && /^\s/.test(t)) break;                       // nächstes Wort beginnt
+      text += t.replace(/<[^>]*>/g, '').replace(/[_*]/g, '').trim();
+      if (!note) { const nm = n.replace(/\[[^\]]*\]/g, '').match(/[a-mA-M]/); if (nm) note = nm[0].toLowerCase(); }
+      if (text && /^\s*$/.test(body.slice(re.lastIndex, re.lastIndex + 1)) && body.slice(re.lastIndex, re.lastIndex + 1) !== '') break;
+    }
+    if (!note) continue;
+    text = text.replace(/[.,;:!?]+$/, '');
+    if (/^\p{Lu}{2}/u.test(text)) text = text.charAt(0) + text.slice(1).toLowerCase();   // «DOminus» → «Dominus»
+    return { text: text ? text + '.' : '', note, clef };
+  }
+  return null;
 }
 function ntPsalmSecKey() {
   const multi = window._gregMultiSection && gregSections.length > 1;
@@ -238,6 +276,11 @@ function ntPsalmToneShow() {
     '<label><input type="checkbox" id="pt-every"' + (p.every ? ' checked' : '') + '> Initium in jedem Vers (Canticum; Antiphon nach jedem Vers)</label>' +
     '<label><input type="checkbox" id="pt-solemn"' + (p.solemn ? ' checked' : '') + '> feierliche Mediante (Magnificat/Benedictus)</label>' +
     '<label><input type="checkbox" id="pt-gloria"' + (p.gloria ? ' checked' : '') + '> Gloria Patri anhängen</label></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;align-items:center;margin:0 0 6px">' +
+    '<label title="Nach jedem Vers (und nach dem Gloria Patri) das Anfangswort der Antiphon mit Custos auf ihrem Anfangston, wie im Graduale"><input type="checkbox" id="pt-ant"' + (p.ant ? ' checked' : '') + '> Antiphon nach jedem Vers:</label>' +
+    '<input id="pt-ant-text" type="text" placeholder="z.B. Dóminus." style="font-size:13px;width:130px">' +
+    '<label title="Anfangston der Antiphon (Buchstabe wie im GABC, im genannten Schlüssel)">Anfangston <select id="pt-ant-note" style="font-size:13px">' + 'abcdefghijklm'.split('').map(c => '<option>' + c + '</option>').join('') + '</select></label>' +
+    '<span id="pt-ant-clef" style="color:var(--ink2)"></span></div>' +
     '<div style="font-size:11px;color:var(--ink2);margin:2px 0">Vorschau (erste zwei Verse; ohne Text ein Beispielvers)</div>' +
     '<div id="pt-prev" style="background:#fff;border:1px solid #d8cfb8;border-radius:3px;min-height:60px;max-height:190px;overflow:auto;margin-bottom:6px"></div>' +
     '<textarea id="pt-text" rows="9" style="width:100%;box-sizing:border-box;font-size:13px;font-family:inherit" placeholder="Ein Vers pro Zeile, Mitte mit *, Flexa mit †, z.B.\nDixit Dóminus Dómino méo: * Sede a déxtris méis.\nDonec ponam inimícos túos, * scabéllum pédum tuórum.">' + ntEscAttr(p.text || '') + '</textarea>' +
@@ -271,9 +314,14 @@ function ntPsalmToneShow() {
     $('pt-end').innerHTML = es.map(e => '<option' + (e === p.ending ? ' selected' : '') + ' value="' + ntEscAttr(e) + '">' + (e || '–') + '</option>').join('');
     $('pt-solemn').disabled = !T.s;
   };
+  // Antiphon-Vorschlag: erstes Wort und erster Ton der Antiphon (aktiver bzw. vorheriger Abschnitt)
+  const ag = ntPtAntGuess() || { text: '', note: 'f', clef: 'c4' };
+  const antClef = ag.clef || 'c4';
+  $('pt-ant-text').value = ag.text; $('pt-ant-note').value = ag.note; $('pt-ant-clef').textContent = '(Schlüssel ' + antClef + ')';
   const readForm = () => ({ kind: $('pt-kind').value, tone: $('pt-tone').value, ending: $('pt-end').value, title: $('pt-title').value.trim(),
     everyIntonation: $('pt-every').checked, solemn: $('pt-solemn').checked && !$('pt-solemn').disabled,
-    gloria: $('pt-gloria').checked, text: $('pt-text').value, clef: $('pt-clef').value });
+    gloria: $('pt-gloria').checked, text: $('pt-text').value, clef: $('pt-clef').value,
+    ant: { on: $('pt-ant').checked, text: $('pt-ant-text').value, note: $('pt-ant-note').value, clef: antClef } });
   let prevTimer = null;
   const preview = () => {
     clearTimeout(prevTimer);
@@ -289,8 +337,8 @@ function ntPsalmToneShow() {
   fillTones(p.tone); fillEnd();
   $('pt-kind').onchange = () => { const t = $('pt-tone').value; fillTones(t); fillEnd(); preview(); };
   $('pt-tone').onchange = () => { fillEnd(); preview(); };
-  ['pt-end', 'pt-clef', 'pt-every', 'pt-solemn'].forEach(id => { $(id).addEventListener('change', preview); });
-  $('pt-text').addEventListener('input', preview);
+  ['pt-end', 'pt-clef', 'pt-every', 'pt-solemn', 'pt-ant', 'pt-ant-note'].forEach(id => { $(id).addEventListener('change', preview); });
+  $('pt-text').addEventListener('input', preview); $('pt-ant-text').addEventListener('input', preview);
   preview();
   const bEl = document.getElementById('modal-btns');
   const mk = (label, fn, css) => { const b = document.createElement('button'); b.className = 'b'; b.textContent = label; if (css) b.style.cssText = css; b.onclick = fn; bEl.appendChild(b); };
@@ -320,7 +368,7 @@ function ntPsalmToneShow() {
     }
     else gregImportGABCString(gabc);
     if (target === 'new' && typeof clState !== 'undefined') ntResetOrganForImport();
-    try { localStorage.setItem('notatorPsalmTone', JSON.stringify({ kind: o.kind, tone: o.tone, ending: o.ending, title: o.title, every: o.everyIntonation, solemn: o.solemn, gloria: o.gloria, text: o.text, clef: o.clef, secKey: ntPsalmSecKey() })); } catch (e) {}
+    try { localStorage.setItem('notatorPsalmTone', JSON.stringify({ kind: o.kind, tone: o.tone, ending: o.ending, title: o.title, every: o.everyIntonation, solemn: o.solemn, gloria: o.gloria, ant: o.ant.on, text: o.text, clef: o.clef, secKey: ntPsalmSecKey() })); } catch (e) {}
     gregGst((o.kind === 'introit' ? 'Introitus-/Communio-Ton ' : 'Psalmton ') + o.tone + (o.ending ? ' ' + o.ending : '') + ' gesetzt – bitte Silbentrennung und Akzente prüfen.');
   }, 'background:#3d6b35;color:#fff;border-color:#3d6b35');
 }

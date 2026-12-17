@@ -1,4 +1,4 @@
-# Notator – Stand Build 476 (17.12.2026)
+# Notator – Stand Build 477 (18.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 477 (18.12.2026)
+- Psalmton-Assistent: «Antiphon nach jedem Vers» – nach jedem Vers (und dem Gloria Patri) Anfangswort der Antiphon mit Custos auf ihrem Anfangston, wie im Graduale («… Ja-cob. ‖ Dóminus.»). Wort und Ton werden aus der Antiphon vorgeschlagen (aktiver Abschnitt mit Noten, sonst der vorherige) und lassen sich ändern; anderer Schlüssel der Antiphon wird umgerechnet.
 
 ## Build 476 (17.12.2026)
 - Psalmton-Assistent: neue Art «Introitus / Communio» mit den Introitus-Psalmtönen 1–8 (jgabc, gemeinfrei) – jeder Vers mit Initium, 2. Vershälfte mit eigener Intonation, Gloria Patri in Introitus-Form. Vorschau der ersten zwei Verse direkt im Dialog (zeichnet bei jeder Änderung neu). Häkchen heisst jetzt «Initium in jedem Vers (Canticum; Antiphon nach jedem Vers)». Test `tests/psalmton.test.js` (auch in der GitHub-Prüfung).

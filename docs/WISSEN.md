@@ -520,6 +520,12 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   der Endung + Mediante · Endung, jgabc `psalmToneIntroitGloriaPatri`). Kurze Halbverse: Intonation fällt zuerst weg. Offiziums-Töne
   unverändert (Fingerabdruck in `tests/psalmton.test.js`). Nur Ton 1 am Druck geprüft; die übrigen Töne folgen jgabc ungeprüft.
 
+- **Antiphon nach jedem Vers (Build 477, 18.12.2026, Auftrag Matthias):** GABC wie im Graduale: `(::) Dóminus.(f+)` – exsurge zeichnet den Custos
+  mit dem Text dahinter; Notator speichert es als `Dóminus.() (f+)`, gleiches Bild, Rundlauf stabil. Vorschlag `ntPtAntGuess`: erstes Wort und erster
+  Ton aus dem GABC der Antiphon (aktiver Abschnitt mit Noten, sonst der vorherige); notenlose Gruppen vor dem ersten Ton («<i>Ant.</i>()») überspringen,
+  «DOminus» → «Dominus» (Akzent muss man ergänzen – GregoBase-Text hat oft keinen). Ton im Schlüssel der Antiphon, `ntPtAntCue` rechnet in den
+  Schlüssel des Psalmtons um (c3 g → c4 i).
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein

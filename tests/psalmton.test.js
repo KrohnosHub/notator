@@ -23,6 +23,12 @@ for (const k of Object.keys(ctx.NT_INTROIT_TONES)) {
   try { const g = ctx.ntPsalmToneGabc({ kind: 'introit', tone: k, text: ps, gloria: true }); if (!/Sic\(/.test(g) || /undefined|\(\)/.test(g)) { bad++; console.log('FALSCH  Introitus ' + k + ': ' + g); } }
   catch (e) { bad++; console.log('FEHLER  Introitus ' + k + ': ' + e.message); }
 }
+// Antiphon nach jedem Vers (Build 477): Anfangswort + Custos nach jedem Vers und nach dem Gloria Patri
+const ant = { on: true, text: 'Dóminus.', note: 'f', clef: 'c4' };
+const ga = body(ctx.ntPsalmToneGabc({ kind: 'introit', tone: '1', text: ps, gloria: true, ant }));
+eq('Antiphon nach jedem Vers (Anzahl)', (ga.match(/\(::\) Dóminus\.\(f\+\)/g) || []).length, 3);
+eq('Antiphon im Offiziums-Ton', /\(::\) Dóminus\.\(f\+\)$/.test(body(ctx.ntPsalmToneGabc({ tone: '8.', ending: 'G', text: ps, ant }))), true);
+eq('Antiphon aus', /\+\)/.test(body(ctx.ntPsalmToneGabc({ kind: 'introit', tone: '1', text: ps, ant: { ...ant, on: false } }))), false);
 // Offiziums-Töne: unverändert (Fingerabdruck über alle Töne, Endungen und Schalter)
 const txt = 'Dixit Dóminus Dómino meo: * Sede a dextris meis.\nDonec ponam inimícos tuos † scabéllum pedum tuórum: * virgam virtútis tuæ emíttet Dóminus ex Sion.';
 let all = '';
