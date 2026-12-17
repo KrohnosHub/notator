@@ -511,6 +511,15 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   (`gregLayoutWidth` zieht 20 ab). Folge: Bestehende Stücke mit mehreren Abschnitten brechen am PC etwas schmaler um (wie ein Einzelstück).
   Geprüft 1600 px bei 70/100/160 % und 412 px: Breite vor/nach dem Hinzufügen und beim Abschnittswechsel identisch.
 
+- **Introitus-/Communio-Töne (Build 476, 17.12.2026, Auftrag Matthias):** Communio-Verse (Graduale, z. B. «Dominus dabit», Ps. 84) werden im
+  Introitus-Psalmton gesungen, nicht im Offiziums-Psalmton (Beleg: CMAA «Communion Antiphons with Psalm Verses», jgabc `propers.js`
+  «communioVerses» → `g_tones['Introit N']`). Daten aus jgabc `psalmtone.js` «Introit 1–8» (`NT_INTROIT_TONES`). Unterschiede zur
+  Offiziums-Setzlogik: Intonation auch in der Endung (Töne vor dem ersten «…r»); Endung ohne Akzent = feste Silben von hinten (Introit 1
+  «hjh g f fff d.» = «…vi-tá-tem Ja-cob», am Druck bestätigt); Ton 6 «(h | f gh | f gh h) 'hj» = Intonation 1–3 Silben, so dass 'hj auf die
+  erste Akzentsilbe fällt (gerade Abstände, wie jgabc); Flexa bleibt auf dem Rezitationston; Gloria Patri dreiteilig (Mediante · Intonation
+  der Endung + Mediante · Endung, jgabc `psalmToneIntroitGloriaPatri`). Kurze Halbverse: Intonation fällt zuerst weg. Offiziums-Töne
+  unverändert (Fingerabdruck in `tests/psalmton.test.js`). Nur Ton 1 am Druck geprüft; die übrigen Töne folgen jgabc ungeprüft.
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein

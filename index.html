@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-4LCzZC1xkY6pMy22hhKCdM+tPNBmQS5lBQtKqav5gUg=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-hvFb5teOBXjhm2Kl7M0zSRiJ0/CoCtjGW4JgveetVbY='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-Yl2H7w/syWYDNOvmOrghA09rXcoj7fchZREuyjyFGYI=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-bQPrcAICeLReiY4puFgSSkvsoqt2xhL0XR3mvP3K1d8='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -9664,7 +9664,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '475';
+const NOTATOR_BUILD_ID = '476';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -21029,6 +21029,12 @@ function ntSuggestShow(dateStr) {
 // Leerzeichen getrennt; «r» = Rezitationston (beliebig viele Silben),
 // «'» = Akzentsilbe, sonst genau eine Silbe; Töne vor dem ersten «r» = Initium.
 const NT_PSALM_TONES = {"1.":{"c":"c4","m":"f gh hr 'ixi hr 'g hr h.","s":"f gh hr hg ixgi h hr 'hg gh..","e":{"D":"hr g f 'gh gr gvFED.","D-":"hr g f 'g gr gvFED.","D2":"hr g f gr 'gf d.","f":"hr g f 'gh gr gf..","g":"hr g f 'gh gr g.","g2":"hr g f 'g gr ghg.","g3":"hr g f 'g gr g.","a":"hr g f 'g hr h.","a2":"hr g f 'g gr gh..","a3":"hr g f 'gh gr gh.."}},"2.":{"c":"f3","m":"e f hr 'i hr h.","s":"e fe eh hr hg hi i 'hi hr h.","e":{"":"hr g 'e fr f."}},"3.":{"c":"c4","m":"g hj jr 'k jr jr 'ih j.","s":"g hj jr 'jk jr jr 'ih hj..","e":{"b":"jr h 'j jr i.","a":"jr h 'j jr ih..","a2":"jr ji hi 'h gr gh..","g":"jr ji hi 'h gr g.","g2":"jr h j i 'h gr g."}},"4.":{"c":"c4","m":"h gh hr g h 'i hr h.","s":"h gh hr hg gi i 'hi hr h.","e":{"g":"hr 'h gr g.","E":"hr g h ih gr 'gf e."}},"4. alt":{"c":"c3","m":"i hi ir h i 'j ir i.","s":"i hi ir ih hj j 'ij ir i.","e":{"c":"ir 'i hr h.","A":"ir h i j 'h fr f.","A*":"ir h i j 'h fr fg..","d":"ir h i j 'h ir i."}},"5.":{"c":"c3","m":"d f hr 'i hr h.","s":"d f hr i 'i hr h.","e":{"":"hr 'i gr 'h fr f."}},"6.":{"c":"c4","m":"f gh hr 'ixi hr 'g hr h.","s":"f gh hr hg ixgi h hr 'hg gh..","e":{"":"hr f gh 'g fr f."}},"7.":{"c":"c3","m":"hg hi ir 'k jr 'i jr j.","s":"ehg hi ir 'ik jr jr 'ji ij..","e":{"a":"ir 'j ir 'h hr gf..","b":"ir 'j ir 'h hr g.","c":"ir 'j ir 'h hr gh..","c2":"ir 'j ir 'h hr ih..","d":"ir 'j ir 'h hr gi.."}},"8.":{"c":"c4","m":"g h jr 'k jr j.","s":"g hg gj jr ji jk k 'jk jr j.","e":{"G":"jr i j 'h gr g.","G*":"jr i j 'h gr gh..","c":"jr h j 'k jr j."}},"per.":{"c":"c4","m":"ixhi hr g ixi h 'g fr f.","e":{"":"gr d 'f fr ed.."}},"in dir. romanus":{"c":"c3","m":"hr g f 'h hr h.","e":{"":"hr 'h fr f."}}};
+// Introitus-/Communio-Töne (Build 476, Wunsch Matthias): Versmelodie zu Introitus und Communio, reicher als der Offiziums-Psalmton.
+// Quelle wie oben: jgabc (psalmtone.js «Introit 1–8»; jgabc nutzt sie auch für die Communio-Verse, propers.js «communioVerses»).
+// Jeder Vers beginnt mit Initium; auch die 2. Vershälfte hat eine eigene Intonation (Töne vor dem ersten «r» der Endung).
+// Endung ohne Akzent = feste Silben von hinten (Introit 1: «…vi-tá-tem Ja-cob» = hjh g f fff d., so im Graduale).
+// Ton 6: «(h | f gh | f gh h) 'hj …» = Intonation mit 1–3 Silben, so gewählt, dass 'hj auf die erste Akzentsilbe fällt.
+const NT_INTROIT_TONES = {"1":{"c":"c4","m":"f gh hr 'hj hr hr 'hg gh..","t":"gf gh hr hjh g f fff d."},"2":{"c":"f3","m":"e fe eh hr hg hi i 'hi hr h.","t":"hf fh hr i hf h ge fgf."},"3":{"c":"c4","m":"g hj jr 'k jr jr 'ih jjj","t":"ig hj jr j/ji hg h i gh.."},"4":{"c":"c4","m":"hg gh hr hg gi i 'hi hr h.","t":"hg gh hr gf gh g e."},"5":{"c":"c3","m":"d f hr 'i hr h.","t":"f hr 'i gr 'h fr f."},"6":{"c":"c4","m":"fg gf gh hr g 'ixi hr 'g fr f.","t":"(h | f gh | f gh h) 'hj g fr g fd f 'g fr f."},"7":{"c":"c3","m":"ehg hi ir 'ik jr jr 'ji ij..","t":"ig hi ir i!jwk i h hhh fe.."},"8":{"c":"c4","m":"g hg gj jr ji jk k 'jk jr j.","t":"jh hj jr j/ji gh ji 'h hr g."}};
 const NT_PT_ACUTE = /[áéíóúýǽÁÉÍÓÚÝǼ]/;
 // Silbentrennung: Bindestriche im Text haben Vorrang, sonst einfache
 // Regeln für Latein (Diphthonge ae/oe/au, qu/gu, Muta cum liquida).
@@ -21098,6 +21104,17 @@ function ntPtParse(pattern) {
 }
 // Einen Halbvers setzen: Initium vorn, Kadenz von hinten, Rest auf dem Rezitationston
 function ntPtApply(syls, pattern, withIntonation) {
+  // wechselnde Intonation «(a | b c | d e f) 'x …» (Introitus-Ton 6, wie jgabc): Länge so wählen, dass 'x auf die erste Akzentsilbe fällt
+  const vm = pattern.match(/^\s*\(([^)]+)\)\s*/);
+  if (vm) {
+    const alts = vm[1].split('|').map(a => a.trim()).filter(a => a), byLen = {};
+    alts.forEach(a => { byLen[a.split(/\s+/).length] = a; });
+    let pick = alts[0];
+    const ai = withIntonation ? syls.findIndex(x => x.acc) : -1;
+    for (let j = ai; j >= 0; j -= 2) if (byLen[j]) { pick = byLen[j]; break; }
+    if (ai === 0 || !withIntonation) pick = '';
+    pattern = (pick ? pick + ' ' : '') + pattern.slice(vm[0].length);
+  }
   const toks = ntPtParse(pattern);
   const firstOpen = toks.findIndex(t => t.open);
   const inton = firstOpen > 0 ? toks.slice(0, firstOpen) : [];
@@ -21131,6 +21148,7 @@ function ntPtFlexNote(tenor, clef) {
   return String.fromCharCode(tenor.charCodeAt(0) - ((tn === 0 || tn === 3) ? 2 : 1));
 }
 function ntPsalmToneGabc(o) {
+  if (o.kind === 'introit') return ntIntroitToneGabc(o);
   const T = NT_PSALM_TONES[o.tone]; if (!T) throw new Error('Unbekannter Psalmton');
   const term = T.e[o.ending] != null ? T.e[o.ending] : T.e[Object.keys(T.e)[0]];
   const med = o.solemn && T.s ? T.s : T.m;
@@ -21164,6 +21182,48 @@ function ntPsalmToneGabc(o) {
   const body = clef === T.c ? verses.join(' (z)\n') : ntGpShiftGabc(verses.join(' (z)\n'), ntGpDoIdx(clef) - ntGpDoIdx(T.c));
   return 'name: ' + (o.title || 'Psalm') + ';\nannotation: ' + ann + ';\nmode: ' + o.tone.replace(/\..*$/, '') + ';\n%%\n(' + clef + ') ' + body;
 }
+// Introitus-/Communio-Ton: jeder Vers mit Initium, 2. Vershälfte mit eigener Intonation; Flexa bleibt auf dem Rezitationston (wie jgabc)
+function ntIntroitVersePart(text, pattern) {
+  let fx = text.split(/[†+]/), g = '';
+  const toks = ntPtParse(pattern.replace(/^\s*\([^)]+\)\s*/, '')), oi = toks.findIndex(t => t.open);
+  const tenor = oi >= 0 ? toks[oi].notes : 'h';
+  if (fx.length > 1 && fx[0].trim()) {
+    // Teil vor der Flexa: Intonation + Rezitationston, dann Halbvers ab dem † ohne Intonation
+    const fs = ntPtSyllables(fx[0]);
+    const into = pattern.replace(/\s[a-m][^\s]*r\s.*$/, '');   // Töne vor dem ersten «…r»
+    g += ntPtGabcSyls(fs, ntPtApply(fs, into + ' ' + tenor + 'r', true).notes) + ' †(,) ';
+    const rs = ntPtSyllables(fx.slice(1).join(' '));
+    const cad = pattern.slice(pattern.search(/(^|\s)[a-m][^\s]*r(\s|$)/)).trim();
+    return g + ntPtGabcSyls(rs, ntPtApply(rs, cad, false).notes);
+  }
+  const ss = ntPtSyllables(text);
+  return ntPtGabcSyls(ss, ntPtApply(ss, pattern, true).notes);
+}
+function ntIntroitToneGabc(o) {
+  const key = String(o.tone).replace(/\..*$/, '');
+  const T = NT_INTROIT_TONES[key]; if (!T) throw new Error('Unbekannter Introitus-Ton');
+  const lines = o.text.split(/\n/).map(l => l.replace(/^\s*\d+[.)]?\s*/, '').trim()).filter(l => l);
+  if (!lines.length && !o.gloria) throw new Error('Kein Text');
+  const verses = lines.map((l, vi) => {
+    const parts = l.split('*');
+    if (parts.length < 2) throw new Error('Vers ' + (vi + 1) + ': Stern * für die Mitte fehlt');
+    return ntIntroitVersePart(parts[0], T.m) + ' *(:) ' + ntIntroitVersePart(parts.slice(1).join(' '), T.t) + ' (::)';
+  });
+  if (o.gloria) {
+    // Gloria Patri in Introitus-Form (jgabc psalmToneIntroitGloriaPatri): 1. Mediante · 2. Intonation der Endung + Mediante · 3. Endung
+    const tert = (() => {
+      let a = T.t.match(/^(.*?)\s+[a-m]r\s/)[1];
+      if (/^\(/.test(a)) a = a.match(/^\([^)]+\)\s+'/)[0] + T.m.match(/\s([a-m])r\s/)[1];
+      return a + ' ' + T.m.match(/(?:^|\s)([a-m]r\s+.+)$/)[1];
+    })();
+    verses.push(ntIntroitVersePart('Glória Patri, et Fílio, et Spirítui Sancto.', T.m) + ' *(:) ' +
+      ntIntroitVersePart('Sicut erat in princípio, et nunc, et semper,', tert) + ' (:) ' +
+      ntIntroitVersePart('et in sǽcula sæculórum. Amen.', T.t) + ' (::)');
+  }
+  const clef = o.clef && o.clef !== T.c ? o.clef : T.c;
+  const body = clef === T.c ? verses.join(' (z)\n') : ntGpShiftGabc(verses.join(' (z)\n'), ntGpDoIdx(clef) - ntGpDoIdx(T.c));
+  return 'name: ' + (o.title || 'Psalm') + ';\nannotation: ' + key + ';\nmode: ' + key + ';\n%%\n(' + clef + ') ' + body;
+}
 function ntPsalmSecKey() {
   const multi = window._gregMultiSection && gregSections.length > 1;
   return (multi && gregSections[gregActiveIdx] ? gregSections[gregActiveIdx].id : 'single') + '@' + (typeof gregLibCurrentId !== 'undefined' && gregLibCurrentId != null ? gregLibCurrentId : '-');
@@ -21190,17 +21250,19 @@ function ntPsalmToneShow() {
   if (p.secKey !== secKey) { p.text = ''; p.title = ''; }
   showModal('♫ Psalmton-Assistent', '', []);
   const body = document.getElementById('modal-body');
-  const tones = Object.keys(NT_PSALM_TONES);
   body.innerHTML =
     '<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;align-items:center">' +
-    '<label>Ton <select id="pt-tone" style="font-size:13px">' + tones.map(t => '<option' + (t === (p.tone || '8.') ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
+    '<label title="Psalmton (Offizium): Psalmen, Cantica im Stundengebet. Introitus/Communio: reichere Versmelodie zu Introitus und Communio (Graduale)">Art <select id="pt-kind" style="font-size:13px"><option value="">Psalmton (Offizium)</option><option value="introit"' + (p.kind === 'introit' ? ' selected' : '') + '>Introitus / Communio</option></select></label>' +
+    '<label>Ton <select id="pt-tone" style="font-size:13px"></select></label>' +
     '<label>Endung <select id="pt-end" style="font-size:13px"></select></label>' +
     '<label title="Schlüssel des Ergebnisses: «wie Psalmton» = übliche Lage dieses Tons; ein anderer Schlüssel schreibt dieselbe Melodie höher/tiefer ins System (z.B. wie in deiner Vorlage)">Schlüssel <select id="pt-clef" style="font-size:13px"><option value="">wie Psalmton</option>' + ['c1', 'c2', 'c3', 'c4', 'f2', 'f3', 'f4'].map(c => '<option' + (c === p.clef ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></label>' +
     '<label>Titel <input id="pt-title" type="text" value="' + ntEscAttr(p.title || '') + '" placeholder="z.B. Psalm 109" style="font-size:13px;width:150px"></label></div>' +
     '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin:6px 0">' +
-    '<label><input type="checkbox" id="pt-every"' + (p.every ? ' checked' : '') + '> Initium in jedem Vers (Canticum)</label>' +
+    '<label><input type="checkbox" id="pt-every"' + (p.every ? ' checked' : '') + '> Initium in jedem Vers (Canticum; Antiphon nach jedem Vers)</label>' +
     '<label><input type="checkbox" id="pt-solemn"' + (p.solemn ? ' checked' : '') + '> feierliche Mediante (Magnificat/Benedictus)</label>' +
     '<label><input type="checkbox" id="pt-gloria"' + (p.gloria ? ' checked' : '') + '> Gloria Patri anhängen</label></div>' +
+    '<div style="font-size:11px;color:var(--ink2);margin:2px 0">Vorschau (erste zwei Verse; ohne Text ein Beispielvers)</div>' +
+    '<div id="pt-prev" style="background:#fff;border:1px solid #d8cfb8;border-radius:3px;min-height:60px;max-height:190px;overflow:auto;margin-bottom:6px"></div>' +
     '<textarea id="pt-text" rows="9" style="width:100%;box-sizing:border-box;font-size:13px;font-family:inherit" placeholder="Ein Vers pro Zeile, Mitte mit *, Flexa mit †, z.B.\nDixit Dóminus Dómino méo: * Sede a déxtris méis.\nDonec ponam inimícos túos, * scabéllum pédum tuórum.">' + ntEscAttr(p.text || '') + '</textarea>' +
     '<div style="font-size:11px;color:var(--ink2);margin:4px 0;line-height:1.5">' +
     '<b>Zeichen im Text:</b><br>' +
@@ -21211,21 +21273,53 @@ function ntPsalmToneShow() {
     '• <b>-</b> Bindestrich = Silbentrennung selbst festlegen (Herr-lich-keit), sonst automatisch (Latein).<br>' +
     'Gloria Patri und Intonation (Initium) setzt der Assistent selbst – Häkchen oben. Ergebnis bitte prüfen.</div>' +
     '<div id="pt-msg" style="font-size:11px;color:#a03020;min-height:14px"></div>';
-  const fillEnd = () => {
-    const T = NT_PSALM_TONES[document.getElementById('pt-tone').value];
-    const es = Object.keys(T.e);
-    document.getElementById('pt-end').innerHTML = es.map(e => '<option' + (e === p.ending ? ' selected' : '') + ' value="' + ntEscAttr(e) + '">' + (e || '–') + '</option>').join('');
-    document.getElementById('pt-solemn').disabled = !T.s;
+  const $ = id => document.getElementById(id);
+  const isIntroit = () => $('pt-kind').value === 'introit';
+  // Tonliste je Art; gewählte Tonnummer beim Wechsel beibehalten («1.» ↔ «1»)
+  const fillTones = want => {
+    const tones = isIntroit() ? Object.keys(NT_INTROIT_TONES) : Object.keys(NT_PSALM_TONES);
+    const w = String(want || '');
+    const sel = tones.find(t => t === w) || tones.find(t => t.replace(/\..*$/, '') === w.replace(/\..*$/, '')) || (isIntroit() ? '1' : '8.');
+    $('pt-tone').innerHTML = tones.map(t => '<option' + (t === sel ? ' selected' : '') + '>' + t + '</option>').join('');
   };
-  fillEnd();
-  document.getElementById('pt-tone').onchange = fillEnd;
+  const fillEnd = () => {
+    if (isIntroit()) {
+      $('pt-end').innerHTML = '<option value="">–</option>'; $('pt-end').disabled = true;
+      $('pt-solemn').disabled = true; $('pt-every').checked = true; $('pt-every').disabled = true;
+      return;
+    }
+    $('pt-end').disabled = false; $('pt-every').disabled = false;
+    const T = NT_PSALM_TONES[$('pt-tone').value];
+    const es = Object.keys(T.e);
+    $('pt-end').innerHTML = es.map(e => '<option' + (e === p.ending ? ' selected' : '') + ' value="' + ntEscAttr(e) + '">' + (e || '–') + '</option>').join('');
+    $('pt-solemn').disabled = !T.s;
+  };
+  const readForm = () => ({ kind: $('pt-kind').value, tone: $('pt-tone').value, ending: $('pt-end').value, title: $('pt-title').value.trim(),
+    everyIntonation: $('pt-every').checked, solemn: $('pt-solemn').checked && !$('pt-solemn').disabled,
+    gloria: $('pt-gloria').checked, text: $('pt-text').value, clef: $('pt-clef').value });
+  let prevTimer = null;
+  const preview = () => {
+    clearTimeout(prevTimer);
+    prevTimer = setTimeout(() => {
+      const o = readForm();
+      const ls = o.text.split(/\n/).map(l => l.trim()).filter(l => l);
+      o.text = ls.length ? ls.slice(0, 2).join('\n') : 'Dixit Dóminus Dómino meo: * Sede a dextris meis.\nDonec ponam inimícos tuos, * scabéllum pedum tuórum.';
+      o.gloria = false;
+      let g; try { g = ntPsalmToneGabc(o); $('pt-msg').textContent = ''; } catch (e) { $('pt-msg').textContent = e.message; return; }
+      ntPtPreviewRender($('pt-prev'), g);
+    }, 250);
+  };
+  fillTones(p.tone); fillEnd();
+  $('pt-kind').onchange = () => { const t = $('pt-tone').value; fillTones(t); fillEnd(); preview(); };
+  $('pt-tone').onchange = () => { fillEnd(); preview(); };
+  ['pt-end', 'pt-clef', 'pt-every', 'pt-solemn'].forEach(id => { $(id).addEventListener('change', preview); });
+  $('pt-text').addEventListener('input', preview);
+  preview();
   const bEl = document.getElementById('modal-btns');
   const mk = (label, fn, css) => { const b = document.createElement('button'); b.className = 'b'; b.textContent = label; if (css) b.style.cssText = css; b.onclick = fn; bEl.appendChild(b); };
   mk('Abbrechen', () => closeModal());
   mk('♫ Noten setzen', async () => {
-    const o = { tone: document.getElementById('pt-tone').value, ending: document.getElementById('pt-end').value, title: document.getElementById('pt-title').value.trim(),
-      everyIntonation: document.getElementById('pt-every').checked, solemn: document.getElementById('pt-solemn').checked && !document.getElementById('pt-solemn').disabled,
-      gloria: document.getElementById('pt-gloria').checked, text: document.getElementById('pt-text').value, clef: document.getElementById('pt-clef').value };
+    const o = readForm();
     let gabc;
     try { gabc = ntPsalmToneGabc(o); } catch (e) { document.getElementById('pt-msg').textContent = e.message; return; }
     closeModal();
@@ -21238,7 +21332,7 @@ function ntPsalmToneShow() {
     if (target === 'newsec') { gregAddSection(); gregImportGABCString(gabc); }
     else if (target === 'append') {
       // ans Ende des aktiven Abschnitts, im Schlüssel dieses Abschnitts
-      const T = NT_PSALM_TONES[o.tone], src = o.clef && o.clef !== T.c ? o.clef : T.c;
+      const T = o.kind === 'introit' ? NT_INTROIT_TONES[o.tone] : NT_PSALM_TONES[o.tone], src = o.clef && o.clef !== T.c ? o.clef : T.c;
       let body = gabc.slice(gabc.indexOf('%%') + 2).replace(/^\s*\([cf]b?[1-5]\)\s*/, '');
       body = ntGpShiftGabc(body, ntGpDoIdx(gregClefVal) - ntGpDoIdx(src));
       const ne = gregGabcToEntries('(' + gregClefVal + ') ' + body);
@@ -21249,11 +21343,32 @@ function ntPsalmToneShow() {
     }
     else gregImportGABCString(gabc);
     if (target === 'new' && typeof clState !== 'undefined') ntResetOrganForImport();
-    try { localStorage.setItem('notatorPsalmTone', JSON.stringify({ tone: o.tone, ending: o.ending, title: o.title, every: o.everyIntonation, solemn: o.solemn, gloria: o.gloria, text: o.text, clef: o.clef, secKey: ntPsalmSecKey() })); } catch (e) {}
-    gregGst('Psalmton ' + o.tone + (o.ending ? ' ' + o.ending : '') + ' gesetzt – bitte Silbentrennung und Akzente prüfen.');
+    try { localStorage.setItem('notatorPsalmTone', JSON.stringify({ kind: o.kind, tone: o.tone, ending: o.ending, title: o.title, every: o.everyIntonation, solemn: o.solemn, gloria: o.gloria, text: o.text, clef: o.clef, secKey: ntPsalmSecKey() })); } catch (e) {}
+    gregGst((o.kind === 'introit' ? 'Introitus-/Communio-Ton ' : 'Psalmton ') + o.tone + (o.ending ? ' ' + o.ending : '') + ' gesetzt – bitte Silbentrennung und Akzente prüfen.');
   }, 'background:#3d6b35;color:#fff;border-color:#3d6b35');
 }
 
+
+// Vorschau im Psalmton-Assistenten (Build 476): GABC mit exsurge in die Box setzen, Breite = Box
+function ntPtPreviewRender(box, gabc) {
+  if (!box || typeof exsurge === 'undefined') return;
+  const token = (box._tok = (box._tok || 0) + 1);
+  try {
+    const body = gabc.slice(gabc.indexOf('%%') + 2).trim();
+    const ctxt = new exsurge.ChantContext();
+    ctxt.lyricTextFont = "'Palatino Linotype', Palatino, serif";
+    const score = new exsurge.ChantScore(ctxt, exsurge.Gabc.createMappingsFromSource(ctxt, body), false);
+    const w = Math.max(260, (box.clientWidth || 500) - 16);
+    score.performLayoutAsync(ctxt, () => {
+      score.layoutChantLines(ctxt, w, () => {
+        if (box._tok !== token) return;
+        box.innerHTML = score.createSvg(ctxt);
+        const svg = box.querySelector('svg');
+        if (svg) { if (typeof gregNeutralizeRubricRed === 'function') gregNeutralizeRubricRed(svg); svg.style.cssText = 'display:block;margin:4px 8px;max-width:calc(100% - 16px);height:auto'; }
+      });
+    });
+  } catch (e) { box.textContent = 'Vorschau nicht möglich: ' + e.message; }
+}
 // ── Strophen: weiterer Text unter derselben Melodie ─────────────────
 // Jede Note mit Silbe (Strophe 1) ist ein «Platz»; e.verses[k] = Silbe der
 // Strophe k+2 auf diesem Platz («-» am Ende = Wort geht weiter).
