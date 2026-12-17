@@ -212,6 +212,18 @@ function gregEnableMultiSection() {
 
 // Render ALL sections: active one goes into the real interactive #greg-svg-wrap
 // (moved into its slot in the section list), others render as static previews.
+// Breite, mit der alle Abschnitte gesetzt werden (Build 475, Meldung Matthias): gleich breit wie ein
+// einzelnes Stück – (Blatt − 80) / Zoom, siehe gregRenderGABCInto –, sonst sprang das Notenbild beim Hinzufügen eines Abschnitts:
+// beim ersten Durchgang gab es noch keine Abschnittsbox, gemessen wurde der ganze Arbeitsbereich (1300 statt 800 px).
+// gregLayoutWidth rechnet (Breite − 20) / Zoom, deshalb − 60. Gilt auch fürs PDF (renderGABCforPDF).
+function gregSectionsCanvasW(container) {
+  // Seitenansicht und Handy gleich: Breite wie beim Einzelstück (auf dem Handy sprang sie sonst ebenfalls, 364 → 424/402)
+  const w = gregEffectiveCanvasWidth();
+  if (w) return w - 60;
+  const firstContent = (container || document).querySelector('.greg-sec-content');
+  return (firstContent && firstContent.clientWidth) || (document.getElementById('greg-canvas-wrap') || {}).clientWidth;
+}
+
 function gregRenderAllSections() {
   if (!window._gregMultiSection) return;
   const container = document.getElementById('greg-sections-container');
@@ -257,9 +269,7 @@ function gregRenderAllSections() {
   // permanent already applies.
   const hadPermanentForcedWidth = !!window._gregForcedCanvasWidth;
   if (!hadPermanentForcedWidth) {
-    const firstContent = container.querySelector('.greg-sec-content');
-    const measured = (firstContent && firstContent.clientWidth)
-      || (document.getElementById('greg-canvas-wrap')||{}).clientWidth;
+    const measured = gregSectionsCanvasW(container);
     if (measured) window._gregForcedCanvasWidth = measured;
   }
 

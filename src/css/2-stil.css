@@ -118,3 +118,6 @@ body.nt-comfort #greg-input-panel div[style*="font-size:9px"]{font-size:12px !im
 body.nt-comfort #greg-entry-list [data-idx]{font-size:13px !important;padding:3px 5px !important}
 body.nt-comfort #greg-entry-list [data-idx] button{font-size:12px !important;padding:1px 6px !important}
 body.nt-comfort #greg-entry-list [data-idx] input[type=checkbox]{width:15px;height:15px}
+
+/* Build 475: Abschnittsrahmen in der Seitenansicht in den Blattrand legen – Notenbild gleich gross wie bei einem Abschnitt */
+body.nt-paper #greg-sections-container > [id^="greg-secbox-"]{width:calc(100% + 26px) !important;margin-left:-13px}

@@ -1,4 +1,4 @@
-# Notator – Stand Build 474 (15.12.2026)
+# Notator – Stand Build 475 (17.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 475 (17.12.2026)
+- Neuer Abschnitt: Das Notenbild wurde winzig (PC) bzw. sprang in der Breite (Handy). Alle Abschnitte werden jetzt mit derselben Zeilenbreite gesetzt wie ein einzelnes Stück (Bildschirm und PDF); in der Seitenansicht liegen die Abschnittsrahmen im Blattrand, damit das Notenbild nicht schmaler wird.
 
 ## Build 474 (15.12.2026)
 - GregoBase-Suche fand nichts mehr: GregoBase ist auf gregobase.net umgezogen, die Trefferliste verlinkt jetzt «/chant/1234» statt «chant.php?id=1234». Beide Formate werden gelesen; Links «↗ GregoBase» zeigen auf gregobase.net. Suche gleicht j/i und æ/ae an («alleluja» findet «Alleluia»), bei I/J werden beide Buchstabenseiten gelesen.

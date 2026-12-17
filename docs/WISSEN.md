@@ -504,6 +504,13 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   unbekannt). `tests/gregobase-stichprobe.test.js` nutzt noch `selapa.net/download.php` – die Action war danach grün (evtl. aus dem Cache);
   bei Fehlern dort zuerst die Adresse prüfen. Suche: j = i, æ = ae beim Vergleich; GregoBase schreibt «Alleluia», nicht «Alleluja».
 
+- **Breite bei mehreren Abschnitten (Build 475, 17.12.2026, Meldung Matthias):** `gregRenderAllSections` misst die Breite einmal je Durchgang.
+  Beim Hinzufügen gab es noch keine `.greg-sec-content` → gemessen wurde `#greg-canvas-wrap` (ganzer Arbeitsbereich, ~1300 px statt Blatt ~800):
+  Zeile 1279 statt 796 Einheiten, dann per `max-width:100%` verkleinert. Auch danach war die Breite eine andere als beim Einzelstück
+  ((Inhalt − 20) statt (Blatt − 80)) – Handy 364 → 424/402. Jetzt `gregSectionsCanvasW()` = `gregEffectiveCanvasWidth() − 60` für Bildschirm und PDF
+  (`gregLayoutWidth` zieht 20 ab). Folge: Bestehende Stücke mit mehreren Abschnitten brechen am PC etwas schmaler um (wie ein Einzelstück).
+  Geprüft 1600 px bei 70/100/160 % und 412 px: Breite vor/nach dem Hinzufügen und beim Abschnittswechsel identisch.
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein

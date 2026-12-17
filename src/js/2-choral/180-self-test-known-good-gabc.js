@@ -997,7 +997,7 @@ function gregExportPDF() {
   if (!hadPermanentForcedWidthForPDF) {
     // Einzelabschnitt: Breite des Notenblatts (Seitenansicht) statt des ganzen Arbeitsbereichs
     const activeContent = document.querySelector('.greg-sec-content');
-    const measuredForPDF = activeContent ? activeContent.clientWidth : gregEffectiveCanvasWidth();
+    const measuredForPDF = activeContent ? gregSectionsCanvasW() : gregEffectiveCanvasWidth();   // Build 475: wie am Bildschirm
     if (measuredForPDF) window._gregForcedCanvasWidth = measuredForPDF;
   }
 
