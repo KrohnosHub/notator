@@ -540,6 +540,8 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   der Oberstimmen-Noten (Minimum wird von Vorzeichen verfälscht) gegen den natürlichen Abstand (`clNaturalSpacing`, 240 px je Ganze), Sekante auf
   1/Abstand, bis 4 Neuzeichnungen. Geprüft mit absichtlich zu kleiner (149 → 834) und zu grosser (2980 → 935) Schätzung: Ziel ±3 % in 2–3 Durchgängen.
   Volle Zeilen (abcjs staucht) bekommen Platzhalter 1.
+  **Build 480 (Nachtrag, Meldung «Ecce virgo»):** Die **letzte** Zeile eines Abschnitts streckt abcjs ohne Angabe ab 66 % Füllung – das war ein zweiter,
+  getrennter Fall (kein fester Umbruch). Jetzt `%%stretchlast false` im Kopf (`clGabcToAbc`); geprüft: 46 → 30 px je Achtel (natürlicher Abstand).
 
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 

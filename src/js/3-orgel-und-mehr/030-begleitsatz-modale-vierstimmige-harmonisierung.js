@@ -641,7 +641,7 @@ function clGabcToAbc(gabcList, opts) {
     secInfo.autoLeft = autoLeft; secInfo.autoRight = autoRight;
     head += clAbcSideLines(left, right);
     models.push({ title, subtitle, left, right, sigFifths, accomp: !!opts.accomp, pedal: !!(opts.accomp && opts.pedal), lines, segs });
-    head += 'M:none\nL:1/8\n';
+    head += 'M:none\nL:1/8\n%%stretchlast false\n';   // Build 480: letzte Zeile eines Abschnitts nie strecken (abcjs streckt sonst ab 66 % Füllung)
     if (opts.accomp) head += clAbcScoreHeader(!!opts.pedal);
     head += 'K:' + abcKey + ' clef=treble\n';
     let body = '';
