@@ -180,8 +180,7 @@ function gregRestoreSections(prev) {
   if (!prev) return;
   gregSections = prev.sections; gregActiveIdx = prev.idx;
   gregLoadSectionToUI(gregActiveIdx);
-  const realSvgWrap = document.getElementById('greg-svg-wrap');
-  if (realSvgWrap && realSvgWrap.parentElement) realSvgWrap.parentElement.removeChild(realSvgWrap);
+  gregParkSvgWrap();   // nicht aus dem Dokument lösen – gregRenderAllSections hängt die Fläche in den aktiven Abschnitt
   gregEnableMultiSection();
   gregRenderAllSections();
 }
@@ -201,8 +200,26 @@ function gregImportTargetChoice() {
     ]);
   });
 }
+// Zeichenfläche #greg-svg-wrap sicherstellen (Build 481, Meldung Matthias): Sie wandert als aktive Fläche in die
+// Abschnitts-Boxen. Wird eine Box entfernt, während die Fläche darin liegt, verschwindet sie aus dem Dokument –
+// danach blieb das Notenblatt leer und das nächste Öffnen brach ab («reading 'parentElement'»).
+function gregParkSvgWrap() {
+  const w = document.getElementById('greg-svg-wrap'), slot = document.getElementById('greg-svg-original-slot');
+  if (w && slot && w.parentElement !== slot) slot.appendChild(w);
+  return w;
+}
+function gregEnsureSvgWrap() {
+  let w = document.getElementById('greg-svg-wrap');
+  if (w) return w;
+  const slot = document.getElementById('greg-svg-original-slot');
+  if (!slot) return null;
+  w = document.createElement('div'); w.id = 'greg-svg-wrap';
+  w.style.cssText = 'background:transparent;position:relative;z-index:1;padding:0;width:100%;min-height:200px;box-sizing:border-box';
+  slot.appendChild(w);
+  return w;
+}
 function gregEnableMultiSection() {
-  const svgWrapParent = document.getElementById('greg-svg-wrap').parentElement;
+  const svgWrapParent = (gregEnsureSvgWrap() || {}).parentElement;
   const secContainer = document.getElementById('greg-sections-container');
   // nur den Original-Platz ausblenden – liegt die Zeichenfläche schon in einer Abschnitts-Box, darf diese nicht versteckt werden
   if (svgWrapParent && svgWrapParent.id === 'greg-svg-original-slot') svgWrapParent.style.display = 'none';
@@ -234,10 +251,13 @@ function gregRenderAllSections() {
   // Remove stale section divs (sections that no longer exist)
   const validIds = gregSections.map(s => 'greg-secbox-' + s.id);
   Array.from(container.children).forEach(function(child) {
-    if (!validIds.includes(child.id)) child.remove();
+    if (validIds.includes(child.id)) return;
+    if (child.querySelector('#greg-svg-wrap')) gregParkSvgWrap();   // Zeichenfläche nicht mit der alten Box entfernen
+    child.remove();
   });
 
-  const realSvgWrap = document.getElementById('greg-svg-wrap');
+  const realSvgWrap = gregEnsureSvgWrap();
+  if (!realSvgWrap) return;
   // Runde 64: CONFIRMED root cause of the recurring "riesiger Weissraum"
   // bug, found via live DevTools measurement — #greg-svg-wrap used to carry
   // a min-height that gregRenderPDFPage() set to match the loaded PDF

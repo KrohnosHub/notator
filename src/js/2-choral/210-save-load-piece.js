@@ -123,6 +123,7 @@ function gregApplyLoadedState(state) {
   if (state.multiSection && state.sections && state.sections.length > 1) {
     // Multi-section file
     { const baseSz = state.sz || gregSzRead(); state.sections.forEach(sc => { if (sc && !sc.sz) sc.sz = Object.assign({}, baseSz); }); }
+    gregCollapseSections();   // Abschnitte des vorher offenen Stücks entfernen, Zeichenfläche zurück an ihren Platz (Build 481)
     gregSections = state.sections;
     gregActiveIdx = 0;
     gregLoadSectionToUI(0);

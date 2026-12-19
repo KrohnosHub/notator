@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-wtjyY6z2x4F+Y/JjsvqGjrJNYm3wp5HRpBeNx1OgvIk=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-8aAFsLETYOCVMm5ATMi9hdc0UN6owvi3n3kUw3WzkdQ='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-sK3M7WnPXtDUKwRnHsSZAdYSggui1R8aUXKYMzucOt4=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-8aAFsLETYOCVMm5ATMi9hdc0UN6owvi3n3kUw3WzkdQ='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -1832,8 +1832,7 @@ function gregRestoreSections(prev) {
   if (!prev) return;
   gregSections = prev.sections; gregActiveIdx = prev.idx;
   gregLoadSectionToUI(gregActiveIdx);
-  const realSvgWrap = document.getElementById('greg-svg-wrap');
-  if (realSvgWrap && realSvgWrap.parentElement) realSvgWrap.parentElement.removeChild(realSvgWrap);
+  gregParkSvgWrap();   // nicht aus dem Dokument lösen – gregRenderAllSections hängt die Fläche in den aktiven Abschnitt
   gregEnableMultiSection();
   gregRenderAllSections();
 }
@@ -1853,8 +1852,26 @@ function gregImportTargetChoice() {
     ]);
   });
 }
+// Zeichenfläche #greg-svg-wrap sicherstellen (Build 481, Meldung Matthias): Sie wandert als aktive Fläche in die
+// Abschnitts-Boxen. Wird eine Box entfernt, während die Fläche darin liegt, verschwindet sie aus dem Dokument –
+// danach blieb das Notenblatt leer und das nächste Öffnen brach ab («reading 'parentElement'»).
+function gregParkSvgWrap() {
+  const w = document.getElementById('greg-svg-wrap'), slot = document.getElementById('greg-svg-original-slot');
+  if (w && slot && w.parentElement !== slot) slot.appendChild(w);
+  return w;
+}
+function gregEnsureSvgWrap() {
+  let w = document.getElementById('greg-svg-wrap');
+  if (w) return w;
+  const slot = document.getElementById('greg-svg-original-slot');
+  if (!slot) return null;
+  w = document.createElement('div'); w.id = 'greg-svg-wrap';
+  w.style.cssText = 'background:transparent;position:relative;z-index:1;padding:0;width:100%;min-height:200px;box-sizing:border-box';
+  slot.appendChild(w);
+  return w;
+}
 function gregEnableMultiSection() {
-  const svgWrapParent = document.getElementById('greg-svg-wrap').parentElement;
+  const svgWrapParent = (gregEnsureSvgWrap() || {}).parentElement;
   const secContainer = document.getElementById('greg-sections-container');
   // nur den Original-Platz ausblenden – liegt die Zeichenfläche schon in einer Abschnitts-Box, darf diese nicht versteckt werden
   if (svgWrapParent && svgWrapParent.id === 'greg-svg-original-slot') svgWrapParent.style.display = 'none';
@@ -1886,10 +1903,13 @@ function gregRenderAllSections() {
   // Remove stale section divs (sections that no longer exist)
   const validIds = gregSections.map(s => 'greg-secbox-' + s.id);
   Array.from(container.children).forEach(function(child) {
-    if (!validIds.includes(child.id)) child.remove();
+    if (validIds.includes(child.id)) return;
+    if (child.querySelector('#greg-svg-wrap')) gregParkSvgWrap();   // Zeichenfläche nicht mit der alten Box entfernen
+    child.remove();
   });
 
-  const realSvgWrap = document.getElementById('greg-svg-wrap');
+  const realSvgWrap = gregEnsureSvgWrap();
+  if (!realSvgWrap) return;
   // Runde 64: CONFIRMED root cause of the recurring "riesiger Weissraum"
   // bug, found via live DevTools measurement — #greg-svg-wrap used to carry
   // a min-height that gregRenderPDFPage() set to match the loaded PDF
@@ -9664,7 +9684,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '480';
+const NOTATOR_BUILD_ID = '481';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -9674,7 +9694,7 @@ const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 function ntCheckForUpdate() {
   if (!/^https?:/.test(location.protocol) || document.getElementById('nt-update-bar')) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'index.html', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
-    const m = /NOTATOR_BUILD_ID = 473'(\d+)'/.exec(t);
+    const m = /NOTATOR_BUILD_ID = '(\d+)'/.exec(t);
     if (!m || +m[1] <= +NOTATOR_BUILD_ID || document.getElementById('nt-update-bar')) return;
     const newId = m[1];
     const bar = document.createElement('div');
@@ -9989,6 +10009,7 @@ function gregApplyLoadedState(state) {
   if (state.multiSection && state.sections && state.sections.length > 1) {
     // Multi-section file
     { const baseSz = state.sz || gregSzRead(); state.sections.forEach(sc => { if (sc && !sc.sz) sc.sz = Object.assign({}, baseSz); }); }
+    gregCollapseSections();   // Abschnitte des vorher offenen Stücks entfernen, Zeichenfläche zurück an ihren Platz (Build 481)
     gregSections = state.sections;
     gregActiveIdx = 0;
     gregLoadSectionToUI(0);

@@ -543,6 +543,13 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   **Build 480 (Nachtrag, Meldung «Ecce virgo»):** Die **letzte** Zeile eines Abschnitts streckt abcjs ohne Angabe ab 66 % Füllung – das war ein zweiter,
   getrennter Fall (kein fester Umbruch). Jetzt `%%stretchlast false` im Kopf (`clGabcToAbc`); geprüft: 46 → 30 px je Achtel (natürlicher Abstand).
 
+- **Zeichenfläche bei mehreren Abschnitten (Build 481, 19.12.2026, Meldung Matthias):** `#greg-svg-wrap` wandert als aktive Fläche in die
+  Abschnitts-Boxen. `gregRenderAllSections` entfernte Boxen, deren Abschnitts-ID im neuen Stück fehlt – samt der Fläche darin (Stück A mit
+  Abschnitten öffnen, dann Stück B mit anderen IDs: B leer, beim nächsten Öffnen Absturz in `gregEnableMultiSection`). Regel: die Fläche nie
+  mit einer Box entfernen, sondern vorher in `#greg-svg-original-slot` parken (`gregParkSvgWrap`); `gregEnsureSvgWrap` legt sie notfalls neu an.
+  **Lehre zum Build-Erhöhen:** `NOTATOR_BUILD_ID` steht in `190-autosave.js` zweimal (Konstante und Suchmuster der Update-Prüfung) –
+  nur die Zeile `const NOTATOR_BUILD_ID = '…'` ersetzen (ein `sed` auf das Muster hatte in Build 473 den Update-Hinweis abgeschaltet).
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein
