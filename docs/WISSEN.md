@@ -526,6 +526,12 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   «DOminus» → «Dominus» (Akzent muss man ergänzen – GregoBase-Text hat oft keinen). Ton im Schlüssel der Antiphon, `ntPtAntCue` rechnet in den
   Schlüssel des Psalmtons um (c3 g → c4 i).
 
+- **Beschriftung nach Doppelstrich (Build 478, 19.12.2026, Meldung Matthias, Rorate):** Build 464 machte jeden notenlosen Text direkt nach einem
+  Trennstrich zum eigenen Block (`alone`) – auch «<i>Ps.</i>()» vor dem Psalmvers, das dann vor dem Zeilenumbruch stand. Jetzt: ein einzelnes Wort mit
+  Punkt und höchstens 5 Buchstaben (Ps., Vs., Ant., ℣., ij.) ist eine Strich-Beschriftung (`bar: true`) und steht vor der ersten Silbe danach
+  (wandert mit ihr in die neue Zeile); mehrere Wörter oder längere Wörter («℟. Roráte.», «Dóminus.» aus Build 477) bleiben `alone`.
+  Test-Lehre: `tests/begleitsatz.test.js` liest die **gebaute** `index.html` – vorher `python3 build.py`.
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein

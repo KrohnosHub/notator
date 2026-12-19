@@ -226,8 +226,14 @@ function clParseGabc(gabc, popts) {
       // Direkt nach einem Trennstrich («(::) ℟. Roráte.()», «Text ohne Noten»): eigener Textblock an dieser Stelle,
       // nicht vor die erste Silbe des nächsten Abschnitts kleben (Build 465)
       let lastEv = null; for (let k = out.events.length - 1; k >= 0; k--) { if (out.events[k].k !== 'brk') { lastEv = out.events[k]; break; } }
-      if (!pendingText && lastEv && (lastEv.k === 'bar' || (lastEv.k === 'text' && lastEv.alone))) {
+      // Ausnahme (Build 478, Meldung Matthias): eine reine Beschriftung wie «<i>Ps.</i>», «Vs.», «℣.» gehört vor die nächste Silbe
+      // («Ps. Cæ-li»), nicht als eigener Block vor den Zeilenumbruch – nur ein Wort, mit Punkt, höchstens 5 Buchstaben.
+      const lbl = String(textHere).replace(/<[^>]*>/g, '').replace(/_/g, '').trim();
+      const isLabel = !/\s/.test(lbl) && /\.$/.test(lbl) && lbl.replace(/[^\p{L}℣℟]/gu, '').length <= 5;
+      if (!pendingText && !isLabel && lastEv && (lastEv.k === 'bar' || (lastEv.k === 'text' && lastEv.alone))) {
         out.events.push({ k: 'text', alone: true, text: textHere });
+      } else if (!pendingText && isLabel && lastEv && lastEv.k === 'bar') {
+        out.events.push({ k: 'text', bar: true, text: textHere });   // wie eine Strich-Beschriftung: vor die erste Silbe danach
       } else if (/<i>|<sp>/i.test(s.raw)) {
         out.events.push({ k: 'text', text: pendingText ? pendingText + ' ' + textHere : textHere }); pendingText = '';
       } else {

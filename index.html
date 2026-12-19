@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-oYe8GWK22wbnLUPWVO3HcAJPaHnYuikavjAMIl4Bm7I=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-s8ta5fZlgD5NpVRQwZH2a/4WBW7Shc09DuGxGZ8Sp6E='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-WFwdyejNAssthSur7d0UOg/WTfYm8tZQGLyaP0KWEDE=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-yEKePGdWjsARj4mEjFyTU16IU0C1/f5WaQmVTtqPeBU='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -9664,7 +9664,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '477';
+const NOTATOR_BUILD_ID = '478';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -17995,8 +17995,14 @@ function clParseGabc(gabc, popts) {
       // Direkt nach einem Trennstrich («(::) ℟. Roráte.()», «Text ohne Noten»): eigener Textblock an dieser Stelle,
       // nicht vor die erste Silbe des nächsten Abschnitts kleben (Build 465)
       let lastEv = null; for (let k = out.events.length - 1; k >= 0; k--) { if (out.events[k].k !== 'brk') { lastEv = out.events[k]; break; } }
-      if (!pendingText && lastEv && (lastEv.k === 'bar' || (lastEv.k === 'text' && lastEv.alone))) {
+      // Ausnahme (Build 478, Meldung Matthias): eine reine Beschriftung wie «<i>Ps.</i>», «Vs.», «℣.» gehört vor die nächste Silbe
+      // («Ps. Cæ-li»), nicht als eigener Block vor den Zeilenumbruch – nur ein Wort, mit Punkt, höchstens 5 Buchstaben.
+      const lbl = String(textHere).replace(/<[^>]*>/g, '').replace(/_/g, '').trim();
+      const isLabel = !/\s/.test(lbl) && /\.$/.test(lbl) && lbl.replace(/[^\p{L}℣℟]/gu, '').length <= 5;
+      if (!pendingText && !isLabel && lastEv && (lastEv.k === 'bar' || (lastEv.k === 'text' && lastEv.alone))) {
         out.events.push({ k: 'text', alone: true, text: textHere });
+      } else if (!pendingText && isLabel && lastEv && lastEv.k === 'bar') {
+        out.events.push({ k: 'text', bar: true, text: textHere });   // wie eine Strich-Beschriftung: vor die erste Silbe danach
       } else if (/<i>|<sp>/i.test(s.raw)) {
         out.events.push({ k: 'text', text: pendingText ? pendingText + ' ' + textHere : textHere }); pendingText = '';
       } else {

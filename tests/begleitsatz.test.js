@@ -247,6 +247,12 @@ function unitTests(env) {
     const tx = ev.find(e => e.k === 'text');
     return (tx && tx.alone && /Roráte/.test(tx.text) && ne && !/Roráte/.test(ne.text)) || JSON.stringify(ev.filter(e => e.k !== 'note' || e.sylStart).map(e => e.k + ':' + (e.text || '')));
   });
+  t('Beschriftung «Ps.» nach Doppelstrich vor der Folgesilbe (Build 478)', () => {
+    const r = cl.clGabcToAbc([{ gabc: '(c4) Sal(f)va(g)tó(h)rem.(g) (::) <i>Ps.</i>() Cæ(f)li(gh) e(h)nár(h)rant(h) (::)' }], {});
+    const abc = r.abc || r.abcAll || '';
+    // «Ps.» als Strich-Beschriftung hinter dem Doppelstrich, vor der ersten Note von «Cæ-li» (kein eigener Textblock davor)
+    return /\|\|\s*"[^"]*Ps\."/.test(abc) && !/w:[^\n]*Ps\./.test(abc) || abc;
+  });
   return out;
 }
 
