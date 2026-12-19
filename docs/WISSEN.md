@@ -532,6 +532,15 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   (wandert mit ihr in die neue Zeile); mehrere Wörter oder längere Wörter («℟. Roráte.», «Dóminus.» aus Build 477) bleiben `alone`.
   Test-Lehre: `tests/begleitsatz.test.js` liest die **gebaute** `index.html` – vorher `python3 build.py`.
 
+- **Feste Zeilenumbrüche in der Orgel (Build 479, 19.12.2026, Meldung Matthias, Rorate):** abcjs streckt jede Zeile ausser der letzten eines Stücks
+  (X:-Blocks) auf die volle Breite (`stretchlast` gilt nur für die letzte). Der Platzhalter `y<n>` am Zeilenende ist **kein fester Leerraum** – abcjs
+  verrechnet ihn beim Strecken mit (gemessen: Notenabstand ≈ K / (n + c)). Die Schätzung `(cap − _w) × NT_LB_PAD` (Zeichen-Breiten) passte deshalb je
+  nach Seitenbreite nicht, und `_forced` fiel weg, wenn die Schätzung die Zeile für fast voll hielt. Jetzt: Platzhalter immer vierstellig (`y0527`,
+  Textlänge bleibt gleich → Klick-/Liqueszenz-Positionen stimmen), nach dem Zeichnen `clFixForcedPads` (`040-rendern-mit-abcjs.js`): Median dx/Dauer
+  der Oberstimmen-Noten (Minimum wird von Vorzeichen verfälscht) gegen den natürlichen Abstand (`clNaturalSpacing`, 240 px je Ganze), Sekante auf
+  1/Abstand, bis 4 Neuzeichnungen. Geprüft mit absichtlich zu kleiner (149 → 834) und zu grosser (2980 → 935) Schätzung: Ziel ±3 % in 2–3 Durchgängen.
+  Volle Zeilen (abcjs staucht) bekommen Platzhalter 1.
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein

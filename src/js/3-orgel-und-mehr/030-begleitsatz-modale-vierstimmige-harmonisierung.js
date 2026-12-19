@@ -488,7 +488,7 @@ function clGabcToAbc(gabcList, opts) {
       else if (u.kind === 'ann') uw = (u.ann || []).join(' ').length * 0.9 + 1;
       else uw = u.t === 'minima' ? 1 : 2;
       if (u.kind === 'syl' && line.some(x => x.kind === 'syl') && (u.lbWant || w + uw > cap)) {
-        line._w = w; line._forced = !!u.lbWant && w + uw <= cap; // fester Umbruch vor vollem Zeilenende
+        line._w = w; line._forced = !!u.lbWant; // fester Umbruch (Build 479: auch bei «fast voller» Schätzung – die Messung nach dem Zeichnen korrigiert)
         lines.push(line); line = []; w = 0;
       }
       line.push(u); w += uw;
@@ -773,8 +773,9 @@ function clGabcToAbc(gabcList, opts) {
       // Fester Zeilenumbruch (Choral ⏎ / Orgel): abcjs würde die kurze Zeile auf
       // die ganze Breite ziehen – unsichtbarer Platzhalter am Ende hält die Noten
       // in normalem Abstand, der Rest der Notenlinie bleibt leer.
-      if (ln._forced && ln._w < cap * 0.85) {
-        const pad = ' y' + Math.max(1, Math.round((cap - ln._w) * NT_LB_PAD));
+      // Build 479: immer vierstellig («y0527») – clRenderAbc misst nach dem Zeichnen und korrigiert den Wert, ohne Textlängen zu ändern
+      if (ln._forced) {
+        const pad = ' y' + String(Math.min(9999, Math.max(1, Math.round((cap - ln._w) * NT_LB_PAD)))).padStart(4, '0');
         music += pad; addLow(pad); lyr.push('*');
       }
       const sPrefix = opts.accomp ? '[V:S] ' : '';

@@ -11,19 +11,29 @@ function clRenderAbc(el, abc, liqChars, staffwidth, onNoteClick, pbRanges) {
   const all = [];
   starts.forEach((st, ti) => {
     const en = ti + 1 < starts.length ? starts[ti + 1] : abc.length;
-    const part = abc.slice(st, en);
+    let part = abc.slice(st, en);
     const div = document.createElement('div');
     div.className = 'cl-tune';
     div.setAttribute('data-tune', ti);
     div.style.position = 'relative';
     el.appendChild(div);
-    const tunes = ABCJS.renderAbc(div, part, {
+    const abcOpts = {
       add_classes: true,
       clickListener: onNoteClick ? function(abcelem, tuneNumber, classes, analysis, drag, ev) { onNoteClick(st + (abcelem.startChar || 0), ev, st + (abcelem.endChar || abcelem.startChar || 0)); } : undefined,
       staffwidth: staffwidth || 740,
       paddingleft: 10, paddingright: 10, paddingbottom: 6, // unten wenig Rand: Abstand zum nächsten Abschnitt wie im Choral
       format: { titlefont: '"Palatino Linotype", Palatino, serif 18', subtitlefont: '"Palatino Linotype", Palatino, serif 13', composerfont: '"Palatino Linotype", Palatino, serif 11 italic', infofont: '"Palatino Linotype", Palatino, serif 11 italic', vocalfont: '"Palatino Linotype", Palatino, serif 13', annotationfont: '"Palatino Linotype", Palatino, serif 13' },
-    });
+    };
+    let tunes = ABCJS.renderAbc(div, part, abcOpts);
+    // Feste Zeilenumbrüche (Build 479, Meldung Matthias): abcjs streckt jede Zeile ausser der letzten auf die volle Breite. Der Platzhalter
+    // «y####» am Zeilenende ist nur geschätzt und wird von abcjs mitgestreckt – deshalb messen und höchstens viermal nachstellen.
+    const padHist = {};
+    for (let it = 0; it < 4; it++) {
+      const fixed = clFixForcedPads(part, tunes, abcOpts, padHist);
+      if (!fixed) break;
+      part = fixed; el.removeChild(div); div.innerHTML = ''; el.appendChild(div);
+      tunes = ABCJS.renderAbc(div, part, abcOpts);
+    }
     // Zeilen (abcjs-l<N>), in denen ein manueller Seitenumbruch beginnt (für Vorschau und PDF)
     div._pbLineNums = [];
     (pbRanges || []).forEach(r => {
@@ -197,4 +207,64 @@ function clAlignVerseNums(el) {
     if (!isFinite(left)) return;
     num.forEach(s => { const w = s.getComputedTextLength(); s.setAttribute('x', (left + w / 2).toFixed(2)); });
   });
+}
+
+// Natürlicher Notenabstand von abcjs (px je Ganze), einmal gemessen an einer kurzen, ungestreckten Zeile
+let _clNatSpacing = null;
+function clNaturalSpacing(opts) {
+  if (_clNatSpacing) return _clNatSpacing;
+  const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden';
+  document.body.appendChild(d);
+  try {
+    const t = ABCJS.renderAbc(d, 'X:1\nL:1/8\nK:C\nC D E F G|]\n', opts)[0];
+    _clNatSpacing = clLineSpacing(t.lines[0]);
+  } catch (e) {}
+  d.remove();
+  return _clNatSpacing;
+}
+// Abstand je Ganze in einer Zeile: Median von dx/Dauer aufeinanderfolgender Noten der Oberstimme
+// (breite Silben machen einzelne Abstände grösser, Vorzeichen kleiner – der Median trifft den Grundabstand)
+function clLineSpacing(line) {
+  const v = line && line.staffGroup && line.staffGroup.voices && line.staffGroup.voices[0]; if (!v) return null;
+  const rs = []; let prev = null;
+  v.children.forEach(c => {
+    if (c.type === 'note' && c.duration > 0) {
+      if (prev) { const r = (c.x - prev.x) / prev.duration; if (r > 0) rs.push(r); }
+      prev = c;
+    } else if (c.type === 'bar') prev = null;
+  });
+  if (!rs.length) return null;
+  rs.sort((a, b) => a - b);
+  return rs[rs.length >> 1];
+}
+// Liefert den Abschnitt mit korrigierten Platzhaltern oder null, wenn alles passt. hist: je Zeilennummer die letzte Messung {y, a}
+function clFixForcedPads(part, tunes, opts, hist) {
+  const nat = clNaturalSpacing(opts); if (!nat) return null;
+  let out = part, changed = false;
+  (tunes || []).forEach(t => (t.lines || []).forEach((line, li) => {
+    if (!line.staffGroup || li === t.lines.length - 1) return;
+    const pads = [];
+    line.staffGroup.voices.forEach(v => {
+      const c = v.children[v.children.length - 1], ae = c && c.abcelem;
+      if (!ae || c.type !== 'rest' || ae.startChar == null) return;
+      const m = /y\d{4}/.exec(part.slice(ae.startChar, ae.endChar + 1));
+      if (m) pads.push(ae.startChar + m.index);
+    });
+    if (!pads.length) return;
+    const y0 = +part.slice(pads[0] + 1, pads[0] + 5);
+    const a = clLineSpacing(line); if (!a) return;
+    const ratio = a / nat;
+    const prev = hist[li]; hist[li] = { y: y0, a };
+    if (window._clPadLog) window._clPadLog.push({ li, y0, a: Math.round(a), nat: Math.round(nat) });
+    if (ratio > 0.97 && ratio < 1.03) return;
+    // Gemessen: Abstand ≈ K / (Platzhalter + c) – der Kehrwert verläuft linear. Erste Schätzung mit c ≈ 0.6 × Satzbreite, danach Sekante auf 1/Abstand.
+    let y1;
+    if (prev && prev.y !== y0 && Math.abs(1 / prev.a - 1 / a) > 1e-7) y1 = y0 + (1 / nat - 1 / a) * (y0 - prev.y) / (1 / a - 1 / prev.a);
+    else { const c = 0.6 * ((opts && opts.staffwidth) || 740); y1 = (y0 + c) * ratio - c; }
+    y1 = Math.min(9999, Math.max(1, Math.round(y1)));
+    if (y1 === y0) return;
+    pads.forEach(ps => { out = out.slice(0, ps) + 'y' + String(y1).padStart(4, '0') + out.slice(ps + 5); });
+    changed = true;
+  }));
+  return changed ? out : null;
 }
