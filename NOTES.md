@@ -1,4 +1,4 @@
-# Notator – Stand Build 482 (21.12.2026)
+# Notator – Stand Build 483 (21.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,11 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 483 (21.12.2026)
+- GregoBase-Suche: Eine Nummer im Feld «erneut suchen» (z. B. «518») wird jetzt als GregoBase-ID geladen (vorher nur im ersten Eingabefeld; sonst still «Keine Ergebnisse», weil die Suche die Indexseite nach dem ersten Buchstaben wählt). Buchnummern («SR 518», «KG …»), Nummerierung und Zeichen vorne werden vor der Suche entfernt; Links im neuen Format (gregobase.net/chant/<id>) gelten als ID.
+- Baut GregoBase die Seiten um (keine Stück-Links im Index), kommt eine deutliche Meldung statt «Keine Ergebnisse».
+- Tests: `tests/gregobase-suche.test.js` (ohne Netz, in «Tests») und `tests/gregobase-live.test.js` (echter Dienst über den Proxy, eigene GitHub-Prüfung «GregoBase live», täglich und bei jedem Push).
 
 ## Build 482 (21.12.2026)
 - Link `#drive=ID&song=Name` (aus dem Schola-Planer): Dateiname kommt jetzt aus Drive statt aus `song=`. Vorher wurde die Drive-Datei beim Speichern in den Registernamen umbenannt («Messe XVII.notator» für Kyrie, Sanctus, Agnus).

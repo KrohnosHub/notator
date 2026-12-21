@@ -85,6 +85,16 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   (máter, nóstra, Jésum) und drucken «æ»; GregoBase lässt diese Akzente weg und schreibt «ae» (geprüft am Salve Regina, 15.11.2026).
 - Psalmtöne aus jgabc (gemeinfrei); Gloria-Patri-Vorlagen aus GregoBase («Gloria Patri I–VIII»).
 
+- **GregoBase-Suche absichern (Build 483, 21.12.2026, Meldung Matthias «schon wieder keine Treffer»):** Diesmal lief GregoBase (Proxy, Index
+  A–Z, Download geprüft); gesucht wurde «518». `gregSearchGregoBase` wählt die Indexseite nach dem **ersten Buchstaben** – beginnt der Begriff mit
+  Ziffer/Zeichen, kam still eine leere Liste. Jetzt: `gregGbCleanQuery` (Buchnummern SR/KG/GL…, Nummerierung, ℣/℟ vorne weg), reine Nummer = ID
+  (`gregGbParseId`, auch bei «erneut suchen» und für Links `/chant/<id>`), Meldung «Kein Titel» statt «Keine Ergebnisse». **Gegen stille Ausfälle:**
+  Index ohne Stück-Links (ausser X, Y – dort gibt es wirklich keine) → Fehler «GregoBase hat seine Seiten verändert». GitHub-Prüfung
+  **«GregoBase live»** (`.github/workflows/gregobase-live.yml`, täglich 04:17 UTC + bei jedem Push) sucht mit Notators eigenem Code beim echten
+  Dienst (Salve Regina, Alleluja→Alleluia, Kyrie, Puer natus; ≥ 500 Links unter S; Download #1143) – schlägt sie fehl, mailt GitHub.
+  In der Cloud-Umgebung ist der Proxy gesperrt: dort nur `tests/gregobase-suche.test.js` (nachgebildeter Index). `tests/gregobase-stichprobe.test.js`
+  lädt noch über `gregobase.selapa.net/download.php` und lief zuletzt aus dem Cache – bei Fehlern dort zuerst die Adresse prüfen.
+
 ## 4a. Silbentrennung (Latein)
 
 - **Regel (festgelegt 15.11.2026, an den Scans des PDF-lesen-Testsets geprüft):** Ein **gedruckter Trennstrich gilt immer**.

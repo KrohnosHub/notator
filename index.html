@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-1kfHJyw0o2QWNlEiOEK89ag+3DWhzAINXYQ5gOFK4b4=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-yXClEGt7Q0lKW0OKPuuvM+erhZl+Y1na3FpYl3/hOdk='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-A5vudVXGtBLv46W9DDw8H/2VehSuOJcjdwPXo7fizYw=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-yXClEGt7Q0lKW0OKPuuvM+erhZl+Y1na3FpYl3/hOdk='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -5787,6 +5787,22 @@ function gregMapGregoBaseHeaderFields(gabcStr) {
   return header.trim() + '\n' + extra + body;
 }
 
+// GregoBase-ID aus einer Eingabe lesen (Build 483): «518», «#518», «ID 518», Links im alten (chant.php?id=518) und neuen
+// Format (gregobase.net/chant/518). null = keine ID.
+function gregGbParseId(s) {
+  s = String(s || '').trim();
+  const m = /^(?:#|id\s*:?\s*)?(\d{1,6})$/i.exec(s) || /gregobase[^\s]*?(?:[?&]id=|\/chant\/)(\d+)/i.exec(s);
+  return m ? m[1] : null;
+}
+// Suchbegriff bereinigen (Build 483): Buchnummern («SR 518», «KG 518», «GL 123»), Nummerierung («1.»), ℣/℟, Anführungszeichen
+// vorne weg. Die Suche wählt die Indexseite nach dem ersten Buchstaben – ein Titel, der mit Ziffer oder Zeichen beginnt, fand nie etwas.
+function gregGbCleanQuery(s) {
+  return String(s || '')
+    .replace(/\b(?:SR|KG|GL|GR|LU|AM|AR|LH|GT)\s*\d+[a-z]?\b/gi, ' ')
+    .replace(/^[\s\d.,;:()\[\]«»"'„“”‚‘’*℣℟+\-–—]+/, '')
+    .replace(/\s+/g, ' ').trim();
+}
+const GREG_GB_NO_TITLE = 'Kein Titel zum Suchen';
 async function gregSearchGregoBase(incipit, opts) {
   const loose = !!(opts && opts.loose);
   // CORRECTION (Session 17): an earlier version of this comment assumed
@@ -5808,8 +5824,10 @@ async function gregSearchGregoBase(incipit, opts) {
   if (location.protocol === 'file:') {
     throw new Error('GregoBase-Abgleich übersprungen: Datei läuft als file:// (per Doppelklick geöffnet) — bitte über Notator_starten.bat starten (echter lokaler Server inkl. GregoBase-Proxy, nötig weil gregobase.selapa.net keine direkten Browser-Zugriffe von fremden Seiten erlaubt).');
   }
-  const firstLetter = incipit.normalize('NFD').replace(/[\u0300-\u036f]/g, '')[0].toUpperCase();
-  if (!/[A-Z]/.test(firstLetter)) return [];
+  incipit = gregGbCleanQuery(incipit);
+  const lm = /[A-Za-z]/.exec(incipit.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[æÆ]/g, 'a').replace(/[œŒ]/g, 'o'));
+  if (!lm) { const e = new Error(GREG_GB_NO_TITLE); e.noTitle = true; throw e; }
+  const firstLetter = lm[0].toUpperCase();
   const gbProxyBase = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? '' : 'https://notator-gregobase-proxy.matthias-krohn.workers.dev';
   // I und J: GregoBase führt «Iesu …» unter I, «Jesu …» unter J – beide Seiten lesen (Build 474)
   let html = '';
@@ -5832,6 +5850,13 @@ async function gregSearchGregoBase(incipit, opts) {
   // markup is, the browser parses it the same way it would for
   // display, and querySelectorAll finds every real link reliably.
   const doc = new DOMParser().parseFromString(html, 'text/html');
+  // Build 483: Hat GregoBase die Seite umgebaut (wie im Dezember 2026: /chant/<id> statt chant.php?id=), findet der Parser keine
+  // Stück-Links mehr – das war bisher nur «Keine Ergebnisse». Jetzt deutliche Meldung (X und Y haben wirklich keine Einträge).
+  const chantLinks = doc.querySelectorAll('a[href*="chant.php?id="], a[href*="/chant/"]').length;
+  if (!chantLinks && !/^[XY]$/.test(firstLetter)) {
+    const e = new Error('GregoBase hat seine Seiten verändert (Index ohne erkennbare Stück-Links) – Notator muss angepasst werden.');
+    e.structure = true; throw e;
+  }
   const seenIds = new Set();
   // GregoBase-Umbau (Dezember 2026, gregobase.net): Links «/chant/1234» statt «chant.php?id=1234» – beide Formate lesen (Build 474)
   doc.querySelectorAll('a[href*="chant.php?id="], a[href*="/chant/"]').forEach(a => {
@@ -6066,7 +6091,7 @@ function gregPickGregoBaseMatchModal(matches, incipit, noneBtnLabel, similar) {
 function gregNoMatchModal(query, wasLoose, errMsg) {
   return new Promise(resolve => {
     const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    showModal(errMsg ? '⚠️ GregoBase nicht erreichbar' : '🔍 Keine Ergebnisse', '', []);
+    showModal(errMsg ? (/^„/.test(errMsg) ? '🔍 Kein Titel' : /^GregoBase HTTP|Failed to fetch|NetworkError|Load failed/i.test(errMsg) ? '⚠️ GregoBase nicht erreichbar' : '⚠️ GregoBase-Problem') : '🔍 Keine Ergebnisse', '', []);
     document.getElementById('modal-body').innerHTML =
       '<p style="font-size:13px;margin:0 0 8px"><b>' + (errMsg ? esc(errMsg) : (wasLoose ? 'Auch keine ähnlichen Stücke in GregoBase gefunden.' : 'Keine Ergebnisse in GregoBase gefunden.')) + '</b></p>' +
       '<p style="font-size:12px;color:var(--ink2);margin:0 0 8px">Gesucht: „' + esc(query) + '“</p>' +
@@ -6097,14 +6122,17 @@ async function gregImportSongFromGregoBase(preset) {
   const incipit = (typeof preset === 'string' && preset.trim()) ? preset.trim() : (window.prompt('Titel / Textanfang (Incipit) oder GregoBase-ID (z.B. 1143 oder #1143 oder GregoBase-Link):', '') || '').trim();
   if (!incipit) return;
   // GregoBase-ID direkt: «1143», «#1143», «ID 1143» oder Link …chant.php?id=1143
-  const idM = /^(?:#|id\s*:?\s*)?(\d{1,6})$/i.exec(incipit) || /gregobase[^\s]*[?&]id=(\d+)/i.exec(incipit);
+  let idM = gregGbParseId(incipit);
   try {
-    let query = incipit, loose = false, picked = null;
-    if (idM) picked = { id: idM[1], title: '#' + idM[1], source: 'GregoBase' };
-    else gregGst('Suche "' + incipit + '" in GregoBase…');
+    let query = gregGbCleanQuery(incipit) || incipit, loose = false, picked = null;
+    if (idM) picked = { id: idM, title: '#' + idM, source: 'GregoBase' };
+    else gregGst('Suche "' + query + '" in GregoBase…');
     for (let guard = 0; guard < 8 && !picked; guard++) {
+      const qId = gregGbParseId(query);   // Nummer im Feld «erneut suchen» = GregoBase-ID (Build 483)
+      if (qId) { idM = qId; picked = { id: qId, title: '#' + qId, source: 'GregoBase' }; break; }
       let matches = [], err = '';
-      try { matches = await gregSearchGregoBase(query, { loose }); } catch (e) { err = e.message || String(e); }
+      try { matches = await gregSearchGregoBase(query, { loose }); }
+      catch (e) { err = e.noTitle ? '„' + query + '“ enthält keinen Titel. Titel oder Textanfang eingeben – eine reine Nummer gilt als GregoBase-ID.' : (e.message || String(e)); }
       if (matches.length) {
         picked = await gregPickGregoBaseMatchModal(matches, query, 'Keine davon — abbrechen', loose);
         break;
@@ -9684,7 +9712,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '482';
+const NOTATOR_BUILD_ID = '483';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
