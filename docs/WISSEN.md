@@ -550,6 +550,8 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   **Lehre zum Build-Erhöhen:** `NOTATOR_BUILD_ID` steht in `190-autosave.js` zweimal (Konstante und Suchmuster der Update-Prüfung) –
   nur die Zeile `const NOTATOR_BUILD_ID = '…'` ersetzen (ein `sed` auf das Muster hatte in Build 473 den Update-Hinweis abgeschaltet).
 
+- **Dateiname bei `#drive=…&song=…` (Build 482, 21.12.2026, Meldung Matthias):** Der Schola-Planer öffnet Stücke mit `#drive=ID&song=<Registername>`. `ntOpenSongDriveFirst` nahm `song=` als Dateinamen; Speichern benannte die Drive-Datei dann um (Kyrie 1, Sanctus, Agnus hiessen alle «Messe XVII.notator», Abgleich im Planer verwechselte sie). Jetzt wird der Name per `files.get` aus Drive gelesen (Fallback: alter Weg). Schon umbenannte Dateien müssen von Hand zurückbenannt werden (Bibliothek ✎ oder Drive).
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein

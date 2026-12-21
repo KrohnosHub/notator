@@ -203,7 +203,14 @@ function ntOpenSongDriveFirst(title, driveId) {
     }).catch(err => { gregGst('Drive-Suche nicht möglich (' + err.message + ')'); toGb(); });
   };
   const withToken = () => {
-    if (driveId) gregLibLoadDrive({ id: driveId, name: (title || 'Stück') + '.notator', modifiedTime: new Date().toISOString() }, search);
+    // Build 482: echten Dateinamen aus Drive lesen – der Titel im Link (song=) ist der Registername im Schola-Planer («Messe XVII»);
+    // als Dateiname benutzt, hat er beim Speichern die Drive-Datei umbenannt (Kyrie/Sanctus/Agnus hiessen alle «Messe XVII.notator»).
+    if (driveId) {
+      const fallback = () => gregLibLoadDrive({ id: driveId, name: (title || 'Stück') + '.notator', modifiedTime: new Date().toISOString() }, search);
+      gdFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(driveId) + '?fields=id,name,modifiedTime,appProperties', {}, false)
+        .then(r => r.json()).then(meta => { if (meta && meta.id && meta.name) gregLibLoadDrive(meta, search); else fallback(); })
+        .catch(fallback);
+    }
     else search();
   };
   if (!gdConfigured()) { toGb(); return; }
