@@ -342,7 +342,7 @@ function clGabcToAbc(gabcList, opts) {
   let fin, origPc, targetPc, tgt, d, semi, sigFifths, keyAlt, keyTonic, abcKey, bVar;
   const computeT = (parsedX, gabcX, tpc) => {
     fin = clFinalis(parsedX);
-    const baseFifths = clBaseKeyFifths(gabcX);
+    const baseFifths = clBaseKeyFifths(gabcX, parsedX);
     origPc = clPcOf(clMod(fin.D, 7), fin.alt);
     targetPc = (tpc === null || tpc === undefined) ? origPc : tpc;
     tgt = clBestTarget(targetPc, fin, baseFifths) || { step: clMod(fin.D, 7), alt: fin.alt, sigFifths: baseFifths, modeIdx: clModeIndex(clMod(fin.D, 7), baseFifths) };

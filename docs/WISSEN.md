@@ -562,6 +562,13 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 
 - **Dateiname bei `#drive=…&song=…` (Build 482, 21.12.2026, Meldung Matthias):** Der Schola-Planer öffnet Stücke mit `#drive=ID&song=<Registername>`. `ntOpenSongDriveFirst` nahm `song=` als Dateinamen; Speichern benannte die Drive-Datei dann um (Kyrie 1, Sanctus, Agnus hiessen alle «Messe XVII.notator», Abgleich im Planer verwechselte sie). Jetzt wird der Name per `files.get` aus Drive gelesen (Fallback: alter Weg). Schon umbenannte Dateien müssen von Hand zurückbenannt werden (Bibliothek ✎ oder Drive).
 
+- **Vorzeichnung aus der Melodie (Build 484, 21.12.2026, Meldung Matthias, Credo III):** `clBaseKeyFifths` las nur den Schlüssel (cb → 1♭).
+  GregoBase setzt das b oft vor jede Note («u(gxg)num», c3) – Credo III wurde F lydisch → nach D transponiert 3♯ mit aufgelösten gis.
+  Jetzt mit `parsed`: b-Stufe mind. 3-mal als b und mehr als doppelt so oft wie h → 1♭ (umgekehrt → keine), sonst Schlüssel. Bewusst
+  nicht «einfache Mehrheit»: ein einzelnes b im 1. Modus machte D dorisch zu D äolisch und änderte auch Akkorde weit weg davon
+  (Begleitsatz-Schnappschuss modus1). Gilt für Grundton-Auswahl und Satz (`050`, `030`). Wie viele bestehende Stücke dadurch eine
+  andere Vorzeichnung/Harmonisierung bekommen, ist nicht gemessen (nur Stücke mit vielen b und c-/f-Schlüssel ohne b).
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein

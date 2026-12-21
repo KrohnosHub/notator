@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-A5vudVXGtBLv46W9DDw8H/2VehSuOJcjdwPXo7fizYw=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-yXClEGt7Q0lKW0OKPuuvM+erhZl+Y1na3FpYl3/hOdk='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-TcIKTTpO1pzfwy4BegsV6MPk0PKNAJFODn7iSh0H6Lg=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-2Tf2DgocwRrL8IKM8Bf4ejd8a+A++8FvhQ8dA1xBP2g='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -9712,7 +9712,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '483';
+const NOTATOR_BUILD_ID = '484';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -18082,10 +18082,21 @@ function clFinalis(parsed) {
 }
 
 // Tonart-Info zur Finalis inkl. Ausgangsvorzeichnung (0 oder 1 b bei cb-Schlüssel)
-function clBaseKeyFifths(gabc) {
+// Build 484 (Meldung Matthias, Credo III): Viele GregoBase-Stücke setzen das b nicht in den Schlüssel, sondern vor jede Note
+// («(ix)i»). Nur nach dem Schlüssel wurde Credo III (alle 33 h als b) zu «F lydisch» → D lydisch (3♯) mit lauter aufgelösten gis.
+// Mit `parsed` entscheidet die Melodie, aber nur bei klarer Mehrheit (mind. 3-mal und mehr als doppelt so oft wie die andere Form):
+// ein gelegentliches b im 1. Modus («mo(ixi)di») soll D dorisch nicht zu D äolisch machen – das änderte auch die Akkorde
+// weit weg davon (Begleitsatz-Schnappschuss modus1). Sonst gilt der Schlüssel.
+function clBaseKeyFifths(gabc, parsed) {
   const body = gabc.includes('%%') ? gabc.slice(gabc.indexOf('%%') + 2) : gabc;
   const m = body.match(/\(\s*(c|f)(b?)[1-5]/);
-  return m && m[2] === 'b' ? -1 : 0;
+  const clefBase = m && m[2] === 'b' ? -1 : 0;
+  if (!parsed || !parsed.events) return clefBase;
+  let flat = 0, nat = 0;
+  parsed.events.forEach(e => { if (e.k === 'note' && clMod(e.D, 7) === 6) { if (e.alt === -1) flat++; else if (e.alt === 0) nat++; } });
+  if (flat >= 3 && flat > 2 * nat) return -1;
+  if (nat >= 3 && nat > 2 * flat) return 0;
+  return clefBase;
 }
 
 function clModeIndex(finalisStep, baseFifths) {
@@ -18550,7 +18561,7 @@ function clGabcToAbc(gabcList, opts) {
   let fin, origPc, targetPc, tgt, d, semi, sigFifths, keyAlt, keyTonic, abcKey, bVar;
   const computeT = (parsedX, gabcX, tpc) => {
     fin = clFinalis(parsedX);
-    const baseFifths = clBaseKeyFifths(gabcX);
+    const baseFifths = clBaseKeyFifths(gabcX, parsedX);
     origPc = clPcOf(clMod(fin.D, 7), fin.alt);
     targetPc = (tpc === null || tpc === undefined) ? origPc : tpc;
     tgt = clBestTarget(targetPc, fin, baseFifths) || { step: clMod(fin.D, 7), alt: fin.alt, sigFifths: baseFifths, modeIdx: clModeIndex(clMod(fin.D, 7), baseFifths) };
@@ -19442,7 +19453,7 @@ function clFillTargetSelect() {
   const cfg = clCfg(clSel);
   const parsed = clParseGabc(lsec.gabc, { flatToBar: !!clState.flatToBar });
   const fin = clFinalis(parsed);
-  const base = clBaseKeyFifths(lsec.gabc);
+  const base = clBaseKeyFifths(lsec.gabc, parsed);
   const origPc = clPcOf(clMod(fin.D, 7), fin.alt);
   for (let k = 0; k < 12; k++) {
     const pc = clMod(origPc + k, 12);

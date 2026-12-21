@@ -160,7 +160,7 @@ function clFillTargetSelect() {
   const cfg = clCfg(clSel);
   const parsed = clParseGabc(lsec.gabc, { flatToBar: !!clState.flatToBar });
   const fin = clFinalis(parsed);
-  const base = clBaseKeyFifths(lsec.gabc);
+  const base = clBaseKeyFifths(lsec.gabc, parsed);
   const origPc = clPcOf(clMod(fin.D, 7), fin.alt);
   for (let k = 0; k < 12; k++) {
     const pc = clMod(origPc + k, 12);

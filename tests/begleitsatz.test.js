@@ -253,6 +253,13 @@ function unitTests(env) {
     // «Ps.» als Strich-Beschriftung hinter dem Doppelstrich, vor der ersten Note von «Cæ-li» (kein eigener Textblock davor)
     return /\|\|\s*"[^"]*Ps\."/.test(abc) && !/w:[^\n]*Ps\./.test(abc) || abc;
   });
+  // Build 484 (Meldung Matthias, Credo III): b vor jeder Note statt im Schlüssel → Vorzeichnung aus der Melodie
+  t('Tonart: b in der Melodie statt im Schlüssel (Credo III, F → D)', () => {
+    const g = '(c3) Cre(h)do(f) in(d) u(gxg)num(f) De(fvED)um,(d) (::) Pa(gxfg)trem(f) om(h)ni(f)po(d)tén(e)tem,(d) (;) fa(d)ctó(f)rem(gxg) cae(h)li(h) et(h) ter(i)ræ,(h) (;) et(h) in(f)vi(d)si(gxg)bí(fde)li(e)um.(d) (::)';
+    const r = cl.clGabcToAbc([{ gabc: g }], { targetPc: 2 });
+    const r1 = cl.clGabcToAbc([{ gabc: '(c4) Tes(d)ti(f)mó(h)ni(h)um(hg) (,) mo(h)di(ixi) pri(h)mi(g) (;) de(f)cán(gh)tat(g) cho(f)rus(e) (:) in(d) fi(f)ne(e) re(d)quí(dc)es(d.)cit.(d.) (::)' }], {});
+    return (r.info.sigText === '2♯' && r.info.modeName === 'ionisch' && r1.info.modeName === 'dorisch') || (r.info.sigText + ' ' + r.info.modeName + ' / ' + r1.info.modeName);
+  });
   return out;
 }
 

@@ -264,10 +264,21 @@ function clFinalis(parsed) {
 }
 
 // Tonart-Info zur Finalis inkl. Ausgangsvorzeichnung (0 oder 1 b bei cb-Schlüssel)
-function clBaseKeyFifths(gabc) {
+// Build 484 (Meldung Matthias, Credo III): Viele GregoBase-Stücke setzen das b nicht in den Schlüssel, sondern vor jede Note
+// («(ix)i»). Nur nach dem Schlüssel wurde Credo III (alle 33 h als b) zu «F lydisch» → D lydisch (3♯) mit lauter aufgelösten gis.
+// Mit `parsed` entscheidet die Melodie, aber nur bei klarer Mehrheit (mind. 3-mal und mehr als doppelt so oft wie die andere Form):
+// ein gelegentliches b im 1. Modus («mo(ixi)di») soll D dorisch nicht zu D äolisch machen – das änderte auch die Akkorde
+// weit weg davon (Begleitsatz-Schnappschuss modus1). Sonst gilt der Schlüssel.
+function clBaseKeyFifths(gabc, parsed) {
   const body = gabc.includes('%%') ? gabc.slice(gabc.indexOf('%%') + 2) : gabc;
   const m = body.match(/\(\s*(c|f)(b?)[1-5]/);
-  return m && m[2] === 'b' ? -1 : 0;
+  const clefBase = m && m[2] === 'b' ? -1 : 0;
+  if (!parsed || !parsed.events) return clefBase;
+  let flat = 0, nat = 0;
+  parsed.events.forEach(e => { if (e.k === 'note' && clMod(e.D, 7) === 6) { if (e.alt === -1) flat++; else if (e.alt === 0) nat++; } });
+  if (flat >= 3 && flat > 2 * nat) return -1;
+  if (nat >= 3 && nat > 2 * flat) return 0;
+  return clefBase;
 }
 
 function clModeIndex(finalisStep, baseFifths) {
