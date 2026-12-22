@@ -400,6 +400,7 @@ function ntNewPiece() {
     gregLibCurrentId = null; ntSetTrashedOpen(false);
     try { if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     ntMarkClean();
+    if (ntIsTablet() && window._gregMode === 'view') gregSetMode('edit');   // leeres Blatt: gleich mit Werkzeugleiste
     gregGst('Neues, leeres Stück');
   };
   if (window._ntMappeBusy || !ntIsDirty()) { go(); return; }
@@ -417,7 +418,7 @@ function gregLibApplyRecord(rec, sourceLabel, trashed) {
   gregLibCurrentId = rec.id;
   gregRefreshList();
   closeModal();
-  if (typeof gregMobileSetEditMode === 'function' && gregIsMobileViewport()) gregMobileSetEditMode(false); // Handy: frisch geladenes Stück erst in der Ansicht zeigen
+  if (typeof gregMobileSetEditMode === 'function' && ntStartsInView()) gregMobileSetEditMode(false); // Handy, Tablet: frisch geladenes Stück erst in der Ansicht zeigen
   gregGst('Geladen (' + sourceLabel + '): "' + rec.title + '"');
   ntTrashMarkTitles();
   setTimeout(ntGpOffer, 900);

@@ -569,6 +569,11 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   (Begleitsatz-Schnappschuss modus1). Gilt für Grundton-Auswahl und Satz (`050`, `030`). Wie viele bestehende Stücke dadurch eine
   andere Vorzeichnung/Harmonisierung bekommen, ist nicht gemessen (nur Stücke mit vielen b und c-/f-Schlüssel ohne b).
 
+- **Tablet startet in «Ansehen» (Build 485, 22.12.2026, Meldung Matthias):** Über 700 px galt das Tablet als PC und startete in «Details»: hochkant
+  (800 px) blieben den Noten 422 px Breite, darüber 450 px Werkzeugleiste. `ntIsTablet()` = kein Handy + `(pointer: coarse)` (PC mit Touchbildschirm
+  zählt nicht). Nur der **Start** und das Laden sind wie am Handy (`ntStartsInView()`), das Layout bleibt das vom PC (Seitenansicht, Leisten).
+  Nur mit emulierten Tablets geprüft (800 × 1280 und 1280 × 800), nicht auf Matthias' Gerät.
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein

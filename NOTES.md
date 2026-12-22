@@ -1,4 +1,4 @@
-# Notator – Stand Build 484 (21.12.2026)
+# Notator – Stand Build 485 (22.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 485 (22.12.2026)
+- Tablet: Start wie auf dem Handy in «Ansehen» (Choral und Orgel, nur Noten); aus der Bibliothek geöffnete Stücke ebenso, leerer Start zeigt die Bibliothek, «Neues Stück» öffnet mit Werkzeugleiste. Bisher galt der PC-Start («Details» bzw. letzter Modus). PC und Handy unverändert. Test `tests/tablet-start.test.js`.
 
 ## Build 484 (21.12.2026)
 - Orgel, Tonart: Die Vorzeichnung kam nur aus dem Schlüssel. Stücke, die das b vor jede Note setzen statt in den Schlüssel (Credo III: alle 33 h als b), wurden lydisch statt ionisch gelesen – Credo III nach D: 3♯ mit lauter aufgelösten gis statt D-Dur (2♯). Jetzt entscheidet die Melodie bei klarer Mehrheit (b mind. 3-mal und mehr als doppelt so oft wie h, bzw. umgekehrt); ein gelegentliches b ändert den Modus nicht.

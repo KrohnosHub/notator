@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-TcIKTTpO1pzfwy4BegsV6MPk0PKNAJFODn7iSh0H6Lg=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-2Tf2DgocwRrL8IKM8Bf4ejd8a+A++8FvhQ8dA1xBP2g='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-FrFpLEGg7NjEQN7b8UU+0+Zo1r9iDac0x9oW8uW2j3s=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-hbcp8npVYEvBPSPWG6ysmPHsY4YI3XPZOA4aRf8XDmE='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -9712,7 +9712,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '484';
+const NOTATOR_BUILD_ID = '485';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -10576,6 +10576,7 @@ function ntNewPiece() {
     gregLibCurrentId = null; ntSetTrashedOpen(false);
     try { if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     ntMarkClean();
+    if (ntIsTablet() && window._gregMode === 'view') gregSetMode('edit');   // leeres Blatt: gleich mit Werkzeugleiste
     gregGst('Neues, leeres Stück');
   };
   if (window._ntMappeBusy || !ntIsDirty()) { go(); return; }
@@ -10593,7 +10594,7 @@ function gregLibApplyRecord(rec, sourceLabel, trashed) {
   gregLibCurrentId = rec.id;
   gregRefreshList();
   closeModal();
-  if (typeof gregMobileSetEditMode === 'function' && gregIsMobileViewport()) gregMobileSetEditMode(false); // Handy: frisch geladenes Stück erst in der Ansicht zeigen
+  if (typeof gregMobileSetEditMode === 'function' && ntStartsInView()) gregMobileSetEditMode(false); // Handy, Tablet: frisch geladenes Stück erst in der Ansicht zeigen
   gregGst('Geladen (' + sourceLabel + '): "' + rec.title + '"');
   ntTrashMarkTitles();
   setTimeout(ntGpOffer, 900);
@@ -11258,6 +11259,12 @@ function gregLibShowModal() {
 function gregIsMobileViewport() {
   return window.matchMedia('(max-width: 700px)').matches;
 }
+// Tablet (Build 485): Touch als Hauptzeiger, aber breiter als das Handy. Layout wie am PC, Start wie auf dem Handy in «Ansehen».
+// PC mit Touchbildschirm zählt nicht (Hauptzeiger ist dort die Maus/das Touchpad).
+function ntIsTablet() {
+  try { return !gregIsMobileViewport() && window.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; }
+}
+function ntStartsInView() { return gregIsMobileViewport() || ntIsTablet(); }
 
 let _gregMobileScaleTimer = null;
 function gregScheduleMobileScale() {
@@ -11693,19 +11700,20 @@ function gregMobileInit() {
   window.addEventListener('resize', gregScheduleMobileScale);
   window.addEventListener('orientationchange', gregScheduleMobileScale);
   gregMobileSyncTitle();
-  // Ansicht/Bearbeiten: Handy startet in der Anzeige, PC im zuletzt gewählten Modus (Standard: Bearbeiten)
+  // Ansicht/Bearbeiten: Handy und Tablet starten in der Anzeige (Choral und Orgel), PC im zuletzt gewählten Modus (Standard: Bearbeiten)
   let gv = null; try { gv = localStorage.getItem('notatorGregView'); } catch (e) {}
   gregSideRestructure();
-  if (gregIsMobileViewport()) gregSetMode('view');
+  if (ntStartsInView()) gregSetMode('view');
   else { let m = null; try { m = localStorage.getItem('notatorGregMode'); } catch (e) {} gregSetMode(m || (gv === 'view' ? 'view' : 'details')); }
+  if (ntIsTablet()) { const u = clUi(); if (!u.view) { u.view = true; clSaveUi(u); } }
   try { if (localStorage.getItem('notatorQbSigns') === '1') gregQbSignsToggle(true); } catch (e) {}
   gregScheduleMobileScale();
-  // Landet man auf dem Handy auf einer leeren Seite (kein Autosave aus
+  // Landet man auf dem Handy oder Tablet auf einer leeren Seite (kein Autosave aus
   // einer vorherigen Sitzung), gleich die Bibliotheksliste zeigen statt
   // eines leeren Editors — auf dem PC bleibt das Verhalten unverändert.
   // Nicht bei eingehendem Link (#song=… / #drive=… / #n=…): dort öffnet ntSongCheckIncoming das Stück.
   const incomingLink = /[#&](song|drive|n)=/.test(location.hash || '');
-  if (gregIsMobileViewport() && gregEntries.length === 0 && !incomingLink) {
+  if (ntStartsInView() && gregEntries.length === 0 && !incomingLink) {
     setTimeout(function() {
       const open = document.getElementById('modal-bg') && document.getElementById('modal-bg').classList.contains('open');
       if (gregEntries.length === 0 && !open && !window._ntIncomingHandled) gregLibShowModal();
@@ -19623,8 +19631,8 @@ function clRenderInner() {
 // ── Anzeige/Bearbeiten, Menü, (geräte-lokal gespeichert) ──
 function clUi() {
   let u = null; try { u = JSON.parse(localStorage.getItem('notatorClUi') || 'null'); } catch (e) {}
-  if (!u) u = { view: gregIsMobileViewport(), menu: !gregIsMobileViewport() };
-  if (u.lvl == null) u.lvl = gregIsMobileViewport() ? 1 : 2; // Menü im Bearbeiten: 2 voll, 1 kompakt, 0 aus
+  if (!u) u = { view: ntStartsInView(), menu: !gregIsMobileViewport() };
+  if (u.lvl == null) u.lvl = ntStartsInView() ? 1 : 2; // Menü im Bearbeiten: 2 voll, 1 kompakt, 0 aus
   return u;
 }
 function clSaveUi(u) { try { localStorage.setItem('notatorClUi', JSON.stringify(u)); } catch (e) {} }

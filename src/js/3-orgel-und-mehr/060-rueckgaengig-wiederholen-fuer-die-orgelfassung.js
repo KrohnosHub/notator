@@ -112,8 +112,8 @@ function clRenderInner() {
 // ── Anzeige/Bearbeiten, Menü, (geräte-lokal gespeichert) ──
 function clUi() {
   let u = null; try { u = JSON.parse(localStorage.getItem('notatorClUi') || 'null'); } catch (e) {}
-  if (!u) u = { view: gregIsMobileViewport(), menu: !gregIsMobileViewport() };
-  if (u.lvl == null) u.lvl = gregIsMobileViewport() ? 1 : 2; // Menü im Bearbeiten: 2 voll, 1 kompakt, 0 aus
+  if (!u) u = { view: ntStartsInView(), menu: !gregIsMobileViewport() };
+  if (u.lvl == null) u.lvl = ntStartsInView() ? 1 : 2; // Menü im Bearbeiten: 2 voll, 1 kompakt, 0 aus
   return u;
 }
 function clSaveUi(u) { try { localStorage.setItem('notatorClUi', JSON.stringify(u)); } catch (e) {} }

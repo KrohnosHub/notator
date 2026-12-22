@@ -333,19 +333,20 @@ function gregMobileInit() {
   window.addEventListener('resize', gregScheduleMobileScale);
   window.addEventListener('orientationchange', gregScheduleMobileScale);
   gregMobileSyncTitle();
-  // Ansicht/Bearbeiten: Handy startet in der Anzeige, PC im zuletzt gewählten Modus (Standard: Bearbeiten)
+  // Ansicht/Bearbeiten: Handy und Tablet starten in der Anzeige (Choral und Orgel), PC im zuletzt gewählten Modus (Standard: Bearbeiten)
   let gv = null; try { gv = localStorage.getItem('notatorGregView'); } catch (e) {}
   gregSideRestructure();
-  if (gregIsMobileViewport()) gregSetMode('view');
+  if (ntStartsInView()) gregSetMode('view');
   else { let m = null; try { m = localStorage.getItem('notatorGregMode'); } catch (e) {} gregSetMode(m || (gv === 'view' ? 'view' : 'details')); }
+  if (ntIsTablet()) { const u = clUi(); if (!u.view) { u.view = true; clSaveUi(u); } }
   try { if (localStorage.getItem('notatorQbSigns') === '1') gregQbSignsToggle(true); } catch (e) {}
   gregScheduleMobileScale();
-  // Landet man auf dem Handy auf einer leeren Seite (kein Autosave aus
+  // Landet man auf dem Handy oder Tablet auf einer leeren Seite (kein Autosave aus
   // einer vorherigen Sitzung), gleich die Bibliotheksliste zeigen statt
   // eines leeren Editors — auf dem PC bleibt das Verhalten unverändert.
   // Nicht bei eingehendem Link (#song=… / #drive=… / #n=…): dort öffnet ntSongCheckIncoming das Stück.
   const incomingLink = /[#&](song|drive|n)=/.test(location.hash || '');
-  if (gregIsMobileViewport() && gregEntries.length === 0 && !incomingLink) {
+  if (ntStartsInView() && gregEntries.length === 0 && !incomingLink) {
     setTimeout(function() {
       const open = document.getElementById('modal-bg') && document.getElementById('modal-bg').classList.contains('open');
       if (gregEntries.length === 0 && !open && !window._ntIncomingHandled) gregLibShowModal();

@@ -48,6 +48,8 @@ jobs:
         run: node tests/einfuegen.test.js
       - name: Stücke mit mehreren Abschnitten nacheinander öffnen
         run: node tests/abschnitte-laden.test.js
+      - name: Startansicht Handy/Tablet/PC
+        run: node tests/tablet-start.test.js
       - name: GregoBase-Suche (ohne Netz; Bereinigung, ID, Umbau-Meldung)
         run: node tests/gregobase-suche.test.js
       - name: CSP – externe Bibliotheken laden, fremde Skripte blockiert (echte CDNs)

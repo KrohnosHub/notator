@@ -11,6 +11,12 @@
 function gregIsMobileViewport() {
   return window.matchMedia('(max-width: 700px)').matches;
 }
+// Tablet (Build 485): Touch als Hauptzeiger, aber breiter als das Handy. Layout wie am PC, Start wie auf dem Handy in «Ansehen».
+// PC mit Touchbildschirm zählt nicht (Hauptzeiger ist dort die Maus/das Touchpad).
+function ntIsTablet() {
+  try { return !gregIsMobileViewport() && window.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; }
+}
+function ntStartsInView() { return gregIsMobileViewport() || ntIsTablet(); }
 
 let _gregMobileScaleTimer = null;
 function gregScheduleMobileScale() {
