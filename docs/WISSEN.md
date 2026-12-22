@@ -574,6 +574,10 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   zählt nicht). Nur der **Start** und das Laden sind wie am Handy (`ntStartsInView()`), das Layout bleibt das vom PC (Seitenansicht, Leisten).
   Nur mit emulierten Tablets geprüft (800 × 1280 und 1280 × 800), nicht auf Matthias' Gerät.
 
+- **Kopfzeile (Build 486, 22.12.2026, Meldung Matthias):** Spalten `1fr auto 1fr` mit `min-width:0` lassen den Inhalt rechts überlaufen – der Netzstatus lag
+  unter «Orgel». Jetzt rechts `minmax(max-content,1fr)`, der Titel gibt nach. Klassenname `on` am Netzstatus kollidierte mit `.b.on` (aktiver Knopf, braun):
+  deshalb `.b.nt-net.on`. Neue Knöpfe in der Kopfzeile mit `tests/kopfzeile.test.js` prüfen (320–1280 px, mit «Installieren»).
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein

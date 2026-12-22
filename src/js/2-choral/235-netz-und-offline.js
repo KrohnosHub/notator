@@ -6,7 +6,9 @@ let ntOffBusy = false;
 function ntNetShow() {
   const e = document.getElementById('nt-net'); if (!e) return;
   e.className = 'b nt-net ' + (NT_NET.ok ? 'on' : 'off');
-  e.textContent = (NT_NET.ok ? '● Online' : '● Offline');
+  // Handy: nur das Zeichen (✕ statt ●, damit «offline» nicht allein an der Farbe hängt), sonst mit Wort (Build 486)
+  e.innerHTML = '<span class="nt-net-z">' + (NT_NET.ok ? '●' : '✕') + '</span><span class="nt-net-t"> ' + (NT_NET.ok ? 'Online' : 'Offline') + '</span>';
+  e.setAttribute('aria-label', NT_NET.ok ? 'Online' : 'Offline');
   e.title = NT_NET.ok ? 'Internet erreichbar (WLAN oder Hotspot) – für Offline-Stand tippen'
     : 'Kein Internet – WLAN oder Hotspot des Handys prüfen. Die lokale Bibliothek bleibt nutzbar. Tippen für Offline-Stand.';
 }

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-FrFpLEGg7NjEQN7b8UU+0+Zo1r9iDac0x9oW8uW2j3s=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-hbcp8npVYEvBPSPWG6ysmPHsY4YI3XPZOA4aRf8XDmE='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-TcpvDx37ebz9jKdC6gKm4r/6UWIc4QETDehM4mxaP4o=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-hbcp8npVYEvBPSPWG6ysmPHsY4YI3XPZOA4aRf8XDmE='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -86,7 +86,7 @@ body{font-family:var(--fu);background:#2a2318;color:var(--ink)}
 }
 /* Handy: letzte Notenzeile nicht unter Browser-/Systemleiste verstecken */
 @media (max-width:700px){ #greg-canvas-wrap, #cl-score-wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom)) !important} }
-#hdr{background:#1a1209;padding:6px 12px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;flex-shrink:0;border-bottom:1px solid #3d3420}
+#hdr{background:#1a1209;padding:6px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(max-content,1fr);align-items:center;gap:10px;flex-shrink:0;border-bottom:1px solid #3d3420}
 #hdr-left{display:flex;align-items:center;min-width:0;overflow:hidden;white-space:nowrap}
 #hdr-right{display:flex;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
 #hdr-tabs{display:flex;gap:4px;grid-column:2;grid-row:1}
@@ -183,8 +183,12 @@ input[type=file]{display:none}
 #greg-mobile-scale-wrap{transform-origin:top left}
 @media (max-width: 700px) {
   #hdr-sub { display:none; }
+  /* Kopfzeile: rechte Spalte nie schmaler als ihr Inhalt (oben, max-content); hier zusätzlich nur Zeichen statt Wörter (Build 486) */
   #hdr{padding:5px 8px;gap:6px}
   #hdr-tabs .nt-tab{padding:3px 10px}
+  #hdr-right{gap:4px}
+  #hdr-right > .b{margin-left:0 !important;margin-right:0 !important;padding-left:8px !important;padding-right:8px !important}
+  .nt-net-t,.nt-inst-t{display:none}
   #greg-mobile-bar{display:flex}
   #greg-drag-handle{display:none}
   #greg-pdf-drag-handle,#greg-pdf-panel{display:none}
@@ -238,8 +242,8 @@ input[type=file]{display:none}
 
 /* Netzstatus (Build 471) */
 .nt-net{min-height:20px;padding:2px 10px;font-size:11px;font-weight:600;white-space:nowrap;margin-right:6px;border:1px solid currentColor;border-radius:999px;background:transparent}
-.nt-net.on{color:#6fd49b;background:#16332a}
-.nt-net.off{color:#ff8a80;background:#3d1b18}
+.b.nt-net.on{border-color:#6fd49b;color:#6fd49b;background:#16332a}
+.b.nt-net.off{border-color:#ff8a80;color:#ff8a80;background:#3d1b18}
 </style>
 <style>
 /* ── Bearbeiten an der Note / Werkzeugleiste / Komfort (Build 317) ── */
@@ -372,7 +376,7 @@ body.nt-paper #greg-sections-container > [id^="greg-secbox-"]{width:calc(100% + 
  <div id="hdr">
   <div id="hdr-left"><h1>Not<em>a</em>tor</h1>
   <span id="hdr-sub" style="font-size:10px;color:#6b7a60;margin-left:4px">Klassisch &amp; Gregorianisch</span></div>
-  <div id="hdr-right"><button class="b nt-net on" id="nt-net" data-onclick="ntNetClick()" title="Netzstatus">● Online</button><a class="b" id="nt-noh-link" href="https://krohnoshub.github.io/notator/noh/" target="_blank" rel="noopener" style="min-height:20px;padding:2px 10px;font-size:11px;text-decoration:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap" title="NOH-Notenbibliothek (Orgel- und Choralnoten) in neuem Tab öffnen">&#128218;<span class="nt-noh-txt">Notenbibliothek</span></a><button class="b" id="nt-install-btn" data-onclick="ntInstall()" style="display:none;margin-left:10px;min-height:20px;padding:2px 10px;font-size:11px;background:#2a4a6a;color:#fff;border-color:#2a4a6a" title="Notator als App auf diesem Gerät installieren">&#128242; Installieren</button><button class="b" id="nt-more-btn" data-onclick="ntMoreMenu(this)" style="margin-left:6px;min-height:20px;padding:2px 9px;font-size:13px;line-height:1" title="Mehr: Version, Selbsttest, Aktualisieren">&#8942;</button>
+  <div id="hdr-right"><button class="b nt-net on" id="nt-net" data-onclick="ntNetClick()" title="Netzstatus" aria-label="Online"><span class="nt-net-z">●</span><span class="nt-net-t"> Online</span></button><a class="b" id="nt-noh-link" href="https://krohnoshub.github.io/notator/noh/" target="_blank" rel="noopener" style="min-height:20px;padding:2px 10px;font-size:11px;text-decoration:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap" title="NOH-Notenbibliothek (Orgel- und Choralnoten) in neuem Tab öffnen">&#128218;<span class="nt-noh-txt">Notenbibliothek</span></a><button class="b" id="nt-install-btn" data-onclick="ntInstall()" style="display:none;margin-left:10px;min-height:20px;padding:2px 10px;font-size:11px;background:#2a4a6a;color:#fff;border-color:#2a4a6a" title="Notator als App auf diesem Gerät installieren">&#128242;<span class="nt-inst-t"> Installieren</span></button><button class="b" id="nt-more-btn" data-onclick="ntMoreMenu(this)" style="margin-left:6px;min-height:20px;padding:2px 9px;font-size:13px;line-height:1" title="Mehr: Version, Selbsttest, Aktualisieren">&#8942;</button>
 </div>
   <div id="hdr-tabs">
     <button class="b nt-tab" id="tab-greg" data-onclick="switchTab('greg')" title="Gregorianischer Choral (Quadratnotation)">&#128220; Choral</button>
@@ -9712,7 +9716,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '485';
+const NOTATOR_BUILD_ID = '486';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -10743,7 +10747,9 @@ let ntOffBusy = false;
 function ntNetShow() {
   const e = document.getElementById('nt-net'); if (!e) return;
   e.className = 'b nt-net ' + (NT_NET.ok ? 'on' : 'off');
-  e.textContent = (NT_NET.ok ? '● Online' : '● Offline');
+  // Handy: nur das Zeichen (✕ statt ●, damit «offline» nicht allein an der Farbe hängt), sonst mit Wort (Build 486)
+  e.innerHTML = '<span class="nt-net-z">' + (NT_NET.ok ? '●' : '✕') + '</span><span class="nt-net-t"> ' + (NT_NET.ok ? 'Online' : 'Offline') + '</span>';
+  e.setAttribute('aria-label', NT_NET.ok ? 'Online' : 'Offline');
   e.title = NT_NET.ok ? 'Internet erreichbar (WLAN oder Hotspot) – für Offline-Stand tippen'
     : 'Kein Internet – WLAN oder Hotspot des Handys prüfen. Die lokale Bibliothek bleibt nutzbar. Tippen für Offline-Stand.';
 }

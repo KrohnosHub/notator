@@ -61,7 +61,7 @@ body{font-family:var(--fu);background:#2a2318;color:var(--ink)}
 }
 /* Handy: letzte Notenzeile nicht unter Browser-/Systemleiste verstecken */
 @media (max-width:700px){ #greg-canvas-wrap, #cl-score-wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom)) !important} }
-#hdr{background:#1a1209;padding:6px 12px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;flex-shrink:0;border-bottom:1px solid #3d3420}
+#hdr{background:#1a1209;padding:6px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(max-content,1fr);align-items:center;gap:10px;flex-shrink:0;border-bottom:1px solid #3d3420}
 #hdr-left{display:flex;align-items:center;min-width:0;overflow:hidden;white-space:nowrap}
 #hdr-right{display:flex;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
 #hdr-tabs{display:flex;gap:4px;grid-column:2;grid-row:1}
@@ -158,8 +158,12 @@ input[type=file]{display:none}
 #greg-mobile-scale-wrap{transform-origin:top left}
 @media (max-width: 700px) {
   #hdr-sub { display:none; }
+  /* Kopfzeile: rechte Spalte nie schmaler als ihr Inhalt (oben, max-content); hier zusätzlich nur Zeichen statt Wörter (Build 486) */
   #hdr{padding:5px 8px;gap:6px}
   #hdr-tabs .nt-tab{padding:3px 10px}
+  #hdr-right{gap:4px}
+  #hdr-right > .b{margin-left:0 !important;margin-right:0 !important;padding-left:8px !important;padding-right:8px !important}
+  .nt-net-t,.nt-inst-t{display:none}
   #greg-mobile-bar{display:flex}
   #greg-drag-handle{display:none}
   #greg-pdf-drag-handle,#greg-pdf-panel{display:none}
@@ -213,5 +217,5 @@ input[type=file]{display:none}
 
 /* Netzstatus (Build 471) */
 .nt-net{min-height:20px;padding:2px 10px;font-size:11px;font-weight:600;white-space:nowrap;margin-right:6px;border:1px solid currentColor;border-radius:999px;background:transparent}
-.nt-net.on{color:#6fd49b;background:#16332a}
-.nt-net.off{color:#ff8a80;background:#3d1b18}
+.b.nt-net.on{border-color:#6fd49b;color:#6fd49b;background:#16332a}
+.b.nt-net.off{border-color:#ff8a80;color:#ff8a80;background:#3d1b18}

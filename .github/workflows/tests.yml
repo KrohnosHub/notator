@@ -50,6 +50,8 @@ jobs:
         run: node tests/abschnitte-laden.test.js
       - name: Startansicht Handy/Tablet/PC
         run: node tests/tablet-start.test.js
+      - name: Kopfzeile ohne Überlappung
+        run: node tests/kopfzeile.test.js
       - name: GregoBase-Suche (ohne Netz; Bereinigung, ID, Umbau-Meldung)
         run: node tests/gregobase-suche.test.js
       - name: CSP – externe Bibliotheken laden, fremde Skripte blockiert (echte CDNs)

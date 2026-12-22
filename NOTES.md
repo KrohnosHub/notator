@@ -1,4 +1,4 @@
-# Notator – Stand Build 485 (22.12.2026)
+# Notator – Stand Build 486 (22.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 486 (22.12.2026)
+- Kopfzeile: Der Netzstatus lag auf dem Handy unter «Orgel». Auf dem Handy jetzt nur noch als Zeichen (grüner Punkt / rotes ✕, tippen für Details); «Installieren» dort ebenfalls nur als Symbol. Rechte Spalte wird nie schmaler als ihr Inhalt (behebt dieselbe Überlappung auf dem Tablet mit «Installieren»). «Online» ist wieder grün (war braun). Test `tests/kopfzeile.test.js`.
 
 ## Build 485 (22.12.2026)
 - Tablet: Start wie auf dem Handy in «Ansehen» (Choral und Orgel, nur Noten); aus der Bibliothek geöffnete Stücke ebenso, leerer Start zeigt die Bibliothek, «Neues Stück» öffnet mit Werkzeugleiste. Bisher galt der PC-Start («Details» bzw. letzter Modus). PC und Handy unverändert. Test `tests/tablet-start.test.js`.
