@@ -137,7 +137,7 @@ function ntPdfDialog(ctx) {
     // Bibliothek – und der Drive-Ordner der Bibliothek selbst (dort liegen die Bibliotheks-
     // dateien): wie «Speichern unter» in Word/Excel: neue Datei, danach in ihr weiterarbeiten,
     // das Original bleibt auf dem Stand der letzten Speicherung. Gleicher Name = normal speichern.
-    const libFolder = (() => { const f = ntPdfPrefs()[K.folder]; return !f || !f.id || f.id === NOTATOR_GDRIVE_FOLDER_ID; })();
+    const libFolder = (() => { const f = ntPdfPrefs()[K.folder]; return !f || !f.id || ntIsHomeFolder(f.id); })();
     if (K.n && (ctx.dest === 'lib' || (ctx.dest === 'drive' && libFolder))) {
       const nm = name.replace(/\.notator$/i, '').trim();
       closeModal();

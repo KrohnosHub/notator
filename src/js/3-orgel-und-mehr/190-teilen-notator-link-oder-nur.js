@@ -185,7 +185,7 @@ function ntOpenSongDriveFirst(title, driveId) {
     gdList(false).then(files => {
       const words = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
       const t = normT(title), tw = words(title);
-      const exact = files.filter(f => normT(gdTitleFromName(f.name)) === t);
+      const exact = files.filter(f => normT(gdTitleFromName(f.name)) === t).sort((a, b) => !!a.foreign - !!b.foreign); // eigene zuerst
       // Teiltreffer nur, wenn alle Wörter des gesuchten Titels als ganze Wörter im Dateinamen vorkommen
       // (so ist «Asperges I» kein Treffer für «Asperges II» und umgekehrt).
       const part = exact.length ? [] : files.filter(f => { const fw = words(gdTitleFromName(f.name)); return tw.length && tw.every(w => fw.includes(w)); });

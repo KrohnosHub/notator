@@ -172,36 +172,52 @@ function gdAutoConnectInit() {
 }
 setTimeout(() => { try { gdAutoConnectInit(); } catch (e) {} }, 800);
 
-function gdList(interactive) {
-  const q = encodeURIComponent("'" + NOTATOR_GDRIVE_FOLDER_ID + "' in parents and trashed = false and name contains '.notator'");
-  return gdFetch('https://www.googleapis.com/drive/v3/files?q=' + q + '&orderBy=modifiedTime desc&pageSize=1000&fields=files(id,name,modifiedTime,appProperties)', {}, interactive)
+function gdListFolder(folderId, interactive) {
+  const q = encodeURIComponent("'" + folderId + "' in parents and trashed = false and name contains '.notator'");
+  return gdFetch('https://www.googleapis.com/drive/v3/files?q=' + q + '&orderBy=modifiedTime desc&pageSize=1000&fields=files(id,name,modifiedTime,appProperties,ownedByMe,owners(displayName,emailAddress))', {}, interactive)
     .then(r => r.json()).then(j => (j.files || []).filter(f => /\.notator$/i.test(f.name)));
+}
+// Eigener Ordner und – falls freigegeben – der gemeinsame Ordner von Matthias; je Datei «foreign» = gehört jemand anderem (Build 488)
+function gdList(interactive) {
+  return ntHomeFolder(interactive).then(home => Promise.all([gdListFolder(home, false),
+    home === NOTATOR_GDRIVE_FOLDER_ID ? [] : gdListFolder(NOTATOR_GDRIVE_FOLDER_ID, false).catch(err => { if (ntDriveGone(err)) return []; throw err; })]))
+    .then(r => r[0].concat(r[1])).then(files => {
+      files.forEach(f => { f.foreign = f.ownedByMe !== true; f.ownerName = ntInfoFrom(f).owner; });
+      return files.sort((a, b) => (Date.parse(b.modifiedTime) || 0) - (Date.parse(a.modifiedTime) || 0));
+    });
 }
 
 function gdDownload(id, interactive) {
   return gdFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media', {}, interactive).then(r => r.json());
 }
 
-// Legt an (id leer) oder überschreibt (id gesetzt); liefert die Datei-ID.
-function gdUpload(name, stateObj, id, interactive, untrash) {
-  const meta = id ? { name } : { name, parents: [NOTATOR_GDRIVE_FOLDER_ID], mimeType: 'application/json' };
+// Legt an (id leer, im eigenen Ordner) oder überschreibt (id gesetzt, nur eigene Dateien); liefert die Datei-ID.
+// origin: Herkunft einer Kopie {driveId, name, owner, date}
+function gdUpload(name, stateObj, id, interactive, untrash, origin) {
+  return (id ? ntRequireOwn(id, interactive) : ntHomeFolder(interactive)).then(x => gdUploadRaw(name, stateObj, id, id ? null : x, untrash, origin));
+}
+function gdUploadRaw(name, stateObj, id, folderId, untrash, origin) {
+  const meta = id ? { name } : { name, parents: [folderId], mimeType: 'application/json' };
   if (id && untrash) meta.trashed = false; // explizites Speichern eines gelöschten Stücks holt es aus dem Papierkorb
   if (stateObj && stateObj.meta && typeof ntMetaToAppProps === 'function') meta.appProperties = ntMetaToAppProps(stateObj.meta);
+  if (origin) {
+    meta.appProperties = Object.assign(meta.appProperties || {}, { origin: origin.driveId });
+    meta.description = 'Kopie von «' + origin.name + '»' + (origin.owner ? ' (' + origin.owner + ')' : '') + ', erstellt mit Notator am ' + origin.date;
+  }
   const boundary = 'notator' + Date.now();
   const body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) +
     '\r\n--' + boundary + '\r\nContent-Type: application/json\r\n\r\n' + JSON.stringify(stateObj, null, 2) + '\r\n--' + boundary + '--';
   const url = 'https://www.googleapis.com/upload/drive/v3/files' + (id ? '/' + encodeURIComponent(id) : '') + '?uploadType=multipart&fields=id,name,modifiedTime';
-  return gdFetch(url, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body }, interactive)
+  return gdFetch(url, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body }, false)
     .then(r => r.json()).then(j => j.id);
 }
 
-function gdRename(id, name, interactive) {
-  return gdFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }, interactive);
+function gdPatchOwn(id, body, interactive) {
+  return ntRequireOwn(id, interactive).then(() => gdFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, false));
 }
+function gdRename(id, name, interactive) { return gdPatchOwn(id, { name }, interactive); }
 // "Löschen" = in den Drive-Papierkorb (dort 30 Tage wiederherstellbar)
-function gdUntrash(id, interactive) {
-  return gdFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: false }) }, interactive);
-}
+function gdUntrash(id, interactive) { return gdPatchOwn(id, { trashed: false }, interactive); }
 // Status einer Drive-Datei: 'ok' | 'trashed' | 'gone' (gelöscht/kein Zugriff) | 'unknown'
 function gdFileStatus(id) {
   return gdFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=id,trashed', {}, false)
@@ -232,9 +248,7 @@ function ntTrashedWarn(file, rec) {
     { label: 'Trotzdem ansehen', fn: closeModal }
   ]);
 }
-function gdTrash(id, interactive) {
-  return gdFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) }, interactive);
-}
+function gdTrash(id, interactive) { return gdPatchOwn(id, { trashed: true }, interactive); }
 
 function gdFileName(title) {
   return (String(title || 'Unbenanntes Stück').trim().replace(/[\\/:*?"<>|]+/g, '_') || 'Unbenanntes Stück') + '.notator';
@@ -280,7 +294,21 @@ function gregLibFindByDriveId(driveId) {
 
 // Lädt einen lokalen Eintrag nach Drive hoch (neu oder Überschreiben) und
 // markiert ihn als synchron. interactive: darf das Anmeldefenster öffnen.
-function gregLibPushToDrive(rec, interactive) {
+// Fremde Stücke werden nie überschrieben, sondern als eigene Kopie angelegt (232-eigene-ablage.js).
+// Uploads desselben Eintrags laufen nacheinander: sonst entstünden beim gleichzeitigen Speichern und Abgleichen zwei Dateien.
+// onlyPending: überspringen, wenn ein vorheriger Upload den Eintrag schon erledigt hat.
+const _gdPushing = {};
+function gregLibPushToDrive(rec, interactive, onlyPending) {
+  const k = rec.id, prev = k != null ? _gdPushing[k] : null;
+  const p = !prev ? gregLibPushNow(rec, interactive) : prev.catch(() => {}).then(() => gregLibGet(k)).then(cur => {
+    if (cur && onlyPending && !cur.pending && cur.driveId) return cur;
+    if (cur && cur.driveId) { rec.driveId = cur.driveId; if (cur.origin) { rec.origin = cur.origin; rec.title = cur.title; } }
+    return gregLibPushNow(rec, interactive);
+  });
+  if (k != null) { _gdPushing[k] = p; const done = () => { if (_gdPushing[k] === p) delete _gdPushing[k]; }; p.then(done, done); }
+  return p;
+}
+function gregLibPushNow(rec, interactive) {
   const doUpload = function(targetId) {
     return gdUpload(gdFileName(rec.title), rec.state, targetId, interactive, !!rec._untrash).then(function(newId) {
       if (rec._untrash) { delete rec._untrash; rec.driveGone = false; if (gregLibCurrentId === rec.id) ntSetTrashedOpen(false); }
@@ -288,12 +316,12 @@ function gregLibPushToDrive(rec, interactive) {
       return gregLibPut(rec).then(function() { return rec; });
     });
   };
-  if (rec.driveId) return doUpload(rec.driveId);
+  if (rec.driveId) return ntFileOwnership(rec.driveId, interactive).then(info => info.own ? doUpload(rec.driveId) : ntCopyForeign(rec, info, interactive));
   // Neu: gleichnamige Datei im Drive-Ordner? -> überschreiben nur nach Rückfrage
-  return gdList(interactive).then(function(files) {
+  return ntHomeFolder(interactive).then(home => gdListFolder(home, false)).then(function(files) {
     const same = files.find(function(f) { return f.name.toLowerCase() === gdFileName(rec.title).toLowerCase(); });
     if (same) {
-      if (confirm('In Google Drive gibt es bereits "' + same.name + '". Überschreiben?\n(Abbrechen = als neue Datei mit Zusatz speichern)')) return doUpload(same.id);
+      if (same.ownedByMe === true && confirm('In Google Drive gibt es bereits "' + same.name + '". Überschreiben?\n(Abbrechen = als neue Datei mit Zusatz speichern)')) return doUpload(same.id);
       rec.title = rec.title + ' (' + new Date().toLocaleDateString('de-CH') + ')';
     }
     return doUpload(null);
@@ -335,7 +363,9 @@ function gregLibSaveCurrent() {
       }
       gregGst('Speichere "' + record.title + '" in Google Drive …');
       gregLibPushToDrive(record, true).then(function() {
-        gregGst('In Google Drive gespeichert: "' + gdFileName(record.title) + '"');
+        const o = record._copied; delete record._copied;
+        gregGst(o ? 'Fremdes Stück' + (o.owner ? ' von ' + o.owner : '') + ' – als eigene Kopie gespeichert: "' + gdFileName(record.title) + '". Das Original ist unverändert.'
+          : 'In Google Drive gespeichert: "' + gdFileName(record.title) + '"');
         if (document.getElementById('modal-bg').classList.contains('open')) gregLibShowModal();
       }).catch(function(err) {
         gregGst('Lokal gespeichert, Drive-Upload fehlgeschlagen (' + err.message + ') – wird beim nächsten Öffnen der Bibliothek nachgeholt.');
@@ -411,7 +441,7 @@ function ntNewPiece() {
   ]);
 }
 
-function gregLibApplyRecord(rec, sourceLabel, trashed) {
+function gregLibApplyRecord(rec, sourceLabel, trashed, foreign) {
   gregPush(); // Undo zurück zum vorherigen Stand erlauben
   gregApplyLoadedState(rec.state);
   window._ntTrashedOpen = !!(trashed || rec.driveGone);
@@ -419,7 +449,7 @@ function gregLibApplyRecord(rec, sourceLabel, trashed) {
   gregRefreshList();
   closeModal();
   if (typeof gregMobileSetEditMode === 'function' && ntStartsInView()) gregMobileSetEditMode(false); // Handy, Tablet: frisch geladenes Stück erst in der Ansicht zeigen
-  gregGst('Geladen (' + sourceLabel + '): "' + rec.title + '"');
+  gregGst('Geladen (' + sourceLabel + '): "' + rec.title + '"' + (foreign ? ' – Stück von ' + (foreign.owner || 'jemand anderem') + ': «Speichern» legt eine eigene Kopie an' : ''));
   ntTrashMarkTitles();
   setTimeout(ntGpOffer, 900);
   ntMarkClean();
@@ -439,8 +469,8 @@ function gregLibLoadEntry(id, _ok) {
 function gregLibLoadDrive(file, onFail, _ok) {
   if (!_ok && ntIsDirty()) { return ntConfirmDiscard().then(ok => { if (ok) return gregLibLoadDrive(file, onFail, true); }); }
   gregGst('Lade "' + file.name + '" aus Google Drive …');
-  return Promise.all([gdDownload(file.id, true), gregLibFindByDriveId(file.id), gdFileStatus(file.id)]).then(function(res) {
-    const state = res[0], local = res[1], trashed = res[2] === 'trashed';
+  return Promise.all([gdDownload(file.id, true), gregLibFindByDriveId(file.id), gdFileStatus(file.id), ntFileOwnership(file.id, true).catch(() => null)]).then(function(res) {
+    const state = res[0], local = res[1], trashed = res[2] === 'trashed', foreign = res[3] && !res[3].own ? res[3] : null;
     if (!state || !state.entries && !state.sections) throw new Error('keine gültige Notator-Datei');
     if (local && local.pending && !confirm('Die lokale Kopie von "' + local.title + '" enthält Änderungen, die noch nicht in Drive sind.\nOK = Drive-Version laden (lokale Änderungen verwerfen), Abbrechen = lokale Version laden.')) {
       gregLibApplyRecord(local, 'lokale Kopie'); return;
@@ -448,7 +478,7 @@ function gregLibLoadDrive(file, onFail, _ok) {
     if (file.appProperties) state.meta = Object.assign(ntMetaFromAppProps(file.appProperties), { txt: (state.meta && state.meta.txt) || file.appProperties.txt || '' });
     const rec = Object.assign({}, local || {}, { title: gdTitleFromName(file.name), state: state, driveId: file.id, pending: false, updatedAt: Date.parse(file.modifiedTime) || Date.now(), driveGone: trashed });
     if (!rec.savedAt) rec.savedAt = rec.updatedAt;
-    return gregLibPut(rec).then(function(id) { rec.id = id; gregLibApplyRecord(rec, trashed ? 'Google Drive – Papierkorb' : 'Google Drive', trashed);
+    return gregLibPut(rec).then(function(id) { rec.id = id; gregLibApplyRecord(rec, trashed ? 'Google Drive – Papierkorb' : 'Google Drive', trashed, foreign);
       if (trashed) ntTrashedWarn(file, rec); });
   }).catch(function(err) { gregGst('Drive-Ladefehler: ' + err.message); if (onFail) onFail(err); });
 }
@@ -497,7 +527,7 @@ function gregLibSyncPending(interactive) {
     const pend = all.filter(function(r) { return (r.pending || !r.driveId) && r.state; }); // inkl. ältere, rein lokale Einträge (vor Drive-Anbindung)
     let ok = 0;
     return pend.reduce(function(p, rec) {
-      return p.then(function() { return gregLibPushToDrive(rec, interactive).then(function() { ok++; }).catch(function() {}); });
+      return p.then(function() { return gregLibPushToDrive(rec, interactive, true).then(function() { ok++; }).catch(function() {}); });
     }, Promise.resolve()).then(function() { return { total: pend.length, ok: ok }; });
   });
 }

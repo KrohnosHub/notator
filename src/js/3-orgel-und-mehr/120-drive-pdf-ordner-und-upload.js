@@ -24,7 +24,7 @@ function gdFolderChain(id) {
 function ntPdfDriveFolderId(ctx) {
   const K = ntDestKeys(ctx);
   const f = ntPdfPrefs()[K.folder];
-  const dflt = () => K.n ? Promise.resolve(NOTATOR_GDRIVE_FOLDER_ID) : gdFindOrCreateFolder(NT_PDF_DRIVE_DEFAULT_SUB, NOTATOR_GDRIVE_FOLDER_ID);
+  const dflt = () => ntHomeFolder(false).then(h => K.n ? h : gdFindOrCreateFolder(NT_PDF_DRIVE_DEFAULT_SUB, h));
   if (f && f.id) {
     // Gewählten Ordner prüfen: gelöscht (Papierkorb) oder nicht mehr erreichbar
     // -> Upload würde unbemerkt im Papierkorb landen. Dann auf Standard zurück.
@@ -40,8 +40,7 @@ function ntPdfDriveFolderId(ctx) {
         return dflt();
       });
   }
-  if (K.n) return Promise.resolve(NOTATOR_GDRIVE_FOLDER_ID);
-  return gdFindOrCreateFolder(NT_PDF_DRIVE_DEFAULT_SUB, NOTATOR_GDRIVE_FOLDER_ID);
+  return dflt();
 }
 function gdUploadBlob(name, blob, mime, parentId, existingId, appProps) {
   const meta = existingId ? { name } : { name, parents: [parentId], mimeType: mime };
@@ -50,7 +49,7 @@ function gdUploadBlob(name, blob, mime, parentId, existingId, appProps) {
   const body = new Blob(['--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) +
     '\r\n--' + boundary + '\r\nContent-Type: ' + mime + '\r\n\r\n', blob, '\r\n--' + boundary + '--'], { type: 'multipart/related; boundary=' + boundary });
   const url = 'https://www.googleapis.com/upload/drive/v3/files' + (existingId ? '/' + encodeURIComponent(existingId) : '') + '?uploadType=multipart&fields=id,name,webViewLink';
-  return gdFetch(url, { method: existingId ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body }, false).then(r => r.json());
+  return (existingId ? ntRequireOwn(existingId, false) : Promise.resolve()).then(() => gdFetch(url, { method: existingId ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body }, false)).then(r => r.json());
 }
 function ntPdfToDrive(blob, name, ctx) {
   const K = ntDestKeys(ctx);
@@ -59,11 +58,11 @@ function ntPdfToDrive(blob, name, ctx) {
   gregGst(K.n ? 'Speichere in Google Drive …' : 'Lade PDF in Google Drive hoch …');
   return ntPdfDriveFolderId(ctx).then(folderId => {
     const q = encodeURIComponent("'" + folderId + "' in parents and trashed = false and name = '" + name.replace(/'/g, "\\'") + "'");
-    return gdFetch('https://www.googleapis.com/drive/v3/files?q=' + q + '&fields=files(id,name)', {}, false).then(r => r.json()).then(j => {
+    return gdFetch('https://www.googleapis.com/drive/v3/files?q=' + q + '&fields=files(id,name,ownedByMe)', {}, false).then(r => r.json()).then(j => {
       const same = (j.files || [])[0];
       let existing = null, finalName = name;
       if (same) {
-        if (confirm('In diesem Drive-Ordner gibt es bereits "' + name + '". Überschreiben?\n(Abbrechen = als neue Datei mit Datum speichern)')) existing = same.id;
+        if (same.ownedByMe === true && confirm('In diesem Drive-Ordner gibt es bereits "' + name + '". Überschreiben?\n(Abbrechen = als neue Datei mit Datum speichern)')) existing = same.id;
         else finalName = name.replace(/\.(pdf|notator)$/i, '') + ' (' + new Date().toLocaleString('de-CH').replace(/[\\/:*?"<>|]+/g, '-') + ')' + (K.n ? '.notator' : '.pdf');
       }
       return gdUploadBlob(finalName, blob, mime, folderId, existing, appProps).then(f => {

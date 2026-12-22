@@ -6,7 +6,7 @@ function ntDriveOpenBrowser(chain, pick) {
   bEl.innerHTML = '';
   const back = document.createElement('button'); back.className = 'b'; back.textContent = 'Zurück zur Bibliothek'; back.onclick = () => pick ? ntInsertFileShow() : gregLibShowModal();
   bEl.appendChild(back);
-  const start = chain ? Promise.resolve(chain) : gdFolderChain(NOTATOR_GDRIVE_FOLDER_ID);
+  const start = chain ? Promise.resolve(chain) : ntHomeFolder(false).then(gdFolderChain);
   start.then(ch => {
     const cur = ch[ch.length - 1];
     const q = encodeURIComponent("'" + cur.id + "' in parents and trashed = false and (mimeType = 'application/vnd.google-apps.folder' or name contains '.notator')");

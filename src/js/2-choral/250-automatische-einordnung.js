@@ -68,6 +68,7 @@ function ntAutoClassify(title, txt, hdr) {
 function ntLibAutoProposals(items) {
   const res = [];
   items.forEach(it => {
+    if (it.foreign) return;                                        // fremde Stücke nicht verändern (Build 488)
     const st = it.local && it.local.state;
     const hdr = st ? (st.hdrExtra || '') + '\n' + ((st.sections || []).map(x => x.hdrExtra || '').join('\n')) : '';
     const c = ntAutoClassify(it.title, it.meta.txt, hdr);
@@ -99,7 +100,7 @@ function gregLibShowModal() {
   const driveOn = gdConfigured();
   const signed = driveOn && gdHasToken();
   showModal('📂 Öffnen · Bibliothek',
-    driveOn ? 'Gesänge in Google Drive (Liturgie › Notator). Eine lokale Kopie bleibt im Browser für den Offline-Betrieb.'
+    driveOn ? 'Gesänge in Google Drive (Ordner «Notator»). Eine lokale Kopie bleibt im Browser für den Offline-Betrieb. 🔒 = Stück von jemand anderem: Bearbeiten geht, gespeichert wird eine eigene Kopie.'
             : 'Google Drive ist noch nicht eingerichtet – Stücke werden vorerst nur in diesem Browser gespeichert.', []);
   const bEl = document.getElementById('modal-btns');
   bEl.style.flexDirection = 'column';
@@ -138,8 +139,9 @@ function gregLibShowModal() {
   }, 'background:#2a4a6a;color:#fff;border-color:#2a4a6a'));
   if (driveOn) {
     const a = document.createElement('a');
-    a.href = 'https://drive.google.com/drive/folders/' + NOTATOR_GDRIVE_FOLDER_ID; a.target = '_blank'; a.rel = 'noopener';
+    a.href = 'https://drive.google.com/drive/folders/' + (_ntHome.id || NOTATOR_GDRIVE_FOLDER_ID); a.target = '_blank'; a.rel = 'noopener';
     a.textContent = '↗ Ordner in Drive'; a.style.cssText = 'font-size:11px;align-self:center;margin-left:4px';
+    if (signed) ntHomeFolder(false).then(id => { a.href = 'https://drive.google.com/drive/folders/' + id; }).catch(() => {});
     topRow.appendChild(a);
   }
   bEl.appendChild(topRow);
@@ -200,6 +202,7 @@ function gregLibShowModal() {
       const ml = metaLine(it.meta);
       if (ml) { const d = document.createElement('div'); d.textContent = ml; d.style.cssText = 'font-size:10px;color:#5a7a40;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; ob.appendChild(d); }
       r.appendChild(ob);
+      if (it.foreign) { listEl.appendChild(r); return; }           // fremd: nicht einordnen, umbenennen oder löschen
       r.appendChild(mkBtn('🏷', function() { editMeta(it); }, 'font-size:11px;padding:2px 5px', 'Einordnen (Kirchenjahr, Gattung, Tags)'));
       if (it.kind === 'drive') {
         r.appendChild(mkBtn('✎', function() { gregLibRenameDrive(it.file); }, 'font-size:11px;padding:2px 5px', 'Umbenennen'));

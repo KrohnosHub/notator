@@ -50,6 +50,8 @@ jobs:
         run: node tests/abschnitte-laden.test.js
       - name: Startansicht Handy/Tablet/PC
         run: node tests/tablet-start.test.js
+      - name: Schutz fremder Stücke, eigener Ordner je Nutzer
+        run: node tests/eigene-ablage.test.js
       - name: Kopfzeile ohne Überlappung
         run: node tests/kopfzeile.test.js
       - name: GregoBase-Suche (ohne Netz; Bereinigung, ID, Umbau-Meldung)

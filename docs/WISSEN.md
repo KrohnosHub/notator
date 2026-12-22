@@ -578,9 +578,18 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   unter «Orgel». Jetzt rechts `minmax(max-content,1fr)`, der Titel gibt nach. Klassenname `on` am Netzstatus kollidierte mit `.b.on` (aktiver Knopf, braun):
   deshalb `.b.nt-net.on`. Neue Knöpfe in der Kopfzeile mit `tests/kopfzeile.test.js` prüfen (320–1280 px, mit «Installieren»).
 
+- **Schutz fremder Stücke (Build 488, 23.12.2026):** `src/js/2-choral/232-eigene-ablage.js`. Massgebend ist der Eigentümer (`ownedByMe`), nicht die
+  Schreibberechtigung – ein Mitleser mit Schreibfreigabe hätte sonst Originale ersetzt. Fehlt `ownedByMe` (z. B. geteilte Ablagen), gilt die Datei als
+  fremd. Das Konto kommt je Token aus `about`, nicht aus dem Hinweis im localStorage (der kann noch das vorige Konto nennen). Uploads desselben
+  Eintrags laufen nacheinander (`_gdPushing`): Der Netz-Abgleich startete sonst parallel zum Speichern und legte eine zweite Datei an. Der Schutz gilt
+  **in der App**; hart ist er nur zusammen mit der Drive-Freigabe als «Betrachter». Nur mit nachgebildetem Drive getestet
+  (`tests/eigene-ablage.test.js`), noch nicht mit einem echten zweiten Google-Konto. «Frühere Fassungen» nutzt die Drive-Versionen (rund 30 Tage).
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein
+- **Notator für andere (Entscheid 23.12.2026):** Andere dürfen eigene Stücke erstellen und bestehende bearbeiten, aber keine Stücke von Matthias
+  ersetzen: Originale als «Leser» freigeben, fremde Stücke beim Speichern als Kopie anlegen. Kein gemeinsames Bearbeiten derselben Datei.
 - **Einfügen (Entscheid 26.11.2026, Build 448):** Neue Elemente kommen an die Einfügemarke («⇤ davor»/«danach ⇥» im Notenfenster) oder an
   die getippte Stelle zwischen zwei Neumen; ohne Marke und rechts der letzten Note wie bisher ans Ende. Eingefügte Noten gelten als
   **neue Einträge** (Silbe aus dem Silbenfeld), wie am Ende hinzugefügte. Töne einer bestehenden Silbe ergänzt man im bestehenden

@@ -46,6 +46,7 @@ function ntSaveMenu(btn) {
     b.onclick = () => { d.remove(); fn(); }; d.appendChild(b); };
   item('📚 In Bibliothek speichern', 'In die Bibliothek (Google Drive, Ordner Notator) – mit lokaler Kopie für offline', () => gregLibSaveCurrent());
   item('💾 Speichern unter …', 'Unter neuem Namen speichern: als neues Stück in der Bibliothek, als .notator-Datei auf dem Gerät oder in einem Drive-Ordner (das Original bleibt unverändert)', () => ntNotatorSave());
+  item('🕘 Frühere Fassungen …', 'Ältere gespeicherte Fassungen dieses Stücks aus Google Drive ansehen und zurückholen (Drive behält sie etwa 30 Tage)', () => ntRevisionsShow());
   item('🏷 Einordnen …', 'Kirchenjahr, Gattung und Tags für die Bibliothek', () => gregEditCurrentMeta());
   document.body.appendChild(d);
   const close = e => { if (!d.contains(e.target) && e.target !== btn && !btn.contains(e.target)) { d.remove(); document.removeEventListener('pointerdown', close); } };

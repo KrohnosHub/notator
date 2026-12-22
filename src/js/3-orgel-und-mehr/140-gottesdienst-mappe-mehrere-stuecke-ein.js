@@ -147,7 +147,7 @@ function ntMappeSaveAs() {
   const all = ntMappeLocalAll(); all[name] = Object.assign({}, m, { savedAt: Date.now() });
   try { localStorage.setItem('notatorMappenLocal', JSON.stringify(all)); } catch (e) {}
   if (!gdConfigured()) { gregGst('Mappe "' + name + '" gespeichert (in diesem Browser).'); ntMappeShow(); return; }
-  gdGetToken(true).then(() => gdFindOrCreateFolder('Mappen', NOTATOR_GDRIVE_FOLDER_ID)).then(fid => {
+  gdGetToken(true).then(() => ntHomeFolder(false).then(h => gdFindOrCreateFolder('Mappen', h))).then(fid => {
     const fname = name.replace(/[\\/:*?"<>|]+/g, '_') + NT_MAPPE_EXT;
     const q = encodeURIComponent("'" + fid + "' in parents and trashed = false and name = '" + fname.replace(/'/g, "\\'") + "'");
     return gdFetch('https://www.googleapis.com/drive/v3/files?q=' + q + '&fields=files(id)', {}, false).then(r => r.json()).then(j => {
@@ -191,7 +191,7 @@ function ntMappeOpenList() {
     });
   };
   if (gdConfigured() && gdHasToken()) {
-    gdFindOrCreateFolder('Mappen', NOTATOR_GDRIVE_FOLDER_ID).then(fid => {
+    ntHomeFolder(false).then(h => gdFindOrCreateFolder('Mappen', h)).then(fid => {
       const q = encodeURIComponent("'" + fid + "' in parents and trashed = false and name contains '" + NT_MAPPE_EXT + "'");
       return gdFetch('https://www.googleapis.com/drive/v3/files?q=' + q + '&fields=files(id,name)', {}, false).then(r => r.json());
     }).then(j => show(j.files)).catch(() => show(null));

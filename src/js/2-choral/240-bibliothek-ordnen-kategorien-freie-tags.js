@@ -88,7 +88,7 @@ function gregLibCollect(withDrive) {
       const loc = locals.find(l => l.driveId === f.id);
       return { kind: 'drive', file: f, title: gdTitleFromName(f.name), date: Date.parse(f.modifiedTime),
         meta: f.appProperties ? ntMetaFromAppProps(f.appProperties) : ntMetaNorm(loc && loc.meta), local: loc || null,
-        badge: loc && loc.pending ? '⏫ lokale Änderung' : '' };
+        foreign: !!f.foreign, badge: (f.foreign ? '🔒 von ' + (f.ownerName || 'jemand anderem') : '') + (loc && loc.pending ? (f.foreign ? ' · ' : '') + '⏫ lokale Änderung' : '') };
     });
     // Lokale Kopien, deren Drive-Datei gelöscht (Papierkorb) oder weg ist: ausblenden und merken
     locals.forEach(l => { if (!l.driveId) return; const gone = !files.some(f => f.id === l.driveId);
@@ -145,8 +145,7 @@ function ntLibFilterBar(container, data, onChange) {
 function ntLibSaveMeta(it, m, interactive) {
   let p;
   if (it.kind === 'drive') {
-    p = gdFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(it.file.id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ appProperties: ntMetaToAppProps(m) }) }, !!interactive).then(() => {
+    p = gdPatchOwn(it.file.id, { appProperties: ntMetaToAppProps(m) }, !!interactive).then(() => {
       if (it.local) return gregLibGet(it.local.id).then(rec => { if (rec && rec.state) { rec.state.meta = m; rec.meta = m; return gregLibPut(rec); } });
     });
   } else {
