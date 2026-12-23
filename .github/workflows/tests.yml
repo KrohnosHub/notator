@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: index.html passt zu src/?
         run: |
           python3 build.py --check || { echo "::error::index.html passt nicht zu src/ – Änderungen in src/ machen und python3 build.py ausführen. Wurde index.html direkt bearbeitet, dann python3 tools/split.py"; exit 1; }
@@ -50,6 +50,8 @@ jobs:
         run: node tests/abschnitte-laden.test.js
       - name: Startansicht Handy/Tablet/PC
         run: node tests/tablet-start.test.js
+      - name: KI-Proxy (Zugang, Kostengrenzen, Zusammenspiel mit der App)
+        run: node tests/ki-proxy.test.js
       - name: Schutz fremder Stücke, eigener Ordner je Nutzer
         run: node tests/eigene-ablage.test.js
       - name: Kopfzeile ohne Überlappung

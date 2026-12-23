@@ -520,11 +520,11 @@ async function gregLoadPDF(input) {
       return;
     }
 
-    const apiKey = (document.getElementById('greg-api-key') || {value: ''}).value.trim() || ntApiKeySaved();
+    const apiKey = ntKiAccess();                                  // eigener Key oder Zugang über den KI-Proxy
     ntApiKeyChanged();                                            // «merken» angehakt: aktuellen Key speichern
     if (!apiKey) {
       gregPdfReadRow(true);
-      gregGst('Bitte API-Key eingeben (Feld «API-Key» unter der Werkzeugleiste) und das PDF nochmals wählen');
+      gregGst(ntKi.da ? 'Bitte zuerst mit Google anmelden (unter der Werkzeugleiste) und das PDF nochmals wählen' : 'Bitte API-Key eingeben (Feld «API-Key» unter der Werkzeugleiste) und das PDF nochmals wählen');
       return;
     }
     await gregRenderPDFPage(1);                                   // Original-Panel zeigt die erste Seite

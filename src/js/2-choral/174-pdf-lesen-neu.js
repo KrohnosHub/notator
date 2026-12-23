@@ -158,6 +158,7 @@ function pgStripsImage(page) {
   return {b64: cv.toDataURL('image/png').split(',')[1], n: page.staves.length};
 }
 
+// apiKey: eigener Key (Text) oder {ki: Token} für den Proxy.
 // Ein KI-Aufruf je Seite: Text je System und Modus je Initiale. Gibt {lines, modes: {n: '1'…'8'}, usage}.
 async function pgReadText(apiKey, b64, n) {
   const row = (key, type) => ({type: 'array', items: {type: 'object', properties: {n: {type: 'integer'}, [key]: {type}},
@@ -168,9 +169,12 @@ async function pgReadText(apiKey, b64, n) {
     required: ['n', 'title', 'subtitle'], additionalProperties: false}};
   const schema = {type: 'object', properties: {lines: row('text', 'string'), modes: row('mode', 'string'), verses: vrow, titles: trow},
     required: ['lines', 'modes', 'verses', 'titles'], additionalProperties: false};
-  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+  const proxy = apiKey && typeof apiKey === 'object';              // Zugang über den KI-Proxy (171-ki-zugang.js)
+  const send = opts => proxy ? ntKiFetch('/lesen', opts) : fetch('https://api.anthropic.com/v1/messages', opts);
+  const resp = await send({
     method: 'POST',
-    headers: {'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true'},
+    headers: proxy ? {'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey.ki}
+      : {'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true'},
     body: JSON.stringify({model: PG_MODEL, max_tokens: 8000,
       output_config: {effort: 'low', format: {type: 'json_schema', schema}},
       messages: [{role: 'user', content: [
@@ -179,9 +183,11 @@ async function pgReadText(apiKey, b64, n) {
   });
   if (!resp.ok) {
     let msg = ''; try { msg = (await resp.json()).error.message; } catch (e) { /* kein JSON */ }
-    throw new Error('KI-Fehler ' + resp.status + (msg ? ': ' + msg : ''));
+    if (proxy && resp.status === 401) { ntKiForget(); ntKiShow(); }
+    throw new Error(proxy && msg ? msg : 'KI-Fehler ' + resp.status + (msg ? ': ' + msg : ''));
   }
   const r = await resp.json();
+  if (r.notator && ntKi.stand) { Object.assign(ntKi.stand, r.notator); ntKiShow(); }
   if (r.stop_reason === 'refusal') throw new Error('KI hat die Anfrage abgelehnt');
   if (r.stop_reason === 'max_tokens') throw new Error('KI-Antwort abgeschnitten');
   const text = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join('');

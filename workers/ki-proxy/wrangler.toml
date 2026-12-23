@@ -1,0 +1,9 @@
+# Nur für das Einrichten per Kommandozeile (npx wrangler deploy); im Cloudflare-Dashboard nicht nötig. Siehe docs/ki-proxy.md.
+name = "notator-ki-proxy"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "notator-ki"
+database_id = "HIER_DIE_ID_EINSETZEN"

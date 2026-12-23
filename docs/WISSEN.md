@@ -585,11 +585,20 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   **in der App**; hart ist er nur zusammen mit der Drive-Freigabe als «Betrachter». Nur mit nachgebildetem Drive getestet
   (`tests/eigene-ablage.test.js`), noch nicht mit einem echten zweiten Google-Konto. «Frühere Fassungen» nutzt die Drive-Versionen (rund 30 Tage).
 
+- **KI-Proxy (Build 489, 23.12.2026):** Einrichtung und Betrieb in `docs/ki-proxy.md`. Der Proxy bekommt nie das Drive-Token, sondern ein eigenes mit
+  `openid email` und `include_granted_scopes: false` (sonst erbt es den Drive-Zugriff). Das Token muss für Notators Client-ID ausgestellt sein, sonst
+  könnte eine fremde App es wiederverwenden. Kostengrenze: höchsten Betrag in **einer** SQL-Anweisung prüfen und reservieren, danach berichtigen –
+  «erst lesen, dann buchen» hielte bei gleichzeitigen Seiten nicht. Cloudflare KV taugt dafür nicht (verzögerte Lesewerte), darum D1.
+  «PDF wählen» direkt nach der Anmeldung öffnen geht nicht: Der Browser verlangt für die Dateiauswahl einen eigenen Klick.
+  Geprüft mit nachgebildetem Google/Anthropic und echtem Worker-Code; **nicht** auf Cloudflare.
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein
 - **Notator für andere (Entscheid 23.12.2026):** Andere dürfen eigene Stücke erstellen und bestehende bearbeiten, aber keine Stücke von Matthias
   ersetzen: Originale als «Leser» freigeben, fremde Stücke beim Speichern als Kopie anlegen. Kein gemeinsames Bearbeiten derselben Datei.
+- **«PDF lesen» in der Testphase (Entscheid 23.12.2026):** für alle Testpersonen kostenlos und einfach; Kostengrenze CHF 20 je Person und Monat, CHF 40 über alle –
+  was zuerst erreicht ist.
 - **Einfügen (Entscheid 26.11.2026, Build 448):** Neue Elemente kommen an die Einfügemarke («⇤ davor»/«danach ⇥» im Notenfenster) oder an
   die getippte Stelle zwischen zwei Neumen; ohne Marke und rechts der letzten Note wie bisher ans Ende. Eingefügte Noten gelten als
   **neue Einträge** (Silbe aus dem Silbenfeld), wie am Ende hinzugefügte. Töne einer bestehenden Silbe ergänzt man im bestehenden

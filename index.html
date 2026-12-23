@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-0ngWs8qSWermzM0Z+YWqa6E6ZsghRhkqCRQaSHttcQ8=' 'sha256-vj728dMve2bePXIZn0YKsPLMCuaArsmvw3if9gE1+Jo=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-x8OW06N81urzNtbZdgVr9QQ/YVQvpv/XuKE397p3C10='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-ypsef2Gw7vyeApZjzwG5c32vlm4E6QkrecwvrMWzPyU=' 'sha256-/3sUoxXI9K4F3KLt/Tp/xpow4qpwxq34/hhZbBeZf7s=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-x8OW06N81urzNtbZdgVr9QQ/YVQvpv/XuKE397p3C10='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -411,12 +411,17 @@ body.nt-paper #greg-sections-container > [id^="greg-secbox-"]{width:calc(100% + 
         <button id="greg-pdf-panel-toggle" class="b" data-onclick="gregToggleOriginalPdf()" style="font-size:10px;padding:2px 6px;display:none" title="Original-PDF-Panel ein-/ausblenden">&#128196; Original</button>
       </div>
       <div id="greg-pdf-read-row" style="display:none;padding:5px 8px;background:#18240f;border-bottom:1px solid #3a4a30;gap:5px;align-items:center;flex-wrap:wrap;font-size:10px;color:#a8c890">
+        <div id="nt-ki-box" style="display:none;flex-basis:100%;gap:6px;align-items:center;flex-wrap:wrap;font-size:11px;color:#c0d890">
+          <span id="nt-ki-info" style="flex:1 1 200px;line-height:1.4"></span>
+          <button class="b" id="nt-ki-login" data-onclick="ntKiLoginClick()" style="font-size:11px;padding:3px 10px;background:#2a4a6a;color:#fff;border-color:#2a4a6a" title="Nur deine E-Mail-Adresse wird abgefragt, um die Freischaltung zu prüfen – kein Zugriff auf Google Drive">&#128273; Mit Google anmelden</button>
+          <span style="flex-basis:100%;color:#6b8a60;font-size:9px">Die Textzeilen der gewählten PDF-Seiten gehen zur Texterkennung an Anthropic (KI). Bitte keine vertraulichen Unterlagen wählen.</span>
+        </div>
         <span title="Anthropic API-Key: console.anthropic.com → API Keys">&#128273; API-Key</span>
-        <input type="password" id="greg-api-key" placeholder="API-Key (für PDF-KI)" title="Anthropic API-Key für PDF-Bilderkennung" data-oninput="ntApiKeyChanged()" style="flex:1 1 140px;min-width:120px;font-size:11px;padding:2px 5px;background:#0a1406;color:#c0d890;border:1px solid #3a4a30;outline:none">
+        <input type="password" id="greg-api-key" placeholder="eigener API-Key" title="Anthropic API-Key für PDF-Bilderkennung" data-oninput="ntApiKeyChanged()" style="flex:1 1 140px;min-width:120px;font-size:11px;padding:2px 5px;background:#0a1406;color:#c0d890;border:1px solid #3a4a30;outline:none">
         <label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap" title="Key in diesem Browser speichern und bei «PDF lesen» automatisch verwenden. Ausschalten löscht den gespeicherten Key."><input type="checkbox" id="greg-api-key-save" data-onchange="ntApiKeyChanged()"> merken</label>
-        <button class="b" data-onclick="document.getElementById('greg-pdf-in').click()" style="font-size:10px;padding:2px 8px;background:#3d6b35;color:#fff;border-color:#3d6b35" title="PDF-Datei wählen und einlesen">&#128196; PDF wählen …</button>
+        <button class="b" data-onclick="ntKiChoosePdf()" style="font-size:10px;padding:2px 8px;background:#3d6b35;color:#fff;border-color:#3d6b35" title="PDF-Datei wählen und einlesen">&#128196; PDF wählen …</button>
         <button class="b" data-onclick="gregPdfReadRow(false)" style="font-size:10px;padding:2px 6px" title="Zuklappen">&#10005;</button>
-        <span style="flex-basis:100%;color:#6b8a60;font-size:9px">Key erhältlich unter console.anthropic.com → API Keys. Mit «merken» bleibt er in diesem Browser gespeichert (pro Gerät einmal eingeben).</span>
+        <span style="flex-basis:100%;color:#6b8a60;font-size:9px">Eigener Key (freiwillig, geht vor): erhältlich unter console.anthropic.com → API Keys. Mit «merken» bleibt er in diesem Browser gespeichert (pro Gerät einmal eingeben).</span>
       </div>
       <div style="padding:2px 8px 5px;background:#121c0e;border-bottom:1px solid #3a4a30;display:flex;gap:3px;align-items:center;flex-wrap:wrap">
         <button class="b" data-onclick="gregAddSection()" style="font-size:10px;padding:2px 6px;background:#1a3a5a;color:#a0c0e0;border-color:#2a5a8a" title="Neuen Abschnitt hinzufügen">+ Abschnitt</button>
@@ -784,7 +789,6 @@ const NT_INLINE_HANDLERS = {
     "clWidthStep(-20)": function (event) { clWidthStep(-20) },
     "clWidthStep(20)": function (event) { clWidthStep(20) },
     "closeModal()": function (event) { closeModal() },
-    "document.getElementById('greg-pdf-in').click()": function (event) { document.getElementById('greg-pdf-in').click() },
     "gregAddComment()": function (event) { gregAddComment() },
     "gregAddDirective('Ant.')": function (event) { gregAddDirective('Ant.') },
     "gregAddDirective('Ps.')": function (event) { gregAddDirective('Ps.') },
@@ -837,6 +841,8 @@ const NT_INLINE_HANDLERS = {
     "ntFileMenu(this)": function (event) { ntFileMenu(this) },
     "ntInsertMenu(this)": function (event) { ntInsertMenu(this) },
     "ntInstall()": function (event) { ntInstall() },
+    "ntKiChoosePdf()": function (event) { ntKiChoosePdf() },
+    "ntKiLoginClick()": function (event) { ntKiLoginClick() },
     "ntMoreMenu(this)": function (event) { ntMoreMenu(this) },
     "ntNetClick()": function (event) { ntNetClick() },
     "ntPdfSave('cl')": function (event) { ntPdfSave('cl') },
@@ -3153,7 +3159,8 @@ function gregPdfReadRow(open) {
   const want = open === undefined ? !isOpen : !!open;
   if (want && typeof gregSetMode === 'function' && window._gregMode !== 'details') gregSetMode('details');
   row.style.display = want ? 'flex' : 'none';
-  if (want) { const k = document.getElementById('greg-api-key'); if (k && !k.value) setTimeout(() => k.focus(), 30); }
+  // KI-Zugang prüfen (171-ki-zugang.js); das Key-Feld nur ohne Proxy aktivieren, sonst springt am Handy die Tastatur auf
+  if (want) { GD.loadGis().catch(() => {}); ntKiCheck().then(da => { const k = document.getElementById('greg-api-key'); if (!da && k && !k.value && row.style.display !== 'none') k.focus(); }); }
 }
 // API-Key für «PDF lesen» merken (Build 421): im localStorage dieses Browsers, nur wenn «merken» angehakt ist.
 // Hinweis: gleiche Origin wie Schola-Planer/Gesangs-App (siehe Sicherheit in CLAUDE.md) – wie das Google-Token.
@@ -3174,6 +3181,7 @@ function ntApiKeyChanged() {
     if (cb.checked && k) localStorage.setItem(NT_API_KEY_LS, k);
     else if (!cb.checked) localStorage.removeItem(NT_API_KEY_LS);
   } catch (e) {}
+  ntKiShow();
 }
 function ntApiKeySaved() { try { return localStorage.getItem(NT_API_KEY_LS) || ''; } catch (e) { return ''; } }
 // «PDF lesen»: mit gespeichertem Key direkt die Datei wählen (die Zeile öffnet sich trotzdem, um den Key zu ändern)
@@ -6211,11 +6219,11 @@ async function gregLoadPDF(input) {
       return;
     }
 
-    const apiKey = (document.getElementById('greg-api-key') || {value: ''}).value.trim() || ntApiKeySaved();
+    const apiKey = ntKiAccess();                                  // eigener Key oder Zugang über den KI-Proxy
     ntApiKeyChanged();                                            // «merken» angehakt: aktuellen Key speichern
     if (!apiKey) {
       gregPdfReadRow(true);
-      gregGst('Bitte API-Key eingeben (Feld «API-Key» unter der Werkzeugleiste) und das PDF nochmals wählen');
+      gregGst(ntKi.da ? 'Bitte zuerst mit Google anmelden (unter der Werkzeugleiste) und das PDF nochmals wählen' : 'Bitte API-Key eingeben (Feld «API-Key» unter der Werkzeugleiste) und das PDF nochmals wählen');
       return;
     }
     await gregRenderPDFPage(1);                                   // Original-Panel zeigt die erste Seite
@@ -6247,6 +6255,72 @@ function gregExtractGABC(text) {
   return null;
 }
 
+// ── KI-Zugang für «PDF lesen» ohne eigenen API-Key (Build 489, Entscheid Matthias 23.12.2026) ──
+// Testpersonen melden sich mit ihrem Google-Konto an; der Aufruf läuft über den KI-Proxy (workers/ki-proxy, docs/ki-proxy.md),
+// der Key bleibt dort. Der Proxy bekommt ein eigenes Token nur mit «openid email» – nie das Drive-Token.
+// Ein eigener API-Key geht vor (dann läuft alles direkt wie bisher). Ist der Proxy nicht eingerichtet oder nicht erreichbar,
+// bleibt nur das Feld für den eigenen Key.
+const NT_KI_URL = 'https://notator-ki-proxy.matthias-krohn.workers.dev';
+const NT_KI_TOKEN = 'notatorKiToken';                               // sessionStorage: gilt höchstens 1 h
+const ntKi = { da: false, geprueft: 0, stand: null, busy: false };
+
+function ntKiToken() { try { const t = JSON.parse(sessionStorage.getItem(NT_KI_TOKEN) || 'null'); return t && t.exp > Date.now() + 60000 ? t.token : ''; } catch (e) { return ''; } }
+function ntKiForget() { ntKi.stand = null; try { sessionStorage.removeItem(NT_KI_TOKEN); } catch (e) {} }
+function ntKiOwnKey() { return (document.getElementById('greg-api-key') || { value: '' }).value.trim() || ntApiKeySaved(); }
+// Zugang für pgReadText: eigener Key (Text), sonst {ki: Token}, sonst null
+function ntKiAccess() { const k = ntKiOwnKey(); if (k) return k; const t = ntKi.da && ntKiToken(); return t ? { ki: t } : null; }
+
+async function ntKiFetch(path, opts) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), path === '/status' ? 8000 : 180000);
+  try { return await fetch(NT_KI_URL + path, Object.assign({ cache: 'no-store', signal: c.signal }, opts || {})); } finally { clearTimeout(t); }
+}
+// Ist der Proxy da? Mit Anmeldung zusätzlich Freischaltung und Guthaben holen
+async function ntKiCheck() {
+  try {
+    const tok = ntKiToken(), r = await ntKiFetch('/status', tok ? { headers: { Authorization: 'Bearer ' + tok } } : {});
+    if (r.status === 401) { ntKiForget(); ntKi.da = true; }
+    else { const j = await r.json(); ntKi.da = r.ok && j.ok === true; ntKi.stand = tok && ntKi.da ? j : null; }
+  } catch (e) { ntKi.da = false; ntKi.stand = null; }
+  ntKi.geprueft = Date.now();
+  ntKiShow();
+  return ntKi.da;
+}
+// Anmeldung nur mit Name des Kontos (E-Mail), aus einem Klick heraus (öffnet ein Google-Fenster)
+function ntKiLogin() {
+  if (ntKi.busy) return Promise.reject(new Error('Anmeldung läuft schon'));
+  ntKi.busy = true; ntKiShow();
+  return GD.loadGis().then(() => new Promise((resolve, reject) => {
+    const cfg = { client_id: gdClientId(), scope: 'openid email', include_granted_scopes: false,
+      callback: r => { if (r.error) { reject(new Error(r.error)); return; }
+        try { sessionStorage.setItem(NT_KI_TOKEN, JSON.stringify({ token: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 })); } catch (e) {} resolve(); },
+      error_callback: e => reject(new Error((e && e.type) || 'abgebrochen')) };
+    const h = GD.hint(); if (h.indexOf('@') > 0) cfg.hint = h;
+    google.accounts.oauth2.initTokenClient(cfg).requestAccessToken({ prompt: '' });
+    setTimeout(() => reject(new Error('keine Antwort (Popup blockiert?)')), 90000);
+  })).finally(() => { ntKi.busy = false; }).then(ntKiCheck, e => { ntKiShow(); throw e; });
+}
+const ntKiChf = x => 'CHF ' + Number(x || 0).toFixed(2);
+function ntKiShow() {
+  const box = document.getElementById('nt-ki-box'); if (!box) return;
+  const own = !!ntKiOwnKey(), s = ntKi.stand, info = document.getElementById('nt-ki-info'), btn = document.getElementById('nt-ki-login');
+  box.style.display = ntKi.da ? 'flex' : 'none';
+  btn.style.display = own || (s && s.frei) ? 'none' : ''; btn.disabled = ntKi.busy;
+  btn.textContent = ntKi.busy ? 'Anmeldung läuft …' : s && !s.frei ? 'Anderes Konto wählen' : '🔑 Mit Google anmelden';
+  info.textContent = own ? 'Dein eigener API-Key wird verwendet.'
+    : !s ? 'In der Testphase kostenlos: einmal mit Google anmelden, dann PDF wählen.'
+    : !s.frei ? 'Das Konto ' + s.konto + ' ist noch nicht für die Testphase freigeschaltet.'
+    : 'Kostenlos in der Testphase · diesen Monat gebraucht: ' + ntKiChf(s.verbraucht) + ', noch verfügbar: ' + ntKiChf(s.rest);
+  if (s && s.alle) info.textContent += ' · Alle zusammen: ' + ntKiChf(s.gesamt) + ' von ' + ntKiChf(s.limitGesamt) + (s.alle.length ? ' (' + s.alle.map(x => x.person + ' ' + x.chf.toFixed(2)).join(', ') + ')' : '');
+}
+function ntKiLoginClick() {
+  if (ntKi.stand && !ntKi.stand.frei) ntKiForget();
+  ntKiLogin().then(() => { if (ntKi.stand && ntKi.stand.frei) gregGst('Angemeldet – jetzt «PDF wählen» antippen.'); }).catch(e => gregGst('Anmeldung nicht möglich: ' + e.message));
+}
+// «PDF wählen»: ohne Zugang zuerst anmelden (die Dateiauswahl braucht danach einen eigenen Klick – Vorgabe der Browser)
+function ntKiChoosePdf() {
+  if (ntKiOwnKey() || !ntKi.da || (ntKiToken() && ntKi.stand && ntKi.stand.frei)) { document.getElementById('greg-pdf-in').click(); return; }
+  ntKiLoginClick();
+}
 // ── «PDF lesen», geometrischer Teil (Build 408) ─────────────────────────
 // Übertragung des Python-Prototyps tests/pdf-lesen/geometrie/ (geom.py, ocr.py, text_ki.py) nach JavaScript.
 // Misst aus einem Seitenbild (Graustufen, ca. 300 dpi): Notensysteme, Notenköpfe → Tonhöhen, Schlüssel,
@@ -7855,6 +7929,7 @@ function pgStripsImage(page) {
   return {b64: cv.toDataURL('image/png').split(',')[1], n: page.staves.length};
 }
 
+// apiKey: eigener Key (Text) oder {ki: Token} für den Proxy.
 // Ein KI-Aufruf je Seite: Text je System und Modus je Initiale. Gibt {lines, modes: {n: '1'…'8'}, usage}.
 async function pgReadText(apiKey, b64, n) {
   const row = (key, type) => ({type: 'array', items: {type: 'object', properties: {n: {type: 'integer'}, [key]: {type}},
@@ -7865,9 +7940,12 @@ async function pgReadText(apiKey, b64, n) {
     required: ['n', 'title', 'subtitle'], additionalProperties: false}};
   const schema = {type: 'object', properties: {lines: row('text', 'string'), modes: row('mode', 'string'), verses: vrow, titles: trow},
     required: ['lines', 'modes', 'verses', 'titles'], additionalProperties: false};
-  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+  const proxy = apiKey && typeof apiKey === 'object';              // Zugang über den KI-Proxy (171-ki-zugang.js)
+  const send = opts => proxy ? ntKiFetch('/lesen', opts) : fetch('https://api.anthropic.com/v1/messages', opts);
+  const resp = await send({
     method: 'POST',
-    headers: {'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true'},
+    headers: proxy ? {'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey.ki}
+      : {'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true'},
     body: JSON.stringify({model: PG_MODEL, max_tokens: 8000,
       output_config: {effort: 'low', format: {type: 'json_schema', schema}},
       messages: [{role: 'user', content: [
@@ -7876,9 +7954,11 @@ async function pgReadText(apiKey, b64, n) {
   });
   if (!resp.ok) {
     let msg = ''; try { msg = (await resp.json()).error.message; } catch (e) { /* kein JSON */ }
-    throw new Error('KI-Fehler ' + resp.status + (msg ? ': ' + msg : ''));
+    if (proxy && resp.status === 401) { ntKiForget(); ntKiShow(); }
+    throw new Error(proxy && msg ? msg : 'KI-Fehler ' + resp.status + (msg ? ': ' + msg : ''));
   }
   const r = await resp.json();
+  if (r.notator && ntKi.stand) { Object.assign(ntKi.stand, r.notator); ntKiShow(); }
   if (r.stop_reason === 'refusal') throw new Error('KI hat die Anfrage abgelehnt');
   if (r.stop_reason === 'max_tokens') throw new Error('KI-Antwort abgeschnitten');
   const text = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
@@ -9721,7 +9801,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '488';
+const NOTATOR_BUILD_ID = '489';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst

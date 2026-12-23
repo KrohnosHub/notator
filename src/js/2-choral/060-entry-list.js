@@ -60,7 +60,8 @@ function gregPdfReadRow(open) {
   const want = open === undefined ? !isOpen : !!open;
   if (want && typeof gregSetMode === 'function' && window._gregMode !== 'details') gregSetMode('details');
   row.style.display = want ? 'flex' : 'none';
-  if (want) { const k = document.getElementById('greg-api-key'); if (k && !k.value) setTimeout(() => k.focus(), 30); }
+  // KI-Zugang prüfen (171-ki-zugang.js); das Key-Feld nur ohne Proxy aktivieren, sonst springt am Handy die Tastatur auf
+  if (want) { GD.loadGis().catch(() => {}); ntKiCheck().then(da => { const k = document.getElementById('greg-api-key'); if (!da && k && !k.value && row.style.display !== 'none') k.focus(); }); }
 }
 // API-Key für «PDF lesen» merken (Build 421): im localStorage dieses Browsers, nur wenn «merken» angehakt ist.
 // Hinweis: gleiche Origin wie Schola-Planer/Gesangs-App (siehe Sicherheit in CLAUDE.md) – wie das Google-Token.
@@ -81,6 +82,7 @@ function ntApiKeyChanged() {
     if (cb.checked && k) localStorage.setItem(NT_API_KEY_LS, k);
     else if (!cb.checked) localStorage.removeItem(NT_API_KEY_LS);
   } catch (e) {}
+  ntKiShow();
 }
 function ntApiKeySaved() { try { return localStorage.getItem(NT_API_KEY_LS) || ''; } catch (e) { return ''; } }
 // «PDF lesen»: mit gespeichertem Key direkt die Datei wählen (die Zeile öffnet sich trotzdem, um den Key zu ändern)
