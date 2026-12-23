@@ -592,6 +592,10 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   «PDF wählen» direkt nach der Anmeldung öffnen geht nicht: Der Browser verlangt für die Dateiauswahl einen eigenen Klick.
   Geprüft mit nachgebildetem Google/Anthropic und echtem Worker-Code; **nicht** auf Cloudflare.
 
+- **Rezitation im Begleitsatz (Build 490, 23.12.2026):** Regeln in `docs/begleitsatz-regelwerk.md`, Abschnitt 11. Weniger Abschnitte heisst: Akkordvorgaben mitten in
+  einer Rezitation verlören ihren Abschnitt – dort wird deshalb an jeder Note mit eigener Vorgabe weiterhin getrennt; Vorgaben mit laufender Nummer
+  (`0:12`) schalten die neue Einteilung für das Stück ab. Verglichen mit Build 489: nur Stücke mit ≥ 5 gleichen Tönen in Folge ändern sich.
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein
@@ -624,6 +628,7 @@ Choral
   51 mehrfach; häufigste Typen Modus II «Dies sanctificatus», VIII «Dominus in Sina», IV «Ascendit Deus»).
 
 Orgel
+- **Begleit-Tradition (Entscheid 23.12.2026):** NOH ist die Hauptreferenz, Solesmes nur für Psalmtöne. Testfälle nur als eigene GABC-Transkriptionen, keine Scans.
 - Orgelfassung: Melodie in Achteln, Transposition nach Finalis; **Begleitsatz standardmässig an** (Regelwerk: `docs/begleitsatz-regelwerk.md`).
 - Die Orgelfassung hat eigenen Titel/Untertitel, sobald bearbeitet – nie zurück in den Choral synchronisiert.
 - Mappe: Choral und Orgel getrennt mit eigenem PDF; Orgel standardmässig **mit Begleitsatz, ohne eigenes Pedalsystem**.

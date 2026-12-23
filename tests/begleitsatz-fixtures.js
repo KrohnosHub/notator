@@ -44,4 +44,13 @@ module.exports = [
   // dasselbe mit Pedal (Tenor darf weiter vom Bass entfernt liegen)
   { id: 'modus8_pedal', mode: 8, finalis: 'G', tenor: 'C', opts: { pedal: true }, finalChord: 'G-Dur',
     gabc: "(c4) Oc(g)tá(h)vus(j) (,) per(j)féc(j)tus(k) (;) bé(j)at(h) (:) om(j)nes(h) san(g)ctos(f) su(h)os.(g.) (::)" },
+  // Psalmtöne (Build 490): aus dem Psalmton-Assistenten erzeugt, Text Ps. 109; Regeln in docs/begleitsatz-regelwerk.md, Abschnitt 11
+  { id: 'psalmton1_f', mode: 1, finalis: 'D', tenor: 'A', recitation: true, finalChord: 'd-Moll',
+    gabc: "mode: 1;\n%%\n(c4) Do(f)nec(gh) po(h)nam(h) i(h)ni(h)mí(h)cos(h) tu(h)os(g.) †(,) sca(h)bél(h)lum(h) pe(ixi)dum(h) tu(h)ó(g)rum:(h.) *(:) vir(h)gam(h) vir(h)tú(h)tis(h) tu(h)æ(h) e(h)mít(h)tet(h) Dó(h)mi(h)nus(g) ex(f) Si(gh)on.(gf..) (::)" },
+  { id: 'psalmton3_a', mode: 3, finalis: 'E', tenor: 'C', recitation: true,
+    gabc: "mode: 3;\n%%\n(c4) Do(g)nec(hj) po(j)nam(j) i(j)ni(j)mí(j)cos(j) tu(j)os(h.) †(,) sca(j)bél(j)lum(j) pe(k)dum(j) tu(j)ó(ih)rum:(j.) *(:) vir(j)gam(j) vir(j)tú(j)tis(j) tu(j)æ(j) e(j)mít(j)tet(j) Dó(j)mi(j)nus(j) ex(h) Si(j)on.(ih..) (::)" },
+  { id: 'psalmton7_a', mode: 7, finalis: 'G', tenor: 'D', recitation: true,
+    gabc: "mode: 7;\n%%\n(c3) Do(hg)nec(hi) po(i)nam(i) i(i)ni(i)mí(i)cos(i) tu(i)os(h.) †(,) sca(i)bél(i)lum(i) pe(k)dum(j) tu(j)ó(i)rum:(j.) *(:) vir(i)gam(i) vir(i)tú(i)tis(i) tu(i)æ(i) e(i)mít(i)tet(i) Dó(j)mi(i)nus(i) ex(i) Si(h)on.(gf..) (::)" },
+  { id: 'psalmton8_G', mode: 8, finalis: 'G', tenor: 'C', recitation: true, finalChord: 'G-Dur',
+    gabc: "mode: 8;\n%%\n(c4) Do(g)nec(h) po(j)nam(j) i(j)ni(j)mí(j)cos(j) tu(j)os(h.) †(,) sca(j)bél(j)lum(j) pe(j)dum(j) tu(j)ó(k)rum:(j.) *(:) vir(j)gam(j) vir(j)tú(j)tis(j) tu(j)æ(j) e(j)mít(j)tet(j) Dó(j)mi(j)nus(i) ex(j) Si(h)on.(g.) (::)" },
 ];

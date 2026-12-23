@@ -34,7 +34,7 @@ function loadHarmonizer() {
   if (a < 0 || b < 0 || b < a) throw new Error('Begleitsatz-Code in index.html nicht gefunden (Marken geändert?)');
   // const/let der obersten Ebene sind in vm nicht am Kontextobjekt sichtbar ->
   // die gebrauchten Namen am Ende ausdrücklich exportieren.
-  const names = ['clCadenceChord', 'clGabcToAbc', 'clHarmonize', 'clParseGabc', 'clSemi', 'clPcOf', 'clMod', 'clChordName', 'clGermanNote', 'clTransCost', 'clSegChords', 'clVoicings', 'clOvParse', 'clOvLookup', 'clMakeChord'];
+  const names = ['clModeNumber', 'clCadenceChord', 'clGabcToAbc', 'clHarmonize', 'clParseGabc', 'clSemi', 'clPcOf', 'clMod', 'clChordName', 'clGermanNote', 'clTransCost', 'clSegChords', 'clVoicings', 'clOvParse', 'clOvLookup', 'clMakeChord'];
   const src = html.slice(a, b) + '\n;globalThis.__cl = {' + names.join(',') + '};';
   const ctx = vm.createContext({ console });
   vm.runInContext(src, ctx, { filename: 'index.html#begleitsatz' });
@@ -260,6 +260,35 @@ function unitTests(env) {
     const r1 = cl.clGabcToAbc([{ gabc: '(c4) Tes(d)ti(f)mó(h)ni(h)um(hg) (,) mo(h)di(ixi) pri(h)mi(g) (;) de(f)cán(gh)tat(g) cho(f)rus(e) (:) in(d) fi(f)ne(e) re(d)quí(dc)es(d.)cit.(d.) (::)' }], {});
     return (r.info.sigText === '2♯' && r.info.modeName === 'ionisch' && r1.info.modeName === 'dorisch') || (r.info.sigText + ' ' + r.info.modeName + ' / ' + r1.info.modeName);
   });
+  // Build 490: Rezitation und Psalmtöne (Regelwerk Abschnitt 11); Texte und Noten eigens für die Tests gesetzt
+  const chords = r => r.segs.map(x => cl.clChordName(x.chord));
+  const first = (r, k) => r.segs[k].notes[0]._anchor.split('|')[1];
+  const HD = '%%\n(c4) ', M8 = 'mode: 8;\n' + HD;
+  t('Rezitation: Akkord liegt über die ganze Tonwiederholung', () => {
+    const r = harmonize(env, M8 + 'Vir(j)gam(j) vir(j)tú(j)tis(j) tu(j)æ(j) e(j)mít(j)tet(j) Dó(j)mi(j)nus(j) ex(i) Si(j)on.(h.) (::)');
+    return r.segs[0].pulses >= 13 || r.segs.map(x => x.pulses).join();
+  });
+  t('Psalmkadenz: Daktylus wechselt auf dem Akzent, Spondeus eine Silbe davor', () => {
+    const d = harmonize(env, M8 + 'Be(j)á(j)tus(j) vir(j) qui(j) ti(j)met(j) Dó(k)mi(j)num:(j.) (::)'), s = harmonize(env, M8 + 'Sca(j)bél(j)lum(j) sub(j) pe(j)dum(j) tu(j)ó(k)rum:(j.) (::)');
+    return eq([first(d, 1), first(s, 1)], ['Dó', 'tu']);
+  });
+  t('7. Ton: G-Dur auf dem Rezitationston', () => { const r = harmonize(env, 'mode: 7;\n' + HD + 'Di(k)xit(k) Dó(k)mi(k)nus(k) Dó(m)mi(l)no(l) me(k)o:(l.) *(:) Se(k)de(k) a(k) dex(k)tris(k) tu(l)is(k) me(j)is.(i.) (::)'); return r.hctx.tonus && chords(r)[0] === 'G-Dur' || JSON.stringify([r.hctx.tonus, chords(r)]); });
+  const T1 = 'Di(h)xit(h) Dó(h)mi(h)nus(h) Dó(ixi)mi(h)no(g) me(h)o:(h.) *(:) Se(h)de(h) a(h) dex(h)tris(h) tu(g)is(f) me(gh)is.(gf..) (::)';
+  t('1. Ton mit Schluss auf f: Finalis-Akkord d-Moll (nur mit Modusangabe)', () => eq([chords(harmonize(env, 'mode: 1;\n' + HD + T1)).pop(), chords(harmonize(env, HD + T1)).pop()], ['d-Moll', 'F-Dur']));
+  t('Schlusston ausserhalb des Finalis-Akkords: Akkord auf dem Schlusston wie bisher', () => eq(chords(harmonize(env, 'mode: 1;\n' + HD + T1.replace('gf..', 'g.'))).pop(), 'G-Dur'));
+  t('Eigene Akkordvorgabe mitten in der Rezitation bleibt gültig', () => {
+    const g = M8 + 'Vir(j)gam(j) vir(j)tú(j)tis(j) tu(j)æ(j) e(j)mít(j)tet(j) Dó(j)mi(j)nus(j) ex(i) Si(j)on.(h.) (::)';
+    const nt = harmonize(env, g).segs[0].notes[5], r = harmonize(env, g, { chordOverrides: { [nt._anchor]: { d: 5, i: null } } });
+    const sg = r.segs.find(x => x.key === nt._anchor);
+    return !!sg && cl.clMod(sg.chord.root - r.hctx.finalisStep, 7) === 5 || 'Vorgabe nicht befolgt';
+  });
+  t('Alte Vorgaben mit laufender Nummer: Abschnitte unverändert gezählt', () => { const r = harmonize(env, M8 + 'Vir(j)gam(j) vir(j)tú(j)tis(j) tu(j)æ(j) e(j)mít(j)tet(j) Si(i)on.(h.) (::)', { chordOverrides: { '0:1': 3 } }); return r.segs.length > 3 || r.segs.length + ' Abschnitte'; });
+  t('Rezitation über den Zeilenumbruch: derselbe Akkord', () => {
+    const r = harmonize(env, M8 + 'Vir(j)gam(j) vir(j)tú(j)tis(j) tu(j)æ(j) e(j)mít(j)tet(j) Dó(j)mi(j)nus(j) ex(i) Si(j)on.(h.) (::)', { charsPerLine: 20 });
+    const c = r.segs.filter(x => x.recCont); return c.length > 0 && c.every(x => { const p = r.segs[r.segs.indexOf(x) - 1]; return p.voicing.B.s === x.voicing.B.s && p.voicing.T.s === x.voicing.T.s; }) || c.length + ' Fortsetzungen';
+  });
+  t('Vier gleiche Töne sind noch keine Rezitation', () => harmonize(env, HD + 'A(f)ve(h) ma(h)ris(h) stel(h)la(g) De(f)i(d.) (::)').segs.every(x => !x.notes.some(n => n._recHold)) || 'fälschlich erkannt');
+  t('Modusangabe lesen', () => eq(['8', '8 G', 'VIII', 'IV E', '1.', 'per.', 'Intr. 2', '', 'Vidi'].map(m => cl.clModeNumber({ mode: '', annotation: m })), [8, 8, 8, 4, 1, 0, 0, 0, 0]));
   return out;
 }
 

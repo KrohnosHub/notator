@@ -141,6 +141,53 @@ function clOvParse(v) {
   if (typeof v === 'object') return { d: v.d != null ? v.d : null, i: v.i != null ? v.i : null, x: v.x || null };
   return null;
 }
+// ── Rezitation und Psalmtöne (Build 490, Entscheid Matthias 23.12.2026: NOH als Hauptreferenz, Solesmes nur für Psalmtöne) ──
+// Grundlage: H. Potiron, Treatise on the Accompaniment of Gregorian Chant (1933), S. 146–153; Einzelheiten und Abgrenzung in
+// docs/begleitsatz-regelwerk.md, Abschnitt 11. Kurz: Auf dem Rezitationston liegt der Akkord; zum Schluss der Halbvers-Kadenz hin
+// wechselt er bei daktylischem Ende («Dó-mi-nus») auf dem letzten Akzent, bei spondeischem («tu-ó-rum») eine Silbe davor.
+// Nach Strichen und Atemzeichen wechselt der Akkord weiterhin (Entscheid 4 von Matthias).
+const CL_REC_MIN = 5;                    // ab so vielen gleichen Einzeltönen in Folge gilt es als Rezitation
+const CL_TONUS = { 1: [1, 5], 2: [1, 3], 3: [2, 0], 4: [2, 5], 5: [3, 0], 6: [3, 5], 7: [4, 1], 8: [4, 0] };   // Modus → [Finalis, Rezitationston] als Stufe
+// Modus aus «mode:» bzw. der Annotation («8 G», «VIII», «1.»)
+function clModeNumber(parsed) {
+  const R = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8 };
+  for (const t of [parsed.mode, parsed.annotation]) {
+    const m = /^\s*(?:([1-8])(?!\d)|(VIII|VII|VI|IV|V|III|II|I)(?![A-Za-z]))/.exec(String(t || ''));
+    if (m) return m[1] ? +m[1] : R[m[2]];
+  }
+  return 0;
+}
+// Akzentsilbe eines Worts: gesetzter Akzent, sonst vorletzte Silbe; -1 bei Einsilbern
+function clAccentIdx(syls) {
+  if (syls.length < 2) return -1;
+  for (let i = syls.length - 1; i >= 0; i--) if (/[\u0301]/.test(String(syls[i]).normalize('NFD'))) return i;
+  return syls.length - 2;
+}
+// Markiert Rezitationen in den Silben-Einheiten: _recHold (kein Wechsel innerhalb), _recStart, _tail (Kadenz danach), _recCh (Wechsel vor dem Schluss).
+// Gibt je Phrase mit Rezitation deren Ton (Choral-Tonhöhe) zurück.
+function clMarkRecitation(flat) {
+  const tones = [], phrases = [[]];
+  flat.forEach(u => { if (u.kind === 'bar') phrases.push([]); else if (u.kind === 'syl') phrases[phrases.length - 1].push(u); });
+  phrases.forEach(ph => {
+    let end = -1, tone = null;
+    for (let i = 0; i < ph.length;) {
+      const same = u => u.notes.length === 1 && !u.notes[0].liq && u.notes[0].oD === ph[i].notes[0].oD && u.notes[0].pitch.alt === ph[i].notes[0].pitch.alt;
+      let j = i; while (j < ph.length && ph[i].notes.length === 1 && same(ph[j])) j++;
+      if (j - i >= CL_REC_MIN) { ph.slice(i, j).forEach((u, k) => { u.notes[0][k ? '_recHold' : '_recStart'] = true; }); end = j; tone = ph[i].notes[0].oD; }
+      i = Math.max(j, i + 1);
+    }
+    if (end < 0) return;
+    tones.push(tone);
+    ph.slice(end).forEach(u => u.notes.forEach(n => { n._tail = true; }));
+    // letztes Wort der Phrase und sein Akzent
+    let w = ph.length - 1; while (w > 0 && ph[w - 1].hyphen) w--;
+    const word = ph.slice(w), a = clAccentIdx(word.map(u => u.text || ''));
+    if (a < 0) return;
+    const pt = w + a - (word.length - 1 - a >= 2 ? 0 : 1);     // Daktylus: Akzent, Spondeus: Silbe davor
+    if (pt > 0 && ph[pt] && !ph[pt].notes[0]._recStart) ph[pt].notes[0]._recCh = true;
+  });
+  return tones;
+}
 // segs: [{notes:[{pitch,dur}], pulses, endBar, final, key}]
 // ctx: {keyAlt, finalisStep, overrides:{key: degree}}
 // Beliebiger Dur-/Moll-Dreiklang (freie Akkordwahl): Grundton als Stufe +
@@ -157,7 +204,13 @@ function clHarmonize(segs, ctx) {
   // III/IV): Moll-Akkord eine Quarte höher, die Finalis ist dessen Quinte.
   const fS = ctx.finalisStep, nLast = segs.length - 1;
   const phryg = clMod(clPcOf(clMod(fS + 1, 7), ctx.keyAlt[clMod(fS + 1, 7)]) - clPcOf(fS, ctx.keyAlt[fS]), 12) === 1;
-  const finalRoot = phryg ? clMod(fS + 3, 7) : fS;
+  let finalRoot = phryg ? clMod(fS + 3, 7) : fS;
+  // Psalmton mit Differenz ausserhalb der Finalis («1 f», «7 b», «5 a»): Finalis-Akkord des Modus, wenn der Schlusston darin liegt
+  // (NOH-Beleg Gaudeamus: Schluss auf F → d-Moll, Regelwerk Abschnitt 8); sonst wie bisher Akkord auf dem Schlusston
+  if (ctx.tonus) {
+    const f = ctx.tonus.finStep, r = ctx.tonus.phryg ? clMod(f + 3, 7) : f;
+    if ([r, clMod(r + 2, 7), clMod(r + 4, 7)].includes(fS)) finalRoot = r;
+  }
   ctx.finalRoot = finalRoot;
   // Modus V/VI (übermässige Quarte über der Finalis): die NOH harmonisiert mit b
   // (4. Stufe als Dur-Akkord), solange die Melodie das h nicht selbst bringt
@@ -212,7 +265,10 @@ function clHarmonize(segs, ctx) {
       if (ch.hNat) hc += 1.5;
       if (ch.kind) hc -= ch.bonus;
       if (isLast && ch.root !== finalRoot) hc += 20;
-      if (si === 0 && ch.root !== ctx.finalisStep) hc += 1;
+      if (si === 0 && ch.root !== (ctx.tonus ? finalRoot : ctx.finalisStep)) hc += 1;
+      // Rezitationsakkord: mindestens zwei Töne, überwiegend (und zuerst) auf dem Rezitationston
+      const onTen = n => clMod(n.oD, 7) === CL_TONUS[ctx.tonus.mode][1];
+      if (ctx.tonus && !ov && onTen(seg.notes[0]) && onTen(seg.notes[1] || {}) && seg.notes.filter(onTen).length >= 0.6 * seg.notes.length) hc += clTonusCost(ctx.tonus, ch) * (seg.pulses >= CL_REC_MIN ? 3 : 1);   // Liegeakkord: deutlich, kurze Stelle: Neigung
       // Phrasenschluss an Doppel-/Schlussstrich: Finalis-Akkord deutlich bevorzugt
       if (phraseEnd && !isLast && ch.root !== finalRoot) hc += (seg.endBar === 'minor' ? 0.6 : 2.5);
       const invs = ch.kind ? [0] : forcedInv != null ? [forcedInv] : [0, 1];
@@ -264,6 +320,14 @@ function clHarmonize(segs, ctx) {
   }
 }
 
+// Akkorde auf dem Rezitationston eines Psalmtons (Potiron S. 149 f.): 7. Ton G-Dur statt d-Moll; im 1. Ton kein a-Moll;
+// F-Dur im 3./8. Ton und B-Dur im 2. Ton sind Durchgangsakkorde, keine Liegeakkorde. Stufen gelten untransponiert.
+function clTonusCost(tonus, ch) {
+  const r = clMod(ch.root - tonus.shift, 7), m = tonus.mode;
+  if (ch.alt2) return 3;                                          // andere b/h-Form nie als Rezitationsakkord
+  return (m === 7 && r === 1) || (m === 1 && r === 5) ? 3 : ((m === 3 || m === 8) && r === 3) || (m === 2 && r === 6) ? 2 : 0;
+}
+
 function clTransCost(p, s, spPrev, sCur, cSeg, pSeg) {
   // Ziel (2026-10-12, «klingt holprig»): ruhigere Begleitung – Akkord eher
   // liegen lassen, Wechsel bevorzugt im Quint-/Quartabstand, kleine Schritte
@@ -273,6 +337,8 @@ function clTransCost(p, s, spPrev, sCur, cSeg, pSeg) {
   const pv = p.v, cv = s.v;
   if (!pv.A || !cv.A) return 2;
   const sameVoicing = pv.A.s === cv.A.s && pv.T.s === cv.T.s && pv.B.s === cv.B.s;
+  // Rezitation läuft über den Zeilenumbruch weiter: derselbe Akkord
+  if (cSeg && cSeg.recCont) c += sameVoicing ? -1 : 3;
   // Wechsel sind erwünscht (Nutzervorgabe): Liegenlassen kostet etwas, Wechsel
   // im Quint-/Quartabstand nichts, Terz wenig, Sekunde etwas mehr.
   if (p.ch.root === s.ch.root) c += p.inv === s.inv ? (sameVoicing ? 0.35 : 0.5) : 0.4;
@@ -514,6 +580,10 @@ function clGabcToAbc(gabcList, opts) {
       // bekommt einen eigenen Akkord, wenn er lang ist oder das Stück beendet
       // -- nur so kann der Schluss auf dem Finalis-Akkord stehen.
       const flat = [].concat(...lines);
+      // alte Vorgaben mit laufender Nummer («0:12», vor Build 299) hängen an der Zählung der Abschnitte: dort nichts umstellen
+      const oldKeys = Object.keys(opts.chordOverrides || {}).some(k => /^\d+:\d+$/.test(k));
+      const recTones = oldKeys ? [] : clMarkRecitation(flat);
+      const hasOv = nt => opts.chordOverrides && (opts.chordOverrides[nt._anchor] != null || opts.chordOverrides[nt._anchorOld] != null);
       for (let q = 0; q < flat.length; q++) {
         const u = flat[q];
         if (u.kind !== 'syl') continue;
@@ -558,21 +628,23 @@ function clGabcToAbc(gabcList, opts) {
             // gewechselt wird, entscheidet die Harmonisierung (gleicher Akkord = liegen lassen).
             // Achtel direkt vor einer längeren Note: lieber als Durchgang zum
             // vorigen Akkord nehmen und auf der langen Note wechseln
-            if (!hard && nt.dur >= 2 && cur && cur.pulses === 1 && cur.notes.length === 1 && segs.length >= 2 && brk[cur.key] !== true) {
+            if (!hard && nt.dur >= 2 && cur && cur.pulses === 1 && cur.notes.length === 1 && segs.length >= 2 && brk[cur.key] !== true && !cur.notes[0]._recCh) {
               const pv = segs[segs.length - 2];
               if (pv && !pv.endBar && pv.line === cur.line && pv === segs[segs.length - 2]) {
                 const mv = cur.notes[0]; pv.notes.push(mv); pv.pulses += mv.dur; mv._seg = pv; segs.pop(); cur = pv;
               }
             }
             const leap = lastNt ? Math.abs(clSemi(nt.pitch.D, nt.pitch.alt) - clSemi(lastNt.pitch.D, lastNt.pitch.alt)) : 0;
-            const auto = hard || (cur.pulses >= 2 && ((k === 0 && (wordStart || u.notes.length > 1)) || nt.dur >= 2 || leap >= 3 || cur.pulses >= 4 || nt._cadence));
+            // Rezitation: Akkord liegt; in der Kadenz danach Wechsel vor dem Schluss, an Neumen und auf langen Tönen. Eigene Vorgaben bleiben gültig.
+            const auto = hard || (nt._recHold || nt._tail || nt._recCh ? !!(nt._recCh || hasOv(nt) || (nt._tail && cur.pulses >= 2 && ((k === 0 && u.notes.length > 1) || nt.dur >= 2 || nt._cadence)))
+              : cur.pulses >= 2 && (nt._recStart || (k === 0 && (wordStart || u.notes.length > 1)) || nt.dur >= 2 || leap >= 3 || cur.pulses >= 4 || nt._cadence));
             const boundary = hard || brk[nt._anchor] === true || (auto && brk[nt._anchor] !== false);
             nt._mergeable = !hard;
             nt._autoBoundary = auto;
             if (boundary) {
               let oa = aOld; anchorSeen[oa] = (anchorSeen[oa] || 0) + 1;
               if (anchorSeen[oa] > 1) oa += '#' + anchorSeen[oa];
-              cur = { notes: [], pulses: 0, line: li, key: nt._anchor, legacyKeys: [nt._anchorOld, ki + ':' + oa, ki + ':' + segs.length] }; segs.push(cur);
+              cur = { notes: [], pulses: 0, line: li, key: nt._anchor, legacyKeys: [nt._anchorOld, ki + ':' + oa, ki + ':' + segs.length], recCont: !!nt._recHold && lineStart }; segs.push(cur);
             }
             cur.notes.push(nt); cur.pulses += nt.dur; nt._seg = cur;
             lineStart = false; lastNt = nt;
@@ -581,7 +653,11 @@ function clGabcToAbc(gabcList, opts) {
         });
       });
       const finalisPc = clPcOf(tgt.step, keyAlt[clMod(tgt.step, 7)]);
-      clHarmonize(segs, { keyAlt, finalisStep: tgt.step, finalisPc, bVar, pedal: !!opts.pedal, overrides: opts.chordOverrides || {} });
+      // Psalmton erkannt: Modus angegeben und mindestens zwei Phrasen (Halbverse) rezitieren auf seinem Rezitationston
+      const mode = clModeNumber(parsed), ton = CL_TONUS[mode];
+      const tonus = ton && recTones.filter(D => clMod(D, 7) === ton[1]).length >= 2
+        ? { mode, shift: d, finStep: clMod(ton[0] + d, 7), phryg: ton[0] === 2 } : null;
+      clHarmonize(segs, { tonus, keyAlt, finalisStep: tgt.step, finalisPc, bVar, pedal: !!opts.pedal, overrides: opts.chordOverrides || {} });
       segs.forEach((sg, i) => {
         const nx = segs[i + 1];
         sg.tieNext = !!(nx && !sg.endBar && nx.line === sg.line);

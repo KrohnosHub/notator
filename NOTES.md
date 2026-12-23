@@ -1,4 +1,4 @@
-# Notator – Stand Build 489 (23.12.2026)
+# Notator – Stand Build 490 (23.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 490 (23.12.2026)
+- Orgel, Begleitsatz: Auf dem Rezitationston (ab 5 gleichen Tönen) bleibt der Akkord liegen, statt alle 2–4 Achtel neu anzusetzen. Vor dem Halbversschluss wechselt er auf dem letzten Akzent (Dó-mi-nus) bzw. eine Silbe davor (tu-ó-rum). Psalmtöne mit Modusangabe: passende Akkorde je Ton, Schluss auf dem Finalis-Akkord, wenn der Schlusston darin liegt (1 f → d-Moll statt F-Dur). Stücke ohne Rezitation unverändert. Regeln und Quelle: `docs/begleitsatz-regelwerk.md`, Abschnitt 11.
 
 ## Build 489 (23.12.2026)
 - «PDF lesen» ohne eigenen API-Key: Testpersonen melden sich mit Google an, der Aufruf läuft über einen eigenen Proxy (Cloudflare Worker `notator-ki-proxy`). Grenzen: CHF 20 je Person und Monat, CHF 40 über alle. Verbrauch und Rest stehen bei «PDF lesen». Ein eigener Key geht weiterhin vor. **Der Worker muss noch eingerichtet werden** (`docs/ki-proxy.md`); bis dahin sieht alles aus wie bisher.

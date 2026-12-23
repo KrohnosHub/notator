@@ -1,7 +1,7 @@
 # Orgel-Begleitsatz: Ist-Analyse und Regelwerk (Entwurf)
 
 Stand: Build 398, 12.11.2026. Phase 1+2 des Konzepts «Orgel-Begleitsatz & PDF lesen», Teil A.
-**Entwurf – noch nichts davon ist im Harmonisierer umgesetzt.** Zeilenangaben beziehen sich auf `index.html` Build 398.
+Entwurf; umgesetzt sind die Abschnitte 9–11 (Builds 401 und 490). Zeilenangaben beziehen sich auf `index.html` Build 398.
 
 Kennzeichnung: **[sicher]** = allgemeines Lehrbuchwissen · **[Vorschlag]** = mein Entwurf, zu entscheiden · **[unsicher]** = an Quelle zu prüfen, bevor es Regel wird.
 
@@ -135,6 +135,12 @@ Aus dem Gedächtnis genannt, **nicht nachgeschlagen**; Verfügbarkeit und Rechts
 - Zu 7: ohne Pedal Oktave als Regel, Dezime in Ausnahmefällen (mit Kosten).
 - Offen: 1 (Tradition) und 3 (Referenzsätze).
 
+### Entscheide vom 23.12.2026 (Matthias)
+
+- Zu 1: **Nova Organi Harmonia ist die Hauptreferenz; Solesmes (Potiron, Desrocquettes) nur für Psalmtöne.**
+- Zu 3: Regeln aus NOH und gemeinfreien Quellen ableiten; Testfälle nur als **eigene GABC-Transkriptionen**. Keine Scans oder abgeschriebenen Begleitsätze ins (öffentliche) Repo.
+- Zu 4: unverändert – nach Strichen und Atemzeichen wechselt der Akkord, obwohl er in der NOH dort meist liegen bleibt (Abschnitte 7 und 10).
+
 ## 7. Pilot NOH: «Tu es Petrus» (Communio VI, NOH 1163)
 
 Aus dem Scan gelesen (14.11.2026), **Aussenstimmen und Kadenzen sicher, Mittelstimmen stellenweise unsicher; von Matthias gegenzuprüfen**. Vorzeichnung 1 ♯, Finalis G (Modus VI einen Ton höher).
@@ -231,3 +237,30 @@ Umgesetzt (zweiter Commit in Build 401):
 - Modus V/VI: Akkorde mit b bevorzugt, Akkorde mit h zurückgestellt, solange der Abschnitt kein h in der Melodie hat.
 
 Nicht umgesetzt, weiterhin offen: Rezitation/Psalmtöne, Modusprofile mit Tenor (authentisch/plagal), Durchgänge in Mittelstimmen, Anfangsakkord, Vergleich ganzer NOH-Sätze (braucht die Melodien als GABC und besser lesbare Scans oder Matthias' Gegenprüfung).
+
+## 11. Rezitation und Psalmtöne (Build 490, 23.12.2026)
+
+Quelle: Henri Potiron, *Treatise on the Accompaniment of Gregorian Chant* (engl. 1933), Teil III, Kap. IV, § 3 «Psalmody», S. 146–153, gelesen über die
+Texterkennung des Scans bei Corpus Christi Watershed (nicht am Druckbild geprüft). Die Setzweise bei daktylischem und spondeischem Schluss bestätigt
+Dom Gregory Murray, der sie bei Desrocquettes und Potiron kritisiert (er würde den Akkord immer auf den Akzent setzen).
+
+| Regel | Quelle | Umsetzung |
+|---|---|---|
+| Auf dem Rezitationston liegt der Akkord; Wechsel dort nur sehr zurückhaltend | S. 149 f. | ab 5 gleichen Einzeltönen in Folge kein automatischer Wechsel, auch über den Zeilenumbruch |
+| Mediatio/Terminatio: zwei bis drei Akkorde | S. 147–149 | Wechsel vor dem Schluss, an Neumen und auf dem langen Schlusston |
+| Daktylus (Dó-mi-nus): Akkord auf dem letzten Akzent; Spondeus (tu-ó-rum): eine Silbe davor | S. 147 f. | `clMarkRecitation`; Akzent aus dem Text, sonst vorletzte Silbe |
+| Flexa durch eine Bewegung der Harmonie markieren | S. 150 | deckt sich mit Entscheid 4 |
+| 7. Ton: G-Dur statt d-Moll auf dem Rezitationston | S. 149 | Kosten 3 auf d-Moll, als Liegeakkord (ab 5 Achteln) 9 |
+| 1. Ton: a-Moll passt nicht zum Rezitationston | S. 150 | ebenso auf a-Moll |
+| 3./8. Ton: F-Dur, 2. Ton: B-Dur nur als Durchgang | S. 150 | Kosten 2 bzw. 6 |
+
+**Schlussakkord bei Differenzen (Entscheid 6):** Dazu sagt Potiron nichts. Es gilt der eine NOH-Beleg aus Abschnitt 8 (Gaudeamus, Schluss auf F → d-Moll):
+Liegt der Schlusston im Finalis-Akkord des Modus, steht dieser (1 f → d-Moll, 5 a → F-Dur, 7 b → G-Dur). Sonst wie bisher ein Akkord auf dem Schlusston
+(1 g → G-Dur, 8 c → C-Dur) – **weiterhin ohne Beleg**.
+
+**Geltung:** Die Regeln je Ton gelten nur, wenn der Modus angegeben ist (`mode:` oder Annotation; der Psalmton-Assistent setzt ihn) und mindestens zwei Phrasen
+auf dem Rezitationston dieses Modus rezitieren. Das Liegenlassen gilt für jede Rezitation. Eigene Akkordvorgaben bleiben gültig; Stücke mit sehr alten
+Vorgaben (laufende Nummer, vor Build 299) behalten die alte Einteilung.
+
+**Weiterhin offen:** Modusprofile ausserhalb der Psalmtöne, Durchgänge in Mittelstimmen, Anfangsakkord (NOH-Stichprobe zu klein), Vergleich ganzer Sätze mit
+eigenen Transkriptionen. **Klanglich nicht geprüft – bitte an der Orgel anhören.**
