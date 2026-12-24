@@ -596,9 +596,29 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   einer Rezitation verlören ihren Abschnitt – dort wird deshalb an jeder Note mit eigener Vorgabe weiterhin getrennt; Vorgaben mit laufender Nummer
   (`0:12`) schalten die neue Einteilung für das Stück ab. Verglichen mit Build 489: nur Stücke mit ≥ 5 gleichen Tönen in Folge ändern sich.
 
+## 4c. Bereich «Klassisch» (Konzept 24.12.2026)
+
+- **Konzept** (Claude-Dokument «Notator: Bereich «Klassisch» – Konzept»): dritter Reiter für Stücke, die es nur in moderner Notation gibt (z. B. Chor);
+  eigenes Notenmodell, daraus Anzeige (abcjs), PDF, Wiedergabe, MusicXML. Etappen: 0 Machbarkeit, 1 Grundlage + MusicXML-Import, 2 Editor, 3 PDF lesen, 4 Chor.
+- **PDF lesen klassisch:** Noten liest homr (freie Notenerkennung), die KI nur den Liedtext. Zweimal lesen (unverändert und geglättet: Gauss Sigma 3 bei
+  3400 px Breite, Kontrast anheben, dann halbieren); was verschieden ist, wird markiert. Glätten füllt gerasterte Notenköpfe (Lauda Sion «Cantores», Benedictus),
+  verliert aber teils Vorzeichen oder eine ganze Zeile (Christus vincit) – keine Fassung ist immer besser.
+- **Testseite `klassisch-test/`** (Etappe 0, kein Teil der App, kein Build nötig): homrly = Browser-Fassung von homr, geprüft in Chrome am PC mit vier Blättern:
+  fast gleiche Ergebnisse wie die Python-Fassung, 17–46 s je Lesung mit 2 Kernen. Tablet noch offen.
+- **Modelle:** rund 160 MB, liegen nicht im Repo, sondern kommen von der homrly-Demoseite (Prüfsummen in `modelle.json`). homr hat die Modelle 566 in seinem Release schon
+  durch 617 ersetzt (404) – vor Etappe 3 eine **eigene Ablage** einrichten. homrly liest 617 ohne Änderung (gleiche Wortlisten); die Prüfung am PC lief mit 617, live laufen 566.
+- **IndexedDB statt Cache-Speicher** für die Modelle: `sw.js` löscht beim neuen Build alle fremden Caches derselben Origin.
+- Mehrere Rechenkerne brauchen COOP/COEP; GitHub Pages sendet sie nicht, `klassisch-test/sw.js` ergänzt sie (nur in diesem Unterordner – in Notator selbst
+  könnte COOP das Google-Anmeldefenster stören, vor Etappe 3 prüfen).
+- homr-MusicXML: Stimmen je Takt ineinander verschränkt (`backup` nach jeder Note) – Verovio setzt das falsch, vorher je Stimme ordnen (`ordnen` in `app.js`).
+  Jede Note trägt ihre Bildposition als Kommentar `imgpos: x, y` (ungefähr, bis ~80 px bei 1700 px Breite) – nützlich für die Silbenzuordnung.
+  Wechselt die Besetzung auf der Seite, liest homr die Systeme einzeln hintereinander (Lauda Sion). Taktarten sind bei Stücken ohne Takt erfunden.
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein
+- **Bereich «Klassisch» (Entscheid 24.12.2026):** Name «Klassisch»; Start mit der Testseite (Etappe 0); 1–4 Stimmen auf höchstens zwei Systemen.
+  Orgel oder ein Bass-System wie im Orgel-Reiter allenfalls später.
 - **Notator für andere (Entscheid 23.12.2026):** Andere dürfen eigene Stücke erstellen und bestehende bearbeiten, aber keine Stücke von Matthias
   ersetzen: Originale als «Leser» freigeben, fremde Stücke beim Speichern als Kopie anlegen. Kein gemeinsames Bearbeiten derselben Datei.
 - **«PDF lesen» in der Testphase (Entscheid 23.12.2026):** für alle Testpersonen kostenlos und einfach; Kostengrenze CHF 20 je Person und Monat, CHF 40 über alle –

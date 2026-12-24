@@ -12,6 +12,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
 
+## Testseite «Klassisch» (24.12.2026, kein Build)
+- `klassisch-test/`: prüft, ob PC und Tablet gedruckte Noten in moderner Notation selbst lesen können (homr im Browser). Nicht mit der App verlinkt. Hintergrund: `docs/WISSEN.md` 4c.
+
 ## Build 490 (23.12.2026)
 - Orgel, Begleitsatz: Auf dem Rezitationston (ab 5 gleichen Tönen) bleibt der Akkord liegen, statt alle 2–4 Achtel neu anzusetzen. Vor dem Halbversschluss wechselt er auf dem letzten Akzent (Dó-mi-nus) bzw. eine Silbe davor (tu-ó-rum). Psalmtöne mit Modusangabe: passende Akkorde je Ton, Schluss auf dem Finalis-Akkord, wenn der Schlusston darin liegt (1 f → d-Moll statt F-Dur). Stücke ohne Rezitation unverändert. Regeln und Quelle: `docs/begleitsatz-regelwerk.md`, Abschnitt 11.
 
