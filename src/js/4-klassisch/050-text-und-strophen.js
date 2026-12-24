@@ -68,6 +68,7 @@ function klTextDialog(at) {
   more.append(klBtn('+ Strophe', 'Weitere Strophe unter denselben Noten, gleiche Stimme', () => { const c = F.cur && F.indexOf(F.cur) >= 0 ? F.cur : F[F.length - 1], v = +c.vs.value, f = add(v, freeK(v), '', null); f.pos.value = c.pos.value; sort(); f.ta.focus(); }));
   if (multi) more.append(klBtn('+ Textspur für andere Stimme', 'Eigener Text für eine weitere Stimme, z. B. wenn Tenor und Bass etwas anderes singen', () => { let v = sc.voices.findIndex((_, i) => !used(i).length); if (v < 0) v = 0; const f = add(v, freeK(v), '', null), own = klAtOwn(sc); f.pos.value = f.k ? klTextAt(sc, v, 0) : own[v]; sort(); f.ta.focus(); }));
   more.append(klBtn('Silben trennen (Latein)', 'Trennt lateinische Wörter ohne Bindestrich; andere Sprachen bitte von Hand trennen', () => F.forEach(f => { f.ta.value = f.ta.value.split(/(\[[^\]]*\]-?|\s+)/).map(w => /-|_|^\s*$|^\d+\.$|^\[/.test(w) ? w : ntPtSyllabify(w).join('-')).join(''); count(f); })));
+  if (sc.blatt) more.append(klBtn('📄 Vom Blatt lesen …', 'Liedtext des gelesenen Blatts per KI abschreiben und verteilen (ersetzt den Text im ganzen Stück)', () => { closeModal(); klTextLesenDialog(); }));
   const b = (t, fn, css) => { const x = document.createElement('button'); x.className = 'b'; x.textContent = t; if (css) x.style.cssText = css; x.onclick = fn; bEl.appendChild(x); };
   b('Übernehmen', () => {
     klPush(); const res = [];

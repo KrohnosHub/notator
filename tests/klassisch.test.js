@@ -147,6 +147,39 @@ const ok = (n, c, info) => { if (!c) bad++; console.log((c ? '  ✓ ' : '  ✗ '
     eq('keine Fehler', er, []); await ctx.close();
   }
 
+  console.log('Liedtext vom Blatt (gezeichnetes Blatt, nachgebildete KI)');
+  {
+    const t = await open(1500, 1000), e = (f, a) => t.evaluate(f, a); let frage = null, antwort = [];
+    await t.route('https://api.anthropic.com/**', r => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } }); frage = JSON.parse(r.request().postData()); r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ rows: antwort }) }], usage: { input_tokens: 3000, output_tokens: 300 } }) }); });
+    // vier Notensysteme (zwei Akkoladen), schief gescannt: Köpfe, Textzeilen in der Mitte, Überschrift vor der zweiten Akkolade
+    await e(async () => {
+      const W = 1700, H = 1000, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = x.strokeStyle = '#000'; const S = X => 0.02 * X;
+      const lage = [150, 330, 620, 860].map((y, i) => ({ system: i >> 1, einheit: 15, linien: [0, 1, 2, 3, 4].map(k => { const X = 200 + k * 300; return [X, y + S(X), y + 60 + S(X)]; }), koepfe: [] }));
+      lage.forEach(L => { for (let k = 0; k < 5; k++) { x.lineWidth = 2; x.beginPath(); x.moveTo(200, L.linien[0][1] + k * 15); x.lineTo(1400, L.linien[4][1] + k * 15); x.stroke(); } });
+      const kopf = (s, X, st) => { const y = lage[s].linien[0][1] - S(200) + S(X) + 60 - st * 7.5; x.beginPath(); x.ellipse(X, y, 9, 7, 0, 0, 7); x.fill(); lage[s].koepfe.push([X, y]); };
+      const text = (s, dy, l, f) => l.forEach(([X, w, links]) => { x.font = (f || '') + '34px serif'; x.textAlign = links ? 'left' : 'center'; x.fillText(w, X, lage[s].linien[0][1] - S(200) + S(X) + 60 + dy); });
+      const N = [[[300, 400, 500], [900, 1000]], [[700, 800, 900, 1000]]]; [0, 2].forEach((s, i) => N[i].flat().forEach(X => { kopf(s, X, 4); kopf(s, X, 2); kopf(s + 1, X, 3); }));
+      text(0, 65, [[300, 'Heu'], [350, '-'], [400, 'te'], [488, 'frohlocken die Engel', 1], [850, '-'], [900, 'li'], [950, '-'], [1000, 'che']]); text(0, 105, [[300, '2. Al'], [350, '-'], [400, 'le'], [450, '-'], [500, 'lu'], [900, 'ia'], [1000, 'Gott']]);
+      text(1, 130, [[230, 'Antiphon', 1]], 'italic '); text(2, 65, [[230, 'und alle, die an das', 1], [700, 'Licht'], [800, 'glau'], [850, '-'], [900, 'ben,'], [1000, 'du']]); text(2, 105, [[700, '2. ist'], [800, 'hier'], [900, 'bei'], [1000, 'uns']]);
+      const bild = await new Promise(o => c.toBlob(o, 'image/png')), d = await klBlattDb(); await new Promise((o, n) => { const q = d.transaction('blatt', 'readwrite'); q.objectStore('blatt').put({ at: Date.now(), seiten: [{ bild, lage }] }, 'btest1'); q.oncomplete = o; q.onerror = n; }); d.close();
+      const nt = (s, st, X, ty, ch) => '<note ort="' + s + ' ' + X + '">' + (ch ? '<chord/>' : '') + '<pitch><step>' + st[0] + '</step><octave>' + st[1] + '</octave></pitch><duration>' + (ty === 'whole' ? 4 : 1) + '</duration><voice>' + (s % 2 ? 5 : 1) + '</voice><type>' + ty + '</type><staff>' + (s % 2 + 1) + '</staff></note>';
+      const takt = (s, l) => { const D = l.reduce((a, q) => a + (q[1] === 'whole' ? 4 : 1), 0); return l.map(([X, ty]) => nt(s, 'A4', X, ty) + nt(s, 'F4', X, ty, 1)).join('') + '<backup><duration>' + D + '</duration></backup>' + l.map(([X, ty]) => nt(s + 1, 'D3', X, ty)).join(''); };
+      // x-Angaben wie vom Lesemodell: ungenau; der Rezitationston ist eine Ganze
+      const xml = '<score-partwise><part-list><score-part id="P1"><part-name/></score-part></part-list><part id="P1"><measure><attributes><divisions>1</divisions><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>' + takt(0, [[318, 'quarter'], [385, 'quarter'], [530, 'whole'], [880, 'quarter'], [1030, 'whole']]) + '</measure><measure>' + takt(2, [[730, 'quarter'], [790, 'quarter'], [915, 'quarter'], [985, 'quarter']]) + '</measure></part></score-partwise>';
+      window._imp = klImportXmlText(xml, 'Blatt', true, 'btest1');
+    });
+    await t.waitForTimeout(500); eq('nach der Übergabe: Angebot, den Liedtext zu lesen', await e(() => [...document.querySelectorAll('#modal-btns button')].map(b => b.textContent)), ['📝 Liedtext lesen …', 'Später']);
+    eq('fünf Textzeilen gefunden, Überschrift inbegriffen', await e(async () => { const r = await klBlattHolen('btest1'); return kltSeite(await klBlattGrau(r.seiten[0].bild), r.seiten[0].lage).map(z => z.sys + z.seite + z.nr).join(' '); }), '0u0 0u1 1u0 2u0 2u1');
+    antwort = ['Heu-te frohlocken die Engel-li-che', '2. Al-le-lu-ia Gott', 'Antiphon', 'und alle, die an das Licht glau-ben, du', '2. ist hier bei uns'].map((text, i) => ({ row: i + 1, kind: i === 2 ? 'heading' : 'lyrics', text }));
+    await t.click('#modal-btns button:has-text("Liedtext lesen")'); await t.waitForTimeout(400); await t.fill('.kl-dlg input[type=password]', 'sk-test'); await t.click('#modal-btns button:has-text("Lesen")'); await t.waitForFunction(() => /eingesetzt/.test(document.getElementById('modal-title').textContent), null, { timeout: 15000 }).catch(() => {});
+    eq('Text verteilt: Rezitation, weiterklingende Note am Zeilenanfang, Strophennummer nur einmal', await e(() => [0, 1].map(k => klTextOf(klPart(), 0, k))), ['Heu-te [frohlocken die Engel]-li-[che und alle, die an das] Licht glau-ben, du', '2. Al-le-lu-ia Gott ist hier bei uns']);
+    eq('Überschrift als Hinweis über dem nächsten System', await e(() => klPart().ms[1].v[0][0].an), 'Antiphon');
+    ok('an die KI gehen nur Bild der Zeilen und Anweisung', frage && frage.messages[0].content.length === 2 && /N = 5$/.test(frage.messages[0].content[1].text), frage && Object.keys(frage));
+    eq('↩ macht das Einsetzen rückgängig', await e(() => { closeModal(); klUndo(); return [klTextOf(klPart(), 0, 0), kl.sc.blatt]; }), ['', 'btest1']);
+    await e(() => { kl.sc.blatt = 'bfehlt'; klTextLesenDialog(); }); await t.fill('.kl-dlg input[type=password]', 'sk-test'); await t.click('#modal-btns button:has-text("Lesen")'); await t.waitForTimeout(500); ok('Blatt nicht mehr da: verständliche Meldung', /nicht mehr auf diesem Gerät/.test(await t.textContent('.kl-dlg .kl-info')));
+    eq('keine Seitenfehler', t.errs, []); await t.context().close();
+  }
+
   console.log('Handy');
   for (const w of [360, 412]) {
     const q = await open(w, 880, { isMobile: true, hasTouch: true });

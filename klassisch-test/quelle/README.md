@@ -3,7 +3,7 @@
 Testseite für Etappe 0 des Bereichs «Klassisch»: liest gedruckte Noten in moderner Notation direkt im Browser.
 Live: https://krohnoshub.github.io/notator/klassisch-test/ · Lizenz dieses Ordners: AGPL-3.0 (`../LICENSE`), unabhängig vom übrigen Repo.
 
-- `worker.ts` – Ablauf: Modelle laden (Prüfsumme, IndexedDB), Seite zweimal lesen (unverändert, geglättet).
+- `worker.ts` – Ablauf: Modelle laden (Prüfsumme, IndexedDB), Seite zweimal lesen (unverändert, geglättet); liefert neben MusicXML auch die Lage von Systemen und Notenköpfen (`lage`).
 - `homrly/` – unveränderte Kopie von https://github.com/goodgriefgnome/homrly, Commit `8e05e80de4e4e1169d3b4fb9802d3be28df41d89`
   (AGPL-3.0; `vendor/opencv/opencv.mjs`: Apache 2). Browser-Fassung von homr, https://github.com/liebharc/homr (AGPL-3.0).
 - `../app.js`, `../stil.css`, `../index.html`, `../sw.js` – Oberfläche, ohne Bauschritt.

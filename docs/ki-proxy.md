@@ -1,7 +1,7 @@
-# KI-Proxy für «PDF lesen» (Testphase)
+# KI-Proxy für «PDF lesen» und «Liedtext lesen» (Testphase)
 
 Testpersonen lesen PDFs ohne eigenen API-Key und ohne Kosten. Der Anthropic-Key liegt nur im Cloudflare Worker
-`notator-ki-proxy`; Notator erkennt selbst, ob der Worker läuft. Code: `workers/ki-proxy/worker.mjs`, App: `src/js/2-choral/171-ki-zugang.js`,
+`notator-ki-proxy`; auch «Klassisch › Liedtext vom Blatt lesen» läuft darüber (seit Build 495, gleiche Grenzen, Worker unverändert). Notator erkennt selbst, ob der Worker läuft. Code: `workers/ki-proxy/worker.mjs`, App: `src/js/2-choral/171-ki-zugang.js`,
 Test: `node tests/ki-proxy.test.js`.
 
 **Grenzen (Entscheid Matthias 23.12.2026):** CHF 20 je Person und Monat, CHF 40 über alle – was zuerst erreicht ist. Neuer Monat

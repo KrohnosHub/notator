@@ -159,16 +159,8 @@ function pgStripsImage(page) {
 }
 
 // apiKey: eigener Key (Text) oder {ki: Token} für den Proxy.
-// Ein KI-Aufruf je Seite: Text je System und Modus je Initiale. Gibt {lines, modes: {n: '1'…'8'}, usage}.
-async function pgReadText(apiKey, b64, n) {
-  const row = (key, type) => ({type: 'array', items: {type: 'object', properties: {n: {type: 'integer'}, [key]: {type}},
-    required: ['n', key], additionalProperties: false}});
-  const vrow = {type: 'array', items: {type: 'object', properties: {row: {type: 'string'}, text: {type: 'string'}},
-    required: ['row', 'text'], additionalProperties: false}};
-  const trow = {type: 'array', items: {type: 'object', properties: {n: {type: 'integer'}, title: {type: 'string'}, subtitle: {type: 'string'}},
-    required: ['n', 'title', 'subtitle'], additionalProperties: false}};
-  const schema = {type: 'object', properties: {lines: row('text', 'string'), modes: row('mode', 'string'), verses: vrow, titles: trow},
-    required: ['lines', 'modes', 'verses', 'titles'], additionalProperties: false};
+// Ein KI-Aufruf mit einem Bild und festem Antwortschema (auch für den Bereich «Klassisch», 4-klassisch/087). Gibt {ans, usage}.
+async function pgKiAnfrage(apiKey, b64, prompt, schema) {
   const proxy = apiKey && typeof apiKey === 'object';              // Zugang über den KI-Proxy (171-ki-zugang.js)
   const send = opts => proxy ? ntKiFetch('/lesen', opts) : fetch('https://api.anthropic.com/v1/messages', opts);
   const resp = await send({
@@ -179,7 +171,7 @@ async function pgReadText(apiKey, b64, n) {
       output_config: {effort: 'low', format: {type: 'json_schema', schema}},
       messages: [{role: 'user', content: [
         {type: 'image', source: {type: 'base64', media_type: 'image/png', data: b64}},
-        {type: 'text', text: PG_PROMPT + '\nN = ' + n}]}]})
+        {type: 'text', text: prompt}]}]})
   });
   if (!resp.ok) {
     let msg = ''; try { msg = (await resp.json()).error.message; } catch (e) { /* kein JSON */ }
@@ -191,7 +183,21 @@ async function pgReadText(apiKey, b64, n) {
   if (r.stop_reason === 'refusal') throw new Error('KI hat die Anfrage abgelehnt');
   if (r.stop_reason === 'max_tokens') throw new Error('KI-Antwort abgeschnitten');
   const text = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
-  const got = {}, modes = {}, ans = JSON.parse(text);
+  const u = r.usage || {};
+  return {ans: JSON.parse(text), usage: {input: u.input_tokens || 0, output: u.output_tokens || 0, usd: ((u.input_tokens || 0) * PG_PRICE[0] + (u.output_tokens || 0) * PG_PRICE[1]) / 1e6}};
+}
+// Ein KI-Aufruf je Seite: Text je System und Modus je Initiale. Gibt {lines, modes: {n: '1'…'8'}, usage}.
+async function pgReadText(apiKey, b64, n) {
+  const row = (key, type) => ({type: 'array', items: {type: 'object', properties: {n: {type: 'integer'}, [key]: {type}},
+    required: ['n', key], additionalProperties: false}});
+  const vrow = {type: 'array', items: {type: 'object', properties: {row: {type: 'string'}, text: {type: 'string'}},
+    required: ['row', 'text'], additionalProperties: false}};
+  const trow = {type: 'array', items: {type: 'object', properties: {n: {type: 'integer'}, title: {type: 'string'}, subtitle: {type: 'string'}},
+    required: ['n', 'title', 'subtitle'], additionalProperties: false}};
+  const schema = {type: 'object', properties: {lines: row('text', 'string'), modes: row('mode', 'string'), verses: vrow, titles: trow},
+    required: ['lines', 'modes', 'verses', 'titles'], additionalProperties: false};
+  const {ans, usage} = await pgKiAnfrage(apiKey, b64, PG_PROMPT + '\nN = ' + n, schema);
+  const got = {}, modes = {};
   for (const e of (ans.lines || [])) got[e.n] = String(e.text || '');
   for (const e of (ans.modes || [])) { const m = pgModeFromText(e.mode); if (m) modes[e.n] = m; }
   const verses = {};                                              // verses[n][k] = Text der Strophe k unter System n
@@ -201,9 +207,7 @@ async function pgReadText(apiKey, b64, n) {
   }
   const titles = {};
   for (const e of (ans.titles || [])) { const t = pgSafeTitle(e.title), u = pgSafeTitle(e.subtitle); if (t || u) titles[e.n] = {title: t, subtitle: u}; }
-  const u = r.usage || {};
-  return {lines: Array.from({length: n}, (_, k) => got[k + 1] || ''), modes, verses, titles,
-    usage: {input: u.input_tokens || 0, output: u.output_tokens || 0, usd: ((u.input_tokens || 0) * PG_PRICE[0] + (u.output_tokens || 0) * PG_PRICE[1]) / 1e6}};
+  return {lines: Array.from({length: n}, (_, k) => got[k + 1] || ''), modes, verses, titles, usage};
 }
 
 // Modus aus der gedruckten Angabe über der Initiale (Build 429): «2.», «HYMN I.», «Intr. 2.», «Ant. 7. e», «R. br. VI» → '1'…'8'.

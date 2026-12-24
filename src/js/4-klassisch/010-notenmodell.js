@@ -1,7 +1,7 @@
 // ── Klassisch 1: Notenmodell ────────────────────────────────────────
 // Eigenständige Stücke in moderner Notation (1–4 Stimmen auf höchstens zwei Systemen). Quelle ist immer das
 // Modell hier; Notenbild (abcjs), Wiedergabe, PDF und MusicXML werden daraus erzeugt.
-//   Stück    { v, title, sub, comp, tempo (Viertel/min), size, more (weitere Strophen als Text), tx (Lage der Textspuren, siehe 025), set, voices[], parts[] }
+//   Stück    { v, title, sub, comp, tempo (Viertel/min), size, more (weitere Strophen als Text), tx (Lage der Textspuren, siehe 025), blatt (gelesenes Blatt auf diesem Gerät, siehe 087), set, voices[], parts[] }
 //   Stimme   { n: Name, k: Kürzel, st: System 0|1, clef: treble|bass|treble-8, stem: up|down|auto }
 //   Abschnitt{ t: Titel, key: Quinten −7…7, mt: [Zähler, Nenner] | null (ohne Takt), pu: Auftakt in Einheiten, pb, ms[] }
 //   Takt     { v: [Ereignisse je Stimme], bar: Strich danach, br: Zeilenumbruch danach, rs: Wiederholung beginnt }
@@ -92,6 +92,7 @@ function klNormEvent(e) {
   if (e.r || !p.length) { o.r = 1; if (e.hid) o.hid = 1; } else o.p = p;
   if (!o.r) ['tie', 'sl', 'nb'].forEach(k => { if (e[k]) o[k] = 1; });
   ['fm', 'br', 'q'].forEach(k => { if (e[k]) o[k] = 1; });
+  if (Array.isArray(e.xp) && e.xp.length === 3) { const q = [klInt(e.xp[0], 0, 99, -1), klInt(e.xp[1], 0, 99, -1), klInt(e.xp[2], 0, 9999, -1)]; if (q.every(z => z >= 0)) o.xp = q; }   // Lage im gelesenen Blatt [Seite, System, x]
   const an = klTxt(e.an, 80).trim(); if (an) { o.an = an; if (e.anu) o.anu = 1; }
   if (Array.isArray(e.ly) && !o.r) { const ly = e.ly.slice(0, 12).map(x => klTxt(x, 240).trim()); while (ly.length && !ly[ly.length - 1]) ly.pop(); if (ly.length) o.ly = ly; }
   return o;
@@ -107,6 +108,7 @@ function klNorm(x) {
     clef: ['treble', 'bass', 'treble-8'].indexOf(v.clef) >= 0 ? v.clef : 'treble', stem: ['up', 'down'].indexOf(v.stem) >= 0 ? v.stem : 'auto' }; });
   out.voices[0].st = 0;
   out.voices.forEach((v, i) => { if (i && v.st < out.voices[i - 1].st) v.st = out.voices[i - 1].st; });
+  if (typeof x.blatt === 'string' && /^[\w-]{4,40}$/.test(x.blatt)) out.blatt = x.blatt;
   if (x.tx && typeof x.tx === 'object') out.voices.forEach((_, v) => { for (let k = 0; k < 12; k++) { const t = x.tx[v + '.' + k]; if (t && typeof t === 'object') klTextSet(out, v, k, { at: Object.prototype.hasOwnProperty.call(KL_AT, t.at) ? t.at : '', it: t.it ? 1 : 0 }); } });
   const nv = out.voices.length, parts = Array.isArray(x.parts) ? x.parts.slice(0, 60) : [];
   out.parts = parts.map(p => {

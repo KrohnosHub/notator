@@ -50,6 +50,7 @@ function klXmlImport(text) {
           });
           if (f.ly) f.ly = Array.from(f.ly, x => x || '');
           if (t && n.getAttribute('color') && !/^#?(000000|ff000000)$/i.test(n.getAttribute('color'))) f.q = 1;         // vom Notenleser als unsicher markiert
+          const ort = /^(\d{1,2}) (\d{1,4})$/.exec(n.getAttribute('ort') || ''); if (t && ort) f.xp = [0, +ort[1], +ort[2]];   // vom Notenleser: System und Lage im Blatt
           if (words[staff]) { f.an = words[staff].w; if (words[staff].u) f.anu = 1; delete words[staff]; }
           if (!streams.has(id)) streams.set(id, { id, pi, staff, vc, ms: [], n: 0, name: names[part.getAttribute('id')] || '' });
           const S = streams.get(id); (S.ms[mi] = S.ms[mi] || []).push({ on: pos, l: list }); if (t) S.n += list.length;
@@ -186,14 +187,14 @@ function klXmlFile() {
   i.click();
 }
 // text: eine Datei oder mehrere Seiten (weitere Seiten werden als Abschnitte angehängt)
-function klImportXmlText(text, name, read) {
-  let r; try { const l = [].concat(text).map(klXmlImport); r = l[0]; l.slice(1).forEach(x => { if (x.score.voices.length > r.score.voices.length) { x.score.parts = r.score.parts.concat(x.score.parts); x.score.title = r.score.title; r.score = x.score; } else r.score.parts.push(...x.score.parts); r.hints = Array.from(new Set(r.hints.concat(x.hints))); }); r.score = klNorm(r.score); } catch (e) { return Promise.reject(e); }
+function klImportXmlText(text, name, read, blatt) {
+  let r; try { const l = [].concat(text).map(klXmlImport); l.forEach((x, i) => { if (i) x.score.parts.forEach(p => p.ms.forEach(m => m.v.forEach(v => v.forEach(e => { if (e.xp) e.xp[0] = i; })))); }); r = l[0]; l.slice(1).forEach(x => { if (x.score.voices.length > r.score.voices.length) { x.score.parts = r.score.parts.concat(x.score.parts); x.score.title = r.score.title; r.score = x.score; } else r.score.parts.push(...x.score.parts); r.hints = Array.from(new Set(r.hints.concat(x.hints))); }); if (blatt) r.score.blatt = blatt; r.score = klNorm(r.score); } catch (e) { return Promise.reject(e); }
   return klConfirmDiscard().then(ok => {
     if (!ok) return false; if (!r.score.title) r.score.title = klTxt(name, 200);
     klLoadScore(r.score, {}); kl.base = null; klSetMode(read || !ntStartsInView() ? 'edit' : 'view'); klScheduleAutosave();
     let n = 0, q = 0; r.score.parts.forEach(p => p.ms.forEach(m => m.v.forEach(v => v.forEach(e => { if (e.p) n++; if (e.q) q++; }))));
     klGst('Eingelesen: ' + n + ' Noten, ' + r.score.voices.length + ' Stimme(n) – noch nicht gespeichert.');
-    if (r.hints.length || read) showModal(read ? 'Gelesenes Blatt übernommen' : 'MusicXML eingelesen', [read ? n + ' Noten. ' + (q ? q + ' davon sind unsicher und orange markiert: Der Knopf «⚠» oben springt von Stelle zu Stelle.' : 'Beide Lesungen stimmen überein.') + ' Bitte mit dem Original vergleichen, auch die nicht markierten Noten. Den Text ergänzt du unter «Text …».' : ''].concat(r.hints).filter(Boolean).join('\n\n'));
+    if (r.hints.length || read) showModal(read ? 'Gelesenes Blatt übernommen' : 'MusicXML eingelesen', [read ? n + ' Noten. ' + (q ? q + ' davon sind unsicher und orange markiert: Der Knopf «⚠» oben springt von Stelle zu Stelle.' : 'Beide Lesungen stimmen überein.') + ' Bitte mit dem Original vergleichen, auch die nicht markierten Noten. ' + (blatt ? 'Als Nächstes kann Notator den Liedtext vom Blatt lesen.' : 'Den Text ergänzt du unter «Text …».') : ''].concat(r.hints).filter(Boolean).join('\n\n'), read && blatt ? [{ label: '📝 Liedtext lesen …', fn: () => { closeModal(); klTextLesenDialog(); } }, { label: 'Später', fn: closeModal }] : undefined);
     return true;
   });
 }

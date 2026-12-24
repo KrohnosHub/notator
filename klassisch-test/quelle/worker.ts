@@ -4,6 +4,7 @@ import * as ort from 'onnxruntime-web'
 import {
   Models, loadCv, rgbaToBgr, preprocess, segment, predictionsFromClasses, finishPredictions, detectSystems, parseStaffs, generateXml, toXmlString,
 } from './homrly/src/index.js'
+import type { Staff } from './homrly/src/model.js'
 
 type Liste = { basis: string; wasm: string; dateien: Record<string, { groesse: number; sha256: string; teile: string[] }> }
 const post = (m: unknown, t: Transferable[] = []) => (self as unknown as Worker).postMessage(m, t)
@@ -113,6 +114,23 @@ function rgba(g: Grau) {
   return { width: g.w, height: g.h, data }
 }
 
+// Lage der Notensysteme und Notenköpfe im gelesenen Bild – Notator braucht sie, um den Liedtext zu finden und den Noten zuzuordnen.
+// Je Notensystem: einheit (Linienabstand), linien [[x, y oberste, y unterste Linie], …], koepfe [[x, y], …]
+type Lage = { system: number; einheit: number; linien: number[][]; koepfe: number[][] }
+function lageVon(systeme: { staffs: Staff[] }[], ort: (p: [number, number]) => [number, number]): Lage[] {
+  const r = (x: number) => Math.round(x * 10) / 10, aus: Lage[] = []
+  systeme.forEach((sys, system) => sys.staffs.flatMap((s) => (s.isGrandstaff && s.split()) || [s]).forEach((s) => {
+    const n = Math.min(24, s.grid.length), linien: number[][] = []
+    for (let i = 0; i < n; i++) {
+      const p = s.grid[Math.round((i * (s.grid.length - 1)) / Math.max(1, n - 1))]!, a = ort([p.x, p.y[0]!]), b = ort([p.x, p.y[p.y.length - 1]!])
+      linien.push([r(a[0]), r(a[1]), r(b[1])])
+    }
+    const mitte = linien[linien.length >> 1]!
+    aus.push({ system, einheit: r((mitte[2]! - mitte[1]!) / 4), linien, koepfe: s.getNotes().map((k) => ort(k.center as [number, number]).map(r)) })
+  }))
+  return aus
+}
+
 async function lesen(bild: { width: number; height: number; data: Uint8ClampedArray }, schritt: (t: string) => void) {
   const zeiten: Record<string, number> = {}
   let t = performance.now()
@@ -136,7 +154,7 @@ async function lesen(bild: { width: number; height: number; data: Uint8ClampedAr
   })
   const xml = toXmlString(generateXml({}, stimmen, ''))
   uhr('noten')
-  return { xml, systeme: n, zeiten }
+  return { xml, systeme: n, zeiten, lage: lageVon(systeme, toInputImage) }
 }
 
 self.onmessage = async (ev: MessageEvent) => {

@@ -622,7 +622,7 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   - **abcjs-Eigenheiten:** Untertitel zählen als Zeile (Klasse `abcjs-l<N>` verschoben); Pausen in zweistimmigen Systemen setzt es weit weg, bis in den Text (`klTidy` rückt sie zurecht); stumme Stimmen (`voicesOff`) bleiben in der Tonfolge mit Lautstärke 0;
     `treble-8` wird eine Oktave höher geschrieben, als es klingt.
   - **Notenleser bleibt eine eigene Seite** (`klassisch-test/`, AGPL): Übergabe als MusicXML über `localStorage` (`notatorKlInbox`), unsichere Noten über das Attribut `color`. So bleiben Lizenz, COOP/COEP und 160 MB Modelle ausserhalb der App.
-  - Offen: Liedtext per KI lesen (Etappe 3), Übernahme aus der Orgelfassung, Klammern «1./2. Mal», Orgel- oder Basssystem. Am Tablet und mit echten Klängen noch nicht auf Matthias' Geräten geprüft.
+  - Offen: Übernahme aus der Orgelfassung, Klammern «1./2. Mal», Orgel- oder Basssystem. Am Tablet und mit echten Klängen noch nicht auf Matthias' Geräten geprüft.
 - **Notenleser, gemischte Seiten (Build 493, 24.12.2026, Meldung Matthias «nur 6 Seiten», «Heute ist uns der Heiland geboren»):** Die Seitengrenze war fest gesetzt, kein Lesefehler. Am Blatt gefunden: Bei wechselnder
   Besetzung hängt homr alle Systeme in einer Stimme hintereinander; `systemeOrdnen` (`klassisch-test/app.js`) legt Violin- und Bassschlüssel-System wieder zusammen (Schlüssel, Reihenfolge, Abstand). Bei verschieden vielen
   Taktstrichen oben/unten gelten nur jene, die laut Bildposition in beiden stehen (handschriftliche Striche fallen so weg). Fehlt ein System in einer von zwei Stimmen, wird nach der Höhe eingereiht. Grenzen: Brevis (Rezitationston)
@@ -633,6 +633,13 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   und zeichnet Silben, Striche und Linien selbst. Platz: `%%sysstaffsep` (pt, je Abschnitt gleich) und `%%vskip` (px, je System); Bedarf wird nach dem Zeichnen gemessen und nötigenfalls neu gesetzt (`_klLay` merkt sich die Werte, daher meist ein Durchgang).
   Geprüft mit 42 Zufallsstücken aller Besetzungen: keine Überlappung mit Noten oder anderen Textzeilen. Grenze: Ein einzelner Takt mit sehr langem Text macht das Blatt breiter (nötigenfalls «unsichtbarer Strich» als Umbruchstelle).
   MusicXML kennt nur über/unter – «Mitte» und «unter dem oberen System» sind dort gleich.
+- **Liedtext vom Blatt (Build 495, 24.12.2026, Auftrag Matthias):** Die KI schreibt nur nummerierte Textstreifen ab; welche Silbe zu welcher Note gehört, entscheidet die Geometrie (`085-liedtext-finden.js`, Ablauf `087-liedtext-lesen.js`).
+  **Ablauf:** Der Lese-Worker gibt je System Linien und Notenköpfe zurück (`lage`), `orteSetzen` schreibt jeder MusicXML-Note `ort="System x"`; Seitenbild + `lage` liegen in der IndexedDB `notator-klassisch-blatt` (30 Tage), im Stück stehen `sc.blatt` und `e.xp = [Seite, System, x]`.
+  Der KI-Aufruf läuft in Notator, nicht auf der Leser-Seite: dort stört COOP/COEP die Google-Anmeldung, und Schlüssel bleiben an einem Ort. Netzteil gemeinsam mit «PDF lesen» (`pgKiAnfrage`).
+  **Lehren:** zuerst Grundlinien suchen, dann jeden Fleck der nächsten Zeile geben (sonst verlieren enge Strophenzeilen Buchstaben); 3×3-Weichzeichnen für gerasterte Schrift; x-Angaben des Lesemodells streuen ±30 px und sind nicht monoton –
+  in Notenfolge auf die gefundenen Köpfe ausrichten (`kltAusrichten`), nie nach x sortieren; bei Akkorden den Mittelwert nehmen. Text links der ersten Note gehört meist zur weiterklingenden Rezitationsnote des vorigen Systems.
+  **Geprüft** an 11 Seiten («Heute ist uns der Heiland geboren», Christus vincit, Jesu dulcis, Lauda Sion, Benedictus) mit von Hand abgeschriebenem Text **anstelle der KI-Antwort**: Zuordnung fast überall richtig; Fehler entstehen, wo der Notenleser
+  Noten auslässt oder erfindet (Benedictus: unscharf, viele Silben verschoben). **Nicht geprüft:** echte KI-Antworten und echte Kosten (in der Umgebung kein API-Key; 1–2 Rappen je Seite sind geschätzt); vom KI-Proxy nur, dass seine Prüfung (`pruefen`) die Anfrage annimmt.
 - **Falsche Markierung nach Custos/Schlüsselwechsel (Build 491, Meldung Matthias):** exsurge zeichnet je Zeile einen wiederholten Schlüssel und einen automatischen Custos, die nicht in `score.notations` stehen. Früher wurden alle Schlüssel und
   Custodes weggefiltert – auch gesetzte («In splendóribus.(f+)»), ab dort war alles um eins verschoben. Zuordnung Notation → SVG-Element nur noch über `gregNotationSvgEls` (je Zeile über `notationsStartIndex`).
 

@@ -60,6 +60,12 @@ function vorschau(c) {
   return new Promise(ok => k.toBlob(b => ok(URL.createObjectURL(b)), 'image/jpeg', 0.85));
 }
 
+// Seite in der Grösse, in der gelesen wird (halbe Auflösung, grau) – Notator liest daraus später den Liedtext
+function halbesBlatt(c) {
+  const w = c.width >> 1, h = c.height >> 1, [k, x] = flaeche(w, h); x.imageSmoothingQuality = 'high'; x.filter = 'grayscale(1)'; x.drawImage(c, 0, 0, w * 2, h * 2, 0, 0, w, h);
+  return new Promise(ok => k.toBlob(ok, 'image/png'));
+}
+
 // ── Lesen ──
 function workerHolen() {
   if (worker) return worker;
@@ -89,7 +95,7 @@ async function abarbeiten() {
         const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, g = new Uint8Array(c.width * c.height);
         for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 299 + d[4 * i + 1] * 587 + d[4 * i + 2] * 114 + 500) / 1000;
         const auftrag = { id: s.id, liste, ort: new URL('ort/', location.href).href, threads: kerne(), grau: g.buffer, w: c.width, h: c.height };
-        c.width = c.height = 1;
+        s.blatt = await halbesBlatt(c); c.width = c.height = 1;
         await new Promise((ok, no) => { warte = { ok, no }; workerHolen().postMessage(auftrag, [g.buffer]); });
         s.stand = 'gelesen'; vergleichen(s);
       } catch (e) { s.stand = 'abgebrochen'; s.fehler = e.message; fehler('«' + s.name + '»: ' + e.message); }
@@ -201,9 +207,21 @@ function systemeOrdnen(doc) {
   teil.replaceChildren(...takte); if (teile[1]) { teile[1].remove(); const p = doc.querySelectorAll('part-list > score-part'); if (p[1]) p[1].remove(); }
   return true;
 }
+// Jeder Note ihr Notensystem (Nummer in m.lage) und ihre x-Lage im Blatt mitgeben: ort="system x". Das System bestimmt die Mehrheit der Noten einer Zeile.
+function orteSetzen(doc, lage) {
+  const linie = (L, x, i) => { let b = L.linien[0]; L.linien.forEach(q => { if (Math.abs(q[0] - x) < Math.abs(b[0] - x)) b = q; }); return b[i]; }, gruppen = []; let g = {};
+  doc.querySelectorAll('part').forEach(p => { g = {}; gruppen.push(g); [...p.children].forEach(t => { if (kind(t, 'print')) { g = {}; gruppen.push(g); } t.querySelectorAll('note').forEach(n => {
+    const o = [...n.childNodes].filter(c => c.nodeType === 8).map(c => /imgpos: (-?[\d.]+), (-?[\d.]+)/.exec(c.data)).find(Boolean); if (!o) return; const s = txt(n, 'staff') || '1'; (g[s] = g[s] || []).push({ n, x: +o[1], y: +o[2] }); }); }); });
+  gruppen.forEach(q => Object.values(q).forEach(l => {
+    const v = {}; l.forEach(({ x, y }) => { let b = 0, bd = Infinity; lage.forEach((L, i) => { const a = linie(L, x, 1), u = linie(L, x, 2), rand = Math.max(0, L.linien[0][0] - x, x - L.linien[L.linien.length - 1][0]), d = Math.max(0, a - y, y - u) + rand; if (d < bd) { bd = d; b = i; } }); v[b] = (v[b] || 0) + 1; });
+    const sys = Object.keys(v).sort((a, b) => v[b] - v[a])[0]; // Akkord: Mittelwert, einzelne Angaben des Lesemodells streuen
+    let ak = []; const fertig = () => { const x = ak.reduce((a, q) => a + q.x, 0) / ak.length; ak.forEach(q => q.n.setAttribute('ort', sys + ' ' + Math.max(0, Math.round(x)))); ak = []; };
+    l.forEach(q => { if (ak.length && !kind(q.n, 'chord')) fertig(); ak.push(q); }); if (ak.length) fertig();
+  }));
+}
 function auswerten(m) {
   const doc = new DOMParser().parseFromString(m.xml, 'application/xml'); if (systemeOrdnen(doc)) m.xml = new XMLSerializer().serializeToString(doc);
-  m.noten = [];
+  if (m.lage) orteSetzen(doc, m.lage); m.noten = [];
   let i = 0;
   doc.querySelectorAll('note').forEach(n => {
     const p = kind(n, 'pitch'); n.setAttribute('id', 'nt' + (++i)); if (!p) return;
@@ -276,11 +294,20 @@ function mitFarbe(m) {
   const doc = new DOMParser().parseFromString(m.xmlId, 'application/xml'); doc.querySelectorAll('note').forEach(n => { if (m.versch.has(n.getAttribute('id'))) n.setAttribute('color', '#D97A00'); n.removeAttribute('id'); [...n.childNodes].forEach(c => { if (c.nodeType === 8) c.remove(); }); });
   return new XMLSerializer().serializeToString(doc);
 }
-function uebergeben(liste) {
-  const st = $('ueb-stand'); st.hidden = false;
-  try { localStorage.setItem(ABLAGE, JSON.stringify({ at: Date.now(), name: liste[0].name.replace(/\.(pdf|png|jpe?g|webp)\b/i, '').replace(/ · S\. \d+$/, ''), xml: liste.map(s => mitFarbe(s.erg[beste(s)])) })); }
+// Seitenbilder und Lage für «Liedtext lesen» in Notator: zu gross für localStorage, darum in der Browser-Datenbank (bleibt auf dem Gerät, höchstens 30 Tage)
+function blattAblegen(liste) {
+  return new Promise((ok, no) => {
+    const id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), r = indexedDB.open('notator-klassisch-blatt', 1); r.onupgradeneeded = () => r.result.createObjectStore('blatt'); r.onerror = () => no(r.error);
+    r.onsuccess = () => { const d = r.result, t = d.transaction('blatt', 'readwrite'), o = t.objectStore('blatt'), c = o.openCursor();
+      c.onsuccess = () => { const q = c.result; if (q) { if (!q.value || Date.now() - q.value.at > 30 * 864e5) q.delete(); q.continue(); } else o.put({ at: Date.now(), seiten: liste.map(s => ({ bild: s.blatt, lage: s.erg[beste(s)].lage })) }, id); };
+      t.oncomplete = () => { d.close(); ok(id); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; };
+  });
+}
+async function uebergeben(liste) {
+  const st = $('ueb-stand'); st.hidden = false; st.textContent = 'Übergabe läuft …'; let blatt = '';
+  if (liste.every(s => s.blatt && s.erg[beste(s)].lage)) try { blatt = await blattAblegen(liste); } catch (e) { /* dann eben ohne Liedtext */ }
+  try { localStorage.setItem(ABLAGE, JSON.stringify({ at: Date.now(), blatt, name: liste[0].name.replace(/\.(pdf|png|jpe?g|webp)\b/i, '').replace(/ · S\. \d+$/, ''), xml: liste.map(s => mitFarbe(s.erg[beste(s)])) })); }
   catch (e) { st.textContent = 'Übergabe nicht möglich (' + e.message + '). Bitte «MusicXML speichern» und in Notator unter «Datei › MusicXML öffnen» einlesen.'; return; }
-  st.textContent = 'Übergabe läuft …';
   // Ein offenes Notator holt das Blatt sofort ab; sonst Notator öffnen
   setTimeout(() => { let da = null; try { da = localStorage.getItem(ABLAGE); } catch (e) {} if (da) location.href = '../'; else st.textContent = '✓ Übernommen. Du kannst diesen Tab schliessen und in Notator unter «Klassisch» weiterarbeiten.'; }, 1200);
 }
