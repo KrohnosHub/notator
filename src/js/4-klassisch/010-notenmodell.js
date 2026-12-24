@@ -1,13 +1,13 @@
 // ── Klassisch 1: Notenmodell ────────────────────────────────────────
 // Eigenständige Stücke in moderner Notation (1–4 Stimmen auf höchstens zwei Systemen). Quelle ist immer das
 // Modell hier; Notenbild (abcjs), Wiedergabe, PDF und MusicXML werden daraus erzeugt.
-//   Stück    { v, title, sub, comp, tempo (Viertel/min), size, more (weitere Strophen als Text), set, voices[], parts[] }
+//   Stück    { v, title, sub, comp, tempo (Viertel/min), size, more (weitere Strophen als Text), tx (Lage der Textspuren, siehe 025), set, voices[], parts[] }
 //   Stimme   { n: Name, k: Kürzel, st: System 0|1, clef: treble|bass|treble-8, stem: up|down|auto }
 //   Abschnitt{ t: Titel, key: Quinten −7…7, mt: [Zähler, Nenner] | null (ohne Takt), pu: Auftakt in Einheiten, pb, ms[] }
 //   Takt     { v: [Ereignisse je Stimme], bar: Strich danach, br: Zeilenumbruch danach, rs: Wiederholung beginnt }
 //   Ereignis { d: 0|1|2|4|8|16|32 (0 = Doppelganze), dt: Punkte, tu: Triole, r: Pause, p: [{ s: Stufe, a: Vorzeichen }],
 //              tie: Haltebogen, sl: Bindebogen zur nächsten Note, fm: Fermate, br: Atem danach, nb: Balken trennen,
-//              q: unsicher gelesen (Notenleser), an: Text darüber, ly: [Silbe je Strophe, «Tan-» = Wort geht weiter] }
+//              q: unsicher gelesen (Notenleser), an: Text darüber (anu: darunter), ly: [Silbe je Strophe, «Tan-» = Wort geht weiter] }
 // Stufe s = 7 × Oktave + (c d e f g a h = 0…6), c′ = 28. a = klingende Erhöhung (−2…2), unabhängig von der Vorzeichnung.
 const KL_Q = 48;                                   // Einheiten je Viertel
 const KL_BASE = { 0: 384, 1: 192, 2: 96, 4: 48, 8: 24, 16: 12, 32: 6 };
@@ -92,8 +92,8 @@ function klNormEvent(e) {
   if (e.r || !p.length) { o.r = 1; if (e.hid) o.hid = 1; } else o.p = p;
   if (!o.r) ['tie', 'sl', 'nb'].forEach(k => { if (e[k]) o[k] = 1; });
   ['fm', 'br', 'q'].forEach(k => { if (e[k]) o[k] = 1; });
-  const an = klTxt(e.an, 80).trim(); if (an) o.an = an;
-  if (Array.isArray(e.ly) && !o.r) { const ly = e.ly.slice(0, 12).map(x => klTxt(x, 60).trim()); while (ly.length && !ly[ly.length - 1]) ly.pop(); if (ly.length) o.ly = ly; }
+  const an = klTxt(e.an, 80).trim(); if (an) { o.an = an; if (e.anu) o.anu = 1; }
+  if (Array.isArray(e.ly) && !o.r) { const ly = e.ly.slice(0, 12).map(x => klTxt(x, 240).trim()); while (ly.length && !ly[ly.length - 1]) ly.pop(); if (ly.length) o.ly = ly; }
   return o;
 }
 function klNorm(x) {
@@ -107,6 +107,7 @@ function klNorm(x) {
     clef: ['treble', 'bass', 'treble-8'].indexOf(v.clef) >= 0 ? v.clef : 'treble', stem: ['up', 'down'].indexOf(v.stem) >= 0 ? v.stem : 'auto' }; });
   out.voices[0].st = 0;
   out.voices.forEach((v, i) => { if (i && v.st < out.voices[i - 1].st) v.st = out.voices[i - 1].st; });
+  if (x.tx && typeof x.tx === 'object') out.voices.forEach((_, v) => { for (let k = 0; k < 12; k++) { const t = x.tx[v + '.' + k]; if (t && typeof t === 'object') klTextSet(out, v, k, { at: Object.prototype.hasOwnProperty.call(KL_AT, t.at) ? t.at : '', it: t.it ? 1 : 0 }); } });
   const nv = out.voices.length, parts = Array.isArray(x.parts) ? x.parts.slice(0, 60) : [];
   out.parts = parts.map(p => {
     p = p || {};
@@ -121,7 +122,7 @@ function klNorm(x) {
       return o;
     });
     if (!q.ms.length) q.ms = [klMeasure(nv)];
-    if (p.tq && typeof p.tq === 'object') { const tq = {}; for (let i = 0; i < nv; i++) if (Array.isArray(p.tq[i])) tq[i] = p.tq[i].slice(0, 12).map(a => Array.isArray(a) ? a.slice(0, 2000).map(s => klTxt(s, 60)) : []); if (Object.keys(tq).length) q.tq = tq; }
+    if (p.tq && typeof p.tq === 'object') { const tq = {}; for (let i = 0; i < nv; i++) if (Array.isArray(p.tq[i])) tq[i] = p.tq[i].slice(0, 12).map(a => Array.isArray(a) ? a.slice(0, 2000).map(s => klTxt(s, 240)) : []); if (Object.keys(tq).length) q.tq = tq; }
     return q;
   });
   if (!out.parts.length) out.parts = klNewScore(out.set).parts;
@@ -141,6 +142,8 @@ function klSung(p, v) {
   klSeq(p, v).forEach(x => { if (x.e.r) { hold = false; return; } o.push(Object.assign({ cont: hold }, x)); hold = !!(x.e.tie || x.e.sl); });
   return o;
 }
+// Strophen einer Stimme im ganzen Stück (mindestens 1), auch wartender Text
+const klVersesOf = (sc, v) => { let n = 1; sc.parts.forEach(p => { p.ms.forEach(m => m.v[v].forEach(e => { if (e.ly) n = Math.max(n, e.ly.length); })); const q = p.tq && p.tq[v]; if (q) n = Math.max(n, q.length); }); return n; };
 const klVerses = sc => { let n = 0; sc.parts.forEach(p => p.ms.forEach(m => m.v.forEach(v => v.forEach(e => { if (e.ly) n = Math.max(n, e.ly.length); })))); return n; };
 
 // Takte einer Stimme, deren Summe nicht aufgeht (der letzte beschriebene Takt darf noch unfertig sein) → [{ m, v, sum, cap }]
@@ -216,5 +219,6 @@ function klKeyShift(k1, k2, dir) {
 function klSetVoices(sc, set) {
   const nv = KL_SETS[set].v.length;
   sc.set = set; sc.voices = KL_SETS[set].v.map(klVoice);
+  if (sc.tx) Object.keys(sc.tx).forEach(k => { if (+k.split('.')[0] >= nv) delete sc.tx[k]; });
   sc.parts.forEach(p => { delete p.tq; p.ms.forEach(m => { m.v = Array.from({ length: nv }, (_, i) => m.v[i] || []); }); });
 }

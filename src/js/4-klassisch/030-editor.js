@@ -265,6 +265,7 @@ function klOverlay() {
   host.querySelectorAll('.kl-actv').forEach(n => { n.classList.remove('kl-actv'); n.style.removeProperty('--klc'); });
   if (kl.mode !== 'edit') return;
   if (kl.sc.voices.length > 1) kl.geo.forEach(g => g.lines.forEach(L => L.evs.forEach(e => { if (e.v === kl.v) e.els.forEach(n => { if (n.classList) { n.classList.add('kl-actv'); n.style.setProperty('--klc', KL_COL[kl.v]); } }); })));
+  if (kl.sc.voices.length > 1 && kl.geo.some(g => new Set((g.texts || []).map(t => t.v)).size > 1)) host.querySelectorAll('.kl-tx[data-v="' + kl.v + '"]').forEach(n => { n.classList.add('kl-actv'); n.style.setProperty('--klc', KL_COL[kl.v]); });
   if (kl.sel) klSelList().forEach(x => {
     const q = klEvGeo(kl.sel.p, kl.sel.v, x.m, x.i); if (!q) return; const b = q.e.heads.length ? q.e.heads : q.e.box ? [q.e.box] : []; if (!b.length) return;
     const y0 = Math.min(...b.map(k => k.y)), y1 = Math.max(...b.map(k => k.y + k.height));
@@ -353,6 +354,7 @@ function klClick(ev) {
     ntPlay.pick = null; ntPlayPickUi(); if (e) ntPlayToggle('kl', { part: h.pi, el: e.el }); return;
   }
   if (kl.mode !== 'edit') return;
+  const sy = klSylHit(ev); if (sy) { const g = kl.geo.find(x => x.svg === sy.closest('svg')), d = sy.dataset; if (g) { klSelect(g.pi, +d.v, +d.m, +d.i); const f = document.querySelector('#kl-pop [data-k="ly' + d.k + '"]'); if (f && !klMob()) { f.focus(); f.select(); } } return; }
   const a = klPlan(h);
   if (!a) { if (kl.sel) klDeselect(); return; }
   if (a.note) { const ext = ev.shiftKey || kl._range; kl._range = false; klSelect(h.pi, a.note.v, a.note.m, a.note.i, ext); return; }
@@ -368,11 +370,26 @@ function klClick(ev) {
   const s = a.step; if (s < 7 || s > 55) return;
   klPlace(kl.r ? null : [{ s, a: kl.acc != null ? kl.acc : klAltFor(p, a.v, a.place.m, a.place.i, s) }], a.place);
 }
+const klSylHit = ev => (ev.target && ev.target.closest && kl.mode === 'edit' ? ev.target.closest('#kl-score .kl-syl') : null);
+// Lagen im Bild (für das Ziehen einer Textzeile): [{ at, y0, y1 }]
+function klTextZones(L) {
+  const S = L.staffs, a = S[0], z = S[S.length - 1]; if (S.length < 2) return [{ at: 'oo', y0: a.top - 42, y1: a.top - 8 }, { at: 'uu', y0: a.bot + 8, y1: a.bot + 42 }];
+  const h = (z.top - a.bot - 8) / 3, y = a.bot + 4; return [{ at: 'oo', y0: a.top - 42, y1: a.top - 8 }, { at: 'ou', y0: y, y1: y + h }, { at: 'mm', y0: y + h, y1: y + 2 * h }, { at: 'uo', y0: y + 2 * h, y1: y + 3 * h }, { at: 'uu', y0: z.bot + 8, y1: z.bot + 42 }];
+}
+function klTextDrag(D, ev) {
+  const M = D.g.svg.getScreenCTM(); if (!M) return; const y = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(M.inverse()).y, Z = klTextZones(D.L);
+  D.at = Z.slice().sort((a, b) => Math.abs((a.y0 + a.y1) / 2 - y) - Math.abs((b.y0 + b.y1) / 2 - y))[0].at;
+  const on = (D.g.texts || []).find(t => t.L === D.L && !(t.v === D.v && t.k === D.k) && y > t.y - 15 && y < t.y + 6); if (on) D.at = on.at;   // auf eine andere Textzeile gezogen: gleiche Lage
+  document.querySelectorAll('#kl-score .kl-gh').forEach(n => n.remove()); const G = klSvg('g', { class: 'kl-gh', 'pointer-events': 'none' }, D.g.svg), AT = klAtNames(kl.sc);
+  Z.forEach(z => { const on = z.at === D.at; klSvg('rect', { x: D.L.x0, y: z.y0, width: D.L.x1 - D.L.x0, height: z.y1 - z.y0, rx: 3, fill: on ? '#3d8a2a55' : '#3d8a2a14', stroke: '#3d6b35', 'stroke-width': on ? 1.5 : 0.6, 'stroke-dasharray': on ? 'none' : '4 3' }, G); if (on) klSvg('text', { x: D.L.x1 - 6, y: (z.y0 + z.y1) / 2 + 4, 'text-anchor': 'end', 'font-size': 12, 'font-family': 'system-ui,sans-serif', fill: '#1f4a16', stroke: 'none' }, G).textContent = AT[z.at]; });
+  document.getElementById('kl-score').style.cursor = 'grabbing';
+}
 // Vorschau unter dem Mauszeiger
 function klGhost(ev) {
   document.querySelectorAll('#kl-score .kl-gh').forEach(n => n.remove());
   const host = document.getElementById('kl-score'); if (!host) return;
   if (kl.mode !== 'edit' || !ev || ev.pointerType === 'touch') { host.style.cursor = ''; return; }
+  if (!kl._drag && klSylHit(ev)) { host.style.cursor = 'text'; return; }
   const D = kl._drag, h = klHit(ev), a = D ? null : klPlan(h);
   host.style.cursor = D ? 'ns-resize' : a && a.note ? 'pointer' : a ? 'crosshair' : '';
   let g, L, S, st, x, s, v;
@@ -395,6 +412,7 @@ function klInitPointer() {
   host.addEventListener('click', klClick);
   host.addEventListener('pointermove', ev => {
     const D = kl._drag;
+    if (D && D.tx) { if (!D.done && (D.moved || Math.abs(ev.clientY - D.y0) > 6)) { D.moved = true; klTextDrag(D, ev); } return; }
     if (D && !D.done) {
       const M = D.g.svg.getScreenCTM(); if (!M) return;
       if (!D.moved && Math.abs(ev.clientY - D.y0) < 5) return;
@@ -407,6 +425,7 @@ function klInitPointer() {
   // Note mit der Maus auf eine andere Tonhöhe ziehen
   host.addEventListener('pointerdown', ev => {
     kl._drag = null; if (kl.mode !== 'edit' || ev.pointerType === 'touch' || ev.button || (ntPlay && ntPlay.pick)) return;
+    const sy = klSylHit(ev); if (sy) { const g = kl.geo.find(x => x.svg === sy.closest('svg')), L = g && g.lines.find(l => +sy.dataset.m >= l.a && +sy.dataset.m <= l.b); if (L) kl._drag = { tx: 1, g, L, v: +sy.dataset.v, k: +sy.dataset.k, y0: ev.clientY }; return; }
     const h = klHit(ev); if (!h || !h.note || !h.note.heads.length) return;
     const e = kl.sc.parts[h.pi].ms[h.note.m].v[h.note.v][h.note.i]; if (!e || !e.p) return;
     const S = h.L.staffs[kl.sc.voices[h.note.v].st];
@@ -415,6 +434,7 @@ function klInitPointer() {
   });
   window.addEventListener('pointerup', () => {
     const D = kl._drag; if (!D) return; if (!D.moved) { kl._drag = null; return; }
+    if (D.tx) { D.done = true; document.querySelectorAll('#kl-score .kl-gh').forEach(n => n.remove()); document.getElementById('kl-score').style.cursor = ''; if (D.at && D.at !== klTextAt(kl.sc, D.v, D.k)) klTextPlace(D.v, klVersesOf(kl.sc, D.v) > 1 ? D.k : null, D.at); setTimeout(() => { kl._drag = null; }, 0); return; }
     D.done = true; const p = kl.sc.parts[D.pi], e = p.ms[D.e.m].v[D.e.v][D.e.i]; klGhost(null);
     if (e && e.p && D.step >= 7 && D.step <= 55 && D.step !== e.p[D.k].s) { klPush(); delete e.q; e.p[D.k] = { s: D.step, a: klAltFor(p, D.e.v, D.e.m, D.e.i, D.step) }; e.p.sort((x, y) => x.s - y.s); kl.p = D.pi; kl.v = D.e.v; kl.last = { p: D.pi, v: D.e.v, m: D.e.m, i: D.e.i }; klChanged(); klPopRefresh(); klGst(klVName(D.e.v) + ': ' + klPitchName(e.p[D.k] || e.p[0])); }
     setTimeout(() => { kl._drag = null; }, 0);

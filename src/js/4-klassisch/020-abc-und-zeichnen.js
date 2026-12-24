@@ -1,12 +1,6 @@
 // ── Klassisch 2: ABC erzeugen und mit abcjs zeichnen ────────────────
 const KL_CLEF_BOTTOM = { treble: 30, bass: 18, 'treble-8': 23 };   // Stufe der untersten Notenlinie
 const klAbcText = (t, max) => klTxt(t, max || 300).replace(/[\\%]/g, ' ').replace(/\s+/g, ' ').trim();
-// Silbe für eine w:-Zeile
-function klAbcSyl(t) {
-  let x = klTxt(t, 60).replace(/[\\%|*_~]/g, '').trim(); if (!x) return '* ';
-  const hy = /[-‐–]$/.test(x); x = x.replace(/[-‐–]+$/, '').replace(/-/g, '‐').replace(/\s+/g, '~');
-  return x ? x + (hy ? '-' : ' ') : '* ';
-}
 function klAbcFrac(units) {
   let a = Math.round(units), b = KL_Q; const g = (x, y) => y ? g(y, x % y) : x, k = g(a, b); a /= k; b /= k;
   return (a === 1 && b > 1 ? '' : a === 1 ? '' : a) + (b > 1 ? '/' + b : '');
@@ -31,7 +25,7 @@ function klTuplets(evs) {
 // Einen Abschnitt als ABC. lines: [[von, bis], …] Taktbereiche je Zeile. Ergebnis { abc, map: [{ c0, c1, m, v, i }] }
 function klPartAbc(sc, pi, lines, o) {
   o = o || {};
-  const p = sc.parts[pi], nv = sc.voices.length, map = [], multi = nv > 1;
+  const p = sc.parts[pi], nv = sc.voices.length, map = [], multi = nv > 1, lay = o.lay || {};
   let abc = 'X:' + (pi + 1) + '\n';
   if (!o.bare) {
     if (pi === 0) { [sc.title, sc.sub].forEach(t => { const x = klAbcText(t); if (x) abc += 'T:' + x + '\n'; }); if (p.t && klAbcText(p.t)) abc += 'T:' + klAbcText(p.t) + '\n'; if (klAbcText(sc.comp)) abc += 'C:' + klAbcText(sc.comp) + '\n'; }
@@ -43,16 +37,18 @@ function klPartAbc(sc, pi, lines, o) {
   if (st0.length && st1.length) abc = abc.replace('%%score ', '%%score [').replace(/(%%score \[.*)\n/, '$1]\n');
   sc.voices.forEach((v, i) => { abc += 'V:v' + i + ' clef=' + v.clef + (v.stem !== 'auto' ? ' stem=' + v.stem : '') + '\n'; });
   abc += 'K:' + ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'][p.key + 7] + '\n';
-  const nVerse = klVerses(sc), lastP = pi === sc.parts.length - 1;
+  abc = abc.replace('L:1/4\n', 'L:1/4\n%%vocalspace 0\n' + (lay.D ? '%%sysstaffsep ' + (lay.D * 0.75).toFixed(1) + '\n' : ''));
+  const lastP = pi === sc.parts.length - 1;
   let lastM = p.ms.length - 1; if (o.ghost != null) lastM = Math.min(lastM, o.ghost - 1);
   const beat = p.mt && p.mt[1] === 8 && p.mt[0] % 3 === 0 && p.mt[0] > 3 ? 72 : KL_Q;
   const hasLy = sc.voices.map((_, v) => klSeq(p, v).some(x => x.e.ly));
   const tieIn = Array(nv).fill(null);                       // übergebundene Töne aus dem vorigen Takt
   const slur = Array(nv).fill(false);
-  lines.forEach(([a, b]) => {
+  lines.forEach(([a, b], li) => {
+    if (lay.sk && lay.sk[li]) abc += '%%vskip ' + lay.sk[li] + '\n';
     for (let v = 0; v < nv; v++) {
       let t = multi ? '[V:v' + v + '] ' : '';
-      const w = Array.from({ length: nVerse }, () => ''); let any = false;
+      let w = '', any = false;
       const base = abc.length;
       for (let m = a; m <= b; m++) {
         const ms = p.ms[m] || klMeasure(nv), evs = ms.v[v];
@@ -68,7 +64,8 @@ function klPartAbc(sc, pi, lines, o) {
           if (i && !(short && pShort && !e.nb && (inTup || Math.abs(pos % beat) > 0.01))) t += ' ';
           if (tup[i]) { t += '(3:2:' + tup[i]; tupPos = i + tup[i]; }
           if (e.sl && !slur[v]) { t += '('; slur[v] = 'neu'; }
-          if (e.an) t += '"^' + klAbcText(e.an, 80).replace(/"/g, '') + '"';
+          const hold = !e.r && e.ly ? klHoldTokens(klTextHold(sc, v, e.ly)) : null; if (hold) t += hold.r;
+          if (e.an) t += (e.anu ? '"_' : '"^') + klAbcText(e.an, 80).replace(/"/g, '') + '"';
           if (e.fm) t += '!fermata!';
           if (e.br) t += '!breath!';
           if (e.r && slur[v]) { t = t.replace(/\s*$/, ')$&'); slur[v] = false; }
@@ -84,8 +81,7 @@ function klPartAbc(sc, pi, lines, o) {
               return klAbcPitch(x.s + (sc.voices[v].clef === 'treble-8' ? 7 : 0), x.a, show);
             });
             t += (toks.length > 1 ? '[' + toks.join('') + ']' : toks[0]) + klAbcFrac(nom);
-            const ly = e.ly || [];
-            for (let k = 0; k < nVerse; k++) { const s = klAbcSyl(ly[k]); if (s !== '* ') any = true; w[k] += s; }
+            if (hold && hold.w !== '* ') any = true; w += hold ? hold.w : '* ';
           }
           map.push({ c0, c1: base + t.length, m, v, i });
           if (slur[v] && slur[v] !== 'neu' && !e.sl) { t += ')'; slur[v] = false; }
@@ -105,7 +101,7 @@ function klPartAbc(sc, pi, lines, o) {
       }
       if (slur[v] === true && b >= lastM) { t = t.replace(/(\s*\S+\s*)$/, ')$1'); slur[v] = false; }   // offener Bogen am Schluss
       abc += t.replace(/\s+$/, '') + '\n';
-      if (hasLy[v] && any) w.forEach(x => { abc += 'w: ' + x.trim() + '\n'; });
+      if (hasLy[v] && any) abc += 'w: ' + w.trim() + '\n';
     }
   });
   if (!o.bare && lastP && sc.more) sc.more.split('\n').forEach((l, i, arr) => { if (l.trim() || i < arr.length - 1) abc += 'W:' + (klAbcText(l, 400) || ' ') + '\n'; });
@@ -115,7 +111,7 @@ function klPartAbc(sc, pi, lines, o) {
 const KL_FONT = '"Palatino Linotype", Palatino, serif ';
 function klAbcOpts(width) {
   return { add_classes: true, staffwidth: width, paddingleft: 10, paddingright: 10, paddingtop: 10, paddingbottom: 6,
-    format: { titlefont: KL_FONT + '19', subtitlefont: KL_FONT + '13', composerfont: KL_FONT + '12 italic', vocalfont: KL_FONT + '14', wordsfont: KL_FONT + '14', annotationfont: KL_FONT + '12 italic', measurefont: KL_FONT + '10 italic', stretchlast: 0.6 } };
+    format: { titlefont: KL_FONT + '19', subtitlefont: KL_FONT + '13', composerfont: KL_FONT + '12 italic', vocalfont: KL_FONT + '2.25', wordsfont: KL_FONT + '14', annotationfont: KL_FONT + '12 italic', measurefont: KL_FONT + '10 italic', stretchlast: 0.6 } };
 }
 
 // Natürliche Breite jedes Takts (einmal ohne Umbruch gesetzt) → Zeilen so wählen, dass alle etwa gleich voll sind
@@ -156,6 +152,7 @@ function klBreakLines(sc, pi, width, nM, ghost) {
   return out;
 }
 
+const _klLay = new Map();   // zuletzt nötige Abstände je Abschnitt
 // Zeichnet alle Abschnitte in host. o: { width, edit } → { tunes, geo }
 function klDraw(host, sc, o) {
   host.innerHTML = '';
@@ -164,13 +161,20 @@ function klDraw(host, sc, o) {
     let nM = p.ms.length; while (!o.edit && nM > 1 && klEmptyM(p.ms[nM - 1])) nM--;
     const real = nM; if (o.edit && pi === o.active && klGhostMeasure(p)) nM++;
     const lines = klBreakLines(sc, pi, o.width, nM, real);
-    const r = klPartAbc(sc, pi, lines, { ghost: real });
     const div = document.createElement('div'); div.className = 'kl-tune'; div.setAttribute('data-part', pi); div.style.position = 'relative'; host.appendChild(div);
-    const t = ABCJS.renderAbc(div, r.abc, klAbcOpts(o.width))[0];
-    div.style.height = 'auto';
-    const svg = div.querySelector('svg'); if (!svg) return;
-    if (typeof clTightenHeader === 'function') clTightenHeader(svg);
-    const g = klGeometry(sc, pi, t, r, svg, lines); klTidy(sc, g); tunes.push(t); geo.push(g);
+    // Platz für den Text: mit den zuletzt gemessenen Abständen setzen, nachmessen, bei Abweichung nochmals setzen
+    const lk = (host.id || '-') + '|' + pi; let lay = _klLay.get(lk) || {}, t, g, tr, plan;
+    for (let n = 0; n < 4; n++) {
+      const r = klPartAbc(sc, pi, lines, { ghost: real, lay });
+      t = ABCJS.renderAbc(div, r.abc, klAbcOpts(o.width))[0]; div.style.height = 'auto';
+      const svg = div.querySelector('svg'); if (!svg) return;
+      svg.querySelectorAll('.abcjs-lyric').forEach(x => x.remove()); svg.querySelectorAll('.abcjs-annotation').forEach(x => { if (x.textContent.indexOf(KL_WCH) >= 0) x.remove(); });
+      g = klGeometry(sc, pi, t, r, svg, lines); klTidy(sc, g); tr = klTextTracks(sc, g); plan = klTextPlan(sc, g, tr, lay);
+      const w = plan.need, same = Math.abs((w.D || 0) - (lay.D || 0)) < 2 && w.sk.every((x, i) => Math.abs(x - ((lay.sk || [])[i] || 0)) < 2); if (same) break; lay = w;
+    }
+    _klLay.set(lk, lay); klTextDraw(sc, g, tr, plan);
+    if (typeof clTightenHeader === 'function') clTightenHeader(g.svg);
+    tunes.push(t); geo.push(g);
   });
   return { tunes, geo };
 }
@@ -190,7 +194,7 @@ function klGeometry(sc, pi, tune, r, svg, lines) {
   const nums = Array.from(new Set(Array.from(svg.querySelectorAll('.abcjs-staff')).map(n => +(/abcjs-l(\d+)/.exec(n.getAttribute('class')) || [0, -1])[1]))).sort((a, b) => a - b);
   (tune.lines || []).filter(l => l.staff).forEach((ln, li) => {
     if (!lines[li]) return;
-    const L = { li, a: lines[li][0], b: lines[li][1], staffs: [], bars: [], evs: [], x0: 0, x1: 0 };
+    const L = { li, num: nums[li], wrap: svg.querySelector('.abcjs-staff-wrapper.abcjs-l' + nums[li]), a: lines[li][0], b: lines[li][1], staffs: [], bars: [], evs: [], x0: 0, x1: 0 };
     let vo = 0;
     ln.staff.forEach((sf, si) => {
       const stEl = svg.querySelectorAll('.abcjs-staff.abcjs-l' + nums[li])[si]; const sb = stEl && bb(stEl);

@@ -35,7 +35,7 @@ function klToolbarBuild() {
   g = grp('Silbe', r2);
   const sy = document.createElement('input'); sy.type = 'text'; sy.id = 'kl-syl'; sy.placeholder = 'nächste'; sy.title = 'Silbe für die nächste Note – Bindestrich am Ende, wenn das Wort weitergeht («Tan-»)'; sy.autocomplete = 'off'; sy.setAttribute('autocapitalize', 'off');
   sy.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === 'Escape') { ev.preventDefault(); if (ev.key === 'Escape') sy.value = ''; sy.blur(); } });
-  g.append(sy, klBtn('Text …', 'Text eingeben oder ändern: ganze Strophen, auch bevor die Noten stehen («Text zuerst»)', () => klTextDialog()));
+  g.append(sy, klBtn('Text …', 'Text eingeben oder ändern: Strophen, eigener Text je Stimme, Lage (Mitte, über oder unter den Noten); auch bevor die Noten stehen', () => klTextDialog()));
   g = grp('Takt', r2);
   g.append(klBtn('|', 'Taktstrich (ohne Taktart: Takt hier abschliessen)', () => klBar('|'), 'kl-ic'), klBtn('||', 'Doppelstrich nach diesem Takt', () => klBar('||'), 'kl-ic'), klBtn('Takt ▾', 'Schlussstrich, Wiederholung, Zeilenumbruch, Takt einfügen/löschen, neu einteilen', ev => klMeasureMenu(ev.currentTarget)));
   g = grp('Stück', r2);
@@ -82,7 +82,7 @@ function klPopOpen(keep) {
   const oldPos = keep && document.getElementById('kl-pop') ? { l: document.getElementById('kl-pop').style.left, t: document.getElementById('kl-pop').style.top } : null;
   klPopClose(); const s = kl.sel; if (!s || kl.mode !== 'edit') return;
   const list = klSelList(); if (!list.length) { kl.sel = null; return; }
-  const many = list.length > 1, e = list[0].e, mob = klMob(), nV = Math.max(1, klVerses(kl.sc), (kl.sc.parts[s.p].tq && kl.sc.parts[s.p].tq[s.v] || []).length);
+  const many = list.length > 1, e = list[0].e, mob = klMob(), nV = klVersesOf(kl.sc, s.v);
   const pop = document.createElement('div'); pop.id = 'kl-pop'; pop.className = 'greg-pop kl-pop' + (mob ? ' greg-pop-m' : '');
   const row = lab => { const r = document.createElement('div'); r.className = 'greg-pop-row'; if (lab) { const l = document.createElement('span'); l.className = 'greg-pop-lbl'; l.textContent = lab; r.appendChild(l); } pop.appendChild(r); return r; };
   const hd = document.createElement('div'); hd.className = 'greg-pop-hd';
@@ -106,22 +106,24 @@ function klPopOpen(keep) {
   if (!e.r || many) { fl('tie', KL_ICONS.tie, 'Haltebogen'); fl('sl', KL_ICONS.sl, 'Bindebogen'); } fl('fm', KL_ICONS.fm, 'Fermate'); fl('br', '’', 'Atemzeichen');
   if (!many && !e.r && klNominal(e) < KL_Q) fl('nb', 'Balken', 'Balken vor dieser Note getrennt');
   if (!many) {
-    const an = document.createElement('input'); an.type = 'text'; an.dataset.k = 'an'; an.value = e.an || ''; an.placeholder = 'Text darüber'; an.title = 'Kleiner Text über der Note (Vortragszeichen, «Cantores», Akkord)'; an.style.width = mob ? '100px' : '130px';
-    an.onchange = () => klEdit(x => { const t = an.value.trim(); if (t) x.e.an = t; else delete x.e.an; }); r.appendChild(an);
+    const an = document.createElement('input'); an.type = 'text'; an.dataset.k = 'an'; an.value = e.an || ''; an.placeholder = 'Hinweis'; an.title = 'Kleiner Text über oder unter der Note (Vortragszeichen, «Cantores», Akkord)'; an.style.width = mob ? '100px' : '130px';
+    an.onchange = () => klEdit(x => { const t = an.value.trim(); if (t) x.e.an = t; else { delete x.e.an; delete x.e.anu; } }); r.appendChild(an);
+    if (e.an) r.appendChild(klBtn(e.anu ? '↓' : '↑', 'Dieser Text steht ' + (e.anu ? 'unter' : 'über') + ' der Note – antippen zum Wechseln', () => klEdit(x => { if (x.e.anu) delete x.e.anu; else x.e.anu = 1; }), 'kl-ic'));
   }
   if (!many && !e.r) {
     r = row('Silbe');
     for (let k = 0; k < nV; k++) {
-      const i = document.createElement('input'); i.type = 'text'; i.className = 'greg-pop-syl kl-ly'; i.dataset.k = 'ly' + k; i.value = (e.ly && e.ly[k]) || ''; i.placeholder = nV > 1 ? (k + 1) + '. Str.' : ''; i.autocomplete = 'off'; i.setAttribute('autocapitalize', 'off');
-      i.title = 'Leertaste oder «-» springt zur nächsten Note («-» = Wort geht weiter)';
-      const put = () => { const t = i.value.trim(); if (t === ((e.ly && e.ly[k]) || '')) return; klEdit(x => { const ly = Array.from({ length: Math.max(nV, (x.e.ly || []).length) }, (_, j) => (x.e.ly && x.e.ly[j]) || ''); ly[k] = t; while (ly.length && !ly[ly.length - 1]) ly.pop(); if (ly.length) x.e.ly = ly; else delete x.e.ly; }); };
+      const i = document.createElement('input'); i.type = 'text'; i.className = 'greg-pop-syl kl-ly'; i.dataset.k = 'ly' + k; i.value = klSylShow((e.ly && e.ly[k]) || ''); i.placeholder = nV > 1 ? (k + 1) + '. Str.' : ''; i.autocomplete = 'off'; i.setAttribute('autocapitalize', 'off');
+      i.title = 'Leertaste oder «-» springt zur nächsten Note («-» = Wort geht weiter). Mehrere Wörter auf einer Note: in eckige Klammern setzen, z. B. [aus der Jungfrau]'; const open = () => i.value.lastIndexOf('[') > i.value.lastIndexOf(']');
+      const put = () => { const t = klSylRead(i.value); if (t === ((e.ly && e.ly[k]) || '')) return; klEdit(x => { const ly = Array.from({ length: Math.max(nV, (x.e.ly || []).length) }, (_, j) => (x.e.ly && x.e.ly[j]) || ''); ly[k] = t; while (ly.length && !ly[ly.length - 1]) ly.pop(); if (ly.length) x.e.ly = ly; else delete x.e.ly; }); };
       i.onchange = put;
       const next = add => { i.onchange = null; i.value = i.value.trim() + add; put(); klSylNext(k); };
-      i.addEventListener('keydown', ev => { if (ev.key === ' ' || (ev.key === '-' && i.selectionStart === i.value.length)) { ev.preventDefault(); if (i.value.trim() || ev.key === ' ') next(ev.key === '-' ? '-' : ''); } });
+      i.addEventListener('keydown', ev => { if (open()) return; if (ev.key === ' ' || (ev.key === '-' && i.selectionStart === i.value.length)) { ev.preventDefault(); if (i.value.trim() || ev.key === ' ') next(ev.key === '-' ? '-' : ''); } });
       // Handy-Tastaturen melden Leertaste/Bindestrich teils nur als Eingabe
-      i.addEventListener('input', () => { if (/[ -]$/.test(i.value) && i.value.trim() && mob) { const hy = /-\s*$/.test(i.value); i.value = i.value.replace(/[ -]+$/, ''); next(hy ? '-' : ''); } });
+      i.addEventListener('input', () => { if (!open() && /[ -]$/.test(i.value) && i.value.trim() && mob) { const hy = /-\s*$/.test(i.value); i.value = i.value.replace(/[ -]+$/, ''); next(hy ? '-' : ''); } });
       r.appendChild(i);
     }
+    r.appendChild(klBtn('Lage ▾', 'Wo der Text dieser Stimme steht: ' + klAtNames(kl.sc)[klTextAt(kl.sc, s.v, 0)], ev => klTextAtMenu(ev.currentTarget, s.v)));
   }
   r = row(''); r.classList.add('greg-pop-ins');
   if (!many) r.append(klBtn('⇤ davor', 'Neue Noten vor dieser Note einfügen', () => klSetCursor(s.p, s.m, s.i)), klBtn('danach ⇥', 'Neue Noten nach dieser Note einfügen', () => klSetCursor(s.p, s.m, s.i + 1)));
@@ -158,7 +160,7 @@ function klPopPlace(old) {
   }
   if (old && old.t) { pop.style.left = old.l; pop.style.top = old.t; return; }
   const q = klEvGeo(s.p, s.v, s.m2 != null ? s.m2 : s.m, s.m2 != null ? s.i2 : s.i); if (!q || !q.e.els[0]) { pop.style.left = '20px'; pop.style.top = '140px'; return; }
-  const M = q.g.svg.getScreenCTM(), a = new DOMPoint(q.e.x, q.L.staffs[0].top - 14).matrixTransform(M), b = new DOMPoint(q.e.x, q.L.staffs[q.L.staffs.length - 1].bot + 34).matrixTransform(M);
+  const M = q.g.svg.getScreenCTM(), a = new DOMPoint(q.e.x, q.L.staffs[0].top - 14).matrixTransform(M), b = new DOMPoint(q.e.x, Math.max(q.L.staffs[q.L.staffs.length - 1].bot + 34, ...(q.g.texts || []).filter(t => t.L === q.L).map(t => t.y + 6))).matrixTransform(M);
   const w = pop.offsetWidth, h = pop.offsetHeight; let y = b.y + 4; if (y + h > window.innerHeight - 8) y = a.y - h - 4; if (y < 8) y = Math.max(8, window.innerHeight - h - 8);
   pop.style.left = Math.max(8, Math.min(a.x - 40, window.innerWidth - w - 8)) + 'px'; pop.style.top = y + 'px';
 }

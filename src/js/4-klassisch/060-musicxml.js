@@ -26,7 +26,7 @@ function klXmlImport(text) {
           const st = val(n, 'bar-style', ''), rp = kid(n, 'repeat'), left = n.getAttribute('location') === 'left';
           if (rp && rp.getAttribute('direction') === 'forward') mm.rs = 1; else if (rp) mm.bar = ':|'; else if (!left && !mm.bar) mm.bar = st === 'light-heavy' ? '|]' : st === 'light-light' ? '||' : st === 'none' ? 'inv' : undefined;
           if (kid(n, 'ending')) hints.add('Klammern «1./2. Mal» sind nicht übernommen.');
-        } else if (n.nodeName === 'direction') { const w = Array.from(n.querySelectorAll('words')).map(x => x.textContent.trim()).filter(Boolean).join(' '); if (w && pi === 0 && !pos && !mm.title && n.querySelector('words[font-weight="bold"]') && (!mi || (M[mi - 1] || {}).bar === '||')) mm.title = klTxt(w, 200); else if (w) words[val(n, 'staff', '1')] = w; }
+        } else if (n.nodeName === 'direction') { const w = Array.from(n.querySelectorAll('words')).map(x => x.textContent.trim()).filter(Boolean).join(' '); if (w && pi === 0 && !pos && !mm.title && n.querySelector('words[font-weight="bold"]') && (!mi || (M[mi - 1] || {}).bar === '||')) mm.title = klTxt(w, 200); else if (w) words[val(n, 'staff', '1')] = { w, u: n.getAttribute('placement') === 'below' }; }
         else if (n.nodeName === 'note') {
           if (kid(n, 'grace')) { hints.add('Vorschlagsnoten sind nicht übernommen.'); return; }
           if (kid(n, 'cue')) return;
@@ -46,11 +46,11 @@ function klXmlImport(text) {
           if (slurOpen[id] && t) list.forEach(x => { if (!x.tie) x.sl = 1; });
           kids(n, 'lyric').forEach((l, k) => {
             const nr = parseInt(l.getAttribute('number'), 10), vi = nr > 0 && nr < 13 ? nr - 1 : k, tx = kids(l, 'text').map(x => x.textContent).join(' ').trim(), sy = val(l, 'syllabic', 'single'); if (!tx) return;
-            f.ly = f.ly || []; f.ly[vi] = tx.replace(/-+$/, '') + (sy === 'begin' || sy === 'middle' || /-$/.test(tx) ? '-' : '');
+            if (l.getAttribute('placement') === 'above') (f.lo = f.lo || [])[vi] = 1; if (l.querySelector('text[font-style="italic"]')) (f.lk = f.lk || [])[vi] = 1; f.ly = f.ly || []; f.ly[vi] = tx.replace(/-+$/, '') + (sy === 'begin' || sy === 'middle' || /-$/.test(tx) ? '-' : '');
           });
           if (f.ly) f.ly = Array.from(f.ly, x => x || '');
           if (t && n.getAttribute('color') && !/^#?(000000|ff000000)$/i.test(n.getAttribute('color'))) f.q = 1;         // vom Notenleser als unsicher markiert
-          if (words[staff]) { f.an = words[staff]; delete words[staff]; }
+          if (words[staff]) { f.an = words[staff].w; if (words[staff].u) f.anu = 1; delete words[staff]; }
           if (!streams.has(id)) streams.set(id, { id, pi, staff, vc, ms: [], n: 0, name: names[part.getAttribute('id')] || '' });
           const S = streams.get(id); (S.ms[mi] = S.ms[mi] || []).push({ on: pos, l: list }); if (t) S.n += list.length;
           last[id] = f; pos += dur || list.reduce((s, x) => s + klLen(x), 0);
@@ -109,6 +109,8 @@ function klXmlImport(text) {
     p.ms.push(o);
   });
   sc.parts.forEach((p, i) => { const q = p.ms[p.ms.length - 1]; if (q.bar === (i === sc.parts.length - 1 ? '|]' : '||')) q.bar = '|'; });   // Schluss- und Doppelstrich setzt Notator selbst
+  // Lage und Kursiv des Liedtexts: je Stimme und Strophe, was bei den meisten Silben steht
+  voices.forEach((vo, v) => { for (let k = 0; k < 12; k++) { let n = 0, up = 0, it = 0; sc.parts.forEach(p => p.ms.forEach(m => m.v[v].forEach(e => { if (e.ly && e.ly[k]) { n++; if (e.lo && e.lo[k]) up++; if (e.lk && e.lk[k]) it++; } }))); if (!n) continue; const o = {}; if (up * 2 > n) o.at = vo.st ? 'uo' : 'oo'; else if (k && klTextAt(sc, v, k) !== (vo.st || !klTwo(sc) ? 'uu' : 'mm')) o.at = vo.st || !klTwo(sc) ? 'uu' : 'mm'; if (it * 2 > n) o.it = 1; klTextSet(sc, v, k, o); } });
   return { score: klNorm(sc), hints: Array.from(hints) };
 }
 
@@ -136,7 +138,7 @@ function klXmlExport(sc) {
         vs.forEach((v, k) => {
           if (back) x += '<backup><duration>' + back + '</duration></backup>'; let pos = 0; const tup = klTuplets(m.v[v]); let tEnd = -1;
           m.v[v].forEach((e, i) => {
-            const du = Math.round(klLen(e)); pos += du; if (e.an) x += '<direction placement="above"><direction-type><words font-style="italic">' + esc(e.an) + '</words></direction-type><voice>' + (k + 1) + '</voice></direction>';
+            const du = Math.round(klLen(e)); pos += du; if (e.an) x += '<direction placement="' + (e.anu ? 'below' : 'above') + '"><direction-type><words font-style="italic">' + esc(e.an) + '</words></direction-type><voice>' + (k + 1) + '</voice></direction>';
             const heads = e.r ? [null] : e.p, tIn = tied[v] || [];
             heads.forEach((t, j) => {
               const ti = t && tIn.some(y => y.s === t.s && y.a === t.a);
@@ -147,7 +149,7 @@ function klXmlExport(sc) {
                 if (tup[i]) { no += '<tuplet type="start" bracket="no"/>'; tEnd = i + tup[i] - 1; } if (i === tEnd) no += '<tuplet type="stop"/>';
                 if (e.fm) no += '<fermata/>'; if (e.br) no += '<articulations><breath-mark/></articulations>'; }
               if (no) x += '<notations>' + no + '</notations>';
-              if (!j && e.ly) e.ly.forEach((s, q) => { if (!s) return; const hy = /-$/.test(s), was = prev[v + '|' + q]; x += '<lyric number="' + (q + 1) + '"><syllabic>' + (was ? (hy ? 'middle' : 'end') : (hy ? 'begin' : 'single')) + '</syllabic><text>' + esc(s.replace(/-+$/, '')) + '</text></lyric>'; prev[v + '|' + q] = hy; });
+              if (!j && e.ly) e.ly.forEach((s, q) => { if (!s) return; const hy = /-$/.test(s), was = prev[v + '|' + q]; x += '<lyric number="' + (q + 1) + '" placement="' + (/o$/.test(klTextAt(sc, v, q)) ? 'above' : 'below') + '"><syllabic>' + (was ? (hy ? 'middle' : 'end') : (hy ? 'begin' : 'single')) + '</syllabic>' + (klTextIt(sc, v, q) ? '<text font-style="italic">' : '<text>') + esc(s.replace(/-+$/, '')) + '</text></lyric>'; prev[v + '|' + q] = hy; });
               x += '</note>';
             });
             tied[v] = e.tie ? e.p : null;

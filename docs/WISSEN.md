@@ -627,6 +627,12 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   Besetzung hängt homr alle Systeme in einer Stimme hintereinander; `systemeOrdnen` (`klassisch-test/app.js`) legt Violin- und Bassschlüssel-System wieder zusammen (Schlüssel, Reihenfolge, Abstand). Bei verschieden vielen
   Taktstrichen oben/unten gelten nur jene, die laut Bildposition in beiden stehen (handschriftliche Striche fallen so weg). Fehlt ein System in einer von zwei Stimmen, wird nach der Höhe eingereiht. Grenzen: Brevis (Rezitationston)
   liest homr als ganze Note, oft mit falscher Tonhöhe. Zeitbedarf in der Cloud-Umgebung (2 Kerne) knapp 2 min je Seite, auf dem PC von Matthias deutlich weniger.
+- **Textspuren (Build 494, 24.12.2026, Auftrag Matthias):** Vergleich: MuseScore und Dorico binden den Text an Stimme und Strophe und setzen ihn über oder unter das System; LilyPond richtet ganze Textzeilen über/unter einem System aus.
+  Bekannte Lücken bei MuseScore laut Forum: Lage nur je Strophe statt je Stimme, kein automatisches Zentrieren zwischen den Systemen. Notator: Spur = Stimme + Strophe, Lage je Spur (`sc.tx['v.k'] = { at, it }`, `025-textspuren.js`), Vorgabe Mitte.
+  **Technik:** abcjs kann nur «alles darunter» bzw. je Stimme darüber. Deshalb bekommt es nur Platzhalter für die Breite (w:-Zeile in 3-px-Schrift; bei linksbündigem Text eine Anmerkung rechts der Note, erkennbar an U+2060) – Notator entfernt sie
+  und zeichnet Silben, Striche und Linien selbst. Platz: `%%sysstaffsep` (pt, je Abschnitt gleich) und `%%vskip` (px, je System); Bedarf wird nach dem Zeichnen gemessen und nötigenfalls neu gesetzt (`_klLay` merkt sich die Werte, daher meist ein Durchgang).
+  Geprüft mit 42 Zufallsstücken aller Besetzungen: keine Überlappung mit Noten oder anderen Textzeilen. Grenze: Ein einzelner Takt mit sehr langem Text macht das Blatt breiter (nötigenfalls «unsichtbarer Strich» als Umbruchstelle).
+  MusicXML kennt nur über/unter – «Mitte» und «unter dem oberen System» sind dort gleich.
 - **Falsche Markierung nach Custos/Schlüsselwechsel (Build 491, Meldung Matthias):** exsurge zeichnet je Zeile einen wiederholten Schlüssel und einen automatischen Custos, die nicht in `score.notations` stehen. Früher wurden alle Schlüssel und
   Custodes weggefiltert – auch gesetzte («In splendóribus.(f+)»), ab dort war alles um eins verschoben. Zuordnung Notation → SVG-Element nur noch über `gregNotationSvgEls` (je Zeile über `notationsStartIndex`).
 

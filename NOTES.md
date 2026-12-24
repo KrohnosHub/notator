@@ -1,4 +1,4 @@
-# Notator – Stand Build 493 (24.12.2026)
+# Notator – Stand Build 494 (24.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,10 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 494 (24.12.2026)
+- «Klassisch», Textspuren: Jede Stimme und jede Strophe kann eigenen Text haben, mit wählbarer Lage (über/unter dem oberen System, Mitte, über/unter dem unteren). Wählbar im Textfenster (mit den Anordnungen «Ein Text für alle» und «Jede Stimme eigener Text»), im Notenfenster («Lage ▾») oder durch Ziehen der Textzeile. Klick auf eine Silbe öffnet sie zum Ändern.
+- Mehrere Wörter auf einer Note (Rezitation) in eckigen Klammern: «[aus der Jungfrau Maria geboren] wer-den». Trennstriche und Haltelinien unter Melismen; kursiv je Spur; Hinweise auch unter der Note. MusicXML mit Lage und Kursiv.
 
 ## Build 493 (24.12.2026)
 - Notenleser (`klassisch-test/`): liest alle Seiten eines PDFs (Grenze von 6 Seiten entfernt); wechselt die Besetzung auf der Seite (einstimmige Antiphon, mehrstimmiger Vers), stehen Ober- und Untersystem jetzt übereinander statt hintereinander; oben und unten verschieden gelesene Taktstriche verschieben die Stimmen nicht mehr.
