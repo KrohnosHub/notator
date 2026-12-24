@@ -54,7 +54,7 @@ function gdUploadBlob(name, blob, mime, parentId, existingId, appProps) {
 function ntPdfToDrive(blob, name, ctx) {
   const K = ntDestKeys(ctx);
   const mime = K.n ? 'application/json' : 'application/pdf';
-  const appProps = K.n ? ntMetaToAppProps(Object.assign(ntMetaNorm(gregMeta), { txt: ntCurrentIncipit() })) : null;
+  const appProps = K.n && ctx.kl ? Object.assign(ntMetaToAppProps(klState().meta), { kind: 'klassisch' }) : K.n ? ntMetaToAppProps(Object.assign(ntMetaNorm(gregMeta), { txt: ntCurrentIncipit() })) : null;
   gregGst(K.n ? 'Speichere in Google Drive …' : 'Lade PDF in Google Drive hoch …');
   return ntPdfDriveFolderId(ctx).then(folderId => {
     const q = encodeURIComponent("'" + folderId + "' in parents and trashed = false and name = '" + name.replace(/'/g, "\\'") + "'");

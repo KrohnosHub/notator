@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-mVpObBPJrVncs1jRRFPst3ZnBfT7fEXcezTKSFH6HRo=' 'sha256-3CIksgm716sKwnOfJ6RZnyp4GjlkqKBXYWNVMEX93ag=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-NHIzREPcVIGtvUcuXJKFoGnSXYkC1VoI4ZZ9c+jyc60=' 'sha256-XKihmVcW/+xf7tRdjreh2Xw7pNIAxm062tRgzkgu25U='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-mVpObBPJrVncs1jRRFPst3ZnBfT7fEXcezTKSFH6HRo=' 'sha256-/AEMpqMgujJqRdB5/qobLJXsxzmpi9tgFF07qgtJtE8=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-hf7emrGdOEItTOt7PZ6FJlc5s2Bsqcc7kGZNTigYcho=' 'sha256-rITnMOyxkidm5dd+YvZS15ylyRyA36R1/4JR56kAewI='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -421,6 +421,7 @@ body.nt-paper #greg-sections-container > [id^="greg-secbox-"]{width:calc(100% + 
 @media (min-width:701px) and (max-width:860px){#kl-score-wrap{padding:4px 0}}
 /* drei Reiter: am Handy kein Platz für Namenszug und Bildzeichen */
 @media (max-width:480px){#hdr h1,.kl-tab-z{display:none}#hdr{grid-template-columns:0 auto minmax(max-content,1fr);gap:4px}#hdr-tabs{gap:3px}#hdr-tabs .nt-tab{padding:3px 9px}}
+@media (min-width:701px) and (max-width:780px){.kl-tab-z{display:none}#hdr-tabs .nt-tab{padding:3px 9px}}   /* je nach Schriften des Geräts sonst zu breit */
 @media (max-width:380px){#hdr-tabs .nt-tab{padding:3px 5px;font-size:12.5px}#hdr-right{gap:2px}}
 #kl-status{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}
 @media (max-width:700px){
@@ -9903,7 +9904,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '491';
+const NOTATOR_BUILD_ID = '492';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -21022,7 +21023,7 @@ function gdUploadBlob(name, blob, mime, parentId, existingId, appProps) {
 function ntPdfToDrive(blob, name, ctx) {
   const K = ntDestKeys(ctx);
   const mime = K.n ? 'application/json' : 'application/pdf';
-  const appProps = K.n ? ntMetaToAppProps(Object.assign(ntMetaNorm(gregMeta), { txt: ntCurrentIncipit() })) : null;
+  const appProps = K.n && ctx.kl ? Object.assign(ntMetaToAppProps(klState().meta), { kind: 'klassisch' }) : K.n ? ntMetaToAppProps(Object.assign(ntMetaNorm(gregMeta), { txt: ntCurrentIncipit() })) : null;
   gregGst(K.n ? 'Speichere in Google Drive …' : 'Lade PDF in Google Drive hoch …');
   return ntPdfDriveFolderId(ctx).then(folderId => {
     const q = encodeURIComponent("'" + folderId + "' in parents and trashed = false and name = '" + name.replace(/'/g, "\\'") + "'");
@@ -24467,7 +24468,8 @@ function klPartAbc(sc, pi, lines, o) {
         });
         if (evs.length) { const le = evs[evs.length - 1]; tieIn[v] = le.tie ? le.p : null; }
         const fill = want - klSum(evs);
-        if (fill > 0.01) { t += (evs.length ? ' ' : '') + 'x' + klAbcFrac(fill); }
+        if (m >= p.ms.length) t += 'x/4 y90 ';                       // Leertakt zum Weiterschreiben: kurz, damit die Wiedergabe nicht darauf wartet
+        else if (fill > 0.01) { t += (evs.length ? ' ' : '') + 'x' + klAbcFrac(fill); }
         let bar = m >= p.ms.length ? '|' : ms.bar;
         if (m === lastM && bar === '|') bar = lastP ? '|]' : '||';
         t += ' ' + (bar === 'inv' ? '[|]' : bar) + ' ';
@@ -25645,6 +25647,9 @@ function klSetMode(m) {
   if (kl.mode === 'view') { kl.sel = null; klPopClose(); klGhost(null); } klRender();
 }
 function klOpen() {
+  // Nach einem Mausklick auf Reiter oder Kopfleiste den Fokus lösen – sonst lösen Leertaste und Tab den Knopf aus statt Wiedergabe/Stimmwechsel
+  const P = document.getElementById('klassisch-panel'); if (document.activeElement && document.activeElement.id === 'tab-klassisch') document.activeElement.blur();
+  if (P && !P._blur) { P._blur = true; P.addEventListener('click', e => { const b = e.detail > 0 && e.target.closest && e.target.closest('#kl-viewbar button'); if (b && document.activeElement === b) b.blur(); }); }
   klToolbar(); klInitPointer(); if (!kl.open) { kl.open = true; if (kl.base == null && !klHasNotes(kl.sc)) kl.base = klSig(kl.sc); klSetMode(klHasNotes(kl.sc) && ntStartsInView() ? 'view' : kl.mode); }
   klTitle(); ntViewScaleUpdateButtons(); klRender();
   const st = document.getElementById('kl-status'); if (st) st.textContent = kl.mode === 'view' ? '' : klHasNotes(kl.sc) ? 'Note anklicken = anpassen, ins Notensystem klicken = neue Note.' : klMob() ? 'Notenwert wählen, dann ins Notensystem tippen.' : 'Stimme und Notenwert wählen, dann ins Notensystem klicken – oder c d e f g a h tippen. Tonart, Taktart, Besetzung: «Stück …».';

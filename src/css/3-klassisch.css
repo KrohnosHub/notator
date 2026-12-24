@@ -43,6 +43,7 @@
 @media (min-width:701px) and (max-width:860px){#kl-score-wrap{padding:4px 0}}
 /* drei Reiter: am Handy kein Platz für Namenszug und Bildzeichen */
 @media (max-width:480px){#hdr h1,.kl-tab-z{display:none}#hdr{grid-template-columns:0 auto minmax(max-content,1fr);gap:4px}#hdr-tabs{gap:3px}#hdr-tabs .nt-tab{padding:3px 9px}}
+@media (min-width:701px) and (max-width:780px){.kl-tab-z{display:none}#hdr-tabs .nt-tab{padding:3px 9px}}   /* je nach Schriften des Geräts sonst zu breit */
 @media (max-width:380px){#hdr-tabs .nt-tab{padding:3px 5px;font-size:12.5px}#hdr-right{gap:2px}}
 #kl-status{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}
 @media (max-width:700px){

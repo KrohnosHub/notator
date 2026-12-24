@@ -82,6 +82,9 @@ function klSetMode(m) {
   if (kl.mode === 'view') { kl.sel = null; klPopClose(); klGhost(null); } klRender();
 }
 function klOpen() {
+  // Nach einem Mausklick auf Reiter oder Kopfleiste den Fokus lösen – sonst lösen Leertaste und Tab den Knopf aus statt Wiedergabe/Stimmwechsel
+  const P = document.getElementById('klassisch-panel'); if (document.activeElement && document.activeElement.id === 'tab-klassisch') document.activeElement.blur();
+  if (P && !P._blur) { P._blur = true; P.addEventListener('click', e => { const b = e.detail > 0 && e.target.closest && e.target.closest('#kl-viewbar button'); if (b && document.activeElement === b) b.blur(); }); }
   klToolbar(); klInitPointer(); if (!kl.open) { kl.open = true; if (kl.base == null && !klHasNotes(kl.sc)) kl.base = klSig(kl.sc); klSetMode(klHasNotes(kl.sc) && ntStartsInView() ? 'view' : kl.mode); }
   klTitle(); ntViewScaleUpdateButtons(); klRender();
   const st = document.getElementById('kl-status'); if (st) st.textContent = kl.mode === 'view' ? '' : klHasNotes(kl.sc) ? 'Note anklicken = anpassen, ins Notensystem klicken = neue Note.' : klMob() ? 'Notenwert wählen, dann ins Notensystem tippen.' : 'Stimme und Notenwert wählen, dann ins Notensystem klicken – oder c d e f g a h tippen. Tonart, Taktart, Besetzung: «Stück …».';

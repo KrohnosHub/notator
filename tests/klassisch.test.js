@@ -20,6 +20,8 @@ const ok = (n, c, info) => { if (!c) bad++; console.log((c ? '  ✓ ' : '  ✗ '
   const note = (v, m, i) => p.evaluate(([v, m, i]) => { const q = klEvGeo(0, v, m, i), h = q.e.heads[0], d = new DOMPoint(h.x + h.width / 2, h.y + h.height / 2).matrixTransform(q.g.svg.getScreenCTM()); return [d.x, d.y]; }, [v, m, i]);
   const click = async (c, o) => { await p.mouse.move(...c); await p.mouse.click(...c, o); await p.waitForTimeout(120); };
 
+  await p.click('#tab-klassisch'); await p.keyboard.press('Tab'); eq('Tab wechselt die Stimme auch gleich nach dem Klick auf den Reiter', await ev(() => kl.v), 1);
+  await p.click('#kl-mode [data-mode=edit]'); await p.keyboard.press('Tab'); eq('… und nach einem Klick in der Kopfleiste', await ev(() => kl.v), 2); await ev(() => klSetVoice(0));
   console.log('Setzen und Anpassen');
   for (const [f, s] of [[.25, 31], [.5, 32], [.75, 33], [.95, 34]]) await click(await pt(0, f, s, 0));
   eq('vier Klicks = vier Viertel, h in C-Dur', await names(0), "f'4 g'4 a'4 h'4");

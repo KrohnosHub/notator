@@ -97,7 +97,8 @@ function klPartAbc(sc, pi, lines, o) {
         });
         if (evs.length) { const le = evs[evs.length - 1]; tieIn[v] = le.tie ? le.p : null; }
         const fill = want - klSum(evs);
-        if (fill > 0.01) { t += (evs.length ? ' ' : '') + 'x' + klAbcFrac(fill); }
+        if (m >= p.ms.length) t += 'x/4 y90 ';                       // Leertakt zum Weiterschreiben: kurz, damit die Wiedergabe nicht darauf wartet
+        else if (fill > 0.01) { t += (evs.length ? ' ' : '') + 'x' + klAbcFrac(fill); }
         let bar = m >= p.ms.length ? '|' : ms.bar;
         if (m === lastM && bar === '|') bar = lastP ? '|]' : '||';
         t += ' ' + (bar === 'inv' ? '[|]' : bar) + ' ';
