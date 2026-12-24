@@ -61,6 +61,16 @@ function klXmlImport(text) {
   });
   let L = Array.from(streams.values()).filter(s => s.n);
   if (!L.length) throw new Error('In der Datei stehen keine Noten.');
+  // Notenleser: ein System mit vielen Doppelgriffen, daneben einzelne Noten als eigene Stimme – diese gehören zu den Einzelnoten an derselben Stelle
+  L.slice().forEach(s => {
+    const o = L.find(x => x !== s && x.pi === s.pi && x.staff === s.staff); if (!o || !L.includes(s) || L.filter(x => x.pi === s.pi && x.staff === s.staff).length !== 2 || s.n > o.n) return;
+    const all = x => [].concat(...x.ms.filter(Boolean)), ns = all(o).filter(x => x.l[0].p), few = [];
+    const two = ns.filter(x => x.l[0].p.length === 2).length; if (two < ns.length * 0.2) return;
+    if (!s.ms.every((m, i) => (m || []).every(x => { if (!x.l[0].p) return true; const y = (o.ms[i] || []).find(q => q.on === x.on && q.l[0].p && q.l[0].p.length === 1 && x.l[0].p.length === 1); if (y) few.push([y, x]); return !!y; }))) return;
+    if (two + few.length < ns.length * 0.5) return;
+    few.forEach(([y, x]) => y.l.forEach(e => { e.p.push(Object.assign({}, x.l[0].p[0])); e.p.sort((a, b) => klMidi(a.s, a.a) - klMidi(b.s, b.a)); if (x.l[0].q) e.q = 1; }));
+    L = L.filter(x => x !== s);
+  });
   // Ereignisse je Takt der Reihe nach; Lücken als unsichtbare Pausen
   L.forEach(s => { s.ev = M.map((_, m) => { const out = []; let at = 0; (s.ms[m] || []).sort((a, b) => a.on - b.on).forEach(x => { if (x.on - at >= 6) klSplitLen(x.on - at).forEach(q => out.push(Object.assign({ r: 1, hid: 1 }, q))); out.push(...x.l); at = Math.max(at, x.on) + x.l.reduce((a, q) => a + klLen(q), 0); }); return out; }); });
   // Zwei Stimmen als Doppelgriffe auf einem System: in Ober- und Unterstimme trennen

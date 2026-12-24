@@ -623,6 +623,10 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
     `treble-8` wird eine Oktave höher geschrieben, als es klingt.
   - **Notenleser bleibt eine eigene Seite** (`klassisch-test/`, AGPL): Übergabe als MusicXML über `localStorage` (`notatorKlInbox`), unsichere Noten über das Attribut `color`. So bleiben Lizenz, COOP/COEP und 160 MB Modelle ausserhalb der App.
   - Offen: Liedtext per KI lesen (Etappe 3), Übernahme aus der Orgelfassung, Klammern «1./2. Mal», Orgel- oder Basssystem. Am Tablet und mit echten Klängen noch nicht auf Matthias' Geräten geprüft.
+- **Notenleser, gemischte Seiten (Build 493, 24.12.2026, Meldung Matthias «nur 6 Seiten», «Heute ist uns der Heiland geboren»):** Die Seitengrenze war fest gesetzt, kein Lesefehler. Am Blatt gefunden: Bei wechselnder
+  Besetzung hängt homr alle Systeme in einer Stimme hintereinander; `systemeOrdnen` (`klassisch-test/app.js`) legt Violin- und Bassschlüssel-System wieder zusammen (Schlüssel, Reihenfolge, Abstand). Bei verschieden vielen
+  Taktstrichen oben/unten gelten nur jene, die laut Bildposition in beiden stehen (handschriftliche Striche fallen so weg). Fehlt ein System in einer von zwei Stimmen, wird nach der Höhe eingereiht. Grenzen: Brevis (Rezitationston)
+  liest homr als ganze Note, oft mit falscher Tonhöhe. Zeitbedarf in der Cloud-Umgebung (2 Kerne) knapp 2 min je Seite, auf dem PC von Matthias deutlich weniger.
 - **Falsche Markierung nach Custos/Schlüsselwechsel (Build 491, Meldung Matthias):** exsurge zeichnet je Zeile einen wiederholten Schlüssel und einen automatischen Custos, die nicht in `score.notations` stehen. Früher wurden alle Schlüssel und
   Custodes weggefiltert – auch gesetzte («In splendóribus.(f+)»), ab dort war alles um eins verschoben. Zuordnung Notation → SVG-Element nur noch über `gregNotationSvgEls` (je Zeile über `notationsStartIndex`).
 

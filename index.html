@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-mVpObBPJrVncs1jRRFPst3ZnBfT7fEXcezTKSFH6HRo=' 'sha256-/AEMpqMgujJqRdB5/qobLJXsxzmpi9tgFF07qgtJtE8=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-hf7emrGdOEItTOt7PZ6FJlc5s2Bsqcc7kGZNTigYcho=' 'sha256-rITnMOyxkidm5dd+YvZS15ylyRyA36R1/4JR56kAewI='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-mVpObBPJrVncs1jRRFPst3ZnBfT7fEXcezTKSFH6HRo=' 'sha256-qVnnJuQaOnrYqqk4CXaNpatZSAHegvKBvBXQ08Yd0OM=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-hf7emrGdOEItTOt7PZ6FJlc5s2Bsqcc7kGZNTigYcho=' 'sha256-pR7DWXK/SwUlK6r8RAVkl1kGgzF+yqPkqigmd+rUnFg='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -9904,7 +9904,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '492';
+const NOTATOR_BUILD_ID = '493';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -25436,6 +25436,16 @@ function klXmlImport(text) {
   });
   let L = Array.from(streams.values()).filter(s => s.n);
   if (!L.length) throw new Error('In der Datei stehen keine Noten.');
+  // Notenleser: ein System mit vielen Doppelgriffen, daneben einzelne Noten als eigene Stimme – diese gehören zu den Einzelnoten an derselben Stelle
+  L.slice().forEach(s => {
+    const o = L.find(x => x !== s && x.pi === s.pi && x.staff === s.staff); if (!o || !L.includes(s) || L.filter(x => x.pi === s.pi && x.staff === s.staff).length !== 2 || s.n > o.n) return;
+    const all = x => [].concat(...x.ms.filter(Boolean)), ns = all(o).filter(x => x.l[0].p), few = [];
+    const two = ns.filter(x => x.l[0].p.length === 2).length; if (two < ns.length * 0.2) return;
+    if (!s.ms.every((m, i) => (m || []).every(x => { if (!x.l[0].p) return true; const y = (o.ms[i] || []).find(q => q.on === x.on && q.l[0].p && q.l[0].p.length === 1 && x.l[0].p.length === 1); if (y) few.push([y, x]); return !!y; }))) return;
+    if (two + few.length < ns.length * 0.5) return;
+    few.forEach(([y, x]) => y.l.forEach(e => { e.p.push(Object.assign({}, x.l[0].p[0])); e.p.sort((a, b) => klMidi(a.s, a.a) - klMidi(b.s, b.a)); if (x.l[0].q) e.q = 1; }));
+    L = L.filter(x => x !== s);
+  });
   // Ereignisse je Takt der Reihe nach; Lücken als unsichtbare Pausen
   L.forEach(s => { s.ev = M.map((_, m) => { const out = []; let at = 0; (s.ms[m] || []).sort((a, b) => a.on - b.on).forEach(x => { if (x.on - at >= 6) klSplitLen(x.on - at).forEach(q => out.push(Object.assign({ r: 1, hid: 1 }, q))); out.push(...x.l); at = Math.max(at, x.on) + x.l.reduce((a, q) => a + klLen(q), 0); }); return out; }); });
   // Zwei Stimmen als Doppelgriffe auf einem System: in Ober- und Unterstimme trennen

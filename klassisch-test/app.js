@@ -133,8 +133,77 @@ function ordnen(doc) {
     extra.filter(x => x.z >= ende && ende).forEach(x => t.append(x.e));
   });
 }
+// Zusammengehörige Systeme übereinanderlegen (24.12.2026, «Heute ist uns der Heiland geboren»):
+// 1. Wechselt die Besetzung auf der Seite (einstimmige Antiphon, mehrstimmiger Vers), liefert homr alle Systeme hintereinander in einer Stimme –
+//    ein Violinschlüssel-System mit einem Bassschlüssel-System dicht darunter gehört dann zusammen.
+// 2. Oben und unten können verschieden viele Taktstriche gelesen sein; es gelten nur jene, die in beiden Systemen an derselben Stelle stehen.
+function systemeOrdnen(doc) {
+  const teile = [...doc.documentElement.children].filter(e => e.tagName === 'part');
+  if (!teile.length || teile.length > 2 || [...doc.querySelectorAll('note > staff')].some(e => e.textContent !== '1')) return false;
+  const ort = n => { for (const c of n.childNodes) { const q = c.nodeType === 8 && /imgpos: (-?[\d.]+), (-?[\d.]+)/.exec(c.data); if (q) return [+q[1], +q[2]]; } return null; };
+  const divs = [...doc.querySelectorAll('divisions')].map(e => +e.textContent || 1), ggt = (a, b) => b ? ggt(b, a % b) : a, div = divs.reduce((a, b) => a * b / ggt(a, b), 1);
+  const lesen = teil => {
+    const sys = []; let clef = '', d = 1;
+    [...teil.children].filter(e => e.tagName === 'measure').forEach((t, i) => {
+      t.querySelectorAll('divisions, attributes duration, note > duration, backup > duration, forward > duration').forEach(e => { if (e.tagName === 'divisions') { d = +e.textContent || 1; e.remove(); } else e.textContent = Math.round(e.textContent * div / d); });
+      if (!i || kind(t, 'print')) sys.push({ t: [], clef });
+      const z = sys[sys.length - 1], c = [...t.querySelectorAll('clef > sign')].pop(); if (c) { clef = c.textContent; if (!z.t.length) z.clef = clef; }
+      const p = [...t.querySelectorAll('note')].map(ort).filter(Boolean); z.t.push({ e: t, x0: Math.min(...p.map(q => q[0])), x1: Math.max(...p.map(q => q[0])), y: p.map(q => q[1]) });
+    });
+    sys.forEach(z => { const y = [].concat(...z.t.map(t => t.y)); z.y = y.length ? y.reduce((a, b) => a + b, 0) / y.length : null; });
+    return sys;
+  };
+  const alt = doc.cloneNode(true), S = teile.map(lesen), zurueck = () => { doc.replaceChild(doc.importNode(alt.documentElement, true), doc.documentElement); return false; };
+  let paare = [];
+  if (teile.length === 2 && S[0].length === S[1].length) paare = S[0].map((o, i) => [o, S[1][i]]);
+  else {
+    // zwei Stimmen, aber ein System nicht gefunden: nach der Höhe auf der Seite einreihen
+    const L = [].concat(...S); if (teile.length === 2) { if (L.some(z => z.y == null)) return zurueck(); L.sort((a, b) => a.y - b.y); }
+    for (let i = 0; i < L.length; i++) { const u = L[i + 1]; if (L[i].clef === 'F') return zurueck(); if (u && u.clef === 'F') { paare.push([L[i], u]); i++; } else paare.push([L[i], null]); }
+    // Ein Paar steht enger beisammen als der Abstand zum nächsten System
+    const mit = paare.filter(p => p[1]), nah = mit.every(p => { const n = paare[paare.indexOf(p) + 1]; return p[0].y == null || p[1].y == null || !n || n[0].y == null || p[1].y - p[0].y < (n[0].y - p[1].y) * 1.4; });
+    if (!mit.length || !nah) return zurueck();
+  }
+  // Taktgrenzen eines Systems: Lücke zwischen letzter Note davor und erster danach
+  const grenzen = z => { const g = []; let x = -Infinity; z.t.forEach((t, i) => { if (t.y.length) x = Math.max(x, t.x1); const n = z.t.slice(i + 1).find(q => q.y.length); if (n && z.t[i + 1].y.length) g.push({ i: i + 1, a: x, b: n.x0 }); }); return g; };
+  const buendeln = (z, ab) => { const r = []; ab.concat(z.t.length).reduce((a, b) => { r.push(z.t.slice(a, b).map(t => t.e)); return b; }, 0); return r; };
+  const neu = (n, t) => { const e = doc.createElement(n); if (t != null) e.textContent = t; return e; };
+  const teil = teile[0], takte = []; let gilt = '', nr = 0;
+  paare.forEach(([o, u]) => {
+    let A, B = null;
+    if (u && o.t.length === u.t.length) { A = o.t.map(t => [t.e]); B = u.t.map(t => [t.e]); }
+    else if (u) {
+      const ga = grenzen(o), gb = grenzen(u), ka = [], kb = []; let j = 0;
+      ga.forEach(g => { for (let k = j; k < gb.length; k++) if (g.a < gb[k].b + 30 && gb[k].a < g.b + 30) { ka.push(g.i); kb.push(gb[k].i); j = k + 1; break; } });
+      A = buendeln(o, ka); B = buendeln(u, kb);
+    } else A = o.t.map(t => [t.e]);
+    A.forEach((stuecke, i) => {
+      const t = neu('measure'); t.setAttribute('number', ++nr); if (!i && takte.length) { const p = neu('print'); p.setAttribute('new-system', 'yes'); t.append(p); }
+      if (!takte.length) { const a = neu('attributes'), c2 = neu('clef'); a.append(neu('divisions', div), neu('staves', 2)); c2.setAttribute('number', 2); c2.append(neu('sign', 'F'), neu('line', 4)); a.append(c2); t.append(a); }
+      let laenge = 0, rechts = null;
+      const dazu = (liste, unten) => liste.forEach((m, k) => [...m.children].forEach(e => {
+        if (e.tagName === 'print') return;
+        if (e.tagName === 'attributes') {
+          if (unten) return; if (k) e.querySelectorAll('time').forEach(x => x.remove());
+          const c = kind(e, 'clef'); if (c && (k || (o.clef !== 'F' && txt(c, 'sign') === 'F'))) c.remove(); else if (c) { if (txt(c, 'sign') === gilt) c.remove(); else { gilt = txt(c, 'sign'); c.setAttribute('number', 1); } }
+          if (e.children.length) t.append(e); return;
+        }
+        if (e.tagName === 'barline') { if (unten) return; if (e.getAttribute('location') === 'left') { if (!k) t.append(e); } else if (k === liste.length - 1) rechts = e; return; }
+        const d = +txt(e, 'duration') || 0; if (e.tagName === 'backup') laenge -= d; else if (!kind(e, 'chord')) laenge += d;
+        if (unten && e.tagName === 'note') { const s = kind(e, 'staff'), v = kind(e, 'voice'); if (s) s.textContent = 2; if (v) v.textContent = 4 + (+v.textContent || 1); }
+        t.append(e);
+      }));
+      dazu(stuecke, false);
+      if (B) { if (laenge > 0) { const r = neu('backup'); r.append(neu('duration', laenge)); t.append(r); } laenge = 0; dazu(B[i], true); }
+      if (rechts) t.append(rechts); takte.push(t);
+    });
+  });
+  teil.replaceChildren(...takte); if (teile[1]) { teile[1].remove(); const p = doc.querySelectorAll('part-list > score-part'); if (p[1]) p[1].remove(); }
+  return true;
+}
 function auswerten(m) {
-  const doc = new DOMParser().parseFromString(m.xml, 'application/xml'); m.noten = [];
+  const doc = new DOMParser().parseFromString(m.xml, 'application/xml'); if (systemeOrdnen(doc)) m.xml = new XMLSerializer().serializeToString(doc);
+  m.noten = [];
   let i = 0;
   doc.querySelectorAll('note').forEach(n => {
     const p = kind(n, 'pitch'); n.setAttribute('id', 'nt' + (++i)); if (!p) return;

@@ -1,4 +1,4 @@
-# Notator – Stand Build 492 (24.12.2026)
+# Notator – Stand Build 493 (24.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,10 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 493 (24.12.2026)
+- Notenleser (`klassisch-test/`): liest alle Seiten eines PDFs (Grenze von 6 Seiten entfernt); wechselt die Besetzung auf der Seite (einstimmige Antiphon, mehrstimmiger Vers), stehen Ober- und Untersystem jetzt übereinander statt hintereinander; oben und unten verschieden gelesene Taktstriche verschieben die Stimmen nicht mehr.
+- «Klassisch», MusicXML: Doppelgriffe mit einzelnen Noten als zweiter Stimme werden in Ober- und Unterstimme getrennt.
 
 ## Build 492 (24.12.2026)
 - «Klassisch»: Leertaste (Wiedergabe) und Tab (nächste Stimme) wirken auch direkt nach einem Klick auf einen Knopf; Wiedergabe endet mit der letzten Note; Notator-Datei in einem anderen Drive-Ordner trägt die richtige Einordnung.
