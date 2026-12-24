@@ -17,7 +17,7 @@ function ntPlayPickUi() {
   const sc = document.getElementById('cl-score'); if (sc) sc.style.cursor = ntPlay.pick === 'cl' ? 'crosshair' : '';
 }
 function ntPlayStatus(source, msg) {
-  const el = document.getElementById(source === 'cl' ? 'cl-status' : 'greg-status');
+  const el = document.getElementById(source === 'cl' ? 'cl-status' : source === 'kl' ? 'kl-status' : 'greg-status');
   if (el) el.textContent = msg; else gregGst(msg);
 }
 // Choral: Klick auf Eintrag idx des aktiven Abschnitts
@@ -89,7 +89,8 @@ function ntPlayToggle(source, from) {
     if (!ABCJS.synth || !ABCJS.synth.supportsAudio()) { gregGst('Wiedergabe wird von diesem Browser nicht unterstützt.'); ntPlayStop(); return; }
     try { ABCJS.synth.registerAudioContext(ntPlay.ac); } catch (e) {}
     let tunes = [];
-    if (source === 'cl') {
+    if (source === 'kl') tunes = klPlayTunes(from);
+    else if (source === 'cl') {
       tunes = (window._clTuneObjs || []).map(t => ({ obj: t, highlight: true }));
       // Automatisch erzeugte Fassung: zum Abspielen eine Variante mit
       // Atempausen an den Divisiones (unsichtbar) erzeugen; die Hervorhebung
@@ -239,6 +240,7 @@ function ntPlayNoteMap(playObj, visObj, idxMap) {
 // Anfangston: erster Ton des Stücks (Choral) bzw. erster Akkord samt
 // Melodieton (Orgel mit Begleitsatz) in der eingestellten Tonart, ca. 2 s lang.
 function ntPlayStartTone(src) {
+  if (src === 'kl') { const c = klStartTone(); if (c) ntPlayTone(c); return; }
   let list = []; try { list = clCollectGabc(); } catch (e) {}
   if (!list.length || !clHasNotes(list)) { gregGst('Keine Noten vorhanden.'); return; }
   const multi = list.length > 1;
@@ -255,7 +257,10 @@ function ntPlayStartTone(src) {
   const pitches = [clAbcPitch(first.pitch.D, first.pitch.alt, true)];
   const vc = src === 'cl' && clState.accomp && first._seg && first._seg.voicing;
   if (vc) ['A', 'T', 'B'].forEach(v => { if (vc[v]) pitches.push(clAbcPitch(vc[v].D, vc[v].alt, true)); });
-  const abc = 'X:1\nM:none\nL:1/8\nK:C\n' + (pitches.length > 1 ? '[' + pitches.join('') + ']' : pitches[0]) + '6|]\n';
+  ntPlayTone(pitches.length > 1 ? '[' + pitches.join('') + ']' : pitches[0]);
+}
+function ntPlayTone(notes) {
+  const abc = 'X:1\nM:none\nL:1/8\nK:C\n' + notes + '6|]\n';
   ntPlayStop();
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) { gregGst('Wiedergabe wird von diesem Browser nicht unterstützt.'); return; }
@@ -270,11 +275,17 @@ function ntPlayStartTone(src) {
     if (objs && objs[0]) ntPlayRun([{ obj: objs[0], highlight: false }], 0, token);
   });
 }
+// Mitlesen: gespielte Zeile im sichtbaren Bereich halten
+function ntPlayFollow(id) {
+  const w = document.getElementById(id), el = w && w.querySelector('.nt-playing'); if (!el) return;
+  const r = el.getBoundingClientRect(), b = w.getBoundingClientRect();
+  if (r.top < b.top + 20 || r.bottom > b.bottom - Math.min(150, b.height / 3)) w.scrollTo({ top: w.scrollTop + r.top - b.top - 90, behavior: 'smooth' });
+}
 function ntPlayRun(tunes, i, token) {
   if (token !== ntPlay.token) return;
   if (i >= tunes.length) { ntPlayStop(); gregGst('Wiedergabe beendet.'); return; }
   const pref = ntPlayPrefs();
-  const qpm = Math.max(20, Math.round(pref.tempo / 2)); // Tempo-Angabe in Achteln/min
+  const qpm = tunes[i].qpm || Math.max(20, Math.round(pref.tempo / 2)); // Tempo-Angabe in Achteln/min (Klassisch: Viertel, je Stück)
   const synth = new ABCJS.synth.CreateSynth();
   ntPlay.synth = synth;
   gregGst('Lade Klänge …');
@@ -283,7 +294,7 @@ function ntPlayRun(tunes, i, token) {
     visualObj: tunes[i].obj,
     // «Orgel – sanft»: Samples einer echten Pfeifenorgel (VSCO 2 CE, leise
     // Registrierung), aufbereitet in sf/ (siehe sf/LIESMICH.txt)
-    options: { program: ntPlayProgram(pref.instr), qpm,
+    options: { program: ntPlayProgram(pref.instr), qpm, voicesOff: tunes[i].voicesOff,
       soundFontUrl: pref.instr === 1074 ? new URL('sf/', location.href).href : undefined,
       fadeLength: pref.instr === 1074 ? 150 : pref.instr >= 1000 ? 50 : undefined, /* Aufnahme: kurzer natürlicher Ausklang */
       sequenceCallback: tr => { try { ntLegato(tr, qpm, ntPlayProgram(pref.instr)); } catch (e) {} }, onEnded: () => { if (token === ntPlay.token && ntPlay.state !== 'pause') { ntClearHighlight(); ntPlayRun(tunes, i + 1, token); } } }, // pause() löst ebenfalls onEnded aus
@@ -315,12 +326,13 @@ function ntPlayRun(tunes, i, token) {
           ntClearHighlight();
           if (!ev.elements) return;
           ev.elements.forEach(group => (group || []).forEach(el => { if (el && el.classList) el.classList.add('nt-playing'); }));
+          if (tunes[i].scroll) ntPlayFollow(tunes[i].scroll);
         },
       });
       if (startSec > 0) ntPlay.timer.start(startSec, 'seconds'); else ntPlay.timer.start();
     }
     synth.start();
-    gregGst('Wiedergabe' + (tunes.length > 1 ? ' (Abschnitt ' + (i + 1) + ' von ' + tunes.length + ')' : '') + ' – ' + ((NT_INSTRUMENTS.find(x => x.p === pref.instr) || {}).n || '') + ', ♪ = ' + pref.tempo);
+    gregGst('Wiedergabe' + (tunes.length > 1 ? ' (Abschnitt ' + (i + 1) + ' von ' + tunes.length + ')' : '') + ' – ' + ((NT_INSTRUMENTS.find(x => x.p === pref.instr) || {}).n || '') + ', ' + (tunes[i].what || '♪ = ' + pref.tempo));
   }).catch(err => {
     if (token !== ntPlay.token) return;
     gregGst('Wiedergabe nicht möglich: ' + (err && err.message ? err.message : err) + ' (Klänge werden beim ersten Mal aus dem Internet geladen)');

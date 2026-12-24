@@ -54,6 +54,10 @@ jobs:
         run: node tests/ki-proxy.test.js
       - name: Schutz fremder Stücke, eigener Ordner je Nutzer
         run: node tests/eigene-ablage.test.js
+      - name: Markierung der bearbeiteten Note
+        run: node tests/markierung.test.js
+      - name: Bereich «Klassisch»
+        run: node tests/klassisch.test.js
       - name: Kopfzeile ohne Überlappung
         run: node tests/kopfzeile.test.js
       - name: GregoBase-Suche (ohne Netz; Bereinigung, ID, Umbau-Meldung)

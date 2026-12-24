@@ -119,19 +119,19 @@ function gregLibShowModal() {
   const openRow = document.createElement('div');
   openRow.className = 'nt-lib-row';
   openRow.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px';
-  openRow.appendChild(mkBtn('✚ Neues Stück', function() { closeModal(); ntNewPiece(); }, '', 'Neues, leeres Stück beginnen (bei ungespeicherten Änderungen wird nachgefragt)'));
+  openRow.appendChild(mkBtn('✚ Neues Stück', function() { closeModal(); if (window._ntTab === 'klassisch') klNew(); else ntNewPiece(); }, '', 'Neues, leeres Stück beginnen (bei ungespeicherten Änderungen wird nachgefragt)'));
   if (driveOn) openRow.appendChild(mkBtn('☁ Anderer Drive-Ordner …', function() {
     gdGetToken(true).then(function() { ntDriveOpenBrowser(); }).catch(function(err) { gregGst(err.message); });
   }, 'background:#3d6b35;color:#fff;border-color:#3d6b35', '.notator-Datei aus einem beliebigen Ordner in Google Drive öffnen (mit Suche)'));
   openRow.appendChild(mkBtn('💻 Vom Gerät öffnen …', function() { ntOpenLocalFile(); }, '', 'Nur wenn nötig: lokale Datei (Achtung: kann von Drive abweichen – Drive ist die zentrale Ablage)'));
   bEl.appendChild(openRow);
-  topRow.appendChild(mkBtn('💾 Aktuelles Stück speichern', function() { gregLibSaveCurrent(); }));
+  topRow.appendChild(mkBtn('💾 Aktuelles Stück speichern', function() { if (window._ntTab === 'klassisch') klSave(); else gregLibSaveCurrent(); }));
   topRow.appendChild(mkBtn('📑 Mappe', function() { ntMappeShow(); }, '', 'Gottesdienst-Mappe: mehrere Stücke zu einem PDF'));
   topRow.appendChild(mkBtn('🪄 Automatisch einordnen', function() { ntLibAutoRun(true); }, '', 'Kirchenjahr und Gattung für alle Stücke ohne Einordnung automatisch setzen (aus Titel, Text und GregoBase-Angaben) – eigene Einordnungen bleiben unverändert'));
   topRow.appendChild(mkBtn('📅 Vorschläge nach Kirchenjahr', function() { ntSuggestShow(); }, '', 'Für einen Sonntag oder ein Fest passende Stücke aus deiner Bibliothek und der Notenbibliothek'));
   topRow.appendChild(mkBtn('🔎 In NOH-Notenbibliothek suchen', function() {
     // Suchbegriff: Titel des offenen Stücks (NOH wertet #q=… aus); leer = Startseite
-    const t = ((document.getElementById('greg-title') || {}).value || '').trim();
+    const t = (window._ntTab === 'klassisch' ? kl.sc.title : (document.getElementById('greg-title') || {}).value || '').trim();
     window.open(NT_NOH_URL + (t ? '#q=' + encodeURIComponent(t) : ''), '_blank', 'noopener');
   }, '', 'NOH-Notenbibliothek in neuem Tab öffnen – sucht nach dem Titel des offenen Stücks'));
   if (driveOn && !signed) topRow.appendChild(mkBtn('🔑 Mit Google Drive verbinden', function() {
@@ -179,14 +179,14 @@ function gregLibShowModal() {
     listEl.innerHTML = '';
     const shown = data.items.filter(it => ntLibMatches(it, _libFilter));
     status.textContent = statusBase;
-    const fAct = [_libFilter.q && ('«' + _libFilter.q + '»'), _libFilter.season, _libFilter.genre, _libFilter.tag && ('Tag ' + _libFilter.tag)].filter(Boolean);
+    const fAct = [_libFilter.q && ('«' + _libFilter.q + '»'), _libFilter.kind, _libFilter.season, _libFilter.genre, _libFilter.tag && ('Tag ' + _libFilter.tag)].filter(Boolean);
     if (fAct.length || shown.length !== data.items.length) {
       // Filter aktiv: deutlich anzeigen, mit einem Klick wieder alle Stücke
       const fb = document.createElement('div');
       fb.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;padding:4px 6px;background:#f3e2b8;border:1px solid #d0a040;border-radius:4px;color:#5a3a10;font-size:12px';
       fb.innerHTML = '<span>Filter: <b>' + ntEscAttr(fAct.join(' · ') || '–') + '</b> – ' + shown.length + ' von ' + data.items.length + ' angezeigt</span>';
       const all = document.createElement('button'); all.className = 'b'; all.textContent = '✕ Alle ' + data.items.length + ' anzeigen';
-      all.onclick = () => { _libFilter = { q: '', season: '', genre: '', tag: '' }; render(true); };
+      all.onclick = () => { _libFilter = { q: '', season: '', genre: '', tag: '', kind: '' }; render(true); };
       fb.appendChild(all); status.appendChild(fb);
     }
     if (!data.items.length) { listEl.innerHTML = '<p style="font-size:11px;color:var(--ink2)">' + (data.mode === 'drive' ? 'Der Drive-Ordner ist noch leer.' : 'Noch keine Stücke gespeichert.') + '</p>'; return; }
@@ -195,7 +195,7 @@ function gregLibShowModal() {
       const r = document.createElement('div');
       r.style.cssText = 'display:flex;align-items:center;gap:4px;margin:2px 0';
       const ob = mkBtn('', function() { if (it.kind === 'drive') gregLibLoadDrive(it.file); else gregLibLoadEntry(it.id); }, 'flex:1;text-align:left;min-width:0');
-      const t = document.createElement('div'); t.textContent = it.title + '  —  ' + gregLibFormatDate(it.date);
+      const t = document.createElement('div'); t.textContent = (it.kl ? '🎼 ' : '') + it.title + '  —  ' + gregLibFormatDate(it.date);
       t.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
       if (it.badge) { const s = document.createElement('span'); s.textContent = '  ' + it.badge; s.style.cssText = 'font-size:10px;color:#a06030'; t.appendChild(s); }
       ob.appendChild(t);

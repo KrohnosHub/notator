@@ -34,7 +34,7 @@ function ntSetFit(src, on) {
   let o = null; try { o = JSON.parse(localStorage.getItem('notatorViewScale') || 'null'); } catch (e) {}
   o = o || {}; o.fit = o.fit || {}; o.fit[src] = !!on;
   try { localStorage.setItem('notatorViewScale', JSON.stringify(o)); } catch (e) {}
-  if (src === 'greg') gregRender(); else clRender();
+  if (src === 'greg') gregRender(); else if (src === 'kl') klRender(); else clRender();
 }
 let _ntVsTimer = null;
 function ntSetViewScale(src, v) {
@@ -43,7 +43,7 @@ function ntSetViewScale(src, v) {
   try { localStorage.setItem('notatorViewScale', JSON.stringify(o)); } catch (e) {}
   ntViewScaleUpdateButtons();
   clearTimeout(_ntVsTimer);
-  _ntVsTimer = setTimeout(() => { if (src === 'greg') gregRender(); else clRender(); }, 180);
+  _ntVsTimer = setTimeout(() => { if (src === 'greg') gregRender(); else if (src === 'kl') klRender(); else clRender(); }, 180);
 }
 // Zwei-Finger-Zoom nur im Notenbereich (die Seite selbst zoomt nicht mehr,
 // Menüs bleiben gleich gross): Vorschau per CSS, danach neu setzen
@@ -121,7 +121,7 @@ function ntViewScalePop(btn) {
   const cur = Math.round(ntViewScale(src) / base * 100);
   d.innerHTML = '<span>Grösse</span><input type="range" min="40" max="' + (gregIsMobileViewport() ? 300 : 160) + '" step="5" value="' + cur + '" style="flex:1;min-width:0;accent-color:#5a8a40;height:28px">' +
     '<span class="v" style="min-width:36px;text-align:right">' + cur + '%</span><button class="b" style="font-size:11px;padding:3px 6px" title="Zurück auf 100 %">100%</button>';
-  if (ntPaperOn() && src !== 'cl') {
+  if (src === 'kl') { /* Notengrösse im Druck: «Stück …» */ } else if (ntPaperOn() && src !== 'cl') {
     // Choral: Breitenregler in px wie bei der Orgel (−/Regler/+/A4); Breite = logische Blattbreite, bestimmt Zeilenumbruch und Druckgrösse
     const row = document.createElement('div');
     row.style.cssText = 'flex-basis:100%;display:flex;align-items:center;gap:6px';

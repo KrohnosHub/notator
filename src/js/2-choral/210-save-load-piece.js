@@ -178,6 +178,7 @@ function gregLoadPiece(input) {
         return;
       }
       const state = JSON.parse(raw);
+      if (klIsState(state)) { input.value = ''; closeModal(); klApplyRecord({ id: null, title: file.name.replace(/\.(notator|json)$/i, ''), state }, 'Datei').then(() => { kl.libId = null; kl.file = null; klTitle(); }); return; }
       if (!state.entries || !Array.isArray(state.entries)) throw new Error('Ungültiges Format');
       gregPush(); // allow undo back to previous state
       gregApplyLoadedState(state);

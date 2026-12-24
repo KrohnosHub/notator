@@ -20,7 +20,7 @@
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '490';
+const NOTATOR_BUILD_ID = '491';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -58,6 +58,7 @@ function ntUpdateReload(newId) {
       sessionStorage.setItem('notatorGregAutosave_v1_' + newId, rec);
       sessionStorage.setItem(NOTATOR_AUTOSAVE_KEY, rec);
       sessionStorage.setItem('notatorForceRestore', '1');
+      klAutosaveNow();   // «Klassisch»: eigener Zwischenstand (Build 491)
       if (!window._ntMappeBusy) ntRecoveryWrite(st);
     } catch (e) {}
     window._ntReloadOk = true; // keine zusätzliche Browser-Warnung beim Verlassen

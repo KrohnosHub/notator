@@ -162,15 +162,27 @@ function gregCountNoteBearingNotations(gabcBody, ctxt) {
 // — it still renders in the DOM (same CSS class) but has no entry in the
 // array. On top of that, every line break adds a Custos (end of the
 // previous line) AND a repeated clef (start of the next line) to the DOM,
-// again with no array counterpart. Indexing `els[i]` by the notations
+// again with no array counterpart (see gregNotationSvgEls). Indexing `els[i]` by the notations
 // array's own index `i` — which seemed reasonable and even checked out for
 // the FIRST couple of notations in isolated testing — silently drifts by
 // one extra element per clef/custos encountered, which is exactly why the
 // very first note highlighted the clef instead, and later notes drifted
-// further still. Fix: filter the DOM element list down to ONLY elements
-// whose class isn't a Clef/Custos before indexing by array position —
-// verified index-for-index identical to `_gregScore.notations` afterwards
-// (checked with a real layout+render in a Node/jsdom harness).
+// further still.
+//
+// Build 491 (Meldung Matthias): Früher wurden einfach ALLE Schlüssel und Custodes weggelassen. Ein Custos, der im Text steht
+// («In splendóribus.(f+)» nach jedem Psalmvers), und ein Schlüsselwechsel mitten im Stück gehören aber zu den Notationen – ab dort
+// war die falsche Note markiert. Jetzt je Zeile: nur der wiederholte Schlüssel am Anfang und der automatische Custos am Ende fallen weg.
+function gregNotationSvgEls(svgEl) {
+  const CL = '.ChantNotationElement', score = _gregScore, out = [];
+  const groups = Array.from(svgEl.querySelectorAll('.chantLine')), lines = (score && score.lines) || [];
+  let ok = groups.length > 0 && groups.length === lines.length;
+  if (ok) groups.forEach((g, i) => {
+    const L = lines[i], els = Array.from(g.querySelectorAll(CL)), from = 1, to = els.length - (L.custos ? 1 : 0);
+    if (to - from !== L.numNotationsOnLine) { ok = false; return; }
+    for (let k = from; k < to; k++) out[L.notationsStartIndex + k - from] = els[k];
+  });
+  return ok ? out : Array.from(svgEl.querySelectorAll(CL)).filter(el => !/Clef|Custos/.test(el.getAttribute('class') || ''));
+}
 function gregHighlightEditingEntry(entryIdx) {
   gregClearEditHighlight();
   if (entryIdx == null || !_gregScore || !_gregScore.notations) return;
@@ -186,8 +198,7 @@ function gregHighlightEditingEntry(entryIdx) {
   const ordinalEnd = gregCountNoteBearingNotations(gregEntriesToBody(gregEntries.slice(0, entryIdx + 1), gregClefVal), ctxt);
   if (ordinalStart == null || ordinalEnd == null || ordinalEnd <= ordinalStart) return;
 
-  const els = Array.from(svgEl.querySelectorAll('.ChantNotationElement'))
-    .filter(el => !/Clef|Custos/.test(el.getAttribute('class') || ''));
+  const els = gregNotationSvgEls(svgEl);
   const paintRed = node => {
     node.style.fill = '#d21f1f';
     node.style.stroke = '#d21f1f';

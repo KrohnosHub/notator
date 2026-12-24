@@ -5,7 +5,7 @@
 // normalen PDF-Exporten gesetzt (Ergebnis wird nur eingesammelt), danach
 // wird das ursprünglich offene Stück wiederhergestellt.
 // cl = Orgel mit Begleitsatz, Pedal im Bass-System (Standard); clacc = mit eigenem Pedalsystem; clmel = nur Melodie
-const NT_MAPPE_VERSIONS = { greg: 'Choral', cl: 'Orgel (Begleitsatz)', clacc: 'Orgel + Pedal', clmel: 'Orgel – nur Melodie' };
+const NT_MAPPE_VERSIONS = { greg: 'Choral', cl: 'Orgel (Begleitsatz)', clacc: 'Orgel + Pedal', clmel: 'Orgel – nur Melodie', kl: 'Klassisch' };
 const NT_MAPPE_EXT = '.notatormappe';
 function ntMappeCur() {
   let m = null; try { m = JSON.parse(localStorage.getItem('notatorMappeCur') || 'null'); } catch (e) {}
@@ -69,7 +69,7 @@ function ntMappeShow(opts) {
         ctl.appendChild(b('↑', () => swap(idxs[k - 1]), 'nach oben', k === 0));
         ctl.appendChild(b('↓', () => swap(idxs[k + 1]), 'nach unten', k === idxs.length - 1));
         const sel = document.createElement('select'); sel.className = 'b'; sel.style.cssText = 'font-size:11px';
-        sel.innerHTML = Object.keys(NT_MAPPE_VERSIONS).map(v => '<option value="' + v + '"' + (v === it.version ? ' selected' : '') + '>' + NT_MAPPE_VERSIONS[v] + '</option>').join('');
+        sel.innerHTML = Object.keys(NT_MAPPE_VERSIONS).filter(v => (v === 'kl') === (it.version === 'kl')).map(v => '<option value="' + v + '"' + (v === it.version ? ' selected' : '') + '>' + NT_MAPPE_VERSIONS[v] + '</option>').join('');
         sel.onchange = () => { it.version = sel.value; save(); renderList(); if (renderAdd) renderAdd(); };
         ctl.appendChild(sel);
         ctl.appendChild(b('✕', () => { m.items.splice(i, 1); save(); renderList(); if (renderAdd) renderAdd(); }, 'aus der Mappe entfernen'));
@@ -113,7 +113,8 @@ function ntMappeShow(opts) {
           };
           return x;
         };
-        ctl.appendChild(add('greg', 'Choral')); ctl.appendChild(add('cl', 'Orgel')); ctl.appendChild(add('clacc', 'Orgel+Ped.'));
+        if (it.kl) ctl.appendChild(add('kl', 'Klassisch'));
+        else { ctl.appendChild(add('greg', 'Choral')); ctl.appendChild(add('cl', 'Orgel')); ctl.appendChild(add('clacc', 'Orgel+Ped.')); }
         r.appendChild(t); r.appendChild(ctl);
         lib.appendChild(r);
       });
@@ -236,7 +237,7 @@ function ntMappeLoadState(ref) {
 function ntMappeBuild() {
   const m0 = ntMappeCur(), flt = window._ntMappeFilter || null; window._ntMappeFilter = null;
   // Teil-Mappe: nur Choral bzw. nur Orgel (inkl. Begleitsatz); Titel bekommt den Zusatz
-  const m = flt ? Object.assign({}, m0, { items: m0.items.filter(it => flt === 'greg' ? it.version === 'greg' : it.version !== 'greg'),
+  const m = flt ? Object.assign({}, m0, { items: m0.items.filter(it => flt === 'greg' ? it.version === 'greg' : it.version !== 'greg' && it.version !== 'kl'),
     subtitle: [m0.subtitle, flt === 'greg' ? 'Choral' : 'Orgel'].filter(Boolean).join(' · ') }) : m0;
   const deliver = window._ntPdfDeliver; window._ntPdfDeliver = null;
   const snapshot = gregBuildStateObject();
@@ -267,14 +268,15 @@ function ntMappeBuild() {
     const it = m.items[i];
     progress('Stück ' + (i + 1) + ' von ' + m.items.length + ': ' + it.title + ' (' + NT_MAPPE_VERSIONS[it.version] + ') …');
     ntMappeLoadState(it.ref).then(state => new Promise((resolve, reject) => {
-      gregApplyLoadedState(state);
-      if (typeof gregRefreshList === 'function') gregRefreshList();
+      if (klIsState(state) !== (it.version === 'kl')) { reject(new Error('Fassung passt nicht zum Stück')); return; }
+      if (it.version !== 'kl') { gregApplyLoadedState(state); if (typeof gregRefreshList === 'function') gregRefreshList(); }
       const collect = pairs => {
         const firstPiece = !allPairs.some(x => !x.cover);
         const itemIdx = i;
         pairs.forEach((p, k) => allPairs.push(Object.assign({}, p, { itemIdx, pageBreakBefore: (k === 0 && (m.newPage || (m.cover && firstPiece))) || (k > 0 && !!p.pageBreakBefore) })));
         resolve();
       };
+      if (it.version === 'kl') { clEnsureAbcjs(() => { try { collect(klPdfPairs(klNorm(state.klassisch))); } catch (e) { reject(e); } }); return; }
       if (it.version === 'greg') {
         switchTab('greg');
         window._gregForcedCanvasWidth = 900;

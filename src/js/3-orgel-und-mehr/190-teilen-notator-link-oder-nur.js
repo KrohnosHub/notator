@@ -31,14 +31,15 @@ function ntShareBase() {
   return /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) ? location.origin + location.pathname : NT_SHARE_BASE;
 }
 function ntShareState() {
+  if (window._ntTab === 'klassisch') { const k = klState(); delete k.meta; return k; }
   const st = gregBuildStateObject();
   delete st.canvasWidth;
   return st;
 }
 
 function ntShareShow(from) {
-  const title = ntFileBaseName();
-  const ctx = { from: from === 'cl' ? 'cl' : 'greg', title, pdfBlob: null, pdfName: null };
+  const title = from === 'kl' ? klFileBase() : ntFileBaseName();
+  const ctx = { from: from === 'cl' || from === 'kl' ? from : 'greg', title, pdfBlob: null, pdfName: null };
   ntShareDialog(ctx);
 }
 
@@ -46,26 +47,27 @@ function ntShareDialog(ctx) {
   showModal('🔗 Teilen: ' + ctx.title, '', []);
   const body = document.getElementById('modal-body'), bEl = document.getElementById('modal-btns');
   bEl.style.flexDirection = ''; bEl.style.alignItems = '';
+  const isKl = ctx.from === 'kl';
   const box = (html) => '<div style="border:1px solid var(--parch3);border-radius:4px;padding:8px;margin:6px 0;font-size:12px">' + html + '</div>';
   body.innerHTML =
     box('<b>🎼 Link zu Notator</b><br><span style="color:var(--ink2);font-size:11px">Der Empfänger öffnet das Stück direkt in Notator (Ansicht, ohne Anmeldung) und kann es abspielen, umschalten oder in seine Bibliothek übernehmen. Das Stück steckt im Link selbst – nichts wird öffentlich gespeichert.</span>' +
-      '<div style="margin:6px 0">Öffnet als: <label><input type="radio" name="nt-sh-v" value="greg"' + (ctx.from === 'greg' ? ' checked' : '') + '> Choral</label> ' +
-      '<label><input type="radio" name="nt-sh-v" value="cl"' + (ctx.from === 'cl' ? ' checked' : '') + '> Orgel</label></div>' +
+      (isKl ? '' : '<div style="margin:6px 0">Öffnet als: <label><input type="radio" name="nt-sh-v" value="greg"' + (ctx.from === 'greg' ? ' checked' : '') + '> Choral</label> ' +
+      '<label><input type="radio" name="nt-sh-v" value="cl"' + (ctx.from === 'cl' ? ' checked' : '') + '> Orgel</label></div>') +
       '<div style="display:flex;gap:4px;flex-wrap:wrap"><button class="b" id="nt-sh-link">Link erstellen</button></div>' +
       '<div id="nt-sh-linkout" style="margin-top:6px"></div>') +
     box('<b>🗂 Link für den Schola-Planer</b><br><span style="color:var(--ink2);font-size:11px">Google-Drive-Link der gespeicherten Notator-Datei. Im Schola-Planer unter «Gesänge» bei «🔗 Datei» einfügen – dann öffnet «Notator ↗» immer genau diese Datei.</span>' +
       '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px"><button class="b" id="nt-sh-plan">📋 Drive-Link kopieren</button></div>' +
       '<div id="nt-sh-planout" style="margin-top:6px;font-size:11px"></div>') +
     box('<b>📄 Nur PDF</b><br><span style="color:var(--ink2);font-size:11px">Der Empfänger bekommt nur die Noten als PDF, ohne Zugriff auf Notator.</span>' +
-      '<div style="margin:6px 0">Fassung: <label><input type="radio" name="nt-sh-p" value="greg"' + (ctx.from === 'greg' ? ' checked' : '') + '> Choral</label> ' +
-      '<label><input type="radio" name="nt-sh-p" value="cl"' + (ctx.from === 'cl' ? ' checked' : '') + '> Orgel' + (clState && clState.accomp ? ' (mit Begleitsatz)' : '') + '</label></div>' +
+      (isKl ? '' : '<div style="margin:6px 0">Fassung: <label><input type="radio" name="nt-sh-p" value="greg"' + (ctx.from === 'greg' ? ' checked' : '') + '> Choral</label> ' +
+      '<label><input type="radio" name="nt-sh-p" value="cl"' + (ctx.from === 'cl' ? ' checked' : '') + '> Orgel' + (clState && clState.accomp ? ' (mit Begleitsatz)' : '') + '</label></div>') +
       '<div style="display:flex;gap:4px;flex-wrap:wrap"><button class="b" id="nt-sh-pdf">PDF erzeugen</button></div>' +
       '<div id="nt-sh-pdfout" style="margin-top:6px"></div>');
   const close = document.createElement('button'); close.className = 'b'; close.textContent = 'Schliessen'; close.onclick = () => closeModal(); bEl.appendChild(close);
   const linkOut = document.getElementById('nt-sh-linkout'), pdfOut = document.getElementById('nt-sh-pdfout');
   document.getElementById('nt-sh-plan').onclick = () => {
     const out = document.getElementById('nt-sh-planout');
-    Promise.resolve(gregLibCurrentId ? gregLibGet(gregLibCurrentId) : null).then(rec => {
+    Promise.resolve((isKl ? kl.libId : gregLibCurrentId) ? gregLibGet(isKl ? kl.libId : gregLibCurrentId) : null).then(rec => {
       if (!rec || !rec.driveId) { out.textContent = 'Dieses Stück ist noch nicht in Google Drive gespeichert. Zuerst «Speichern» → Bibliothek (mit Google-Anmeldung), dann hier nochmals.'; return; }
       const url = 'https://drive.google.com/file/d/' + rec.driveId + '/view';
       out.innerHTML = '<input type="text" readonly style="width:100%;box-sizing:border-box;font-size:11px;padding:3px" value="' + ntEscAttr(url) + '">';
@@ -96,8 +98,8 @@ function ntShareDialog(ctx) {
     }).catch(err => { linkOut.textContent = 'Fehler: ' + err.message; });
   };
   document.getElementById('nt-sh-pdf').onclick = () => {
-    const v = (body.querySelector('input[name=nt-sh-p]:checked') || {}).value || 'greg';
-    const name = ntSanitizeName(v === 'cl' ? clFileBase() + '_Orgel' : ctx.title + '_Choral');
+    const v = isKl ? 'kl' : (body.querySelector('input[name=nt-sh-p]:checked') || {}).value || 'greg';
+    const name = ntSanitizeName(isKl ? ctx.title : v === 'cl' ? clFileBase() + '_Orgel' : ctx.title + '_Choral');
     pdfOut.textContent = 'PDF wird erstellt …';
     const prevTab = window._ntTab || 'greg';
     if (v === 'cl' && prevTab !== 'editor') switchTab('editor');
@@ -144,6 +146,14 @@ function ntShareCheckIncoming() {
   const toCl = /[#&]v=cl\b/.test(h);
   ntShareDecode(m[1]).then(state => {
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    if (klIsState(state)) {
+      window._ntIncomingHandled = true;
+      return klApplyRecord({ id: null, title: klTxt(state.title, 200), state }, 'geteilter Link').then(() => {
+        kl.libId = null; kl.file = null; klSetMode('view'); klTitle();
+        showModal('🔗 Geteiltes Stück', '«' + (kl.sc.title || 'Stück') + '» wurde mit dir geteilt und ist jetzt unter «Klassisch» geöffnet.', [
+          { label: '📚 In meine Bibliothek übernehmen', fn: () => { closeModal(); klSave(); } }, { label: 'Ansehen', fn: () => closeModal() } ]);
+      });
+    }
     gregApplyLoadedState(state);
     gregLibCurrentId = null;
     if (typeof gregRefreshList === 'function') gregRefreshList();

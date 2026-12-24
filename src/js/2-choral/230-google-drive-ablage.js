@@ -149,6 +149,7 @@ let _gdAutoBusy = false;
 function gdPracticeBusy() {
   try {
     if (typeof ntPlay !== 'undefined' && ntPlay && ntPlay.state === 'play') return true;
+    if (window._ntTab === 'klassisch' && kl.mode === 'view') return true;           // Klassisch im «Ansehen»-Modus
     if (window._ntTab === 'editor') return true;                               // Orgelnoten
     if ((window._ntTab || 'greg') === 'greg' && window._gregMode === 'view') return true; // Choralnoten im «Ansehen»-Modus
   } catch (e) {}
@@ -199,7 +200,7 @@ function gdUpload(name, stateObj, id, interactive, untrash, origin) {
 function gdUploadRaw(name, stateObj, id, folderId, untrash, origin) {
   const meta = id ? { name } : { name, parents: [folderId], mimeType: 'application/json' };
   if (id && untrash) meta.trashed = false; // explizites Speichern eines gelöschten Stücks holt es aus dem Papierkorb
-  if (stateObj && stateObj.meta && typeof ntMetaToAppProps === 'function') meta.appProperties = ntMetaToAppProps(stateObj.meta);
+  if (stateObj && stateObj.meta && typeof ntMetaToAppProps === 'function') meta.appProperties = Object.assign(ntMetaToAppProps(stateObj.meta), klIsState(stateObj) ? { kind: 'klassisch' } : {});
   if (origin) {
     meta.appProperties = Object.assign(meta.appProperties || {}, { origin: origin.driveId });
     meta.description = 'Kopie von «' + origin.name + '»' + (origin.owner ? ' (' + origin.owner + ')' : '') + ', erstellt mit Notator am ' + origin.date;
@@ -282,7 +283,7 @@ function gregLibAll() {
 
 function gregLibList() {
   return gregLibAll().then(function(all) {
-    const out = all.map(function(v) { return { id: v.id, title: v.title, savedAt: v.savedAt, updatedAt: v.updatedAt, driveId: v.driveId || null, pending: !!v.pending, driveGone: !!v.driveGone, meta: (v.state && v.state.meta) || null }; });
+    const out = all.map(function(v) { return { id: v.id, title: v.title, savedAt: v.savedAt, updatedAt: v.updatedAt, driveId: v.driveId || null, pending: !!v.pending, driveGone: !!v.driveGone, kl: klIsState(v.state), meta: (v.state && v.state.meta) || null }; });
     out.sort(function(a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
     return out;
   });
@@ -442,6 +443,8 @@ function ntNewPiece() {
 }
 
 function gregLibApplyRecord(rec, sourceLabel, trashed, foreign) {
+  if (klIsState(rec.state)) { klApplyRecord(rec, sourceLabel, trashed, foreign); return; }
+  if (window._ntTab === 'klassisch') switchTab('greg');
   gregPush(); // Undo zurück zum vorherigen Stand erlauben
   gregApplyLoadedState(rec.state);
   window._ntTrashedOpen = !!(trashed || rec.driveGone);
@@ -457,9 +460,10 @@ function gregLibApplyRecord(rec, sourceLabel, trashed, foreign) {
 }
 
 function gregLibLoadEntry(id, _ok) {
-  if (!_ok && ntIsDirty()) { ntConfirmDiscard().then(ok => { if (ok) gregLibLoadEntry(id, true); }); return; }
   gregLibGet(id).then(function(rec) {
     if (!rec) { gregGst('Eintrag nicht gefunden (evtl. gelöscht).'); return; }
+    if (klIsState(rec.state)) return klApplyRecord(rec, rec.pending ? 'lokale Kopie, noch nicht in Drive' : 'lokale Kopie');
+    if (!_ok && ntIsDirty()) { ntConfirmDiscard().then(ok => { if (ok) gregLibLoadEntry(id, true); }); return; }
     gregLibApplyRecord(rec, rec.pending ? 'lokale Kopie, noch nicht in Drive' : 'lokale Kopie');
   }).catch(function(err) { gregGst('Ladefehler: ' + err.message); });
 }
@@ -467,7 +471,8 @@ function gregLibLoadEntry(id, _ok) {
 // Öffnet eine Drive-Datei; aktualisiert/erstellt dabei die lokale Kopie.
 // Hat die lokale Kopie ungespeicherte (pending) Änderungen, wird nachgefragt.
 function gregLibLoadDrive(file, onFail, _ok) {
-  if (!_ok && ntIsDirty()) { return ntConfirmDiscard().then(ok => { if (ok) return gregLibLoadDrive(file, onFail, true); }); }
+  const klKnown = !!(file.appProperties && file.appProperties.kind === 'klassisch');   // anderer Editor: das offene Choralstück bleibt
+  if (!_ok && !klKnown && ntIsDirty()) { return ntConfirmDiscard().then(ok => { if (ok) return gregLibLoadDrive(file, onFail, true); }); }
   gregGst('Lade "' + file.name + '" aus Google Drive …');
   return Promise.all([gdDownload(file.id, true), gregLibFindByDriveId(file.id), gdFileStatus(file.id), ntFileOwnership(file.id, true).catch(() => null)]).then(function(res) {
     const state = res[0], local = res[1], trashed = res[2] === 'trashed', foreign = res[3] && !res[3].own ? res[3] : null;
@@ -508,6 +513,7 @@ function gregLibDeleteEntryConfirm(id, title) {
   if (!confirm('Lokale Kopie von "' + title + '" löschen?')) return;
   gregLibDeleteEntry(id).then(function() {
     if (gregLibCurrentId === id) gregLibCurrentId = null;
+    if (kl.libId === id) { kl.libId = null; kl.file = null; klTitle(); }
     gregLibShowModal();
   }).catch(function(err) { gregGst('Löschfehler: ' + err.message); });
 }
@@ -516,7 +522,7 @@ function gregLibDeleteDrive(file) {
   if (!confirm('"' + file.name + '" in Google Drive löschen?\n(Die Datei kommt in den Drive-Papierkorb und ist dort 30 Tage wiederherstellbar.)')) return;
   gdTrash(file.id, true).then(function() {
     return gregLibFindByDriveId(file.id).then(function(local) {
-      if (local) { if (gregLibCurrentId === local.id) gregLibCurrentId = null; return gregLibDeleteEntry(local.id); }
+      if (local) { if (gregLibCurrentId === local.id) gregLibCurrentId = null; if (kl.libId === local.id) { kl.libId = null; kl.file = null; klTitle(); } return gregLibDeleteEntry(local.id); }
     });
   }).then(function() { gregLibShowModal(); }).catch(function(err) { gregGst('Löschfehler: ' + err.message); });
 }

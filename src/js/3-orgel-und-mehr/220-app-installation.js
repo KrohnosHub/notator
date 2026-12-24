@@ -27,6 +27,7 @@ function ntAfterFs() {
   } else if (ex) ex.remove();
   setTimeout(function() {
     const cp = document.getElementById('classic-panel');
+    if (window._ntTab === 'klassisch') klRender();
     if (cp && cp.style.display !== 'none' && typeof clRender === 'function') clRender();
     const gp = document.getElementById('greg-panel');
     if (gp && gp.style.display !== 'none') { if (!gregIsMobileViewport() && typeof gregRender === 'function') gregRender(); gregScheduleMobileScale(); }

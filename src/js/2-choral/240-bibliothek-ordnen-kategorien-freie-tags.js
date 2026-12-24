@@ -5,7 +5,7 @@ const NT_SEASONS = ['Advent', 'Weihnachtszeit', 'Zeit im Jahreskreis', 'Fastenze
 const NT_GENRES = ['Introitus', 'Kyrie', 'Gloria', 'Graduale', 'Alleluia', 'Tractus', 'Sequenz', 'Credo', 'Offertorium', 'Sanctus', 'Agnus Dei', 'Communio', 'Ite missa est', 'Antiphon', 'Marianische Antiphon', 'Hymnus', 'Psalm / Canticum', 'Responsorium', 'Sonstiges'];
 const NT_NOH_URL = 'https://krohnoshub.github.io/notator/noh/';
 var gregMeta = {};
-var _libFilter = { q: '', season: '', genre: '', tag: '' };
+var _libFilter = { q: '', season: '', genre: '', tag: '', kind: '' };
 
 function ntMetaNorm(m) {
   m = m || {};
@@ -72,7 +72,7 @@ function gregEditCurrentMeta() {
 // withDrive: Drive abfragen (nur wenn angemeldet; lädt vorher ausstehende Änderungen hoch)
 function gregLibCollect(withDrive) {
   const driveOn = gdConfigured(), signed = driveOn && gdHasToken();
-  const fromLocal = l => ({ kind: 'local', id: l.id, title: l.title, date: l.updatedAt || l.savedAt, meta: ntMetaNorm(l.meta), local: l,
+  const fromLocal = l => ({ kind: 'local', id: l.id, title: l.title, date: l.updatedAt || l.savedAt, meta: ntMetaNorm(l.meta), kl: !!l.kl, local: l,
     badge: driveOn && (l.pending || !l.driveId) ? '⏫ nicht in Drive' : '' });
   const finish = (items, extra) => {
     const tags = {};
@@ -87,7 +87,7 @@ function gregLibCollect(withDrive) {
     const items = files.map(f => {
       const loc = locals.find(l => l.driveId === f.id);
       return { kind: 'drive', file: f, title: gdTitleFromName(f.name), date: Date.parse(f.modifiedTime),
-        meta: f.appProperties ? ntMetaFromAppProps(f.appProperties) : ntMetaNorm(loc && loc.meta), local: loc || null,
+        meta: f.appProperties ? ntMetaFromAppProps(f.appProperties) : ntMetaNorm(loc && loc.meta), local: loc || null, kl: f.appProperties && f.appProperties.kind ? f.appProperties.kind === 'klassisch' : !!(loc && loc.kl),
         foreign: !!f.foreign, badge: (f.foreign ? '🔒 von ' + (f.ownerName || 'jemand anderem') : '') + (loc && loc.pending ? (f.foreign ? ' · ' : '') + '⏫ lokale Änderung' : '') };
     });
     // Lokale Kopien, deren Drive-Datei gelöscht (Papierkorb) oder weg ist: ausblenden und merken
@@ -99,6 +99,7 @@ function gregLibCollect(withDrive) {
 }
 
 function ntLibMatches(it, f) {
+  if (f.kind && (it.kl ? 'Klassisch' : 'Choral') !== f.kind) return false;
   if (f.season && it.meta.season !== f.season) return false;
   if (f.genre && it.meta.genre !== f.genre) return false;
   if (f.tag && !it.meta.tags.includes(f.tag)) return false;
@@ -127,6 +128,7 @@ function ntLibFilterBar(container, data, onChange) {
   q.style.cssText = 'flex:2 1 160px;font-size:12px;padding:3px 5px;min-width:0';
   q.oninput = () => { _libFilter.q = q.value; onChange(); };
   bar.appendChild(q);
+  if (data.items.some(it => it.kl)) bar.appendChild(sel('kind', 'Notation: alle', ['Choral', 'Klassisch']));   // Build 491
   const used = k => Array.from(new Set(data.items.map(it => it.meta[k]).filter(Boolean)));
   const ug = NT_GENRES.filter(x => used('genre').includes(x));
   // Kirchenjahr: immer alle Zeiten anbieten (mit Anzahl der zugeordneten Stücke)
@@ -135,7 +137,7 @@ function ntLibFilterBar(container, data, onChange) {
   if (ug.length) bar.appendChild(sel('genre', 'Gattung: alle', ug));
   if (data.allTags.length) bar.appendChild(sel('tag', 'Tag: alle', data.allTags));
   const r = document.createElement('button'); r.className = 'b'; r.textContent = '✕ Filter'; r.style.cssText = 'font-size:11px'; r.title = 'Suche und Filter zurücksetzen';
-  r.onclick = () => { _libFilter = { q: '', season: '', genre: '', tag: '' }; onChange(true); };
+  r.onclick = () => { _libFilter = { q: '', season: '', genre: '', tag: '', kind: '' }; onChange(true); };
   bar.appendChild(r);
   container.appendChild(bar);
   return q;

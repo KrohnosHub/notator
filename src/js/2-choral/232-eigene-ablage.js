@@ -99,7 +99,7 @@ function ntCopyForeign(rec, info, interactive) {
 // Drive behält ersetzte Fassungen einer Datei etwa 30 Tage. Eine geöffnete frühere Fassung ist zunächst nur eine ungespeicherte
 // Änderung am offenen Stück; erst «Speichern» macht sie zur aktuellen (bei fremden Stücken: zur eigenen Kopie).
 function ntRevisionsShow() {
-  const id = gregLibCurrentId;
+  const isKl = window._ntTab === 'klassisch', id = isKl ? kl.libId : gregLibCurrentId;
   if (id == null) { gregGst('Zuerst ein Stück aus der Bibliothek öffnen.'); return; }
   gregLibGet(id).then(rec => {
     if (!rec || !rec.driveId) { gregGst('Dieses Stück liegt noch nicht in Google Drive – es gibt keine früheren Fassungen.'); return; }
@@ -109,8 +109,13 @@ function ntRevisionsShow() {
       if (revs.length < 2) { showModal('🕘 Frühere Fassungen', 'Von «' + rec.title + '» gibt es in Google Drive nur die aktuelle Fassung.'); return; }
       const load = r => {
         closeModal();
-        ntConfirmDiscard().then(ok => ok && gdFetch(url + '/' + encodeURIComponent(r.id) + '?alt=media', {}, true).then(x => x.json()).then(st => {
+        (isKl ? klConfirmDiscard() : ntConfirmDiscard()).then(ok => ok && gdFetch(url + '/' + encodeURIComponent(r.id) + '?alt=media', {}, true).then(x => x.json()).then(st => {
           if (!st || (!st.entries && !st.sections)) throw new Error('keine gültige Notator-Datei');
+          if (isKl) {
+            if (!klIsState(st) || kl.libId !== id) { gregGst('Frühere Fassung nicht geladen.'); return; }
+            klPush(); kl.sc = klNorm(st.klassisch); kl.p = 0; kl.v = 0; kl.cur = kl.sel = kl.last = null; klToolbar(); klChanged();
+            gregGst('Fassung vom ' + gregLibFormatDate(Date.parse(r.modifiedTime)) + ' geladen – «Speichern» macht sie zur aktuellen, «Rückgängig» verwirft sie.'); return;
+          }
           if (gregLibCurrentId !== id) { gregGst('Inzwischen ist ein anderes Stück offen – frühere Fassung nicht geladen.'); return; }
           gregPush(); gregApplyLoadedState(st); gregRefreshList(); gregScheduleAutosave();
           gregGst('Fassung vom ' + gregLibFormatDate(Date.parse(r.modifiedTime)) + ' geladen – «Speichern» macht sie zur aktuellen, «Rückgängig» verwirft sie.');

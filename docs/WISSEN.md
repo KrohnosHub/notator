@@ -613,6 +613,18 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 - homr-MusicXML: Stimmen je Takt ineinander verschränkt (`backup` nach jeder Note) – Verovio setzt das falsch, vorher je Stimme ordnen (`ordnen` in `app.js`).
   Jede Note trägt ihre Bildposition als Kommentar `imgpos: x, y` (ungefähr, bis ~80 px bei 1700 px Breite) – nützlich für die Silbenzuordnung.
   Wechselt die Besetzung auf der Seite, liest homr die Systeme einzeln hintereinander (Lauda Sion). Taktarten sind bei Stücken ohne Takt erfunden.
+- **Umsetzung in der App (Build 491, 24.12.2026):**
+  - **Eigenes Dokument neben dem Choral** (`kl`): eigener Stand, eigenes Rückgängig, eigene Sicherung (`notatorKlAutosave_v1`, `notatorKlRecovery_v1`). Die Datei ist eine `.notator` mit `kind: 'klassisch'`, leerem
+    `entries: []` und dem Stück in `klassisch`; dadurch laufen Drive, Schutz fremder Stücke, Offline-Kopie und Teilen-Link unverändert. Drive-Dateien tragen `appProperties.kind`, damit die Bibliothek die Art kennt, ohne zu laden.
+    Neue Stelle, die Stücke lädt: zuerst `klIsState(state)` prüfen. `klNorm` bereinigt alles, was von aussen kommt.
+  - **Vorzeichen** sind im Modell klingend gespeichert (`a`), nicht als gedrucktes Zeichen; `klPartAbc` entscheidet, welche Zeichen stehen. Übergebundene Töne im neuen Takt ohne Zeichen – abcjs spielt sie trotzdem richtig.
+  - **Zeilenumbruch** rechnet Notator selbst: einmal ohne Umbruch setzen, Taktbreiten messen, gleichmässig verteilen (`klBreakLines`). Das `wrap` von abcjs wurde nicht benutzt.
+  - **abcjs-Eigenheiten:** Untertitel zählen als Zeile (Klasse `abcjs-l<N>` verschoben); Pausen in zweistimmigen Systemen setzt es weit weg, bis in den Text (`klTidy` rückt sie zurecht); stumme Stimmen (`voicesOff`) bleiben in der Tonfolge mit Lautstärke 0;
+    `treble-8` wird eine Oktave höher geschrieben, als es klingt.
+  - **Notenleser bleibt eine eigene Seite** (`klassisch-test/`, AGPL): Übergabe als MusicXML über `localStorage` (`notatorKlInbox`), unsichere Noten über das Attribut `color`. So bleiben Lizenz, COOP/COEP und 160 MB Modelle ausserhalb der App.
+  - Offen: Liedtext per KI lesen (Etappe 3), Übernahme aus der Orgelfassung, Klammern «1./2. Mal», Orgel- oder Basssystem. Am Tablet und mit echten Klängen noch nicht auf Matthias' Geräten geprüft.
+- **Falsche Markierung nach Custos/Schlüsselwechsel (Build 491, Meldung Matthias):** exsurge zeichnet je Zeile einen wiederholten Schlüssel und einen automatischen Custos, die nicht in `score.notations` stehen. Früher wurden alle Schlüssel und
+  Custodes weggefiltert – auch gesetzte («In splendóribus.(f+)»), ab dort war alles um eins verschoben. Zuordnung Notation → SVG-Element nur noch über `gregNotationSvgEls` (je Zeile über `notationsStartIndex`).
 
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 

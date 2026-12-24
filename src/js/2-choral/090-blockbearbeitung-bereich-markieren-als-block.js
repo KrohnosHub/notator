@@ -141,7 +141,7 @@ function gregBlockHighlight() {
   if (!svgEl) return;
   svgEl.querySelectorAll('.greg-blocksel').forEach(el => el.classList.remove('greg-blocksel'));
   const ids = gregBlockIdx(); if (!ids.length || !_gregScore || !_gregScore.notations) return;
-  const els = Array.from(svgEl.querySelectorAll('.ChantNotationElement')).filter(el => !/Clef|Custos/.test(el.getAttribute('class') || ''));
+  const els = gregNotationSvgEls(svgEl);
   const noteEls = [];
   for (let k = 0; k < _gregScore.notations.length; k++) { const nt = _gregScore.notations[k]; if (nt.notes && nt.notes.length && els[k]) noteEls.push(els[k]); }
   const noteEntries = []; gregEntries.forEach((e, i) => { if (e.type === 'note' && e.pitches && e.pitches.length) noteEntries.push(i); });

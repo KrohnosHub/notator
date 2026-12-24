@@ -705,7 +705,7 @@ function gregBuildGABC() {
   return header ? header + '%%\n' + body : body;
 }
 
-function gregGst(t) { const e=document.getElementById('greg-status'); if(e) e.textContent=t; const c=document.getElementById('cl-status'); if(c) c.textContent=t; try { ntStatusToast(t); } catch (x) {} }
+function gregGst(t) { const e=document.getElementById('greg-status'); if(e) e.textContent=t; const c=document.getElementById('cl-status'); if(c) c.textContent=t; const k=document.getElementById('kl-status'); if(k) k.textContent=t; try { ntStatusToast(t); } catch (x) {} }
 // Build 346: Speichern/Exportieren immer sichtbar quittieren (Meldung ganz unten, Fehler bleiben stehen bis Tippen)
 let _ntToastEl = null, _ntToastTimer = null;
 function ntToast(msg, kind) {

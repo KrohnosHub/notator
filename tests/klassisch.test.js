@@ -1,0 +1,118 @@
+// Bereich «Klassisch» (Build 491): Notenmodell, Setzen und Anpassen per Maus und Tasten, Text, MusicXML-Rundlauf, Speichern/Öffnen,
+// Teilen-Link, Wiedergabe-Folge mit stummen Stimmen, PDF, fremde Daten. Braucht abcjs aus npm (npm install --no-save abcjs@6.7.1)
+// oder KL_ABCJS=<Pfad>/abcjs-basic-min.js. Aufruf: node tests/klassisch.test.js [Bilder-Ordner]
+const { chromium } = require('playwright'); const path = require('path'), fs = require('fs');
+let ABC = process.env.KL_ABCJS || process.env.VISUAL_ABCJS; if (!ABC) try { ABC = require.resolve('abcjs/dist/abcjs-basic-min.js', { paths: [process.cwd(), path.join(__dirname, '..')] }); } catch (e) {}
+if (!ABC) { console.log('übersprungen: abcjs nicht installiert (npm install --no-save abcjs@6.7.1)'); process.exit(0); }
+const dir = process.argv[2]; let bad = 0; const eq = (n, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b), o = x === y; if (!o) bad++; console.log((o ? '  ✓ ' : '  ✗ ') + n + (o ? '' : '\n      ist  ' + x + '\n      soll ' + y)); };
+const ok = (n, c, info) => { if (!c) bad++; console.log((c ? '  ✓ ' : '  ✗ ') + n + (c ? '' : ' – ' + JSON.stringify(info))); };
+(async () => {
+  const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const open = async (w, h, extra) => {
+    const ctx = await b.newContext(Object.assign({ viewport: { width: w, height: h } }, extra)); await ctx.route(/^https?:\/\//, r => /abcjs-basic-min\.js$/.test(r.request().url()) ? r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(ABC) }) : r.abort());
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (/Refused to|Content Security/.test(m.text())) p.errs.push(m.text()); });
+    await p.goto('file://' + path.join(__dirname, '..', 'index.html')); await p.waitForTimeout(3000); await p.evaluate(() => closeModal()); await p.click('#tab-klassisch'); await p.waitForTimeout(500); return p;
+  };
+  const p = await open(1500, 950);
+  const ev = f => p.evaluate(f), names = (v, part) => p.evaluate(([v, part]) => kl.sc.parts[part || 0].ms.map(m => m.v[v].map(e => (e.r ? 'P' : e.p.map(klPitchName).join('+')) + e.d + (e.dt ? '.' : '') + (e.tu ? 't' : '') + (e.tie ? '~' : '') + (e.sl ? '(' : '')).join(' ')).join(' | '), [v, part]);
+  // Bildschirmpunkt: Takt m, Anteil im Takt, Stufe, Stimme
+  const pt = (m, f, s, v) => p.evaluate(([m, f, s, v]) => { const g = kl.geo[0], L = g.lines.find(l => m >= l.a && m <= l.b), st = kl.sc.voices[v].st, x = k => { const q = L.bars.find(b => b.m === k); return q ? q.x : null; }, l = m > L.a ? x(m - 1) : L.x0, r = x(m) || L.x1, q = new DOMPoint(l + (r - l) * f, klStepToY(kl.sc, st, L.staffs[st], s)).matrixTransform(g.svg.getScreenCTM()); return [q.x, q.y]; }, [m, f, s, v]);
+  const note = (v, m, i) => p.evaluate(([v, m, i]) => { const q = klEvGeo(0, v, m, i), h = q.e.heads[0], d = new DOMPoint(h.x + h.width / 2, h.y + h.height / 2).matrixTransform(q.g.svg.getScreenCTM()); return [d.x, d.y]; }, [v, m, i]);
+  const click = async (c, o) => { await p.mouse.move(...c); await p.mouse.click(...c, o); await p.waitForTimeout(120); };
+
+  console.log('Setzen und Anpassen');
+  for (const [f, s] of [[.25, 31], [.5, 32], [.75, 33], [.95, 34]]) await click(await pt(0, f, s, 0));
+  eq('vier Klicks = vier Viertel, h in C-Dur', await names(0), "f'4 g'4 a'4 h'4");
+  await click(await pt(1, .5, 35, 0)); eq('Takt voll → Klick dahinter beginnt den nächsten', await names(0), "f'4 g'4 a'4 h'4 | c''4");
+  await click(await pt(0, .5, 20, 2)); eq('Klick ins untere System setzt den Tenor', [await names(2), await ev(() => kl.v)], ["H4 | ", 2]);
+  await ev(() => klSetVoice(0)); const c2 = await note(0, 0, 1); await click(c2); ok('Klick auf eine Note öffnet das Notenfenster', await ev(() => !!document.getElementById('kl-pop') && kl.sel.i === 1));
+  await p.keyboard.press('ArrowUp'); await p.keyboard.press('+'); await p.keyboard.press('2'); await p.waitForTimeout(100);
+  eq('Pfeil hoch, ♯, Halbe', await names(0), "f'4 ais'2 a'4 h'4 | c''4");
+  ok('Takt mit falscher Länge wird gemeldet', await ev(() => document.getElementById('kl-check').textContent.includes('1 Takt') && klCheck(klPart()).length === 1));
+  await p.keyboard.press('4'); await p.keyboard.press('Escape'); await p.keyboard.press('Control+z'); await p.keyboard.press('Control+z'); await p.keyboard.press('Control+z'); await p.waitForTimeout(100);
+  eq('dreimal rückgängig', await names(0), "f'4 a'4 a'4 h'4 | c''4");
+  const c0 = await note(0, 0, 0); await p.mouse.move(...c0); await p.mouse.down(); await p.mouse.move(c0[0], c0[1] + 6, { steps: 2 }); await p.mouse.move(c0[0], c0[1] + 7.8, { steps: 3 }); await p.mouse.up(); await p.waitForTimeout(150);
+  eq('Note mit der Maus ziehen', await names(0), "d'4 a'4 a'4 h'4 | c''4");
+  await ev(() => klSetCursor(0, 0, 1)); await p.keyboard.press('8'); await p.keyboard.press('e'); await p.keyboard.press('f'); await p.waitForTimeout(100);
+  eq('Einfügemarke: Tasten fügen dort ein', await names(0), "d'4 e'8 f'8 a'4 a'4 h'4 | c''4");
+  await ev(() => { kl.sel = null; kl.cur = null; klRebar(klPart(), 0); klChanged(); }); eq('Takte neu einteilen', await names(0), "d'4 e'8 f'8 a'4 a'4 | h'4 c''4");
+  await p.keyboard.press('1'); await p.keyboard.press('g'); await p.waitForTimeout(100); eq('Zu lange Note wird über den Taktstrich gebunden', await names(0), "d'4 e'8 f'8 a'4 a'4 | h'4 c''4 g'2~ | g'2");
+  await click(await note(0, 0, 0)); await click(await note(0, 0, 2), { modifiers: undefined }); await ev(() => { klSelect(0, 0, 0, 0); klSelect(0, 0, 0, 2, true); klCopy(); klSetVoice(1); klPaste(); });
+  eq('Bereich kopieren und in den Alt einfügen', await names(1), "d'4 e'8 f'8 |  | ");
+  await ev(() => { klSelect(0, 0, 2, 0); klDelete(); }); eq('Löschen', await names(0), "d'4 e'8 f'8 a'4 a'4 | h'4 c''4 g'2~ | ");
+
+  console.log('Text');
+  await ev(() => { klTextApply(klPart(), 0, 0, '1. Tan-tum er-go Sa-cra-mén-tum ve-ne'); klTextApply(klPart(), 0, 1, '2. Ge-ni-tó-ri'); klChanged(); });
+  eq('Text verteilt, Rest wartet', await ev(() => [klSeq(klPart(), 0).map(x => (x.e.ly || [])[0] || ''), klPart().tq[0][0], klTextOf(klPart(), 0, 1)]), [['1. Tan-', 'tum', 'er-', 'go', 'Sa-', 'cra-', 'mén-', 'tum'], ['ve-', 'ne'], '2. Ge-ni-tó-ri']);
+  await ev(() => { klSeq(klPart(), 0).pop().e.tie = 0; klSetVoice(0); kl.d = 4; klPlace([{ s: 32, a: 0 }]); }); eq('nächste Note bekommt die nächste Silbe', await ev(() => klSeq(klPart(), 0).pop().e.ly[0]), 've-');
+  await click(await note(0, 0, 1)); await p.click('#kl-pop [data-k=ly0]'); await p.keyboard.press('Control+a'); await p.keyboard.type('ta'); await p.keyboard.press('-'); await p.waitForTimeout(150);
+  eq('Silbe im Notenfenster, «-» springt weiter', await ev(() => [klPart().ms[0].v[0][1].ly[0], kl.sel.i, document.activeElement.dataset.k]), ['ta-', 2, 'ly0']);
+  ok('Liedtext steht im Notenbild', await ev(() => document.getElementById('kl-score').textContent.includes('mén')));
+
+  console.log('Modell, Tonarten, MusicXML');
+  eq('Tonnamen hin und zurück', await ev(() => ["c'", "fis'", "b", "es''", "As", "h", "C,", "ges'", "his'"].map(n => { const t = klParsePitches(n); return t && klPitchName(t[0]); })), ["c'", "fis'", "b", "es''", "As", "h", "C,", "ges'", "his'"]);
+  eq('Transponieren über alle Tonarten: Halbtöne und Vorzeichnung stimmen', await ev(() => { const f = []; for (let a = -7; a <= 7; a++) for (let b = -7; b <= 7; b++) for (const d of [-1, 0, 1]) { const s = klKeyShift(a, b, d), t = klMidi(28, klKeyAlt(a, 28)); const p = { key: a, ms: [{ v: [[{ d: 4, p: [{ s: 28, a: klKeyAlt(a, 28) }] }]] }] }; klTranspose(p, s.dS, s.dM, b); const n = p.ms[0].v[0][0].p[0]; if (klMidi(n.s, n.a) !== t + s.dM || n.a !== klKeyAlt(b, n.s) || Math.abs(s.dM) > 11) f.push([a, b, d, s, n]); } return f.slice(0, 3); }), []);
+  const S = { v: 1, set: 'satb', title: 'Probe', sub: 'Unter', comp: 'N. N.', tempo: 90, size: 740, more: '3. Dritte Strophe', voices: undefined, parts: [
+    { t: 'Cantores', key: -1, mt: [3, 4], pu: 48, ms: [{ v: [[{ d: 4, p: [{ s: 32, a: 0 }], ly: ['O', 'A'] }], [], [], []], bar: '|' }, { rs: 1, v: [[{ d: 8, tu: 1, p: [{ s: 33, a: 0 }], ly: ['sa-', 'ma-'], sl: 1 }, { d: 8, tu: 1, p: [{ s: 34, a: -1 }], sl: 1 }, { d: 8, tu: 1, p: [{ s: 35, a: 0 }] }, { d: 2, p: [{ s: 34, a: 0 }], fm: 1, ly: ['lu', 'ri'], tie: 1 }], [{ d: 2, dt: 1, p: [{ s: 31, a: 1 }] }], [{ d: 4, r: 1 }, { d: 2, p: [{ s: 25, a: 0 }, { s: 27, a: -1 }] }], [{ d: 2, dt: 1, p: [{ s: 17, a: 0 }], br: 1, an: 'dolce' }]], bar: ':|' }, { v: [[{ d: 2, dt: 1, p: [{ s: 34, a: 0 }] }], [], [], []], bar: '|' }] },
+    { t: '', key: 2, mt: null, pu: 0, ms: [{ v: [[{ d: 0, p: [{ s: 32, a: 0 }], ly: ['Dómine'] }, { d: 4, p: [{ s: 31, a: 1 }], ly: ['non'] }], [{ d: 0, p: [{ s: 30, a: 0 }] }, { d: 4, p: [{ s: 29, a: 0 }] }], [], []], bar: '||' }, { v: [[{ d: 1, p: [{ s: 32, a: 0 }] }], [], [], []], bar: '|' }] }] };
+  const rt = await p.evaluate(S => { delete S.voices; klLoadScore(S, {}); const a = JSON.stringify(kl.sc.parts), r = klXmlImport(klXmlExport(kl.sc)); return { gleich: JSON.stringify(r.score.parts) === a, a, b: JSON.stringify(r.score.parts), v: r.score.voices.map(v => v.k + v.st + v.clef).join(), t: [r.score.title, r.score.comp, r.score.tempo] }; }, S);
+  ok('MusicXML-Rundlauf: Triole, Bögen, Wiederholung, Akkord, Strophen, ohne Takt, zwei Abschnitte', rt.gleich, { ist: rt.b, soll: rt.a }); eq('Stimmen und Kopf aus MusicXML', [rt.v, rt.t], ['S0treble,A0treble,T1bass,B1bass', ['Probe', 'N. N.', 90]]);
+  await p.waitForTimeout(400); if (dir) await p.screenshot({ path: path.join(dir, 'klassisch-pc.png') });
+  ok('Gezeichnet: beide Abschnitte, alle Noten zugeordnet', await ev(() => kl.geo.length === 2 && kl.geo.every(g => g.lines.reduce((n, L) => n + L.evs.length, 0) === kl.sc.parts[g.pi].ms.reduce((n, m) => n + m.v.reduce((a, v) => a + v.length, 0), 0))));
+  eq('Vorzeichen im ABC: nur wo nötig', await ev(() => /\[V:v0\] (.*)/.exec(klPartAbc(kl.sc, 0, [[0, 2]], {}).abc)[1].replace(/\s+/g, ' ').trim()), "G |: (3:2:3(A/2B/2c/2) !fermata!=B2- :| B3 ||");
+
+  console.log('Wiedergabe');
+  const au = await ev(() => { const q = off => kl.tunes[0].setUpAudio({ voicesOff: off, qpm: 90 }).tracks.map(t => t.filter(x => x.cmd === 'note' && x.volume > 0).length); kl.mute = { 1: true }; const t = klPlayTunes(); const r = { alle: q([]), ohneA: q(t[0].voicesOff), qpm: t[0].qpm, n: t.length }; kl.mute = {}; return r; });
+  ok('Stimme stumm: Alt fehlt, die anderen bleiben (Wiederholung ausgespielt)', au.qpm === 90 && au.n === 2 && JSON.stringify([au.alle, au.ohneA]) === '[[8,2,4,2],[8,0,4,2]]', au);
+  eq('Tonhöhen klingen richtig', await ev(() => { const t = kl.tunes[0].setUpAudio({ qpm: 90 }).tracks[0].filter(x => x.cmd === 'note').map(x => x.pitch); return t.slice(0, 5); }), [67, 69, 70, 72, 71]);
+  eq('Tenorschlüssel klingt wie notiert (Oktave)', await ev(() => { const s = klNewScore('ttbb'); s.parts[0].ms[0].v[0] = [{ d: 1, p: [{ s: 26, a: 0 }] }]; const h = document.createElement('div'); document.body.appendChild(h); const r = klDraw(h, s, { width: 700 }); const t = r.tunes[0].setUpAudio({}).tracks[0].filter(x => x.cmd === 'note')[0].pitch; h.remove(); return [t, klMidi(26, 0)]; }), [57, 57]);
+  eq('Anfangstöne', await ev(() => klStartTone()), '[=G]');
+
+  console.log('Speichern, Öffnen, Teilen, PDF');
+  const sv = await ev(async () => { window.gdConfigured = () => false; const o = window.prompt; window.prompt = () => 'Probe Chor'; const r = await klSave(); window.prompt = o; const all = await gregLibAll(), rec = all.find(x => x.title === 'Probe Chor'); const g = gregBuildStateObject(); return { r, kind: rec && rec.state.kind, sauber: !klIsDirty(), datei: document.getElementById('kl-vb-title').textContent, choral: (g.entries || []).length }; });
+  eq('gespeichert, Choral unberührt', sv, { r: true, kind: 'klassisch', sauber: true, datei: '📄 Probe Chor', choral: 0 });
+  const lo = await ev(async () => { const a = JSON.stringify(kl.sc); switchTab('greg'); gregImportGABCString('%%\n(c4) Ti(f)me(g)', {}); const id = kl.libId; kl.sc = klNewScore('s1'); kl.base = klSig(kl.sc); gregLibLoadEntry(id); await new Promise(r => setTimeout(r, 900)); return { tab: window._ntTab, gleich: JSON.stringify(kl.sc) === a, modus: kl.mode, choral: gregEntries.filter(e => e.type === 'note').length, dialog: document.getElementById('modal-bg').classList.contains('open') }; });
+  eq('aus der Bibliothek geöffnet; offenes Choralstück bleibt', lo, { tab: 'klassisch', gleich: true, modus: 'view', choral: 2, dialog: false });
+  const li = await ev(async () => { const d = await gregLibCollect(false), it = d.items.find(x => x.title === 'Probe Chor'); const m = ntMetaToAppProps({}); return [it.kl, ntLibMatches(it, { kind: 'Klassisch' }), ntLibMatches(it, { kind: 'Choral' }), !!m]; }); eq('Bibliothek kennt die Notation und filtert', li, [true, true, false, true]);
+  const sh = await ev(async () => { const code = await ntShareEncode(ntShareState()); kl.sc = klNewScore('s1'); kl.base = klSig(kl.sc); history.replaceState(null, '', location.pathname + '#n=' + code); ntShareCheckIncoming(); await new Promise(r => setTimeout(r, 900)); const r = [kl.sc.title, kl.sc.parts.length, kl.libId, document.getElementById('modal-title').textContent]; closeModal(); return r; });
+  eq('Teilen-Link öffnet in «Klassisch»', sh, ['Probe', 2, null, '🔗 Geteiltes Stück']);
+  const pd = await ev(() => { const a = klPdfPairs(kl.sc); return a.map(x => [/<svg/.test(x.svg), x.lineBoxes.length > 0, /kl-ov|kl-actv/.test(x.svg)]); }); eq('PDF-Seitenbilder je Abschnitt, ohne Bearbeitungsfarben', pd, [[true, true, false], [true, true, false]]);
+
+  const mp = await ev(async () => { const rec = (await gregLibAll()).find(x => x.title === 'Probe Chor'); ntMappeSetCur({ title: 'M', subtitle: '', cover: false, newPage: true, items: [{ ref: { src: 'local', id: rec.id }, title: 'Probe Chor', version: 'kl' }, { ref: { src: 'local', id: rec.id }, title: 'falsch', version: 'greg' }] }); const o = window.gregAssemblePdf; const r = await new Promise(res => { window.gregAssemblePdf = l => res(l); ntMappeBuild(); setTimeout(() => res(null), 6000); }); window.gregAssemblePdf = o; closeModal(); return r && r.map(x => [/<svg/.test(x.svg), x.itemIdx]); });
+  eq('Mappe nimmt klassische Stücke auf, falsche Fassung wird übersprungen', mp, [[true, 0], [true, 0]]);
+  eq('Drive-Datei trägt die Art «klassisch»', await ev(async () => { const o = window.gdFetch; let b = ''; window.gdFetch = async (u, x) => { b = x.body; return { json: async () => ({ id: '1' }) }; }; await gdUploadRaw('a.notator', klState(), null, 'f'); const k = /"kind":"klassisch"/.test(b.split('\r\n\r\n')[1]); b = ''; await gdUploadRaw('b.notator', gregBuildStateObject(), null, 'f'); window.gdFetch = o; return [k, /"kind"/.test(b.split('\r\n\r\n')[1])]; }), [true, false]);
+  await ev(() => switchTab('klassisch'));
+
+  console.log('Fremde Daten');
+  await ev(() => { window._x = 0; const h = '<img src=x onerror="window._x=1">'; klLoadScore({ title: h, sub: h, comp: h, more: h, tempo: h, size: h, set: h, voices: [{ n: h, k: h, st: h, clef: h, stem: h }], parts: [{ t: h, key: h, mt: h, ms: [{ bar: h, v: [[{ d: h, an: h, ly: [h, h], p: [{ s: 30, a: h }] }, null, { p: [{ s: h }] }]] }, null] }, null] }, {}); klSetMode('edit'); klSelect(0, 0, 0, 0); });
+  await p.waitForTimeout(300); await ev(() => { klPieceDialog(); }); await p.waitForTimeout(200); await ev(() => { closeModal(); klTextDialog(); }); await p.waitForTimeout(200); await ev(() => { closeModal(); klShareTest = 0; ntShareShow('kl'); }); await p.waitForTimeout(300);
+  ok('HTML in allen Feldern bleibt Text', await ev(() => window._x === 0 && !document.querySelector('#klassisch-panel img, #modal img, #kl-pop img')));
+  eq('keine Seitenfehler', p.errs, []); await p.context().close();
+
+  console.log('Notenleser → Notator (gleicher Ursprung nachgebildet)');
+  {
+    const ROOT = path.join(__dirname, '..'), O = 'https://krohnoshub.github.io/notator/', ctx = await b.newContext({ viewport: { width: 1400, height: 900 }, serviceWorkers: 'block' });
+    await ctx.route(/^https?:\/\//, r => { const u = r.request().url().split(/[?#]/)[0]; if (/abcjs-basic-min\.js$/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(ABC) }); if (!u.startsWith(O)) return r.abort(); const q = path.join(ROOT, u.slice(O.length) || 'index.html'), z = fs.existsSync(q) && fs.statSync(q).isDirectory() ? path.join(q, 'index.html') : q;
+      return fs.existsSync(z) ? r.fulfill({ status: 200, contentType: { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' }[path.extname(z)] || 'application/octet-stream', body: fs.readFileSync(z) }) : r.fulfill({ status: 404, body: '' }); });
+    const N = await ctx.newPage(), L = await ctx.newPage(); const er = []; [N, L].forEach(x => x.on('pageerror', e => er.push(e.message)));
+    await N.goto(O); await N.waitForTimeout(2500); await L.goto(O + 'klassisch-test/'); await L.waitForTimeout(800);
+    const xml = '<score-partwise><part-list><score-part id="P1"><part-name/></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><key><fifths>-1</fifths></key><time><beats>2</beats><beat-type>4</beat-type></time></attributes><note id="nt1"><pitch><step>F</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type></note><note id="nt2"><!-- imgpos: 1, 2 --><pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type></note></measure></part></score-partwise>';
+    const send = () => L.evaluate(xml => { const m = { xml, xmlId: xml, noten: [{ id: 'nt1' }, { id: 'nt2' }], versch: new Set(['nt2']) }; seiten.length = 0; seiten.push({ id: 1, name: 'Tantum.pdf', stand: 'gelesen', erg: { unveraendert: m }, bild: '' }); gewaehlt = seiten[0]; zeigt = 'unveraendert'; uebergeben(lesbar()); }, xml);
+    await send(); await L.waitForTimeout(1700);
+    eq('offenes Notator übernimmt sofort; unsichere Note markiert', [await N.evaluate(() => [window._ntTab, kl.sc.title, kl.sc.parts[0].key, kl.sc.parts[0].ms[0].v[0].map(e => klPitchName(e.p[0]) + (e.q ? '?' : '')), document.getElementById('kl-check').textContent, document.getElementById('modal-title').textContent]), await L.textContent('#ueb-stand')],
+      [['klassisch', 'Tantum', -1, ["f'", "b'?"], '⚠ 1 unsichere Note', 'Gelesenes Blatt übernommen'], '✓ Übernommen. Du kannst diesen Tab schliessen und in Notator unter «Klassisch» weiterarbeiten.']);
+    await N.evaluate(() => closeModal()); await N.click('#kl-check'); await N.click('#kl-pop button:has-text("stimmt")'); eq('«✓ stimmt» entfernt die Markierung', await N.evaluate(() => [kl.sc.parts[0].ms[0].v[0][1].q || 0, document.getElementById('kl-check').style.display]), [0, 'none']);
+    await N.close({ runBeforeUnload: false }); await send(); await L.waitForTimeout(4500); eq('ohne offenes Notator: öffnet Notator mit dem Blatt', await L.evaluate(() => typeof kl !== 'undefined' && [window._ntTab, kl.sc.title, localStorage.getItem('notatorKlInbox')]), ['klassisch', 'Tantum', null]);
+    await L.evaluate(() => closeModal()); await L.evaluate(() => { klPlace([{ s: 30, a: 0 }]); window._ntReloadOk = true; }); await L.reload(); await L.waitForTimeout(3000); eq('nach dem Neuladen: gleicher Stand, gleicher Reiter', await L.evaluate(() => [window._ntTab, klSeq(kl.sc.parts[0], 0).length, klIsDirty()]), ['klassisch', 3, true]);
+    eq('keine Fehler', er, []); await ctx.close();
+  }
+
+  console.log('Handy');
+  for (const w of [360, 412]) {
+    const q = await open(w, 880, { isMobile: true, hasTouch: true });
+    const r = await q.evaluate(async S => { delete S.voices; klLoadScore(S, {}); klSetMode('edit'); klSelect(0, 0, 1, 0); await new Promise(r => setTimeout(r, 300)); const P = document.getElementById('kl-pop'), o = { hoch: P.scrollHeight <= P.clientHeight + 1, breit: P.scrollWidth <= P.clientWidth + 1, seite: document.documentElement.scrollWidth <= innerWidth }; const n = klEvGeo(0, 0, 1, 0).e.els[0].getBoundingClientRect(); o.note = n.top >= P.getBoundingClientRect().bottom - 2; return o; }, JSON.parse(JSON.stringify(S)));
+    eq(w + ' px: Notenfenster ohne Scrollen, Note bleibt sichtbar', r, { hoch: true, breit: true, seite: true, note: true }); if (dir) await q.screenshot({ path: path.join(dir, 'klassisch-' + w + '.png') });
+    await q.evaluate(() => { klDeselect(); klNew(); }); await q.waitForTimeout(300); eq(w + ' px: keine Fehler', q.errs, []); await q.context().close();
+  }
+  await b.close(); console.log(bad ? bad + ' fehlgeschlagen' : 'Alles ok.'); process.exit(bad ? 1 : 0);
+})();

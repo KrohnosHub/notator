@@ -132,7 +132,7 @@ function gregEntryNotationEls(entryIdx) {
   const ordinalStart = gregCountNoteBearingNotations(gregEntriesToBody(gregEntries.slice(0, entryIdx), gregClefVal), ctxt);
   const ordinalEnd = gregCountNoteBearingNotations(gregEntriesToBody(gregEntries.slice(0, entryIdx + 1), gregClefVal), ctxt);
   if (ordinalStart == null || ordinalEnd == null || ordinalEnd <= ordinalStart) return [];
-  const els = Array.from(svgEl.querySelectorAll('.ChantNotationElement')).filter(el => !/Clef|Custos/.test(el.getAttribute('class') || ''));
+  const els = gregNotationSvgEls(svgEl);
   const out = []; let ordinal = 0;
   for (let k = 0; k < _gregScore.notations.length; k++) {
     const nt = _gregScore.notations[k];

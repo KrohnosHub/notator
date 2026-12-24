@@ -24,7 +24,7 @@ function clRedo() { clUndoApply(_clUndo.redo, _clUndo.stack, 'Orgel: nichts zu w
 // Tastenkürzel: Strg/⌘+Z rückgängig, Strg/⌘+Y bzw. Strg/⌘+Umschalt+Z wiederholen
 // (Choral oder Orgel, je nach Ansicht), Strg/⌘+S in die Bibliothek speichern.
 document.addEventListener('keydown', e => {
-  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || window._ntTab === 'klassisch') return;   // Klassisch: eigene Tasten
   const k = (e.key || '').toLowerCase();
   if (k === 's') { e.preventDefault(); gregLibSaveCurrent(); return; }
   if (k !== 'z' && k !== 'y') return;

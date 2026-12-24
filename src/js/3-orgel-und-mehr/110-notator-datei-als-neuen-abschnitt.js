@@ -15,6 +15,7 @@ function ntSectionsFromState(state) {
   return [n];
 }
 function ntInsertState(state, label) {
+  if (klIsState(state)) { gregGst('Das ist ein Stück in moderner Notation – es lässt sich nicht in den Choral einfügen (öffnen: «Klassisch»).'); return; }
   if (!state || (!state.entries && !state.sections)) { gregGst('Keine gültige Notator-Datei.'); return; }
   const secs = ntSectionsFromState(state);
   if (typeof gregFixDoubleAsterisk === 'function') secs.forEach(sc => gregFixDoubleAsterisk(sc.entries));
@@ -142,6 +143,7 @@ function ntPdfDialog(ctx) {
       const nm = name.replace(/\.notator$/i, '').trim();
       closeModal();
       if (!nm) return;
+      if (ctx.kl) { klSaveAsName(nm); return; }
       if (gregLibCurrentId != null && nm.toLowerCase() === String(window._ntFileTitle || '').trim().toLowerCase()) gregLibSaveCurrent();
       else gregLibSaveAsName(nm);
       return;
@@ -149,13 +151,13 @@ function ntPdfDialog(ctx) {
     // Speichern unter (.notator auf Drive/Gerät) mit neuem Namen: danach im Stück unter diesem
     // Namen weiterarbeiten (neuer Bibliothekseintrag), wie «Speichern unter» in anderen Programmen
     const nmN = name.replace(/\.notator$/i, '').trim();
-    const renameAfter = K.n && nmN && nmN.toLowerCase() !== String(window._ntFileTitle || '').trim().toLowerCase();
-    const afterN = () => { if (renameAfter) setTimeout(() => gregLibSaveAsName(nmN), 50); };
+    const renameAfter = K.n && nmN && nmN.toLowerCase() !== String((ctx.kl ? kl.file : window._ntFileTitle) || '').trim().toLowerCase();
+    const afterN = () => { if (renameAfter) setTimeout(() => ctx.kl ? klSaveAsName(nmN) : gregLibSaveAsName(nmN), 50); };
     if (ctx.dest === 'drive') {
       // Anmeldung im Klick (Popup), danach Datei erzeugen und hochladen
       gdGetToken(true).then(() => {
         closeModal();
-        ntPdfRun(ctx.kind, blob => { const r = ntPdfToDrive(blob, name, ctx); Promise.resolve(r).then(afterN); return r; });
+        ntPdfRun(ctx.kind, blob => { const r = ntPdfToDrive(blob, name, ctx); Promise.resolve(r).then(afterN); return r; }, ctx.kl);
       }).catch(err => gregGst('Google Drive: ' + err.message));
     } else if (ntFsSupported()) {
       const opts = { suggestedName: name, types: [K.n ? { description: 'Notator-Datei', accept: { 'application/json': ['.notator'] } } : { description: 'PDF-Dokument', accept: { 'application/pdf': ['.pdf'] } }] };
@@ -163,7 +165,7 @@ function ntPdfDialog(ctx) {
       window.showSaveFilePicker(opts).then(h => {
         closeModal();
         ntPdfRun(ctx.kind, blob => h.createWritable().then(w => w.write(blob).then(() => w.close()))
-          .then(() => { gregGst(what + ': ' + h.name); afterN(); }).catch(err => gregGst('Speichern fehlgeschlagen: ' + err.message)));
+          .then(() => { gregGst(what + ': ' + h.name); afterN(); }).catch(err => gregGst('Speichern fehlgeschlagen: ' + err.message)), ctx.kl);
       }).catch(err => { if (err && err.name !== 'AbortError') gregGst('Speichern fehlgeschlagen: ' + err.message); });
     } else {
       closeModal();
@@ -173,18 +175,19 @@ function ntPdfDialog(ctx) {
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);
         gregGst((K.n ? 'Heruntergeladen: ' : 'PDF heruntergeladen: ') + name);
         afterN();
-      });
+      }, ctx.kl);
     }
   };
 }
 
-function ntPdfRun(kind, deliver) {
+function ntPdfRun(kind, deliver, kl_) {
+  if (kind === 'notator' && kl_) { deliver(new Blob([JSON.stringify(klState(), null, 2)], { type: 'application/json' })); klMarkClean(); return; }
   if (kind === 'notator') { const st = gregBuildStateObject(); ntMarkClean(st); deliver(new Blob([JSON.stringify(st, null, 2)], { type: 'application/json' })); return; }
   const t0 = Date.now(); window._ntPdfBusy = t0;
   window._ntPdfDeliver = blob => { window._ntPdfBusy = 0; return deliver(blob); };
   // Läuft die Erzeugung ohne Ergebnis ins Leere, nicht stumm bleiben
   setTimeout(() => { if (window._ntPdfBusy === t0) { window._ntPdfBusy = 0; ntToast('PDF-Erzeugung hat kein Ergebnis geliefert – es wurde nichts gespeichert. Bitte nochmals versuchen.', 'err'); } }, 90000);
-  try { if (kind === 'cl') clExportPDF(); else if (kind === 'mappe') ntMappeBuild(); else gregExportPDF(); }
+  try { if (kind === 'kl') klExportPDF(); else if (kind === 'cl') clExportPDF(); else if (kind === 'mappe') ntMappeBuild(); else gregExportPDF(); }
   catch (e) { window._ntPdfBusy = 0; ntToast('PDF-Fehler: ' + e.message + ' – es wurde nichts gespeichert.', 'err'); }
 }
 

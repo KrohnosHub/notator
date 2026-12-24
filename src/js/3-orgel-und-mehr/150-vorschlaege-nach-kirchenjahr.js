@@ -101,7 +101,7 @@ function ntSuggestShow(dateStr) {
       const r = document.createElement('div'); r.style.cssText = 'display:flex;gap:4px;align-items:center;margin:2px 0';
       const t = mk(it.title + (it.meta.genre ? '  · ' + it.meta.genre : ''), () => { closeModal(); if (it.kind === 'drive') gregLibLoadDrive(it.file); else gregLibLoadEntry(it.id); }, 'flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px', 'Öffnen');
       r.appendChild(t);
-      ['greg', 'cl', 'clacc'].forEach(v => r.appendChild(mk('+ ' + ({ greg: 'Choral', cl: 'Orgel', clacc: 'Begl.' })[v], ev => { m.items.push({ ref, title: it.title, version: v }); ntMappeSetCur(m); ev.target.textContent = '✓'; }, 'font-size:10px;padding:1px 5px', 'Als ' + NT_MAPPE_VERSIONS[v] + ' zur Mappe hinzufügen')));
+      (it.kl ? ['kl'] : ['greg', 'cl', 'clacc']).forEach(v => r.appendChild(mk('+ ' + ({ greg: 'Choral', cl: 'Orgel', clacc: 'Begl.', kl: 'Klassisch' })[v], ev => { m.items.push({ ref, title: it.title, version: v }); ntMappeSetCur(m); ev.target.textContent = '✓'; }, 'font-size:10px;padding:1px 5px', 'Als ' + NT_MAPPE_VERSIONS[v] + ' zur Mappe hinzufügen')));
       box.appendChild(r);
     });
   });

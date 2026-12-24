@@ -180,7 +180,8 @@ async function notenZeigen() {
   const s = gewaehlt, m = s.erg[zeigt], box = $('v-noten');
   $('f-u').classList.toggle('an', zeigt === 'unveraendert'); $('f-g').classList.toggle('an', zeigt === 'geglaettet');
   document.querySelectorAll('#urteil .k').forEach(b => b.classList.toggle('an', b.dataset.u === s.urteil));
-  $('xml').disabled = !(m && m.xml);
+  $('xml').disabled = $('ueb').disabled = !(m && m.xml);
+  const n = lesbar().length; $('ueb-alle').hidden = n < 2; $('ueb-alle').textContent = 'Alle ' + n + ' Seiten übernehmen'; $('ueb-stand').hidden = true;
   $('v-info').textContent = kurz(s) + '. Ober- und Unterstimmen können hintereinander statt übereinander stehen; das ordnet Notator später selbst.';
   if (!m || !m.xml) { box.innerHTML = ''; const d = document.createElement('div'); d.className = 'leer'; d.textContent = /No staffs|No noteheads/.test((m || {}).fehler || '') ? 'Keine Notensysteme gefunden.' : 'Lesen fehlgeschlagen: ' + ((m || {}).fehler || 'unbekannt'); box.append(d); return; }
   try {
@@ -199,6 +200,24 @@ async function notenZeigen() {
 }
 $('f-u').onclick = () => { zeigt = 'unveraendert'; notenZeigen(); };
 $('f-g').onclick = () => { zeigt = 'geglaettet'; notenZeigen(); };
+// ── Übergabe an Notator (Bereich «Klassisch») über die gemeinsame Ablage im Browser; unsichere Noten sind eingefärbt ──
+const ABLAGE = 'notatorKlInbox';
+const beste = s => s === gewaehlt ? zeigt : zahl(s.erg.geglaettet) > zahl(s.erg.unveraendert) ? 'geglaettet' : 'unveraendert';
+const lesbar = () => seiten.filter(s => s.stand === 'gelesen' && (s.erg[beste(s)] || {}).xmlId);
+function mitFarbe(m) {
+  const doc = new DOMParser().parseFromString(m.xmlId, 'application/xml'); doc.querySelectorAll('note').forEach(n => { if (m.versch.has(n.getAttribute('id'))) n.setAttribute('color', '#D97A00'); n.removeAttribute('id'); [...n.childNodes].forEach(c => { if (c.nodeType === 8) c.remove(); }); });
+  return new XMLSerializer().serializeToString(doc);
+}
+function uebergeben(liste) {
+  const st = $('ueb-stand'); st.hidden = false;
+  try { localStorage.setItem(ABLAGE, JSON.stringify({ at: Date.now(), name: liste[0].name.replace(/\.(pdf|png|jpe?g|webp)\b/i, '').replace(/ · Seite 1$/, ''), xml: liste.map(s => mitFarbe(s.erg[beste(s)])) })); }
+  catch (e) { st.textContent = 'Übergabe nicht möglich (' + e.message + '). Bitte «MusicXML speichern» und in Notator unter «Datei › MusicXML öffnen» einlesen.'; return; }
+  st.textContent = 'Übergabe läuft …';
+  // Ein offenes Notator holt das Blatt sofort ab; sonst Notator öffnen
+  setTimeout(() => { let da = null; try { da = localStorage.getItem(ABLAGE); } catch (e) {} if (da) location.href = '../'; else st.textContent = '✓ Übernommen. Du kannst diesen Tab schliessen und in Notator unter «Klassisch» weiterarbeiten.'; }, 1200);
+}
+$('ueb').onclick = () => uebergeben([gewaehlt]);
+$('ueb-alle').onclick = () => uebergeben(lesbar());
 $('xml').onclick = () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([gewaehlt.erg[zeigt].xml], { type: 'application/vnd.recordare.musicxml+xml' }));
   a.download = gewaehlt.name.replace(/[^\wÀ-ÿ .-]+/g, '_') + '.musicxml'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);

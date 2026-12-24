@@ -90,6 +90,7 @@ function clExportPDF() {
 
 let _clResizeTimer = null;
 window.addEventListener('resize', () => {
+  if (window._ntTab === 'klassisch' && gregIsMobileViewport()) { clearTimeout(_clResizeTimer); _clResizeTimer = setTimeout(klRender, 250); return; }
   const p = document.getElementById('classic-panel');
   if (!p || p.style.display === 'none' || clState.width) return;
   clearTimeout(_clResizeTimer);
@@ -105,13 +106,20 @@ function switchTab(tab) {
   if(clp) clp.style.display='none';
   const grp=document.getElementById('greg-panel');
   const be=document.getElementById('tab-editor');
+  const klp=document.getElementById('klassisch-panel'), bkl=document.getElementById('tab-klassisch');
+  if(klp) klp.style.display='none';
+  if (tab !== 'klassisch' && typeof klPopClose === 'function') { kl.sel = null; klPopClose(); }
   const bgr=document.getElementById('tab-greg');
   if(grp) grp.style.display='none';
-  [be,bgr].forEach(x => { if (x) { x.classList.remove('nt-tab-on'); x.style.background=''; x.style.color=''; } });
+  [be,bgr,bkl].forEach(x => { if (x) { x.classList.remove('nt-tab-on'); x.style.background=''; x.style.color=''; } });
   if(tab==='greg'){
     if(grp) grp.style.cssText='display:flex;flex:1;overflow:hidden;flex-direction:column';
     if(bgr) bgr.classList.add('nt-tab-on');
     setTimeout(gregRender, 150);
+  } else if (tab === 'klassisch') {
+    if(klp) klp.style.cssText='display:flex;flex:1;overflow:hidden;flex-direction:column;background:#1a2414';
+    if(bkl) bkl.classList.add('nt-tab-on');
+    klOpen();
   } else {
     // Klassische Orgel-Fassung (abcjs-Notensatz)
     if(clp) clp.style.cssText='display:flex;flex:1;overflow:hidden;flex-direction:column;background:#1a2414';

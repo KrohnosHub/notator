@@ -6,18 +6,18 @@
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdn.jsdelivr.net/npm/verovio@6.5.0/dist/; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://goodgriefgnome.github.io/homrly/models/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; base-uri 'none'; form-action 'none'">
-<title>Notator – Test «Noten lesen» (Klassisch)</title>
+<title>Notator – Noten lesen</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="stil.css">
 </head>
 <body>
 <header>
-  <h1>Noten lesen <span>Notator · Test für «Klassisch»</span></h1>
+  <h1>Noten lesen <span>Notator · für den Bereich «Klassisch»</span></h1>
   <a href="../">zu Notator</a>
 </header>
 <main>
   <section class="start">
-    <p id="erkl">Prüft, ob dein Gerät gedruckte Noten selbst lesen kann. Beim ersten Mal werden rund 175&nbsp;MB geladen, am besten im WLAN. Deine Blätter bleiben auf dem Gerät. Liedtext wird in diesem Test noch nicht gelesen.</p>
+    <p id="erkl">Liest gedruckte Noten in moderner Notation und gibt sie an Notator weiter. Beim ersten Mal werden rund 175&nbsp;MB geladen, am besten im WLAN. Deine Blätter bleiben auf dem Gerät. Liedtext wird noch nicht gelesen.</p>
     <div class="knoepfe">
       <label class="k haupt" id="wahl">PDF oder Bilder wählen<input type="file" id="dateien" accept=".pdf,application/pdf,image/*" multiple></label>
       <button class="k" id="beispiel">Beispiel lesen</button>
@@ -33,8 +33,11 @@
     <div class="leiste">
       <h2 id="v-titel"></h2>
       <div class="gruppe" role="group" aria-label="Lesung"><button class="k" id="f-u">Unverändert</button><button class="k" id="f-g">Geglättet</button></div>
+      <button class="k haupt" id="ueb">In Notator übernehmen</button>
+      <button class="k" id="ueb-alle" hidden></button>
       <button class="k" id="xml">MusicXML speichern</button>
     </div>
+    <p id="ueb-stand" role="status" hidden></p>
     <p id="v-info"></p>
     <div class="paar"><figure><figcaption>Original</figcaption><div class="blatt"><img id="v-bild" alt="Original"></div></figure><figure><figcaption>Gelesen · orange = die beiden Lesungen sind verschieden</figcaption><div class="blatt" id="v-noten"></div></figure></div>
     <div class="leiste"><span>Dein Urteil:</span><div class="gruppe" id="urteil" role="group" aria-label="Urteil"><button class="k" data-u="gut">Gut</button><button class="k" data-u="brauchbar">Brauchbar mit Korrekturen</button><button class="k" data-u="unbrauchbar">Unbrauchbar</button></div></div>

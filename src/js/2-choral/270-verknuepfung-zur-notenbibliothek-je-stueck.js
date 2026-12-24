@@ -436,6 +436,7 @@ setTimeout(function(){
   gregUpdateMoraUI();
   ntPinchZoom('greg-canvas-wrap', 'greg-mobile-scale-outer', 'greg');
   ntPinchZoom('cl-score-wrap', 'cl-score', 'cl');
+  ntPinchZoom('kl-score-wrap', 'kl-score', 'kl');
   // Bearbeitungsfenster folgt der Note beim Scrollen
   document.getElementById('greg-canvas-wrap')?.addEventListener('scroll', () => { gregEditPopPlace(); gregSylInlineClose(true); }, { passive: true });
   window.addEventListener('resize', () => gregEditPopPlace());

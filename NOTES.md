@@ -1,4 +1,4 @@
-# Notator – Stand Build 490 (23.12.2026)
+# Notator – Stand Build 491 (24.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -6,11 +6,18 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 
 ## Aufbau
 
-- Code in `src/` (CSS, `body.html`, JS in `1-start/`, `2-choral/`, `3-orgel-und-mehr/`, `vendor/exsurge.js`); `python3 build.py` erzeugt `index.html`.
+- Code in `src/` (CSS, `body.html`, JS in `1-start/`, `2-choral/`, `3-orgel-und-mehr/`, `4-klassisch/`, `vendor/exsurge.js`); `python3 build.py` erzeugt `index.html`.
 - Tests: `tests/xss.test.js`, `tests/csp.test.js`, `tests/gd-core.test.js`, `tests/silbentrennung.test.js`, `tests/pdf-geometrie.test.js`, `tests/begleitsatz.test.js`, `tests/visual/run.js` (Bildvergleich), `tests/noh.test.js` (NOH), `tests/gregobase-stichprobe.test.js` (324 GregoBase-Stücke); GitHub Action «Tests» bei jedem Push.
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 491 (24.12.2026)
+- **Neuer Reiter «Klassisch»** für Stücke in moderner Notation, 1–4 Stimmen auf höchstens zwei Systemen (`src/js/4-klassisch/`): Noten per Klick oder Taste setzen, Klick auf eine Note öffnet das Notenfenster, Ziehen ändert die Tonhöhe, Einfügemarke, Bereich kopieren, rückgängig. Triolen, Bögen, Fermate, Wiederholung, Abschnitte, Takte neu einteilen, Transponieren, mehrere Strophen, «Text zuerst».
+- Wiedergabe mit Mitlesen, ab Stelle, Anfangstöne; Tempo je Stück, Stimmen einzeln stumm. PDF, Teilen, Bibliothek (Filter «Notation»), Mappe, MusicXML lesen und schreiben.
+- Notenleser (`klassisch-test/`): «In Notator übernehmen» gibt das gelesene Blatt weiter; unsichere Noten sind orange, «⚠» springt von Stelle zu Stelle.
+- Choral, Fehlerbehebung: Bearbeitete Note war nach einem Custos im Text (Antiphon nach jedem Psalmvers) oder einem Schlüsselwechsel falsch markiert. Test `tests/markierung.test.js`.
+- Kopfzeile am Handy: drei Reiter ohne Bildzeichen und Namenszug.
 
 ## Testseite «Klassisch» (24.12.2026, kein Build)
 - `klassisch-test/`: prüft, ob PC und Tablet gedruckte Noten in moderner Notation selbst lesen können (homr im Browser). Nicht mit der App verlinkt. Hintergrund: `docs/WISSEN.md` 4c.
