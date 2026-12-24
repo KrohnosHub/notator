@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const VEROVIO = 'https://cdn.jsdelivr.net/npm/verovio@6.5.0/dist/verovio-toolkit-wasm.js';
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-const BREITE = 3400, MAX_SEITEN = 6;
+const BREITE = 3400;
 const FASSUNG = { unveraendert: 'Unverändert', geglaettet: 'Geglättet' };
 const seiten = [];               // {id, name, holen, bild, stand, erg:{unveraendert, geglaettet}, urteil}
 let laeuft = false, gewaehlt = null, zeigt = 'unveraendert', worker = null, warte = null, info = null, speicher = 0, tk = null;
@@ -36,8 +36,7 @@ async function dateienAufnehmen(files) {
       if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
         if (!window.pdfjsLib) { await skript(PDFJS + 'pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; }
         const doc = await pdfjsLib.getDocument({ data: await f.arrayBuffer(), isEvalSupported: false }).promise;
-        for (let i = 1; i <= Math.min(doc.numPages, MAX_SEITEN); i++) aufnehmen(f.name.replace(/\.pdf$/i, '') + (doc.numPages > 1 ? ' · S. ' + i : ''), () => pdfSeite(doc, i));
-        if (doc.numPages > MAX_SEITEN) fehler('«' + f.name + '»: Nur die ersten ' + MAX_SEITEN + ' Seiten werden gelesen.');
+        for (let i = 1; i <= doc.numPages; i++) aufnehmen(f.name.replace(/\.pdf$/i, '') + (doc.numPages > 1 ? ' · S. ' + i : ''), () => pdfSeite(doc, i));
       } else aufnehmen(f.name, () => bildSeite(f));
     } catch (e) { fehler('«' + f.name + '» lässt sich nicht öffnen.'); }
   }
@@ -210,7 +209,7 @@ function mitFarbe(m) {
 }
 function uebergeben(liste) {
   const st = $('ueb-stand'); st.hidden = false;
-  try { localStorage.setItem(ABLAGE, JSON.stringify({ at: Date.now(), name: liste[0].name.replace(/\.(pdf|png|jpe?g|webp)\b/i, '').replace(/ · Seite 1$/, ''), xml: liste.map(s => mitFarbe(s.erg[beste(s)])) })); }
+  try { localStorage.setItem(ABLAGE, JSON.stringify({ at: Date.now(), name: liste[0].name.replace(/\.(pdf|png|jpe?g|webp)\b/i, '').replace(/ · S\. \d+$/, ''), xml: liste.map(s => mitFarbe(s.erg[beste(s)])) })); }
   catch (e) { st.textContent = 'Übergabe nicht möglich (' + e.message + '). Bitte «MusicXML speichern» und in Notator unter «Datei › MusicXML öffnen» einlesen.'; return; }
   st.textContent = 'Übergabe läuft …';
   // Ein offenes Notator holt das Blatt sofort ab; sonst Notator öffnen
