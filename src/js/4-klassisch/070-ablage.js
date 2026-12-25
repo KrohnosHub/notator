@@ -73,7 +73,7 @@ function klFileMenu(btn) {
     ['✚ Neues Stück', 'Neues Stück in moderner Notation', klNew], ['📂 Öffnen · Bibliothek …', 'Stück aus der Bibliothek, einem Drive-Ordner oder vom Gerät öffnen', () => gregLibShowModal()], ['💾 Speichern unter …', 'Unter neuem Namen speichern', klSaveUnder],
     ['🕘 Frühere Fassungen …', 'Ältere Fassungen aus Google Drive (etwa 30 Tage)', () => ntRevisionsShow()], ['🏷 Einordnen …', 'Kirchenjahr, Gattung und Tags für die Bibliothek', klEditMeta], null,
     ['📄 Noten aus PDF oder Bild lesen …', 'Öffnet den Notenleser; das gelesene Blatt kommt danach hierher', klOmrOpen], ['📥 MusicXML öffnen …', 'Noten aus MuseScore, Sibelius, Finale usw. (.musicxml, .mxl)', klXmlFile]].concat(kl.sc.blatt ? [['📝 Liedtext vom Blatt lesen …', 'Liest den Text des zuletzt gelesenen Blatts per KI und verteilt ihn auf die Noten', klTextLesenDialog]] : [], [null,
-    ['↓ PDF …', '', () => ntPdfSave('kl')], ['⬇ MusicXML', 'Für andere Notenprogramme', klXmlDownload], ['🔗 Teilen …', '', () => ntShareShow('kl')], null, ['📑 Mappe …', 'Gottesdienst-Mappe: mehrere Stücke zu einem PDF', () => ntMappeShow()], ['⌨ Tastenkürzel', '', klHelp],
+    ['↓ PDF …', '', () => ntPdfSave('kl')], ['⬇ MusicXML', 'Für andere Notenprogramme', klXmlDownload], ['🔗 Teilen …', '', () => ntShareShow('kl')], null, ['📑 Mappe …', 'Gottesdienst-Mappe: mehrere Stücke zu einem PDF', () => ntMappeShow()], ['⌨ Tastenkürzel', '', klHelp], ['🩺 Protokoll …', 'Angaben zu den letzten Leseläufen für die Fehlersuche', klLogDialog],
   ]));
 }
 function klSetMode(m) {
@@ -93,12 +93,12 @@ function klOpen() {
 // ── Notenleser (eigene Seite, eigene Lizenz): übergibt das gelesene Blatt als MusicXML über die gemeinsame Ablage im Browser ──
 const KL_INBOX = 'notatorKlInbox';
 function klOmrOpen() {
-  showModal('📄 Noten aus PDF oder Bild lesen', 'Der Notenleser öffnet sich in einem eigenen Tab. Dort Blatt wählen, lesen lassen und «In Notator übernehmen» drücken – das Stück erscheint dann hier.\n\nGelesen werden Noten, Pausen, Schlüssel und Vorzeichen; den Liedtext liest Notator danach auf Wunsch per KI. Die Notenerkennung läuft auf diesem Gerät; beim ersten Mal werden rund 160 MB geladen. Die Noten danach bitte mit dem Original vergleichen.', [
+  showModal('📄 Noten aus PDF oder Bild lesen', 'Der Notenleser öffnet sich in einem eigenen Tab. Dort Blatt wählen, lesen lassen und «In Notator übernehmen» drücken – das Stück erscheint dann hier.\n\nGelesen werden Noten, Pausen, Schlüssel und Vorzeichen; den Liedtext liest Notator danach auf Wunsch per KI. Die Notenerkennung läuft auf diesem Gerät; beim ersten Mal werden rund 100 MB geladen. Die Noten danach bitte mit dem Original vergleichen.', [
     { label: 'Notenleser öffnen', fn: () => { closeModal(); window.open('klassisch-test/#notator', 'notator-notenleser'); } }, { label: 'Abbrechen', fn: closeModal } ]);
 }
 function klInboxCheck() {
   let raw = null; try { raw = localStorage.getItem(KL_INBOX); if (raw) localStorage.removeItem(KL_INBOX); } catch (e) {} if (!raw) return;
-  try { const r = JSON.parse(raw); const xs = r && (Array.isArray(r.xml) ? r.xml : [r.xml]).filter(x => typeof x === 'string'); if (!xs || !xs.length || !(Date.now() - r.at < 864e5)) return; window._ntIncomingHandled = true; closeModal(); if (window._ntTab !== 'klassisch') switchTab('klassisch'); klImportXmlText(xs, klTxt(r.name, 200), true, typeof r.blatt === 'string' ? r.blatt : '').catch(e => showModal('Notenleser', 'Gelesenes Blatt nicht übernommen: ' + e.message)); } catch (e) { klGst('Gelesenes Blatt nicht übernommen: ' + e.message); }
+  try { const r = JSON.parse(raw); const xs = r && (Array.isArray(r.xml) ? r.xml : [r.xml]).filter(x => typeof x === 'string'); if (!xs || !xs.length || !(Date.now() - r.at < 864e5)) return; klLogLeser(); window._ntIncomingHandled = true; closeModal(); if (window._ntTab !== 'klassisch') switchTab('klassisch'); klImportXmlText(xs, klTxt(r.name, 200), true, typeof r.blatt === 'string' ? r.blatt : '').catch(e => showModal('Notenleser', 'Gelesenes Blatt nicht übernommen: ' + e.message)); } catch (e) { klGst('Gelesenes Blatt nicht übernommen: ' + e.message); }
 }
 window.addEventListener('storage', e => { if (e.key === KL_INBOX && e.newValue) klInboxCheck(); });
 

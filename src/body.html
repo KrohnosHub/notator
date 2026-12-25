@@ -39,7 +39,7 @@
           <span style="flex-basis:100%;color:#6b8a60;font-size:9px">Die Textzeilen der gewählten PDF-Seiten gehen zur Texterkennung an Anthropic (KI). Bitte keine vertraulichen Unterlagen wählen.</span>
         </div>
         <span title="Anthropic API-Key: console.anthropic.com → API Keys">&#128273; API-Key</span>
-        <input type="password" id="greg-api-key" placeholder="eigener API-Key" title="Anthropic API-Key für PDF-Bilderkennung" data-oninput="ntApiKeyChanged()" style="flex:1 1 140px;min-width:120px;font-size:11px;padding:2px 5px;background:#0a1406;color:#c0d890;border:1px solid #3a4a30;outline:none">
+        <input type="password" id="greg-api-key" autocomplete="new-password" placeholder="eigener API-Key" title="Anthropic API-Key für PDF-Bilderkennung" data-oninput="ntApiKeyChanged()" style="flex:1 1 140px;min-width:120px;font-size:11px;padding:2px 5px;background:#0a1406;color:#c0d890;border:1px solid #3a4a30;outline:none">
         <label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap" title="Key in diesem Browser speichern und bei «PDF lesen» automatisch verwenden. Ausschalten löscht den gespeicherten Key."><input type="checkbox" id="greg-api-key-save" data-onchange="ntApiKeyChanged()"> merken</label>
         <button class="b" data-onclick="ntKiChoosePdf()" style="font-size:10px;padding:2px 8px;background:#3d6b35;color:#fff;border-color:#3d6b35" title="PDF-Datei wählen und einlesen">&#128196; PDF wählen …</button>
         <button class="b" data-onclick="gregPdfReadRow(false)" style="font-size:10px;padding:2px 6px" title="Zuklappen">&#10005;</button>

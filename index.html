@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-mVpObBPJrVncs1jRRFPst3ZnBfT7fEXcezTKSFH6HRo=' 'sha256-eBkuxeg2mcYnQQA/5gFOVUQ7K3AV5FDlmVZQeverET8=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-hf7emrGdOEItTOt7PZ6FJlc5s2Bsqcc7kGZNTigYcho=' 'sha256-wutJ6ILfcz+K/unHf8KENGsfS7Iu9X2roUCGVZ2R7fc='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-mVpObBPJrVncs1jRRFPst3ZnBfT7fEXcezTKSFH6HRo=' 'sha256-83lyrzhwe1JubVJ08Bm+WixgG8HM/EU4Ayj2/7/RvT0=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-hf7emrGdOEItTOt7PZ6FJlc5s2Bsqcc7kGZNTigYcho=' 'sha256-ic+QKHadl0ac6tDIloAW/luPdtHSJT+iZBTtSEq9E6c='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -491,7 +491,7 @@ body.nt-paper #greg-sections-container > [id^="greg-secbox-"]{width:calc(100% + 
           <span style="flex-basis:100%;color:#6b8a60;font-size:9px">Die Textzeilen der gewählten PDF-Seiten gehen zur Texterkennung an Anthropic (KI). Bitte keine vertraulichen Unterlagen wählen.</span>
         </div>
         <span title="Anthropic API-Key: console.anthropic.com → API Keys">&#128273; API-Key</span>
-        <input type="password" id="greg-api-key" placeholder="eigener API-Key" title="Anthropic API-Key für PDF-Bilderkennung" data-oninput="ntApiKeyChanged()" style="flex:1 1 140px;min-width:120px;font-size:11px;padding:2px 5px;background:#0a1406;color:#c0d890;border:1px solid #3a4a30;outline:none">
+        <input type="password" id="greg-api-key" autocomplete="new-password" placeholder="eigener API-Key" title="Anthropic API-Key für PDF-Bilderkennung" data-oninput="ntApiKeyChanged()" style="flex:1 1 140px;min-width:120px;font-size:11px;padding:2px 5px;background:#0a1406;color:#c0d890;border:1px solid #3a4a30;outline:none">
         <label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap" title="Key in diesem Browser speichern und bei «PDF lesen» automatisch verwenden. Ausschalten löscht den gespeicherten Key."><input type="checkbox" id="greg-api-key-save" data-onchange="ntApiKeyChanged()"> merken</label>
         <button class="b" data-onclick="ntKiChoosePdf()" style="font-size:10px;padding:2px 8px;background:#3d6b35;color:#fff;border-color:#3d6b35" title="PDF-Datei wählen und einlesen">&#128196; PDF wählen …</button>
         <button class="b" data-onclick="gregPdfReadRow(false)" style="font-size:10px;padding:2px 6px" title="Zuklappen">&#10005;</button>
@@ -6379,7 +6379,14 @@ const ntKi = { da: false, geprueft: 0, stand: null, busy: false };
 
 function ntKiToken() { try { const t = JSON.parse(sessionStorage.getItem(NT_KI_TOKEN) || 'null'); return t && t.exp > Date.now() + 60000 ? t.token : ''; } catch (e) { return ''; } }
 function ntKiForget() { ntKi.stand = null; try { sessionStorage.removeItem(NT_KI_TOKEN); } catch (e) {} }
-function ntKiOwnKey() { return (document.getElementById('greg-api-key') || { value: '' }).value.trim() || ntApiKeySaved(); }
+// Nur, was wie ein Anthropic-Key aussieht: Passwortverwaltungen füllen das Feld sonst mit irgendeinem Passwort (Build 496)
+const ntKeyOk = k => /^sk-[\w-]{3,}$/.test(k || '');
+function ntKiOwnKey() { return [(document.getElementById('greg-api-key') || { value: '' }).value.trim(), ntApiKeySaved()].find(ntKeyOk) || ''; }
+// Eigenen Key übernehmen (Feld im Choral, auf Wunsch gemerkt) bzw. einen ungültigen vergessen
+function ntKiSetKey(k, merken) {
+  const f = document.getElementById('greg-api-key'), cb = document.getElementById('greg-api-key-save'); if (f) f.value = k; if (cb) cb.checked = !!(k && merken);
+  try { if (k && merken) localStorage.setItem(NT_API_KEY_LS, k); else localStorage.removeItem(NT_API_KEY_LS); } catch (e) {} ntKiShow();
+}
 // Zugang für pgReadText: eigener Key (Text), sonst {ki: Token}, sonst null
 function ntKiAccess() { const k = ntKiOwnKey(); if (k) return k; const t = ntKi.da && ntKiToken(); return t ? { ki: t } : null; }
 
@@ -8060,7 +8067,8 @@ async function pgKiAnfrage(apiKey, b64, prompt, schema) {
   if (!resp.ok) {
     let msg = ''; try { msg = (await resp.json()).error.message; } catch (e) { /* kein JSON */ }
     if (proxy && resp.status === 401) { ntKiForget(); ntKiShow(); }
-    throw new Error(proxy && msg ? msg : 'KI-Fehler ' + resp.status + (msg ? ': ' + msg : ''));
+    const e = new Error(proxy && msg ? msg : resp.status === 401 ? 'Der API-Key ist ungültig – bitte prüfen und neu eingeben.' : 'KI-Fehler ' + resp.status + (msg ? ': ' + msg : ''));
+    e.status = resp.status; e.zugang = resp.status === 401 || resp.status === 403; throw e;
   }
   const r = await resp.json();
   if (r.notator && ntKi.stand) { Object.assign(ntKi.stand, r.notator); ntKiShow(); }
@@ -9918,7 +9926,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '495';
+const NOTATOR_BUILD_ID = '496';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -24500,9 +24508,15 @@ function klPartAbc(sc, pi, lines, o) {
 }
 
 const KL_FONT = '"Palatino Linotype", Palatino, serif ';
-function klAbcOpts(width) {
+// Schriftgrösse, bei der ein Titel auf das Blatt passt (abcjs bricht Titel nicht um, zu lange waren links und rechts abgeschnitten)
+let _klTitelCtx = null;
+function klTitelPt(text, pt, width) {
+  if (!text) return pt; _klTitelCtx = _klTitelCtx || document.createElement('canvas').getContext('2d'); _klTitelCtx.font = '100px ' + KL_FONT;
+  return Math.max(6, Math.min(pt, Math.floor(0.96 * width / (_klTitelCtx.measureText(text).width / 100 * 4 / 3) * 2) / 2));
+}
+function klAbcOpts(width, titel, unter) {
   return { add_classes: true, staffwidth: width, paddingleft: 10, paddingright: 10, paddingtop: 10, paddingbottom: 6,
-    format: { titlefont: KL_FONT + '19', subtitlefont: KL_FONT + '13', composerfont: KL_FONT + '12 italic', vocalfont: KL_FONT + '2.25', wordsfont: KL_FONT + '14', annotationfont: KL_FONT + '12 italic', measurefont: KL_FONT + '10 italic', stretchlast: 0.6 } };
+    format: { titlefont: KL_FONT + klTitelPt(titel, 19, width), subtitlefont: KL_FONT + klTitelPt(unter, 13, width), composerfont: KL_FONT + '12 italic', vocalfont: KL_FONT + '2.25', wordsfont: KL_FONT + '14', annotationfont: KL_FONT + '12 italic', measurefont: KL_FONT + '10 italic', stretchlast: 0.6 } };
 }
 
 // Natürliche Breite jedes Takts (einmal ohne Umbruch gesetzt) → Zeilen so wählen, dass alle etwa gleich voll sind
@@ -24557,7 +24571,8 @@ function klDraw(host, sc, o) {
     const lk = (host.id || '-') + '|' + pi; let lay = _klLay.get(lk) || {}, t, g, tr, plan;
     for (let n = 0; n < 4; n++) {
       const r = klPartAbc(sc, pi, lines, { ghost: real, lay });
-      t = ABCJS.renderAbc(div, r.abc, klAbcOpts(o.width))[0]; div.style.height = 'auto';
+      const ti = (pi ? [sc.parts[pi].t] : [sc.title, sc.sub, sc.parts[0].t]).map(x => klAbcText(x)).filter(Boolean);
+      t = ABCJS.renderAbc(div, r.abc, klAbcOpts(o.width, ti[0], ti.slice(1).sort((a, b) => b.length - a.length)[0]))[0]; div.style.height = 'auto';
       const svg = div.querySelector('svg'); if (!svg) return;
       svg.querySelectorAll('.abcjs-lyric').forEach(x => x.remove()); svg.querySelectorAll('.abcjs-annotation').forEach(x => { if (x.textContent.indexOf(KL_WCH) >= 0) x.remove(); });
       g = klGeometry(sc, pi, t, r, svg, lines); klTidy(sc, g); tr = klTextTracks(sc, g); plan = klTextPlan(sc, g, tr, lay);
@@ -25687,7 +25702,20 @@ function klXmlImport(text) {
   });
   let L = Array.from(streams.values()).filter(s => s.n);
   if (!L.length) throw new Error('In der Datei stehen keine Noten.');
-  // Notenleser: ein System mit vielen Doppelgriffen, daneben einzelne Noten als eigene Stimme – diese gehören zu den Einzelnoten an derselben Stelle
+  // Notenleser: Oft liest er beide Stimmen eines Systems als Doppelgriffe und nur einzelne Noten als zweite Stimme. Auf jedem System mit
+  // überwiegend Doppelgriffen kommen deshalb alle Stimmen in eine (jede Note an den Ton, der an ihrer Stelle klingt); getrennt wird danach.
+  const gelesen = !!root.querySelector('note[ort]');
+  if (gelesen) Array.from(new Set(L.map(s => s.pi + '|' + s.staff))).forEach(id => {
+    const V = L.filter(s => s.pi + '|' + s.staff === id).sort((a, b) => b.n - a.n), o = V[0], ns = [].concat(...o.ms.filter(Boolean)).filter(x => x.l[0].p);
+    if (V.length < 2 || ns.filter(x => x.l[0].p.length > 1).length < ns.length * 0.3) return;
+    V.slice(1).forEach(s => s.ms.forEach((m, i) => (m || []).forEach(x => {
+      const t = x.l[0]; if (!t.p) return; const l = o.ms[i] = o.ms[i] || [], len = q => q.l.reduce((a, e) => a + klLen(e), 0), y = l.find(q => q.on === x.on && q.l[0].p) || l.find(q => q.l[0].p && q.on < x.on && q.on + len(q) > x.on);
+      if (y) { y.l.forEach(e => { t.p.forEach(z => { if (!e.p.some(w => w.s === z.s)) e.p.push(Object.assign({}, z)); }); e.p.sort((a, b) => klMidi(a.s, a.a) - klMidi(b.s, b.a)); }); if (t.q || y.on !== x.on || y.l[0].p.length > 2) y.l[0].q = 1; return; }
+      const r = l.findIndex(q => !q.l[0].p && q.on <= x.on && q.on + len(q) > x.on); if (r >= 0) l.splice(r, 1); t.q = 1; l.push(x);        // dort steht sonst nichts oder eine Pause
+    })));
+    L = L.filter(s => s === o || !V.includes(s));
+  });
+  // Dasselbe bei anderen Dateien nur, wenn jede einzelne Note genau zu einer Einzelnote passt – diese gehören zu den Einzelnoten an derselben Stelle
   L.slice().forEach(s => {
     const o = L.find(x => x !== s && x.pi === s.pi && x.staff === s.staff); if (!o || !L.includes(s) || L.filter(x => x.pi === s.pi && x.staff === s.staff).length !== 2 || s.n > o.n) return;
     const all = x => [].concat(...x.ms.filter(Boolean)), ns = all(o).filter(x => x.l[0].p), few = [];
@@ -25702,8 +25730,9 @@ function klXmlImport(text) {
   // Zwei Stimmen als Doppelgriffe auf einem System: in Ober- und Unterstimme trennen
   L = [].concat(...L.map(s => {
     const ns = [].concat(...s.ev).filter(e => e.p), alone = L.filter(x => x.pi === s.pi && x.staff === s.staff).length === 1;
-    if (!alone || ns.filter(e => e.p.length === 2).length < ns.length * 0.5 || ns.some(e => e.p.length > 2) || L.length > 3) return [s];
-    const cut = up => Object.assign({}, s, { vc: s.vc + (up ? 'a' : 'b'), ev: s.ev.map(m => m.map(e => { const c = JSON.parse(JSON.stringify(e)); if (c.p) c.p = [up ? c.p[c.p.length - 1] : c.p[0]]; if (!up) { delete c.ly; delete c.an; delete c.fm; } return c; })) });
+    const mehr = ns.filter(e => e.p.length > 2).length, zwei = ns.filter(e => e.p.length > 1).length;
+    if (!alone || zwei < ns.length * (gelesen ? 0.3 : 0.5) || (gelesen ? mehr > ns.length * 0.4 : mehr) || L.length > 3) return [s];
+    const cut = up => Object.assign({}, s, { vc: s.vc + (up ? 'a' : 'b'), ev: s.ev.map(m => m.map(e => { const c = JSON.parse(JSON.stringify(e)); if (c.p) { c.p = up ? c.p.slice(-1) : c.p.slice(0, Math.max(1, c.p.length - 1)); if (c.p.length > 1) c.q = 1; } if (!up) { delete c.ly; delete c.an; delete c.fm; } return c; })) });
     return [cut(true), cut(false)];
   }));
   if (L.length > 4) { hints.add('Die Datei hat ' + L.length + ' Stimmen – übernommen sind die vier mit den meisten Noten.'); const keep = new Set(L.slice().sort((a, b) => b.n - a.n).slice(0, 4)); L = L.filter(s => keep.has(s)); }
@@ -25811,15 +25840,39 @@ function klXmlFile() {
   i.onchange = () => { const f = i.files[0]; if (!f) return; f.arrayBuffer().then(b => new Uint8Array(b)[0] === 0x50 && new Uint8Array(b)[1] === 0x4b ? klUnzipXml(b) : klDecodeXml(b)).then(t => klImportXmlText(t, f.name.replace(/\.(musicxml|xml|mxl)$/i, ''))).catch(e => showModal('MusicXML', 'Nicht lesbar: ' + e.message)); };
   i.click();
 }
+// Seiten zu einem Stück: gleiche Besetzung für alle (so viele Stimmen je System wie auf der vollsten Seite), jede Stimme bleibt auf ihrem System
+function klSeitenVereinen(L) {
+  const unten = L.some(q => q.voices.some(v => v.st === 1)), st = q => q.voices.map(v => unten && q.voices.every(x => !x.st) && v.clef === 'bass' ? 1 : v.st), n = [0, 1].map(k => Math.max(0, ...L.map(q => st(q).filter(x => x === k).length)));
+  while (n[0] + n[1] > 4) n[n[0] > n[1] ? 0 : 1]--;
+  const passt = q => [0, 1].every(k => st(q).filter(x => x === k).length === n[k]), b = L.find(passt), set = { '2,2': 'satb', '2,1': 'sab', '1,1': 'sb', '2,0': 'sa', '1,0': 's1' }[n.join()];
+  const r = Object.assign({}, L[0], { parts: [], set: b ? b.set : set || L[0].set, voices: b ? b.voices.map((v, i) => Object.assign({}, v, { st: st(b)[i] })) : set ? KL_SETS[set].v.map(klVoice) : null });
+  if (!r.voices) { r.voices = []; [0, 1].forEach(k => { const v = [].concat(...L.map(q => q.voices.filter((_, i) => st(q)[i] === k))); for (let i = 0; i < n[k]; i++) r.voices.push({ n: 'Stimme ' + (r.voices.length + 1), k: String(r.voices.length + 1), st: k, clef: (v[0] || {}).clef || (k ? 'bass' : 'treble'), stem: n[k] < 2 ? 'auto' : i ? 'down' : 'up' }); }); }
+  L.forEach(q => {
+    const s = st(q), ziel = q.voices.map((_, v) => { const k = s.slice(0, v).filter(x => x === s[v]).length, o = r.voices.map((x, i) => i).filter(i => r.voices[i].st === s[v]); return o[Math.min(k + (s[v] ? Math.max(0, o.length - s.filter(x => x === 1).length) : 0), o.length - 1)]; });   // unten zuerst der Bass
+    q.parts.forEach(p => r.parts.push(Object.assign({}, p, { ms: p.ms.map(m => { const v = r.voices.map(() => []); m.v.forEach((e, i) => { if (!v[ziel[i]].length) v[ziel[i]] = e; }); return Object.assign({}, m, { v }); }) })));
+  });
+  return r;
+}
+const klKoepfe = sc => sc.parts.reduce((a, p) => a + p.ms.reduce((b, m) => b + m.v.reduce((c, v) => c + v.reduce((d, e) => d + (e.p ? e.p.length : 0), 0), 0), 0), 0);
 // text: eine Datei oder mehrere Seiten (weitere Seiten werden als Abschnitte angehängt)
 function klImportXmlText(text, name, read, blatt) {
-  let r; try { const l = [].concat(text).map(klXmlImport); l.forEach((x, i) => { if (i) x.score.parts.forEach(p => p.ms.forEach(m => m.v.forEach(v => v.forEach(e => { if (e.xp) e.xp[0] = i; })))); }); r = l[0]; l.slice(1).forEach(x => { if (x.score.voices.length > r.score.voices.length) { x.score.parts = r.score.parts.concat(x.score.parts); x.score.title = r.score.title; r.score = x.score; } else r.score.parts.push(...x.score.parts); r.hints = Array.from(new Set(r.hints.concat(x.hints))); }); if (blatt) r.score.blatt = blatt; r.score = klNorm(r.score); } catch (e) { return Promise.reject(e); }
+  let r; const log = [];
+  try {
+    const l = [].concat(text).map((t, i) => { try { const x = klXmlImport(t); log.push({ seite: i + 1, gelesen: (t.match(/<pitch>/g) || []).length, koepfe: klKoepfe(x.score), stimmen: x.score.voices.map(v => v.k + v.st).join(' '), abschnitte: x.score.parts.length, takte: x.score.parts.reduce((a, p) => a + p.ms.length, 0), hinweise: x.hints }); return x; } catch (e) { log.push({ seite: i + 1, fehler: e.message }); if (![].concat(text)[1]) throw e; return null; } });
+    // eine Seite ohne Noten darf den Rest nicht verhindern; die Seitennummer im Blatt bleibt
+    l.forEach((x, i) => { if (x) x.score.parts.forEach(p => p.ms.forEach(m => m.v.forEach(v => v.forEach(e => { if (e.xp) e.xp[0] = i; })))); });
+    const da = l.filter(Boolean); if (!da.length) throw new Error('Auf keiner Seite stehen Noten.');
+    r = { score: da.length > 1 ? klSeitenVereinen(da.map(x => x.score)) : da[0].score, hints: Array.from(new Set([].concat(...da.map(x => x.hints)))) };
+    const leer = log.filter(x => x.fehler).map(x => x.seite); if (leer.length) r.hints.unshift((leer.length > 1 ? 'Die Seiten ' : 'Die Seite ') + leer.join(', ') + ' liess' + (leer.length > 1 ? 'en' : '') + ' sich nicht übernehmen.');
+    if (blatt) r.score.blatt = blatt; const vor = klKoepfe(r.score); r.score = klNorm(r.score); const weg = vor - klKoepfe(r.score); if (weg > 0) r.hints.unshift(weg + ' Noten liessen sich nicht übernehmen (zu viele Abschnitte oder Töne).');
+    if (read) klLog('uebernahme', { name, blatt: blatt || '', seiten: log, stimmen: r.score.voices.map(v => v.k + v.st).join(' '), koepfe: klKoepfe(r.score), hinweise: r.hints });
+  } catch (e) { if (read) klLog('uebernahme', { name, seiten: log, fehler: e.message }); return Promise.reject(e); }
   return klConfirmDiscard().then(ok => {
     if (!ok) return false; if (!r.score.title) r.score.title = klTxt(name, 200);
     klLoadScore(r.score, {}); kl.base = null; klSetMode(read || !ntStartsInView() ? 'edit' : 'view'); klScheduleAutosave();
     let n = 0, q = 0; r.score.parts.forEach(p => p.ms.forEach(m => m.v.forEach(v => v.forEach(e => { if (e.p) n++; if (e.q) q++; }))));
     klGst('Eingelesen: ' + n + ' Noten, ' + r.score.voices.length + ' Stimme(n) – noch nicht gespeichert.');
-    if (r.hints.length || read) showModal(read ? 'Gelesenes Blatt übernommen' : 'MusicXML eingelesen', [read ? n + ' Noten. ' + (q ? q + ' davon sind unsicher und orange markiert: Der Knopf «⚠» oben springt von Stelle zu Stelle.' : 'Beide Lesungen stimmen überein.') + ' Bitte mit dem Original vergleichen, auch die nicht markierten Noten. ' + (blatt ? 'Als Nächstes kann Notator den Liedtext vom Blatt lesen.' : 'Den Text ergänzt du unter «Text …».') : ''].concat(r.hints).filter(Boolean).join('\n\n'), read && blatt ? [{ label: '📝 Liedtext lesen …', fn: () => { closeModal(); klTextLesenDialog(); } }, { label: 'Später', fn: closeModal }] : undefined);
+    if (r.hints.length || read) showModal(read ? 'Gelesenes Blatt übernommen' : 'MusicXML eingelesen', [read ? (log.length > 1 ? log.length + ' Seiten, ' : '') + Math.min(klKoepfe(r.score), log.reduce((a, x) => a + (x.gelesen || 0), 0)) + ' Noten. ' + (q ? q + ' Stellen sind unsicher und orange markiert: Der Knopf «⚠» oben springt von Stelle zu Stelle.' : 'Keine Note gilt als unsicher.') + ' Bitte mit dem Original vergleichen, auch die nicht markierten Noten. ' + (blatt ? 'Als Nächstes kann Notator den Liedtext vom Blatt lesen.' : 'Den Text ergänzt du unter «Text …».') : ''].concat(r.hints).filter(Boolean).join('\n\n'), read && blatt ? [{ label: '📝 Liedtext lesen …', fn: () => { closeModal(); klTextLesenDialog(); } }, { label: 'Später', fn: closeModal }] : undefined);
     return true;
   });
 }
@@ -25901,7 +25954,7 @@ function klFileMenu(btn) {
     ['✚ Neues Stück', 'Neues Stück in moderner Notation', klNew], ['📂 Öffnen · Bibliothek …', 'Stück aus der Bibliothek, einem Drive-Ordner oder vom Gerät öffnen', () => gregLibShowModal()], ['💾 Speichern unter …', 'Unter neuem Namen speichern', klSaveUnder],
     ['🕘 Frühere Fassungen …', 'Ältere Fassungen aus Google Drive (etwa 30 Tage)', () => ntRevisionsShow()], ['🏷 Einordnen …', 'Kirchenjahr, Gattung und Tags für die Bibliothek', klEditMeta], null,
     ['📄 Noten aus PDF oder Bild lesen …', 'Öffnet den Notenleser; das gelesene Blatt kommt danach hierher', klOmrOpen], ['📥 MusicXML öffnen …', 'Noten aus MuseScore, Sibelius, Finale usw. (.musicxml, .mxl)', klXmlFile]].concat(kl.sc.blatt ? [['📝 Liedtext vom Blatt lesen …', 'Liest den Text des zuletzt gelesenen Blatts per KI und verteilt ihn auf die Noten', klTextLesenDialog]] : [], [null,
-    ['↓ PDF …', '', () => ntPdfSave('kl')], ['⬇ MusicXML', 'Für andere Notenprogramme', klXmlDownload], ['🔗 Teilen …', '', () => ntShareShow('kl')], null, ['📑 Mappe …', 'Gottesdienst-Mappe: mehrere Stücke zu einem PDF', () => ntMappeShow()], ['⌨ Tastenkürzel', '', klHelp],
+    ['↓ PDF …', '', () => ntPdfSave('kl')], ['⬇ MusicXML', 'Für andere Notenprogramme', klXmlDownload], ['🔗 Teilen …', '', () => ntShareShow('kl')], null, ['📑 Mappe …', 'Gottesdienst-Mappe: mehrere Stücke zu einem PDF', () => ntMappeShow()], ['⌨ Tastenkürzel', '', klHelp], ['🩺 Protokoll …', 'Angaben zu den letzten Leseläufen für die Fehlersuche', klLogDialog],
   ]));
 }
 function klSetMode(m) {
@@ -25921,12 +25974,12 @@ function klOpen() {
 // ── Notenleser (eigene Seite, eigene Lizenz): übergibt das gelesene Blatt als MusicXML über die gemeinsame Ablage im Browser ──
 const KL_INBOX = 'notatorKlInbox';
 function klOmrOpen() {
-  showModal('📄 Noten aus PDF oder Bild lesen', 'Der Notenleser öffnet sich in einem eigenen Tab. Dort Blatt wählen, lesen lassen und «In Notator übernehmen» drücken – das Stück erscheint dann hier.\n\nGelesen werden Noten, Pausen, Schlüssel und Vorzeichen; den Liedtext liest Notator danach auf Wunsch per KI. Die Notenerkennung läuft auf diesem Gerät; beim ersten Mal werden rund 160 MB geladen. Die Noten danach bitte mit dem Original vergleichen.', [
+  showModal('📄 Noten aus PDF oder Bild lesen', 'Der Notenleser öffnet sich in einem eigenen Tab. Dort Blatt wählen, lesen lassen und «In Notator übernehmen» drücken – das Stück erscheint dann hier.\n\nGelesen werden Noten, Pausen, Schlüssel und Vorzeichen; den Liedtext liest Notator danach auf Wunsch per KI. Die Notenerkennung läuft auf diesem Gerät; beim ersten Mal werden rund 100 MB geladen. Die Noten danach bitte mit dem Original vergleichen.', [
     { label: 'Notenleser öffnen', fn: () => { closeModal(); window.open('klassisch-test/#notator', 'notator-notenleser'); } }, { label: 'Abbrechen', fn: closeModal } ]);
 }
 function klInboxCheck() {
   let raw = null; try { raw = localStorage.getItem(KL_INBOX); if (raw) localStorage.removeItem(KL_INBOX); } catch (e) {} if (!raw) return;
-  try { const r = JSON.parse(raw); const xs = r && (Array.isArray(r.xml) ? r.xml : [r.xml]).filter(x => typeof x === 'string'); if (!xs || !xs.length || !(Date.now() - r.at < 864e5)) return; window._ntIncomingHandled = true; closeModal(); if (window._ntTab !== 'klassisch') switchTab('klassisch'); klImportXmlText(xs, klTxt(r.name, 200), true, typeof r.blatt === 'string' ? r.blatt : '').catch(e => showModal('Notenleser', 'Gelesenes Blatt nicht übernommen: ' + e.message)); } catch (e) { klGst('Gelesenes Blatt nicht übernommen: ' + e.message); }
+  try { const r = JSON.parse(raw); const xs = r && (Array.isArray(r.xml) ? r.xml : [r.xml]).filter(x => typeof x === 'string'); if (!xs || !xs.length || !(Date.now() - r.at < 864e5)) return; klLogLeser(); window._ntIncomingHandled = true; closeModal(); if (window._ntTab !== 'klassisch') switchTab('klassisch'); klImportXmlText(xs, klTxt(r.name, 200), true, typeof r.blatt === 'string' ? r.blatt : '').catch(e => showModal('Notenleser', 'Gelesenes Blatt nicht übernommen: ' + e.message)); } catch (e) { klGst('Gelesenes Blatt nicht übernommen: ' + e.message); }
 }
 window.addEventListener('storage', e => { if (e.key === KL_INBOX && e.newValue) klInboxCheck(); });
 
@@ -26251,44 +26304,115 @@ function klTextEinsetzen(sc, seiten) {
   return { silben, ohne, unsicher, zeilen: L.length };
 }
 
-async function klTextLesen(zugang, melden) {
-  const id = kl.sc.blatt, rec = id && await klBlattHolen(id); if (!rec || !Array.isArray(rec.seiten)) throw new Error('Das gelesene Blatt liegt nicht mehr auf diesem Gerät. Bitte im Notenleser nochmals lesen und übernehmen.');
-  const alt = kl.sc, seiten = []; let usd = 0, abbruch = null;
-  for (let i = 0; i < rec.seiten.length; i++) {
-    const s = rec.seiten[i]; melden('Seite ' + (i + 1) + ' von ' + rec.seiten.length + ' …', i / rec.seiten.length);
+// Liest Seite um Seite. lauf behält das Gelesene: Nach einem Fehler (Key ungültig, Netz weg) geht es mit derselben Seite weiter.
+const klTextLauf = () => ({ sc: kl.sc, rec: null, seiten: [], usd: 0 });
+async function klTextLesen(zugang, melden, lauf) {
+  if (!lauf.rec) { const id = kl.sc.blatt; lauf.rec = id && await klBlattHolen(id); if (!lauf.rec || !Array.isArray(lauf.rec.seiten)) { lauf.rec = null; throw new Error('Das gelesene Blatt liegt nicht mehr auf diesem Gerät. Bitte im Notenleser nochmals lesen und übernehmen.'); } }
+  const alle = lauf.rec.seiten;
+  while (lauf.seiten.length < alle.length) {
+    const i = lauf.seiten.length, s = alle[i]; melden('Seite ' + (i + 1) + ' von ' + alle.length + ' …');
     const img = await klBlattGrau(s.bild), zeilen = kltSeite(img, s.lage); let rows = [];
-    if (zeilen.length) try { const r = await klTextKi(zugang, klTextBild(img, zeilen), zeilen.length); rows = r.rows; usd += r.usage.usd; } catch (e) { if (!i || !seiten.some(q => q.rows.length)) throw e; abbruch = 'Seite ' + (i + 1) + ': ' + e.message; }
-    seiten.push({ zeilen, rows, lage: s.lage }); if (abbruch) { for (let j = i + 1; j < rec.seiten.length; j++) seiten.push({ zeilen: [], rows: [], lage: rec.seiten[j].lage }); break; }
+    if (zeilen.length) { const r = await klTextKi(zugang, klTextBild(img, zeilen), zeilen.length); rows = r.rows; lauf.usd += r.usage.usd; }
+    lauf.seiten.push({ zeilen, rows, lage: s.lage });
   }
-  if (kl.sc !== alt) throw new Error('Inzwischen ist ein anderes Stück geöffnet – Text nicht eingesetzt.');
-  klPush(); const r = klTextEinsetzen(kl.sc, seiten); if (!r.silben) { kl.sc = JSON.parse(kl.hist.pop()); throw new Error('Unter den Noten wurde kein Liedtext gefunden.'); }
-  kl.sel = null; klPopClose(); klChanged(); klToolbar(); return Object.assign(r, { usd, abbruch });
+  return klTextFertig(lauf);
 }
+// Setzt das Gelesene ein, auch wenn noch Seiten fehlen
+function klTextFertig(lauf) {
+  if (kl.sc !== lauf.sc) throw new Error('Inzwischen ist ein anderes Stück geöffnet oder das Stück wurde geändert – Text nicht eingesetzt.');
+  const alle = lauf.rec.seiten, seiten = alle.map((s, i) => lauf.seiten[i] || { zeilen: [], rows: [], lage: s.lage });
+  klPush(); const r = klTextEinsetzen(kl.sc, seiten); klTextLog(lauf, r); if (!r.silben) { kl.sc = JSON.parse(kl.hist.pop()); throw new Error('Unter den Noten wurde kein Liedtext gefunden.'); }
+  kl.sel = null; klPopClose(); klChanged(); klToolbar(); return Object.assign(r, { usd: lauf.usd, fehlt: alle.length - lauf.seiten.length });
+}
+function klTextLog(lauf, r, fehler) { klLog('liedtext', { blatt: lauf.sc.blatt, usd: lauf.usd, ergebnis: r, fehler: fehler && fehler.message, status: fehler && fehler.status, seiten: lauf.seiten.map(s => s.zeilen.map((z, i) => [z.sys + z.seite + z.nr, (s.rows[i] || {}).kind, (s.rows[i] || {}).text])) }); }
 // Dialog: Hinweis zu Daten und Kosten, Zugang (eigener Key oder Anmeldung), dann lesen
 function klTextLesenDialog() {
-  const da = kl.sc.parts.some((p, i) => kl.sc.voices.some((_, v) => klSeq(p, v).some(x => x.e.ly)));
+  const da = kl.sc.parts.some((p, i) => kl.sc.voices.some((_, v) => klSeq(p, v).some(x => x.e.ly))), lauf = klTextLauf();
   showModal('📝 Liedtext vom Blatt lesen', 'Notator schneidet die Textzeilen aus dem gelesenen Blatt und lässt sie von der KI (Anthropic) abschreiben. Nur diese Zeilen verlassen das Gerät. Kosten: geschätzt 1–2 Rappen je Seite.' + (da ? '\n\nDer vorhandene Text dieses Stücks wird ersetzt (↩ macht es rückgängig).' : ''), []);
   const body = document.getElementById('modal-body'), bEl = document.getElementById('modal-btns'), box = document.createElement('div'); box.className = 'kl-dlg'; box.style.marginTop = '10px'; body.appendChild(box);
   const info = document.createElement('div'); info.className = 'wide kl-info'; info.style.fontSize = '12px'; info.setAttribute('role', 'status'); box.appendChild(info);
-  const key = klInput('', 'password'); key.placeholder = 'eigener API-Key'; key.autocomplete = 'off'; const kf = klField('Anthropic API-Key', key, 1); box.appendChild(kf); let laeuft = false;
+  const key = klInput('', 'password'); key.placeholder = 'sk-ant-…'; key.autocomplete = 'new-password'; key.name = 'anthropic-key'; const kf = klField('Anthropic API-Key', key, 1); box.appendChild(kf);
+  const mf = document.createElement('label'), merken = document.createElement('input'); merken.type = 'checkbox'; merken.checked = !!ntApiKeySaved(); mf.className = 'wide'; mf.style.cssText = 'display:flex;flex-direction:row;gap:6px;align-items:center;font-size:12px'; mf.append(merken, 'Key in diesem Browser merken'); box.appendChild(mf);
+  let laeuft = false, eingabe = false;                       // eingabe: Key-Feld zeigen, auch wenn schon ein Zugang da ist
   const knopf = (t, fn, css) => { const b = document.createElement('button'); b.className = 'b'; b.textContent = t; if (css) b.style.cssText = css; b.onclick = fn; bEl.appendChild(b); return b; };
-  const zugang = () => key.value.trim() || ntKiAccess();
+  const zugang = () => eingabe && key.value.trim() ? key.value.trim() : ntKiAccess(), tief = '#3d6b35';
   const los = knopf('Lesen', async () => {
-    if (laeuft) return; const z = zugang();
-    if (!z) { if (!ntKi.da) { info.textContent = 'Bitte zuerst einen API-Key eingeben.'; key.focus(); return; } info.textContent = 'Anmeldung läuft …'; try { await ntKiLogin(); } catch (e) { info.textContent = 'Anmeldung nicht möglich: ' + e.message; return; } zeigen(); if (!zugang() || (ntKi.stand && !ntKi.stand.frei)) return; }
-    laeuft = true; los.disabled = true; kf.style.display = 'none';
+    if (laeuft) return; const neu = eingabe ? key.value.trim() : '';
+    if (neu && !ntKeyOk(neu)) { info.textContent = 'Das sieht nicht wie ein API-Key aus: Er beginnt mit «sk-ant-» und enthält keine Leerzeichen.'; key.focus(); return; }
+    if (!neu && !zugang()) { if (!ntKi.da) { zeigen('Bitte zuerst einen API-Key eingeben.', true); return; } info.textContent = 'Anmeldung läuft …'; try { await ntKiLogin(); } catch (e) { info.textContent = 'Anmeldung nicht möglich: ' + e.message; return; } zeigen(); if (!zugang() || (ntKi.stand && !ntKi.stand.frei)) return; }
+    const z = zugang(), eigen = typeof z === 'string'; laeuft = true; los.disabled = true; [kf, mf, aendern, teil].forEach(x => { x.style.display = 'none'; });
     try {
-      const r = await klTextLesen(zugang(), t => { info.textContent = 'Liest ' + t; klGst('Liedtext: ' + t); });
-      showModal('Liedtext eingesetzt', r.silben + ' Silben aus ' + r.zeilen + ' Zeilen verteilt' + (r.ohne ? ', ' + r.ohne + ' Noten sind ohne Silbe' : '') + '. Kosten: rund ' + Math.max(0.01, r.usd * 0.94).toFixed(2) + ' CHF.' + (r.unsicher ? '\n\n' + (r.unsicher === 1 ? 'Eine Zeile passt' : r.unsicher + ' Zeilen passen') + ' nicht gut zu den Noten – die erste Note ist orange markiert (Knopf «⚠» oben).' : '') + (r.abbruch ? '\n\nNicht alles gelesen – ' + r.abbruch : '') + '\n\nBitte mit dem Original vergleichen. Fehlt im Notenbild eine Note, rutscht ihre Silbe zur Nachbarnote. Eine Silbe änderst du durch Anklicken.');
-      klGst('Liedtext eingesetzt.');
-    } catch (e) { laeuft = false; los.disabled = false; zeigen(); info.textContent = e.name === 'AbortError' ? 'Keine Antwort vom KI-Dienst – bitte nochmals versuchen.' : e.message; }
-  }, 'background:#3d6b35;color:#fff;border-color:#3d6b35');
+      const r = await klTextLesen(z, t => { info.textContent = 'Liest ' + t; klGst('Liedtext: ' + t); if (neu && lauf.seiten.length) ntKiSetKey(neu, merken.checked); }, lauf);
+      if (neu) ntKiSetKey(neu, merken.checked); klTextMeldung(r);
+    } catch (e) {
+      laeuft = false; los.disabled = false; klTextLog(lauf, null, e); const n = lauf.seiten.length, m = e.name === 'AbortError' ? 'Keine Antwort vom KI-Dienst.' : e instanceof TypeError ? 'Keine Verbindung zum KI-Dienst.' : e.message;
+      zeigen(m + (n ? ' Die Seiten 1–' + n + ' sind gelesen und bleiben erhalten; «Weiter» liest ab Seite ' + (n + 1) + '.' : ''), !!e.zugang && eigen); if (n) { los.textContent = 'Weiter'; teil.style.display = ''; }
+    }
+  }, 'background:' + tief + ';color:#fff;border-color:' + tief);
+  const teil = knopf('Nur das Gelesene einsetzen', () => { try { klTextMeldung(klTextFertig(lauf)); } catch (e) { info.textContent = e.message; } }), aendern = knopf('API-Key ändern', () => zeigen('Neuen API-Key eingeben (console.anthropic.com → API Keys).', true)); teil.style.display = 'none';
   knopf('Schliessen', () => closeModal());
-  const zeigen = () => {
-    const s = ntKi.stand, own = !!ntKiOwnKey(); kf.style.display = own || ntKi.da ? 'none' : ''; los.textContent = !own && !key.value && ntKi.da && !(s && s.frei) ? '🔑 Mit Google anmelden und lesen' : 'Lesen';
-    info.textContent = own ? 'Dein eigener API-Key wird verwendet.' : ntKi.da ? (!s ? 'In der Testphase kostenlos: einmal mit Google anmelden.' : !s.frei ? 'Das Konto ' + s.konto + ' ist noch nicht für die Testphase freigeschaltet.' : 'Kostenlos in der Testphase, noch verfügbar: ' + ntKiChf(s.rest)) : 'Ohne Anmeldung zur Testphase braucht es einen eigenen API-Key. Er gilt nur, bis die Seite neu geladen wird; dauerhaft speichern kannst du ihn im Choral unter «PDF lesen».';
+  key.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); los.click(); } };
+  const zeigen = (text, feld) => {
+    const s = ntKi.stand, k = ntKiOwnKey(), own = !!k; eingabe = !!feld || (!own && !ntKi.da); kf.style.display = mf.style.display = eingabe ? '' : 'none'; aendern.style.display = eingabe ? 'none' : ''; aendern.textContent = own ? 'API-Key ändern' : 'Eigener API-Key';
+    los.textContent = !own && !eingabe && ntKi.da && !(s && s.frei) ? '🔑 Mit Google anmelden und lesen' : 'Lesen';
+    info.textContent = text || (own ? 'Dein eigener API-Key wird verwendet (endet auf «' + k.slice(-4) + '»).' : ntKi.da ? (!s ? 'In der Testphase kostenlos: einmal mit Google anmelden.' : !s.frei ? 'Das Konto ' + s.konto + ' ist noch nicht für die Testphase freigeschaltet.' : 'Kostenlos in der Testphase, noch verfügbar: ' + ntKiChf(s.rest)) : 'Dafür braucht es einen Anthropic API-Key (console.anthropic.com → API Keys).');
+    if (feld) { key.value = ''; key.focus(); }
   };
-  zeigen(); if (!ntKiOwnKey()) { info.textContent = 'Zugang wird geprüft …'; ntKiCheck().then(() => { if (!laeuft && info.isConnected) zeigen(); }); GD.loadGis().catch(() => {}); }
+  zeigen(); if (!ntKiOwnKey()) { info.textContent = 'Zugang wird geprüft …'; ntKiCheck().then(() => { if (!laeuft && info.isConnected && !key.value) zeigen(); }); GD.loadGis().catch(() => {}); }
 }
+function klTextMeldung(r) {
+  showModal('Liedtext eingesetzt', r.silben + ' Silben aus ' + r.zeilen + ' Zeilen verteilt' + (r.ohne ? ', ' + r.ohne + ' Noten sind ohne Silbe' : '') + '. Kosten: rund ' + Math.max(0.01, r.usd * 0.94).toFixed(2) + ' CHF.' + (r.fehlt ? '\n\n' + (r.fehlt === 1 ? 'Eine Seite ist' : r.fehlt + ' Seiten sind') + ' noch nicht gelesen.' : '') + (r.unsicher ? '\n\n' + (r.unsicher === 1 ? 'Eine Zeile passt' : r.unsicher + ' Zeilen passen') + ' nicht gut zu den Noten – die erste Note ist orange markiert (Knopf «⚠» oben).' : '') + '\n\nBitte mit dem Original vergleichen. Fehlt im Notenbild eine Note, rutscht ihre Silbe zur Nachbarnote. Eine Silbe änderst du durch Anklicken.');
+  klGst('Liedtext eingesetzt.');
+}
+// ── Klassisch 8d: Protokoll für die Fehlersuche (Build 496, Wunsch Matthias 25.12.2026) ──
+// Hält die letzten Läufe fest: Notenleser (Gerät, Zeiten, Rohlesung je Seite), Übernahme (gelesene und übernommene Noten), Liedtext (gelesene
+// Zeilen, Kosten, Fehler) und Programmfehler. Nie enthalten: API-Key, Anmeldung, Bilder. Liegt in der Browser-Datenbank; bei Matthias (sein
+// Notator-Ordner ist der Ablageordner) kommt es von selbst als «Notator-Protokoll.json» in diesen Ordner, sonst nur auf Knopfdruck.
+const KL_LOG_DATEI = 'Notator-Protokoll.json', KL_LOG_ID = 'notatorKlLogId', KL_LOG_AUTO = 'notatorKlLogAuto';
+let _klLogKette = Promise.resolve(), _klLogT = null;
+const klLogRein = x => JSON.parse(JSON.stringify(x === undefined ? null : x, (k, v) => typeof v === 'string' ? v.replace(/sk-[\w-]{8,}/g, '[Key]').replace(/ya29\.[\w.-]+/g, '[Token]').slice(0, 600000) : v));
+async function klLogDb(fn) {
+  const d = await klBlattDb(); try { return await new Promise((ok, no) => { const t = d.transaction('blatt', 'readwrite'), o = t.objectStore('blatt'); let r; fn(o, x => { r = x; }); t.oncomplete = () => ok(r); t.onerror = t.onabort = () => no(t.error); }); } finally { d.close(); }
+}
+const klLogLesen = () => klLogDb((o, ok) => { const q = o.get('notator-log'); q.onsuccess = () => ok((q.result || {}).l || []); });
+function klLogDazu(eintraege) {
+  return _klLogKette = _klLogKette.then(() => klLogDb(o => { const q = o.get('notator-log'); q.onsuccess = () => {
+    let l = ((q.result || {}).l || []).concat(eintraege).slice(-40); const gross = l.filter(e => e.art === 'lesen'); l = l.filter(e => e.art !== 'lesen' || gross.indexOf(e) >= gross.length - 3);
+    o.put({ at: Date.now(), l }, 'notator-log'); }; })).catch(() => {}).then(() => { clearTimeout(_klLogT); _klLogT = setTimeout(() => klLogAblegen(false).catch(() => {}), 8000); });
+}
+function klLog(art, daten) { try { return klLogDazu([Object.assign({ at: Date.now(), zeit: new Date().toISOString(), build: NOTATOR_BUILD_ID, art }, klLogRein(daten))]); } catch (e) { return Promise.resolve(); } }
+// Einträge des Notenlesers (eigene Seite, gleiche Browser-Datenbank) übernehmen
+function klLogLeser() {
+  let neu = ''; try { neu = localStorage.getItem('notatorKlLeserLog') || ''; if (neu) localStorage.removeItem('notatorKlLeserLog'); } catch (e) {} if (!neu) return Promise.resolve();
+  return klLogDb((o, ok) => { const q = o.get('leser-log'); q.onsuccess = () => { ok((q.result || {}).l || []); o.delete('leser-log'); }; }).then(l => l.length && klLogDazu(l.map(e => Object.assign({ zeit: new Date(e.at).toISOString() }, klLogRein(e))))).catch(() => {});
+}
+const klLogAuto = () => { try { return localStorage.getItem(KL_LOG_AUTO) !== 'nein'; } catch (e) { return false; } };
+// In den eigenen Notator-Ordner legen. Ohne Knopfdruck nie ein Google-Fenster und nur in Matthias' Ablage
+async function klLogAblegen(klick) {
+  if (!gdConfigured() || (!klick && (!klLogAuto() || !gdHasToken()))) return false;
+  const l = await klLogLesen(); if (!l.length) return false; const home = await ntHomeFolder(!!klick); if (!klick && home !== NOTATOR_GDRIVE_FOLDER_ID) return false;
+  const acc = await ntAccount(false); let id = null; try { const m = JSON.parse(localStorage.getItem(KL_LOG_ID) || 'null'); if (m && m.acc === acc) id = m.id; } catch (e) {}
+  if (!id) { const q = "'" + home + "' in parents and trashed = false and 'me' in owners and name = '" + KL_LOG_DATEI + "'"; id = (((await (await gdFetch('https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=files(id)', {}, false)).json()).files || [])[0] || {}).id || null; }
+  const inhalt = { app: 'Notator', protokoll: 1, stand: new Date().toISOString(), eintraege: l };
+  try { id = await gdUpload(KL_LOG_DATEI, inhalt, id, false, true); } catch (e) { if (!id || !ntDriveGone(e)) throw e; id = await gdUpload(KL_LOG_DATEI, inhalt, null, false); }
+  try { localStorage.setItem(KL_LOG_ID, JSON.stringify({ acc, id, at: Date.now() })); } catch (e) {} return true;
+}
+async function klLogDialog() {
+  await klLogLeser(); await _klLogKette; const l = await klLogLesen().catch(() => []); let at = 0; try { at = (JSON.parse(localStorage.getItem(KL_LOG_ID) || 'null') || {}).at || 0; } catch (e) {}
+  showModal('🩺 Protokoll', (l.length ? l.length + (l.length === 1 ? ' Eintrag' : ' Einträge') + ', der letzte vom ' + new Date(l[l.length - 1].at).toLocaleString('de-CH') + '.' : 'Noch keine Einträge.') + '\n\nEnthalten sind die letzten Leseläufe: Angaben zum Gerät, Zeiten, gelesene Noten und Textzeilen, Fehlermeldungen. API-Key, Anmeldung und Bilder sind nicht dabei.\n\n' + (at ? 'In Google Drive abgelegt am ' + new Date(at).toLocaleString('de-CH') + ' («' + KL_LOG_DATEI + '» im Notator-Ordner).' : 'Noch nicht in Google Drive abgelegt.'), []);
+  const b = document.getElementById('modal-btns'), knopf = (t, fn) => { const x = document.createElement('button'); x.className = 'b'; x.textContent = t; x.onclick = () => fn(x); b.appendChild(x); return x; };
+  const lb = document.createElement('label'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = klLogAuto(); cb.onchange = () => { try { if (cb.checked) localStorage.removeItem(KL_LOG_AUTO); else localStorage.setItem(KL_LOG_AUTO, 'nein'); } catch (e) {} }; lb.style.cssText = 'display:flex;gap:6px;margin-top:10px;font-size:13px'; lb.append(cb, 'In meinem Notator-Ordner automatisch aktuell halten'); document.getElementById('modal-body').appendChild(lb);
+  if (l.length) {
+    knopf('In Drive ablegen', async x => { x.disabled = true; x.textContent = 'Legt ab …'; try { await klLogAblegen(true); x.textContent = '✓ Abgelegt'; } catch (e) { x.disabled = false; x.textContent = 'In Drive ablegen'; klGst('Protokoll nicht abgelegt: ' + e.message); } });
+    knopf('Herunterladen', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'Notator', protokoll: 1, eintraege: l }, null, 1)], { type: 'application/json' })); a.download = KL_LOG_DATEI; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
+    knopf('Leeren', () => { klLogDb(o => { o.delete('notator-log'); }).then(() => { closeModal(); klGst('Protokoll geleert.'); }); });
+  }
+  knopf('Schliessen', () => closeModal());
+}
+// Programmfehler im Bereich «Klassisch»
+let _klLogFehler = 0;
+window.addEventListener('error', e => { if (window._ntTab === 'klassisch' && ++_klLogFehler < 6) klLog('programmfehler', { text: e.message, wo: String((e.error && e.error.stack) || e.filename + ':' + e.lineno).slice(0, 600) }); });
+window.addEventListener('unhandledrejection', e => { if (window._ntTab === 'klassisch' && ++_klLogFehler < 6) klLog('programmfehler', { text: String((e.reason && e.reason.message) || e.reason), wo: String((e.reason && e.reason.stack) || '').slice(0, 600) }); });
+setTimeout(() => { klLogLeser(); }, 5000);
 </script>
 </body></html>

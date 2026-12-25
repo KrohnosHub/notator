@@ -9,7 +9,14 @@ const ntKi = { da: false, geprueft: 0, stand: null, busy: false };
 
 function ntKiToken() { try { const t = JSON.parse(sessionStorage.getItem(NT_KI_TOKEN) || 'null'); return t && t.exp > Date.now() + 60000 ? t.token : ''; } catch (e) { return ''; } }
 function ntKiForget() { ntKi.stand = null; try { sessionStorage.removeItem(NT_KI_TOKEN); } catch (e) {} }
-function ntKiOwnKey() { return (document.getElementById('greg-api-key') || { value: '' }).value.trim() || ntApiKeySaved(); }
+// Nur, was wie ein Anthropic-Key aussieht: Passwortverwaltungen füllen das Feld sonst mit irgendeinem Passwort (Build 496)
+const ntKeyOk = k => /^sk-[\w-]{3,}$/.test(k || '');
+function ntKiOwnKey() { return [(document.getElementById('greg-api-key') || { value: '' }).value.trim(), ntApiKeySaved()].find(ntKeyOk) || ''; }
+// Eigenen Key übernehmen (Feld im Choral, auf Wunsch gemerkt) bzw. einen ungültigen vergessen
+function ntKiSetKey(k, merken) {
+  const f = document.getElementById('greg-api-key'), cb = document.getElementById('greg-api-key-save'); if (f) f.value = k; if (cb) cb.checked = !!(k && merken);
+  try { if (k && merken) localStorage.setItem(NT_API_KEY_LS, k); else localStorage.removeItem(NT_API_KEY_LS); } catch (e) {} ntKiShow();
+}
 // Zugang für pgReadText: eigener Key (Text), sonst {ki: Token}, sonst null
 function ntKiAccess() { const k = ntKiOwnKey(); if (k) return k; const t = ntKi.da && ntKiToken(); return t ? { ki: t } : null; }
 

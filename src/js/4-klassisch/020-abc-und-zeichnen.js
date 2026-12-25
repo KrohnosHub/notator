@@ -109,9 +109,15 @@ function klPartAbc(sc, pi, lines, o) {
 }
 
 const KL_FONT = '"Palatino Linotype", Palatino, serif ';
-function klAbcOpts(width) {
+// Schriftgrösse, bei der ein Titel auf das Blatt passt (abcjs bricht Titel nicht um, zu lange waren links und rechts abgeschnitten)
+let _klTitelCtx = null;
+function klTitelPt(text, pt, width) {
+  if (!text) return pt; _klTitelCtx = _klTitelCtx || document.createElement('canvas').getContext('2d'); _klTitelCtx.font = '100px ' + KL_FONT;
+  return Math.max(6, Math.min(pt, Math.floor(0.96 * width / (_klTitelCtx.measureText(text).width / 100 * 4 / 3) * 2) / 2));
+}
+function klAbcOpts(width, titel, unter) {
   return { add_classes: true, staffwidth: width, paddingleft: 10, paddingright: 10, paddingtop: 10, paddingbottom: 6,
-    format: { titlefont: KL_FONT + '19', subtitlefont: KL_FONT + '13', composerfont: KL_FONT + '12 italic', vocalfont: KL_FONT + '2.25', wordsfont: KL_FONT + '14', annotationfont: KL_FONT + '12 italic', measurefont: KL_FONT + '10 italic', stretchlast: 0.6 } };
+    format: { titlefont: KL_FONT + klTitelPt(titel, 19, width), subtitlefont: KL_FONT + klTitelPt(unter, 13, width), composerfont: KL_FONT + '12 italic', vocalfont: KL_FONT + '2.25', wordsfont: KL_FONT + '14', annotationfont: KL_FONT + '12 italic', measurefont: KL_FONT + '10 italic', stretchlast: 0.6 } };
 }
 
 // Natürliche Breite jedes Takts (einmal ohne Umbruch gesetzt) → Zeilen so wählen, dass alle etwa gleich voll sind
@@ -166,7 +172,8 @@ function klDraw(host, sc, o) {
     const lk = (host.id || '-') + '|' + pi; let lay = _klLay.get(lk) || {}, t, g, tr, plan;
     for (let n = 0; n < 4; n++) {
       const r = klPartAbc(sc, pi, lines, { ghost: real, lay });
-      t = ABCJS.renderAbc(div, r.abc, klAbcOpts(o.width))[0]; div.style.height = 'auto';
+      const ti = (pi ? [sc.parts[pi].t] : [sc.title, sc.sub, sc.parts[0].t]).map(x => klAbcText(x)).filter(Boolean);
+      t = ABCJS.renderAbc(div, r.abc, klAbcOpts(o.width, ti[0], ti.slice(1).sort((a, b) => b.length - a.length)[0]))[0]; div.style.height = 'auto';
       const svg = div.querySelector('svg'); if (!svg) return;
       svg.querySelectorAll('.abcjs-lyric').forEach(x => x.remove()); svg.querySelectorAll('.abcjs-annotation').forEach(x => { if (x.textContent.indexOf(KL_WCH) >= 0) x.remove(); });
       g = klGeometry(sc, pi, t, r, svg, lines); klTidy(sc, g); tr = klTextTracks(sc, g); plan = klTextPlan(sc, g, tr, lay);

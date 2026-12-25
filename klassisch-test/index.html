@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdn.jsdelivr.net/npm/verovio@6.5.0/dist/; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://goodgriefgnome.github.io/homrly/models/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdn.jsdelivr.net/npm/verovio@6.5.0/dist/; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net/gh/KrohnosHub/notator@e0ed816f005ebf8395fc875dcb50678ec9b21e66/ https://raw.githubusercontent.com/KrohnosHub/notator/e0ed816f005ebf8395fc875dcb50678ec9b21e66/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; base-uri 'none'; form-action 'none'">
 <title>Notator – Noten lesen</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="stil.css">
@@ -17,13 +17,14 @@
 </header>
 <main>
   <section class="start">
-    <p id="erkl">Liest gedruckte Noten in moderner Notation und gibt sie an Notator weiter. Beim ersten Mal werden rund 175&nbsp;MB geladen, am besten im WLAN. Deine Blätter bleiben auf dem Gerät. Den Liedtext liest Notator auf Wunsch nach der Übergabe; erst dann gehen die Textzeilen an die KI.</p>
+    <p id="erkl">Liest gedruckte Noten in moderner Notation und gibt sie an Notator weiter. Beim ersten Mal werden rund 100&nbsp;MB geladen, am besten im WLAN. Deine Blätter bleiben auf dem Gerät. Den Liedtext liest Notator auf Wunsch nach der Übergabe; erst dann gehen die Textzeilen an die KI.</p>
     <div class="knoepfe">
       <label class="k haupt" id="wahl">PDF oder Bilder wählen<input type="file" id="dateien" accept=".pdf,application/pdf,image/*" multiple></label>
       <button class="k" id="beispiel">Beispiel lesen</button>
     </div>
     <div id="stand" role="status" hidden><div id="stand-text"></div><div id="balken"><i></i></div></div>
     <p id="fehler" role="alert" hidden></p>
+    <div id="fertig" hidden><p id="fertig-text"></p><div class="knoepfe"><button class="k haupt" id="ueb-alle"></button></div><p id="ueb-stand" role="status" hidden></p></div>
   </section>
   <section id="liste-box" hidden>
     <h2>Seiten</h2>
@@ -32,25 +33,23 @@
   <section id="vergleich" hidden>
     <div class="leiste">
       <h2 id="v-titel"></h2>
-      <div class="gruppe" role="group" aria-label="Lesung"><button class="k" id="f-u">Unverändert</button><button class="k" id="f-g">Geglättet</button></div>
-      <button class="k haupt" id="ueb">In Notator übernehmen</button>
-      <button class="k" id="ueb-alle" hidden></button>
+      <button class="k" id="ueb">Nur diese Seite übernehmen</button>
       <button class="k" id="xml">MusicXML speichern</button>
     </div>
-    <p id="ueb-stand" role="status" hidden></p>
+    <p id="ueb-stand2" role="status" hidden></p>
     <p id="v-info"></p>
-    <div class="paar"><figure><figcaption>Original</figcaption><div class="blatt"><img id="v-bild" alt="Original"></div></figure><figure><figcaption>Gelesen · orange = die beiden Lesungen sind verschieden</figcaption><div class="blatt" id="v-noten"></div></figure></div>
-    <div class="leiste"><span>Dein Urteil:</span><div class="gruppe" id="urteil" role="group" aria-label="Urteil"><button class="k" data-u="gut">Gut</button><button class="k" data-u="brauchbar">Brauchbar mit Korrekturen</button><button class="k" data-u="unbrauchbar">Unbrauchbar</button></div></div>
+    <div class="paar"><figure><figcaption>Original</figcaption><div class="blatt"><img id="v-bild" alt="Original"></div></figure><figure><figcaption>Gelesen · orange = unsicher</figcaption><div class="blatt" id="v-noten"></div></figure></div>
   </section>
   <section id="bericht-box" hidden>
     <h2>Bericht</h2>
-    <p>Kopiere den Bericht und füge ihn im Chat ein. Er enthält Dateinamen, Zeiten und Notenzahlen, keine Noten.</p>
+    <p>Zeiten, Notenzahlen und Angaben zum Gerät. Notator übernimmt sie in sein Protokoll (Reiter «Klassisch», Datei-Menü › Protokoll).</p>
     <button class="k haupt" id="kopieren">Bericht kopieren</button>
     <pre id="bericht"></pre>
   </section>
 </main>
 <footer>
   Uses homr (<a href="https://github.com/liebharc/homr">github.com/liebharc/homr</a>), licensed under AGPL-3.0, über die Browser-Fassung <a href="https://github.com/goodgriefgnome/homrly">homrly</a>. Modelle: CC BY-SA 4.0. Notenbild: Verovio (LGPL-3.0). Diese Testseite steht unter AGPL-3.0: <a href="https://github.com/KrohnosHub/notator/tree/main/klassisch-test">Quelltext</a>.
+  <label id="gpu-zeile"><input type="checkbox" id="gpu"> Grafikkarte zum Lesen benutzen, wenn möglich</label>
   <button id="loeschen">Geladene Modelle vom Gerät löschen</button>
 </footer>
 <script src="app.js"></script>

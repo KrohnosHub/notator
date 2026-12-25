@@ -1,78 +1,94 @@
-// Klassisch-Testseite (Etappe 0): liest eine Seite zweimal (unverändert und geglättet) mit homr, ausserhalb des Haupt-Threads.
+// Notenleser: liest Seiten mit homr, ausserhalb des Haupt-Threads. Die Netze rechnen in Helfern (helfer.ts), mehrere Seiten greifen ineinander.
 // Nutzt homrly (Browser-Fassung von homr) unverändert; Bauanleitung: quelle/README.md. Lizenz: AGPL-3.0 wie homrly.
 import * as ort from 'onnxruntime-web'
 import {
-  Models, loadCv, rgbaToBgr, preprocess, segment, predictionsFromClasses, finishPredictions, detectSystems, parseStaffs, generateXml, toXmlString,
+  Models, loadCv, rgbaToBgr, preprocess, tileOrigins, mergeTiles, predictionsFromClasses, finishPredictions, detectSystems, parseStaffs, generateXml, toXmlString,
 } from './homrly/src/index.js'
+import type { GrayImage } from './homrly/src/image.js'
 import type { Staff } from './homrly/src/model.js'
+import { EncodedSymbol } from './homrly/src/vocabulary.js'
+import { articulationTokens, liftTokens, pitchTokens, positionTokens, rhythmTokens, slurTokens } from './homrly/src/vocabulary-data.js'
+import { einsetzen, sammeln } from './zeichenleser.js'
+import { probe, pruefEnc, pruefSeg } from './probe.js'
+import { dateiHolen, dbAufraeumen, type Liste as Dateiliste } from './laden.js'
 
-type Liste = { basis: string; wasm: string; dateien: Record<string, { groesse: number; sha256: string; teile: string[] }> }
+type Liste = Dateiliste & { probe: { seg: string; enc: number[] } }
+
 const post = (m: unknown, t: Transferable[] = []) => (self as unknown as Worker).postMessage(m, t)
+const text = (f: unknown) => (f instanceof Error ? f.message : String(f))
 
-// Modelle liegen in IndexedDB, nicht im Cache-Speicher: Notators Service Worker löscht bei jedem neuen Build alle fremden Caches.
-const DB = 'notator-klassisch-test'
-function db(): Promise<IDBDatabase | null> {
-  return new Promise((ok) => {
-    try {
-      const r = indexedDB.open(DB, 1)
-      r.onupgradeneeded = () => r.result.createObjectStore('modelle')
-      r.onsuccess = () => ok(r.result)
-      r.onerror = () => ok(null)
-    } catch { ok(null) }
-  })
-}
-async function dbGet(k: string): Promise<ArrayBuffer | undefined> {
-  const d = await db(); if (!d) return undefined
-  return new Promise((ok) => { const r = d.transaction('modelle').objectStore('modelle').get(k); r.onsuccess = () => { ok(r.result); d.close() }; r.onerror = () => { ok(undefined); d.close() } })
-}
-async function dbPut(k: string, v: ArrayBuffer): Promise<boolean> {
-  const d = await db(); if (!d) return false
-  return new Promise((ok) => {
-    const t = d.transaction('modelle', 'readwrite'); t.objectStore('modelle').put(v, k)
-    t.oncomplete = () => { ok(true); d.close() }; t.onerror = t.onabort = () => { ok(false); d.close() }
-  })
-}
-async function sha256(b: ArrayBuffer): Promise<string> {
-  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map((x) => x.toString(16).padStart(2, '0')).join('')
-}
-
-let models: Models | null = null
-let info = { geladen: 0, gespeichert: true, ausSpeicher: true, sekunden: 0, threads: 1 }
-
-async function vorbereiten(liste: Liste, ortBasis: string, threads: number) {
-  if (models) return
-  const t0 = performance.now()
-  ort.env.wasm.wasmPaths = { mjs: new URL('ort-wasm-simd-threaded.mjs', ortBasis).href, wasm: liste.wasm }
-  ort.env.wasm.numThreads = info.threads = self.crossOriginIsolated ? threads : 1
-  const gesamt = Object.values(liste.dateien).reduce((n, e) => n + e.groesse, 0)
-  let da = 0
-  const lader = async (datei: string) => {
-    const e = liste.dateien[datei]
-    if (!e) throw new Error('Modell fehlt in der Liste: ' + datei)
-    const alt = await dbGet(e.sha256)
-    if (alt && alt.byteLength === e.groesse) { da += e.groesse; post({ art: 'laden', da, gesamt, neu: false }); return new Uint8Array(alt) }
-    info.ausSpeicher = false
-    const alles = new Uint8Array(e.groesse)
-    let o = 0
-    for (const teil of e.teile) {
-      const r = await fetch(new URL(teil, liste.basis))
-      if (!r.ok) throw new Error('Modell nicht ladbar (HTTP ' + r.status + ')')
-      const c = new Uint8Array(await r.arrayBuffer())
-      if (o + c.length > e.groesse) throw new Error('Modell hat eine unerwartete Grösse')
-      alles.set(c, o); o += c.length; da += c.length
-      post({ art: 'laden', da, gesamt, neu: true })
-    }
-    // Fremder Server: nur Modelle mit bekannter Prüfsumme verwenden
-    if (o !== e.groesse || (await sha256(alles.buffer)) !== e.sha256) throw new Error('Prüfsumme des Modells stimmt nicht – Datei wird nicht verwendet')
-    if (!(await dbPut(e.sha256, alles.buffer))) info.gespeichert = false
-    return alles
+// ── Helfer: jeder nimmt sich den nächsten Auftrag, den er kann; frühere Seiten zuerst ──
+type Typ = 'seg' | 'enc' | 'dec' | 'lesen'
+type Antwort = { a?: any; ms?: number; enc?: number; fehler?: string; karte?: string; threads?: number }
+type Auftrag = { typ: Typ; rang: number; d: Uint8Array | Float32Array; ok: (a: Antwort) => void; no: (f: Error) => void }
+class Helfer {
+  frei = true
+  private nr = 0
+  private warten = new Map<number, (a: Antwort) => void>()
+  private w: Worker
+  constructor(readonly kann: Set<Typ>, readonly gpu: boolean) {
+    this.w = new Worker(new URL(gpu ? 'helfer-gpu.js' : 'helfer.js', import.meta.url), { type: 'module' })
+    this.w.onmessage = (e) => { const f = this.warten.get(e.data.nr); this.warten.delete(e.data.nr); f?.(e.data) }
+    this.w.onerror = (e) => { e.preventDefault(); for (const f of this.warten.values()) f({ fehler: e.message || 'Rechenteil abgestürzt, vermutlich zu wenig Arbeitsspeicher' }); this.warten.clear() }
   }
-  const m = new Models(lader)
-  for (const n of ['segnet', 'encoder', 'decoder', 'staffRelations', 'staffPieces'] as const) await m.session(n)
-  models = m
-  info.sekunden = (performance.now() - t0) / 1000
+  senden(m: object, frist = 0): Promise<Antwort> {
+    const nr = ++this.nr; if (gpuErzwingen) frist *= 20
+    return new Promise((ok) => {
+      const uhr = frist ? setTimeout(() => { this.warten.delete(nr); ok({ fehler: 'keine Antwort nach ' + frist / 1000 + ' s' }) }, frist) : undefined
+      this.warten.set(nr, (a) => { clearTimeout(uhr); ok(a) }); this.w.postMessage({ ...m, nr })
+    })
+  }
+  ende() { this.w.terminate() }
 }
+const NETZE: Record<Typ, string[]> = { seg: ['segnet'], enc: ['encoder'], dec: ['decoder'], lesen: ['encoder', 'decoder'] }
+let helfer: Helfer[] = [], schlange: Auftrag[] = []
+const kannJemand = (t: Typ) => helfer.some((h) => h.kann.has(t))
+function verteilen() {
+  for (const h of helfer) {
+    if (!h.frei) continue
+    let b = -1; schlange.forEach((a, i) => { if (h.kann.has(a.typ) && (b < 0 || a.rang < schlange[b]!.rang)) b = i })
+    if (b < 0) continue
+    const a = schlange.splice(b, 1)[0]!; h.frei = false
+    h.senden({ typ: a.typ, d: a.d }, h.gpu ? 60000 : 0).then((r) => {
+      h.frei = true
+      if (r.fehler && h.gpu) { gpuAus(h, r.fehler).then(() => { schlange.push(a); verteilen() }); return }
+      if (r.fehler) a.no(new Error(r.fehler)); else a.ok(r)
+      verteilen()
+    })
+  }
+}
+const auftrag = (typ: Typ, rang: number, d: Uint8Array | Float32Array) => new Promise<Antwort>((ok, no) => { schlange.push({ typ, rang, d, ok, no }); verteilen() })
 
+// ── Start: Modelle holen, Helfer anlegen ──
+type Plan = { helfer: number; threads: number; gpu: boolean; mjs: string; mjsGpu: string }
+let plan: Plan, liste: Liste, models: Models | null = null, start: Promise<void> | null = null
+const info = { geladen: 0, gespeichert: true, sekunden: 0, helfer: 0, threads: 1, gpu: false, karte: '', gpuHinweis: '' }
+async function holen(namen: string[], zeigen = true) {
+  const gesamt = namen.reduce((n, d) => n + liste.dateien[d]!.groesse, 0); let da = 0
+  for (const n of namen) { const r = await dateiHolen(liste, n, (b, neu) => { da += b; if (neu) info.geladen += b; if (zeigen) post({ art: 'laden', da, gesamt, neu }) }); if (!r.gespeichert) info.gespeichert = false }
+}
+async function helferStarten(kann: Typ[], gpu: boolean, threads: number, frist = 0): Promise<Antwort & { h: Helfer }> {
+  const h = new Helfer(new Set(kann), gpu), netze = [...new Set(kann.flatMap((t) => NETZE[t]))]
+  const r = await h.senden({ typ: 'start', liste, gpu, threads, netze, mjs: gpu ? plan.mjsGpu : plan.mjs }, frist)
+  if (r.fehler) h.ende()
+  return { ...r, h }
+}
+async function starten() {
+  const t0 = performance.now()
+  ort.env.wasm.wasmPaths = { mjs: plan.mjs, wasm: liste.wasm }; ort.env.wasm.numThreads = 1
+  models = new Models(async (datei) => (await dateiHolen(liste, datei)).bytes)
+  let g: Helfer | null = null
+  if (plan.gpu) try { g = await gpuStarten() } catch (f) { info.gpuHinweis = text(f) }
+  await holen((g ? ['decoder'] : ['segnet', 'encoder', 'decoder']).concat(Object.keys(liste.dateien).filter((n) => /^staff_/.test(n))))
+  for (const n of ['staffRelations', 'staffPieces'] as const) await models.session(n)
+  const erste = await helferStarten(g ? ['dec'] : ['seg', 'enc', 'dec', 'lesen'], false, plan.threads)
+  if (erste.fehler) throw new Error(erste.fehler)
+  helfer = (g ? [g] : []).concat(erste.h); info.threads = erste.threads || 1
+  info.helfer = 1; info.sekunden = (performance.now() - t0) / 1000
+  void dbAufraeumen(new Set(Object.values(liste.dateien).map((e) => e.sha256)))
+  // weitere Helfer kommen dazu, sobald sie bereit sind; gelingt es nicht (Arbeitsspeicher), geht es mit weniger weiter
+  void (async () => { for (let i = 1; i < plan.helfer; i++) { const r = await helferStarten([...erste.h.kann], false, plan.threads); if (r.fehler) { info.gpuHinweis += ' Helfer ' + (i + 1) + ': ' + r.fehler; break } helfer.push(r.h); info.helfer++; post({ art: 'bereit', info }); verteilen() } })()
+}
 type Grau = { w: number; h: number; d: Uint8Array }
 function halb(g: Grau): Grau {
   const w = g.w >> 1, h = g.h >> 1, d = new Uint8Array(w * h)
@@ -82,9 +98,9 @@ function halb(g: Grau): Grau {
   }
   return { w, h, d }
 }
-// Weichzeichnen (Gauss, Sigma 3 bei doppelter Auflösung) und Kontrast wieder anheben: füllt gerasterte Notenköpfe
-function glatt(g: Grau): Grau {
-  const s = 3, r = 9, k = new Float32Array(2 * r + 1)
+// Weichzeichnen (Gauss, Sigma s, Reichweite r) und Kontrast wieder anheben: füllt gerasterte Notenköpfe
+function weich(g: Grau, s: number, r: number): Grau {
+  const k = new Float32Array(2 * r + 1)
   let sum = 0
   for (let i = -r; i <= r; i++) sum += k[i + r] = Math.exp((-i * i) / (2 * s * s))
   for (let i = 0; i < k.length; i++) k[i]! /= sum
@@ -131,51 +147,150 @@ function lageVon(systeme: { staffs: Staff[] }[], ort: (p: [number, number]) => [
   return aus
 }
 
-async function lesen(bild: { width: number; height: number; data: Uint8ClampedArray }, schritt: (t: string) => void) {
-  const zeiten: Record<string, number> = {}
+// ── Grafikkarte (WebGPU) ──
+// Sie rechnet mit halber Genauigkeit und auf jedem Gerät etwas anders. Darum zuerst eine Probe: ein gezeichnetes Notensystem auf beiden Wegen.
+async function gpuStarten(): Promise<Helfer> {
+  const g = (navigator as unknown as { gpu?: { requestAdapter(o?: object): Promise<{ features: Set<string>; info?: { isFallbackAdapter?: boolean }; isFallbackAdapter?: boolean } | null> } }).gpu
+  const a = g && await g.requestAdapter({ powerPreference: 'high-performance' })
+  if (!a) throw new Error('keine nutzbare Grafikkarte')
+  if ((a.info?.isFallbackAdapter || a.isFallbackAdapter) && !gpuErzwingen) throw new Error('nur eine Software-Grafikkarte')
+  if (!a.features.has('shader-f16') && !gpuErzwingen) throw new Error('Grafikkarte ohne halbe Genauigkeit')
+  await holen(['segnet-gpu', 'encoder-gpu'])
+  post({ art: 'schrittStart', text: 'Grafikkarte wird vorbereitet' })
+  const r = await helferStarten(['seg', 'enc'], true, 1, 90000); if (r.fehler) throw new Error('Grafikkarte: ' + r.fehler)
+  info.karte = r.karte || ''
+  try {
+    const { kachel, system } = probe(), soll = liste.probe
+    let ms = 0; for (let i = 0; i < 2; i++) { const s = await r.h.senden({ typ: 'seg', d: kachel }, 60000); if (s.fehler) throw new Error(s.fehler); ms = s.ms!; if (i) pruefSeg(s.a, soll.seg) }
+    const e = await r.h.senden({ typ: 'enc', d: system }, 60000); if (e.fehler) throw new Error(e.fehler); pruefEnc(e.a, soll.enc)
+    const e2 = await r.h.senden({ typ: 'enc', d: system }, 60000); info.gpuHinweis = 'Probe gut: Kachel ' + Math.round(ms / 4) + ' ms, System ' + Math.round(e2.ms || 0) + ' ms'
+    if (ms / 4 > 700 && !gpuErzwingen) throw new Error('langsamer als der Prozessor (' + Math.round(ms / 4) + ' ms je Kachel)')
+  } catch (f) { r.h.ende(); throw new Error('Grafikkarte nicht benutzt: ' + text(f)) }
+  info.gpu = true; return r.h
+}
+let gpuErzwingen = false   // nur für Tests mit einer Software-Grafikkarte
+// Grafikkarte fällt während des Lesens aus: Helfer auf dem Prozessor übernehmen
+let abloesung: Promise<void> | null = null
+function gpuAus(h: Helfer, grund: string): Promise<void> {
+  helfer = helfer.filter((x) => x !== h)
+  return abloesung ??= (async () => {
+    h.ende(); info.gpu = false; info.gpuHinweis = 'Grafikkarte ausgefallen: ' + grund; post({ art: 'gpuAus', grund })
+    await holen(['segnet', 'encoder']); helfer.forEach((x) => x.ende()); helfer = []
+    const r = await helferStarten(['seg', 'enc', 'dec', 'lesen'], false, plan.threads); if (r.fehler) { schlange.forEach((a) => a.no(new Error(r.fehler))); schlange = []; return }
+    helfer = [r.h]
+  })()
+}
+
+// ── Eine Seite ──
+const TOKEN = [rhythmTokens, pitchTokens, liftTokens, articulationTokens, slurTokens, positionTokens] as const
+type Lesung = { z: Int32Array; ort: Float32Array; p: Float32Array }
+type Zeichen = { s: EncodedSymbol; sicher: number }
+/** Zeichenfolge in homrlys Form; sicher = kleinste Wahrscheinlichkeit von Wert, Tonhöhe und Vorzeichen. */
+function alsZeichen(l: Lesung): Zeichen[] {
+  const aus: Zeichen[] = []
+  for (let i = 0; i < l.z.length / 6; i++) {
+    const z = l.z.subarray(i * 6, i * 6 + 6); if (z[0] === 2) break // Ende
+    const t = TOKEN.map((k, j) => k[z[j]!]!) as [string, string, string, string, string, string]
+    aus.push({ s: new EncodedSymbol(...t, l.ort.slice(i * 2, i * 2 + 2)), sicher: Math.min(l.p[i * 6]!, l.p[i * 6 + 1]!, l.p[i * 6 + 2]!) })
+  }
+  return aus
+}
+/** Güte einer Lesung: mittlere Sicherheit der Noten. */
+const guete = (z: Zeichen[]) => { const n = z.filter((q) => q.s.rhythm.startsWith('note')); return n.length ? Math.exp(n.reduce((a, q) => a + Math.log(Math.max(1e-4, q.sicher)), 0) / n.length) : 0 }
+/** Notensystem weichzeichnen und den Kontrast wieder anheben: füllt gerasterte Notenköpfe. */
+function systemGlatt(d: Uint8Array): Uint8Array { return weich({ w: 1280, h: 256, d }, 1.2, 4).d }
+
+async function systemLesen(rang: number, d: Uint8Array, mess: Mess): Promise<Lesung> {
+  if (kannJemand('lesen')) { const r = await auftrag('lesen', rang, d); mess.enc += r.enc!; mess.dec += r.ms! - r.enc!; return r.a }
+  const e = await auftrag('enc', rang, d); mess.enc += e.ms!
+  const r = await auftrag('dec', rang, e.a); mess.dec += r.ms!; return r.a
+}
+type Mess = { kacheln: number; leer: number; seg: number; enc: number; dec: number; zweite: number; zweiteBesser: number; verworfen: number }
+type Schalter = { schwelle: number }
+
+/** Kacheln ohne Tinte braucht das Netz nicht zu sehen. */
+const hatTinte = (d: Uint8Array) => { let n = 0; for (let i = 0; i < d.length; i++) if (d[i]! < 140 && ++n > 60) return true; return false }
+async function klassen(rang: number, g: GrayImage, mess: Mess, schritt: (n: number) => void) {
+  const W = 320, orte = tileOrigins(g.height, g.width, W, W), aus: Uint8Array[] = orte.map(() => new Uint8Array(W * W)), voll: { i: number; d: Uint8Array }[] = []
+  orte.forEach(([y, x], i) => {
+    const d = new Uint8Array(W * W).fill(255), y0 = Math.max(0, y), x0 = Math.max(0, x), y1 = Math.min(y + W, g.height), x1 = Math.min(x + W, g.width)
+    for (let r = 0; r < y1 - y0; r++) d.set(g.data.subarray((y0 + r) * g.width + x0, (y0 + r) * g.width + x1), r * W)
+    if (hatTinte(d)) voll.push({ i, d })
+  })
+  mess.kacheln += voll.length; mess.leer += orte.length - voll.length
+  const n = helfer.some((h) => h.gpu) ? 4 : 1, pakete: Promise<void>[] = []; let fertig = 0
+  for (let k = 0; k < voll.length; k += n) {
+    const p = voll.slice(k, k + n), d = new Uint8Array(n * W * W).fill(255); p.forEach((q, j) => d.set(q.d, j * W * W))
+    pakete.push(auftrag('seg', rang, d).then((r) => { mess.seg += r.ms!; p.forEach((q, j) => { aus[q.i] = r.a.slice(j * W * W, (j + 1) * W * W) }); fertig += p.length; schritt(fertig / voll.length) }))
+  }
+  await Promise.all(pakete)
+  return mergeTiles(aus, g.height, g.width, W, W)
+}
+
+async function lesen(rang: number, bild: Grau, sch: Schalter, schritt: (t: string, anteil: number) => void) {
+  const zeiten: Record<string, number> = {}, mess: Mess = { kacheln: 0, leer: 0, seg: 0, enc: 0, dec: 0, zweite: 0, zweiteBesser: 0, verworfen: 0 }
   let t = performance.now()
   const uhr = (n: string) => { const j = performance.now(); zeiten[n] = (j - t) / 1000; t = j }
   const cv = await loadCv()
-  schritt('Bild vorbereiten')
-  const { original, preprocessed, toInputImage } = preprocess(cv, rgbaToBgr(bild))
+  schritt('Linien und Notenköpfe suchen', 0)
+  const { original, preprocessed, toInputImage } = preprocess(cv, rgbaToBgr(rgba(bild)))
   uhr('bild')
-  schritt('Linien und Notenköpfe suchen')
-  // Kleine Pakete: braucht auf dem Tablet deutlich weniger Arbeitsspeicher als homrs Vorgabe (8)
-  const klassen = await segment(await models!.session('segnet'), preprocessed, { batchSize: 2 })
+  const k = await klassen(rang, preprocessed, mess, (a) => schritt('Linien und Notenköpfe suchen', a * 0.5))
   uhr('segmentierung')
-  schritt('Systeme ordnen')
-  const p = finishPredictions(cv, predictionsFromClasses(original, preprocessed, klassen))
-  const systeme = await detectSystems(models!, p)
-  const n = systeme.reduce((a, s) => a + s.staffs.length, 0)
+  const p = finishPredictions(cv, predictionsFromClasses(original, preprocessed, k))
+  const systeme = await detectSystems(models!, p), n = systeme.reduce((a, s) => a + s.staffs.length, 0)
   uhr('systeme')
-  schritt('Noten lesen: System 1 von ' + n)
-  const stimmen = await parseStaffs(models!, systeme, p.preprocessed, {
-    pageToInputImage: toInputImage, onStaffImage: (_b: unknown, i: number) => schritt('Noten lesen: System ' + (i + 1) + ' von ' + n),
+  const opt = { pageToInputImage: toInputImage }, bilder = sammeln()
+  await parseStaffs(models!, systeme, p.preprocessed, opt)
+  let fertig = 0; schritt('Noten lesen: 0 von ' + n + ' Systemen', 0.5)
+  const gelesen = await Promise.all(bilder.map(async (d) => {
+    let z = alsZeichen(await systemLesen(rang, d, mess)), g = guete(z), g2 = -1
+    if (g < sch.schwelle) { mess.zweite++; const y = alsZeichen(await systemLesen(rang, systemGlatt(d), mess)); g2 = guete(y); if (g2 > g + 0.01) { mess.zweiteBesser++; z = y } }
+    schritt('Noten lesen: ' + ++fertig + ' von ' + n + ' Systemen', 0.5 + (0.5 * fertig) / n)
+    return { z, g, g2 }
+  }))
+  einsetzen(gelesen.map((q) => q.z.map((x) => x.s)))
+  let stimmen = await parseStaffs(models!, systeme, p.preprocessed, opt)
+  // Erfundene Systeme (Titel, Handschrift, Seitenrand): viele gelesene Noten, aber im Bild sind dort keine Notenköpfe
+  const lage = lageVon(systeme, toInputImage), falsch = gelesen.filter((q) => {
+    const o = q.z.filter((x) => x.s.rhythm.startsWith('note') && x.s.imageCoordinates).map((x) => x.s.imageCoordinates!); if (o.length < 3) return false
+    const nah = o.map(([x, y]) => { let b = 0, bd = Infinity; lage.forEach((l, i) => { const t = l.linien.reduce((u, v) => (Math.abs(v[0]! - x) < Math.abs(u[0]! - x) ? v : u)), d = Math.abs((t[1]! + t[2]!) / 2 - y); if (d < bd) { bd = d; b = i } }); return b })
+    const n = [...new Set(nah)].sort((u, v) => nah.filter((i) => i === v).length - nah.filter((i) => i === u).length)[0]!
+    return lage[n]!.koepfe.length < o.length * 0.2
   })
+  if (falsch.length && falsch.length < gelesen.length) {
+    falsch.forEach((q) => { q.z = [] }); mess.verworfen = falsch.length
+    einsetzen(gelesen.map((q) => q.z.map((x) => x.s))); stimmen = await parseStaffs(models!, systeme, p.preprocessed, opt)
+  }
   const xml = toXmlString(generateXml({}, stimmen, ''))
+  // unsichere Noten nach ihrer Lage im Bild (so stehen sie auch im MusicXML, «imgpos»)
+  const sicher: [number, number, number][] = []
+  gelesen.forEach((q) => q.z.forEach((x) => { const o = x.s.imageCoordinates; if (o && x.s.rhythm.startsWith('note')) sicher.push([o[0], o[1], Math.round(x.sicher * 1000) / 1000]) }))
   uhr('noten')
-  return { xml, systeme: n, zeiten, lage: lageVon(systeme, toInputImage) }
+  return { xml, systeme: n, zeiten, mess, sicher, guete: gelesen.map((q) => (q.z.length ? [q.g, q.g2] : [0, 0]).map((x) => Math.round(x * 1000) / 1000)), lage }
 }
 
 self.onmessage = async (ev: MessageEvent) => {
   const m = ev.data
   try {
-    await vorbereiten(m.liste, m.ort, m.threads)
-    post({ art: 'bereit', info })
+    if (!start) { plan = m.plan; liste = m.liste; gpuErzwingen = !!m.gpuErzwingen; start = starten() }
+    await start; post({ art: 'bereit', info })
     if (!m.grau) return
-    const gross: Grau = { w: m.w, h: m.h, d: new Uint8Array(m.grau) }
-    for (const fassung of ['unveraendert', 'geglaettet']) {
-      const t0 = performance.now()
-      const bild = halb(fassung === 'geglaettet' ? glatt(gross) : gross)
+    const rang = m.id, gross: Grau = { w: m.w, h: m.h, d: new Uint8Array(m.grau) }, sch: Schalter = { schwelle: m.schwelle ?? 0.8 }
+    const fassungen: [string, () => Grau][] = [['unveraendert', () => halb(gross)], ['geglaettet', () => halb(weich(gross, 3, 9))]]
+    // Meist genügt eine Lesung. Ist die Seite schwach gelesen (unscharf, gerastert) oder nichts gefunden, folgt eine zweite, geglättete.
+    let bestes: { fassung: string; e: Awaited<ReturnType<typeof lesen>> } | null = null, letzter = ''
+    const t0 = performance.now(), mittel = (e: { guete: number[][] }) => { const g = e.guete.map((q) => Math.max(q[0]!, q[1]!)).filter((x) => x > 0); return g.length ? g.reduce((x, y) => x + y, 0) / g.length : 0 }
+    const noten = (e: { sicher: unknown[] }) => e.sicher.length
+    for (const [fassung, bild] of fassungen) {
       try {
-        const e = await lesen(rgba(bild), (text) => post({ art: 'schritt', id: m.id, fassung, text }))
-        post({ art: 'ergebnis', id: m.id, fassung, sekunden: (performance.now() - t0) / 1000, ...e })
-      } catch (f) {
-        post({ art: 'ergebnis', id: m.id, fassung, sekunden: (performance.now() - t0) / 1000, fehler: f instanceof Error ? f.message : String(f) })
-      }
+        const e = await lesen(rang, bild(), sch, (text, anteil) => post({ art: 'schritt', id: m.id, fassung, text: bestes || letzter ? 'zweiter Versuch, geglättet: ' + text : text, anteil }))
+        letzter = ''; if (!bestes || (mittel(e) > mittel(bestes.e) + 0.02 && noten(e) > noten(bestes.e) * 0.85)) bestes = { fassung, e }
+        if (mittel(e) >= (m.seitenschwelle ?? 0.72)) break
+      } catch (f) { letzter = bestes ? '' : text(f); if (!/No (staffs|noteheads)/.test(text(f))) break }
     }
-    post({ art: 'fertig', id: m.id })
-  } catch (f) {
-    post({ art: 'abbruch', id: m.id, fehler: f instanceof Error ? f.message : String(f) })
-  }
+    if (bestes) post({ art: 'ergebnis', id: m.id, fassung: bestes.fassung, sekunden: (performance.now() - t0) / 1000, ...bestes.e })
+    else post({ art: 'ergebnis', id: m.id, fassung: 'unveraendert', sekunden: 0, fehler: letzter })
+    post({ art: 'fertig', id: m.id, info })
+  } catch (f) { start = helfer.length ? start : null; post({ art: 'abbruch', id: m.id, fehler: text(f) }) }
 }

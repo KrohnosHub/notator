@@ -176,7 +176,8 @@ async function pgKiAnfrage(apiKey, b64, prompt, schema) {
   if (!resp.ok) {
     let msg = ''; try { msg = (await resp.json()).error.message; } catch (e) { /* kein JSON */ }
     if (proxy && resp.status === 401) { ntKiForget(); ntKiShow(); }
-    throw new Error(proxy && msg ? msg : 'KI-Fehler ' + resp.status + (msg ? ': ' + msg : ''));
+    const e = new Error(proxy && msg ? msg : resp.status === 401 ? 'Der API-Key ist ungültig – bitte prüfen und neu eingeben.' : 'KI-Fehler ' + resp.status + (msg ? ': ' + msg : ''));
+    e.status = resp.status; e.zugang = resp.status === 401 || resp.status === 403; throw e;
   }
   const r = await resp.json();
   if (r.notator && ntKi.stand) { Object.assign(ntKi.stand, r.notator); ntKiShow(); }

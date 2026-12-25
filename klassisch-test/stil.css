@@ -33,3 +33,4 @@ figure{margin:0;min-width:0}figcaption{font-size:14px;color:var(--l);margin-bott
 pre{background:var(--gl);padding:12px;border-radius:8px;white-space:pre-wrap;font-size:13px;overflow-wrap:anywhere}
 footer{max-width:1500px;margin:0 auto;padding:0 16px 32px;font-size:13px;color:var(--l)}footer a{color:var(--g)}
 footer button{display:block;margin-top:8px;font:inherit;background:none;border:0;padding:8px 0;color:var(--g);text-decoration:underline;cursor:pointer}
+#fertig{margin-top:16px}#fertig p{margin:0 0 8px}#fertig #ueb-stand{margin:10px 0 0}#gpu-zeile{display:flex;gap:8px;align-items:center;min-height:44px;margin-top:8px}

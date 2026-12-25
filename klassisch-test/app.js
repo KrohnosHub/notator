@@ -1,12 +1,12 @@
-// Klassisch-Testseite (Etappe 0): Ablauf und Anzeige. Gelesen wird in worker.js.
+// Notenleser: Ablauf und Anzeige. Gelesen wird in worker.js (Netze in helfer.js, mit Grafikkarte helfer-gpu.js).
 'use strict';
 const $ = id => document.getElementById(id);
 const VEROVIO = 'https://cdn.jsdelivr.net/npm/verovio@6.5.0/dist/verovio-toolkit-wasm.js';
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const BREITE = 3400;
-const FASSUNG = { unveraendert: 'Unverändert', geglaettet: 'Geglättet' };
-const seiten = [];               // {id, name, holen, bild, stand, erg:{unveraendert, geglaettet}, urteil}
-let laeuft = false, gewaehlt = null, zeigt = 'unveraendert', worker = null, warte = null, info = null, speicher = 0, tk = null;
+const UNSICHER = 0.6;            // Noten unter dieser Wahrscheinlichkeit werden orange (gemessen, siehe docs/WISSEN.md 4c)
+const seiten = [];               // {id, name, holen, bild, blatt, stand, anteil, e: Ergebnis des Workers + Auswertung, fehler}
+let laeuft = false, gewaehlt = null, worker = null, warte = new Map(), info = null, speicher = 0, tk = null, t0Lauf = 0;
 
 // Mehrere Rechenkerne brauchen besondere Kopfzeilen; sw.js ergänzt sie. Danach einmal neu laden.
 (async () => {
@@ -26,7 +26,15 @@ function skript(src) {
 function stand(text, anteil) { $('stand').hidden = !text; $('stand-text').textContent = text || ''; $('balken').hidden = anteil == null; $('balken').firstElementChild.style.width = (anteil || 0) * 100 + '%'; }
 function fehler(t) { $('fehler').hidden = !t; $('fehler').textContent = t || ''; }
 const handy = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
-const kerne = () => Math.max(1, Math.min(handy ? 4 : 8, navigator.hardwareConcurrency || 4));
+// Aufteilung der Rechenkerne: mehrere Helfer mit wenigen Threads lesen schneller als einer mit vielen (das Lesen der Zeichen lässt sich kaum aufteilen)
+function planen() {
+  const k = navigator.hardwareConcurrency || 4, gb = navigator.deviceMemory || (handy ? 4 : 8), iso = self.crossOriginIsolated;
+  const teil = k <= 4 ? k : handy ? 4 : Math.ceil(k * 0.75), helfer = gb <= 2 ? 1 : Math.max(1, Math.min(handy ? 2 : 4, Math.floor(teil / 2))), threads = iso ? Math.max(1, Math.min(4, Math.floor(teil / helfer))) : 1;
+  return { helfer, threads, gpu: gpuErlaubt(), mjs: new URL('ort/ort-wasm-simd-threaded.mjs', location.href).href, mjsGpu: new URL('ort/ort-wasm-simd-threaded.asyncify.mjs', location.href).href };
+}
+// Grafikkarte: abschaltbar; hat sie den Tab zweimal beim Vorbereiten abstürzen lassen, bleibt sie aus
+const GPU_LS = 'notatorKlGpu', gpuLs = () => { try { return localStorage.getItem(GPU_LS) || ''; } catch (e) { return ''; } }, gpuSetz = v => { try { if (v) localStorage.setItem(GPU_LS, v); else localStorage.removeItem(GPU_LS); } catch (e) {} };
+const gpuErlaubt = () => !!navigator.gpu && !['aus', 'versuch2'].includes(gpuLs());
 
 // ── Seiten sammeln ──
 async function dateienAufnehmen(files) {
@@ -42,7 +50,7 @@ async function dateienAufnehmen(files) {
   }
   abarbeiten();
 }
-function aufnehmen(name, holen) { seiten.push({ id: seiten.length + 1, name, holen, stand: 'wartet', erg: {}, urteil: '' }); listeZeigen(); }
+function aufnehmen(name, holen) { seiten.push({ id: seiten.length + 1, name, holen, stand: 'wartet' }); listeZeigen(); }
 function flaeche(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); return [c, x]; }
 async function pdfSeite(doc, n) {
   const p = await doc.getPage(n), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: BREITE / v0.width });
@@ -67,48 +75,64 @@ function halbesBlatt(c) {
 }
 
 // ── Lesen ──
+function abbrechen(f) { const w = [...warte.values()]; warte.clear(); if (worker) worker.terminate(); worker = null; w.forEach(x => x.no(f)); }
 function workerHolen() {
   if (worker) return worker;
   worker = new Worker('worker.js', { type: 'module' });
-  worker.onerror = e => { const w = warte; warte = null; worker = null; if (w) w.no(new Error(e.message || 'Der Browser hat das Lesen abgebrochen, vermutlich zu wenig Arbeitsspeicher')); };
+  worker.onerror = e => abbrechen(new Error(e.message || 'Der Browser hat das Lesen abgebrochen, vermutlich zu wenig Arbeitsspeicher'));
   worker.onmessage = ev => {
     const m = ev.data, s = seiten.find(x => x.id === m.id);
     if (m.art === 'laden') stand((m.neu ? 'Lade Lesemodelle: ' : 'Hole Lesemodelle aus dem Gerätespeicher: ') + Math.round(m.da / 1e6) + ' von ' + Math.round(m.gesamt / 1e6) + ' MB', m.da / m.gesamt);
-    else if (m.art === 'bereit') info = m.info;
-    else if (m.art === 'schritt') { s.stand = 'liest …'; stand(s.name + ' – ' + FASSUNG[m.fassung] + ': ' + m.text + ' (' + (seiten.indexOf(s) + 1) + '/' + seiten.length + ')'); }
-    else if (m.art === 'ergebnis') { s.erg[m.fassung] = m; if (m.xml) auswerten(m); }
-    else if (m.art === 'fertig') { const w = warte; warte = null; w.ok(); }
-    else if (m.art === 'abbruch') { const w = warte; warte = null; worker.terminate(); worker = null; w.no(new Error(m.fehler)); }
+    else if (m.art === 'schrittStart') stand(m.text + ' …');
+    else if (m.art === 'bereit') { info = m.info; if (gpuLs() !== 'aus') gpuSetz(''); if (!t0Lauf) t0Lauf = Date.now(); fortschritt(); }
+    else if (m.art === 'schritt') { s.stand = 'liest …'; s.text = m.text; s.anteil = Math.max(s.anteil || 0, m.anteil); fortschritt(); }
+    else if (m.art === 'ergebnis') { s.e = m; if (m.xml) auswerten(m); }
+    else if (m.art === 'fertig') { info = m.info; const w = warte.get(m.id); warte.delete(m.id); if (w) w.ok(); }
+    else if (m.art === 'abbruch') { if (m.id && warte.size > 1) { const w = warte.get(m.id); warte.delete(m.id); if (w) w.no(new Error(m.fehler)); } else abbrechen(new Error(m.fehler)); }
   };
   return worker;
 }
+// Fortschritt über alle Seiten, mit geschätzter Restzeit
+function fortschritt() {
+  const n = seiten.length, da = seiten.reduce((a, s) => a + (s.stand === 'gelesen' || s.stand === 'abgebrochen' ? 1 : s.anteil || 0), 0), alt = seiten.filter(s => s.alt).length, jetzt = seiten.filter(s => s.stand === 'liest …');
+  const neu = da - alt, sek = (Date.now() - t0Lauf) / 1000, rest = t0Lauf && neu > 0.15 && sek > 5 ? sek / neu * (n - da) : null;
+  stand('Seite ' + Math.min(n, Math.floor(da) + 1) + ' von ' + n + (jetzt.length ? ' – ' + (jetzt[0].text || 'wird vorbereitet') : '') + (rest == null ? '' : ' · noch etwa ' + (rest < 90 ? Math.max(5, Math.round(rest / 5) * 5) + ' s' : Math.round(rest / 60) + ' min')), da / n);
+}
+async function seiteLesen(s, liste) {
+  s.stand = 'liest …'; s.anteil = 0; listeZeigen(); const t = Date.now();
+  try {
+    const c = await s.holen(); s.bild = await vorschau(c); s.holen = null;
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, g = new Uint8Array(c.width * c.height);
+    for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 299 + d[4 * i + 1] * 587 + d[4 * i + 2] * 114 + 500) / 1000;
+    const auftrag = { id: s.id, liste, plan: planen(), grau: g.buffer, w: c.width, h: c.height };
+    s.blatt = await halbesBlatt(c); c.width = c.height = 1;
+    if (!worker && auftrag.plan.gpu) gpuSetz(gpuLs() === 'versuch1' ? 'versuch2' : 'versuch1');
+    await new Promise((ok, no) => { warte.set(s.id, { ok, no }); workerHolen().postMessage(auftrag, [g.buffer]); });
+    s.stand = 'gelesen';
+  } catch (e) { s.stand = 'abgebrochen'; s.fehler = e.message; fehler('«' + s.name + '»: ' + e.message); }
+  s.sekunden = (Date.now() - t) / 1000; listeZeigen(); fortschritt();
+}
 async function abarbeiten() {
-  if (laeuft) return; laeuft = true; knoepfe();
-  let wach = null; try { wach = await navigator.wakeLock.request('screen'); } catch (e) {}
+  if (laeuft) return; laeuft = true; knoepfe(); t0Lauf = worker ? Date.now() : 0; const t = Date.now(); seiten.forEach(s => { s.alt = s.stand === 'gelesen' || s.stand === 'abgebrochen'; });
+  let wach = null; const wachen = async () => { try { if (document.visibilityState === 'visible') wach = await navigator.wakeLock.request('screen'); } catch (e) {} }; await wachen(); document.addEventListener('visibilitychange', wachen);
   try {
     const liste = await (await fetch('modelle.json', { cache: 'no-cache' })).json();
-    let s;
-    while ((s = seiten.find(x => x.stand === 'wartet'))) {
-      s.stand = 'liest …'; listeZeigen(); stand(s.name + ' wird vorbereitet');
-      try {
-        const c = await s.holen(); s.bild = await vorschau(c); s.holen = null;
-        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, g = new Uint8Array(c.width * c.height);
-        for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 299 + d[4 * i + 1] * 587 + d[4 * i + 2] * 114 + 500) / 1000;
-        const auftrag = { id: s.id, liste, ort: new URL('ort/', location.href).href, threads: kerne(), grau: g.buffer, w: c.width, h: c.height };
-        s.blatt = await halbesBlatt(c); c.width = c.height = 1;
-        await new Promise((ok, no) => { warte = { ok, no }; workerHolen().postMessage(auftrag, [g.buffer]); });
-        s.stand = 'gelesen'; vergleichen(s);
-      } catch (e) { s.stand = 'abgebrochen'; s.fehler = e.message; fehler('«' + s.name + '»: ' + e.message); }
-      try { if (performance.measureUserAgentSpecificMemory) speicher = Math.max(speicher, await Promise.race([performance.measureUserAgentSpecificMemory().then(r => r.bytes), new Promise(r => setTimeout(r, 3000, 0))])); } catch (e) {}
-      listeZeigen(); bericht();
-      if (!gewaehlt && s.stand === 'gelesen') await waehlen(s);
-    }
+    // zwei Seiten greifen ineinander: Während die eine geordnet wird, rechnen die Helfer schon an der nächsten
+    const strang = async () => { let s; while ((s = seiten.find(x => x.stand === 'wartet'))) { await seiteLesen(s, liste); if (!gewaehlt && s.stand === 'gelesen') await waehlen(s); } };
+    await Promise.all([strang(), strang()]);
+    try { if (performance.measureUserAgentSpecificMemory) speicher = Math.max(speicher, await Promise.race([performance.measureUserAgentSpecificMemory().then(r => r.bytes), new Promise(r => setTimeout(r, 3000, 0))])); } catch (e) {}
   } catch (e) { fehler(e.message); }
-  stand(''); laeuft = false; knoepfe(); if (wach) wach.release().catch(() => {});
+  document.removeEventListener('visibilitychange', wachen); stand(''); laeuft = false; knoepfe(); if (wach) wach.release().catch(() => {});
+  bericht(); protokollAblegen((Date.now() - t) / 1000); fertigZeigen();
 }
-function knoepfe() { $('beispiel').disabled = laeuft; $('dateien').disabled = laeuft; $('wahl').classList.toggle('aus', laeuft); }
+function knoepfe() { $('beispiel').disabled = laeuft; $('dateien').disabled = laeuft; $('wahl').classList.toggle('aus', laeuft); $('fertig').hidden = laeuft || !lesbar().length; }
+function fertigZeigen() {
+  const l = lesbar(), n = l.reduce((a, s) => a + zahl(s.e), 0), weg = seiten.length - l.length; knoepfe(); if (!l.length) return;
+  $('fertig-text').textContent = (l.length === 1 ? 'Seite gelesen: ' : l.length + ' Seiten gelesen: ') + n + ' Noten.' + (weg ? ' ' + (weg === 1 ? 'Eine Seite fehlt' : weg + ' Seiten fehlen') + ' (nichts gefunden oder abgebrochen).' : '');
+  $('ueb-alle').textContent = l.length === 1 ? 'In Notator übernehmen' : 'Alle ' + l.length + ' Seiten in Notator übernehmen';
+}
 
-// ── Auswerten: beide Lesungen Note für Note vergleichen ──
+// ── Auswerten ──
 const kind = (e, n) => { for (const c of e.children) if (c.tagName === n) return c; return null; };
 const txt = (e, n) => { const c = e && kind(e, n); return c ? c.textContent : ''; };
 // homr schreibt die Stimmen eines Takts ineinander verschränkt (Note, zurück, Note …). Verovio setzt das falsch –
@@ -220,55 +244,38 @@ function orteSetzen(doc, lage) {
   }));
 }
 function auswerten(m) {
-  const doc = new DOMParser().parseFromString(m.xml, 'application/xml'); if (systemeOrdnen(doc)) m.xml = new XMLSerializer().serializeToString(doc);
-  if (m.lage) orteSetzen(doc, m.lage); m.noten = [];
+  m.roh = m.xml; const doc = new DOMParser().parseFromString(m.xml, 'application/xml'); if (systemeOrdnen(doc)) m.xml = new XMLSerializer().serializeToString(doc);
+  if (m.lage) orteSetzen(doc, m.lage); m.noten = []; m.versch = new Set();
+  // Wahrscheinlichkeit je Note: der Worker nennt sie mit der Lage im Bild, im MusicXML steht die Lage gerundet
+  const sicher = new Map(); (m.sicher || []).forEach(([x, y, p]) => { const k = Math.round(x) + ',' + Math.round(y); sicher.set(k, Math.min(p, sicher.has(k) ? sicher.get(k) : 1)); });
+  const wie = (x, y) => { let b = 1; for (const dx of [0, -1, 1]) for (const dy of [0, -1, 1]) { const p = sicher.get((x + dx) + ',' + (y + dy)); if (p != null) { if (!dx && !dy) return p; b = Math.min(b, p); } } return b; };
   let i = 0;
   doc.querySelectorAll('note').forEach(n => {
     const p = kind(n, 'pitch'); n.setAttribute('id', 'nt' + (++i)); if (!p) return;
-    const ort = [...n.childNodes].filter(c => c.nodeType === 8).map(c => /imgpos: (-?[\d.]+), (-?[\d.]+)/.exec(c.data)).find(Boolean);
+    const ort = [...n.childNodes].filter(c => c.nodeType === 8).map(c => /imgpos: (-?[\d.]+), (-?[\d.]+)/.exec(c.data)).find(Boolean); if (ort && wie(+ort[1], +ort[2]) < UNSICHER) m.versch.add('nt' + i);
     m.noten.push({ id: 'nt' + i, k: txt(p, 'step') + (+txt(p, 'alter') || 0) + txt(p, 'octave') + txt(n, 'type') + (kind(n, 'dot') ? '.' : ''), x: ort ? +ort[1] : null, y: ort ? +ort[2] : null });
   });
   ordnen(doc);
-  m.xmlId = new XMLSerializer().serializeToString(doc); m.versch = new Set();
-}
-// Gleich = gleiche Tonhöhe und gleicher Wert an fast derselben Stelle im Bild (beide Fassungen sind gleich gross).
-// Der Vergleich über den Ort ist unabhängig davon, wie die Systeme gruppiert wurden.
-function vergleichen(s) {
-  const a = s.erg.unveraendert, b = s.erg.geglaettet; s.gleich = null;
-  if (!a || !b || !a.noten || !b.noten) return;
-  a.versch = new Set(a.noten.map(n => n.id)); b.versch = new Set(b.noten.map(n => n.id));
-  const paare = [];
-  a.noten.forEach(p => b.noten.forEach(q => { if (p.k !== q.k || p.x == null || q.x == null) return; const dx = Math.abs(p.x - q.x), dy = Math.abs(p.y - q.y); if (dx < 80 && dy < 80) paare.push([dx + dy, p.id, q.id]); }));
-  paare.sort((p, q) => p[0] - q[0]); s.gleich = 0;
-  paare.forEach(([, p, q]) => { if (a.versch.has(p) && b.versch.has(q)) { a.versch.delete(p); b.versch.delete(q); s.gleich++; } });
+  m.xmlId = new XMLSerializer().serializeToString(doc);
 }
 const zahl = m => m && m.noten ? m.noten.length : 0;
 function kurz(s) {
-  if (s.stand === 'abgebrochen') return 'abgebrochen';
-  if (s.stand !== 'gelesen') return s.stand;
-  const a = s.erg.unveraendert, b = s.erg.geglaettet, t = Math.round((a ? a.sekunden : 0) + (b ? b.sekunden : 0));
-  if (!zahl(a) && !zahl(b)) return 'keine Noten gefunden · ' + t + ' s';
-  return Math.max(zahl(a), zahl(b)) + ' Noten, ' + (s.gleich == null ? 'nur eine Lesung' : s.gleich + ' gleich gelesen') + ' · ' + t + ' s';
+  if (s.stand !== 'gelesen') return s.stand === 'abgebrochen' ? 'abgebrochen' : s.stand;
+  const t = Math.round(s.sekunden || 0) + ' s'; if (!zahl(s.e)) return 'keine Noten gefunden · ' + t;
+  return zahl(s.e) + ' Noten, ' + (s.e.versch.size ? s.e.versch.size + ' unsicher' : 'alle sicher') + ' · ' + t;
 }
 function listeZeigen() {
   $('liste-box').hidden = !seiten.length;
   $('liste').replaceChildren(...seiten.map(s => {
     const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('span'), k = document.createElement('span');
-    n.className = 'n'; n.textContent = s.name; k.className = 's'; k.textContent = kurz(s) + (s.urteil ? ' · ' + s.urteil : '');
+    n.className = 'n'; n.textContent = s.name; k.className = 's'; k.textContent = kurz(s);
     b.append(n, k); b.className = s === gewaehlt ? 'an' : ''; b.disabled = s.stand !== 'gelesen'; b.onclick = () => waehlen(s); li.append(b); return li;
   }));
 }
-async function waehlen(s) {
-  gewaehlt = s; zeigt = zahl(s.erg.geglaettet) > zahl(s.erg.unveraendert) ? 'geglaettet' : 'unveraendert';
-  $('vergleich').hidden = false; $('v-titel').textContent = s.name; $('v-bild').src = s.bild; listeZeigen(); await notenZeigen();
-}
+async function waehlen(s) { gewaehlt = s; $('vergleich').hidden = false; $('v-titel').textContent = s.name; $('v-bild').src = s.bild; listeZeigen(); await notenZeigen(); }
 async function notenZeigen() {
-  const s = gewaehlt, m = s.erg[zeigt], box = $('v-noten');
-  $('f-u').classList.toggle('an', zeigt === 'unveraendert'); $('f-g').classList.toggle('an', zeigt === 'geglaettet');
-  document.querySelectorAll('#urteil .k').forEach(b => b.classList.toggle('an', b.dataset.u === s.urteil));
-  $('xml').disabled = $('ueb').disabled = !(m && m.xml);
-  const n = lesbar().length; $('ueb-alle').hidden = n < 2; $('ueb-alle').textContent = 'Alle ' + n + ' Seiten übernehmen'; $('ueb-stand').hidden = true;
-  $('v-info').textContent = kurz(s) + '. Ober- und Unterstimmen können hintereinander statt übereinander stehen; das ordnet Notator später selbst.';
+  const s = gewaehlt, m = s.e, box = $('v-noten');
+  $('xml').disabled = $('ueb').disabled = !(m && m.xml); $('ueb').hidden = seiten.length < 2; $('v-info').textContent = kurz(s) + '.';
   if (!m || !m.xml) { box.innerHTML = ''; const d = document.createElement('div'); d.className = 'leer'; d.textContent = /No staffs|No noteheads/.test((m || {}).fehler || '') ? 'Keine Notensysteme gefunden.' : 'Lesen fehlgeschlagen: ' + ((m || {}).fehler || 'unbekannt'); box.append(d); return; }
   try {
     if (!tk) {
@@ -284,12 +291,9 @@ async function notenZeigen() {
     box.replaceChildren(document.importNode(svg, true));
   } catch (e) { box.textContent = 'Notenbild nicht möglich: ' + e.message; }
 }
-$('f-u').onclick = () => { zeigt = 'unveraendert'; notenZeigen(); };
-$('f-g').onclick = () => { zeigt = 'geglaettet'; notenZeigen(); };
 // ── Übergabe an Notator (Bereich «Klassisch») über die gemeinsame Ablage im Browser; unsichere Noten sind eingefärbt ──
 const ABLAGE = 'notatorKlInbox';
-const beste = s => s === gewaehlt ? zeigt : zahl(s.erg.geglaettet) > zahl(s.erg.unveraendert) ? 'geglaettet' : 'unveraendert';
-const lesbar = () => seiten.filter(s => s.stand === 'gelesen' && (s.erg[beste(s)] || {}).xmlId);
+const lesbar = () => seiten.filter(s => s.stand === 'gelesen' && (s.e || {}).xmlId);
 function mitFarbe(m) {
   const doc = new DOMParser().parseFromString(m.xmlId, 'application/xml'); doc.querySelectorAll('note').forEach(n => { if (m.versch.has(n.getAttribute('id'))) n.setAttribute('color', '#D97A00'); n.removeAttribute('id'); [...n.childNodes].forEach(c => { if (c.nodeType === 8) c.remove(); }); });
   return new XMLSerializer().serializeToString(doc);
@@ -299,40 +303,43 @@ function blattAblegen(liste) {
   return new Promise((ok, no) => {
     const id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), r = indexedDB.open('notator-klassisch-blatt', 1); r.onupgradeneeded = () => r.result.createObjectStore('blatt'); r.onerror = () => no(r.error);
     r.onsuccess = () => { const d = r.result, t = d.transaction('blatt', 'readwrite'), o = t.objectStore('blatt'), c = o.openCursor();
-      c.onsuccess = () => { const q = c.result; if (q) { if (!q.value || Date.now() - q.value.at > 30 * 864e5) q.delete(); q.continue(); } else o.put({ at: Date.now(), seiten: liste.map(s => ({ bild: s.blatt, lage: s.erg[beste(s)].lage })) }, id); };
+      c.onsuccess = () => { const q = c.result; if (q) { if (!q.value || Date.now() - q.value.at > 30 * 864e5) q.delete(); q.continue(); } else o.put({ at: Date.now(), seiten: liste.map(s => ({ bild: s.blatt, lage: s.e.lage })) }, id); };
       t.oncomplete = () => { d.close(); ok(id); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; };
   });
 }
-async function uebergeben(liste) {
-  const st = $('ueb-stand'); st.hidden = false; st.textContent = 'Übergabe läuft …'; let blatt = '';
-  if (liste.every(s => s.blatt && s.erg[beste(s)].lage)) try { blatt = await blattAblegen(liste); } catch (e) { /* dann eben ohne Liedtext */ }
-  try { localStorage.setItem(ABLAGE, JSON.stringify({ at: Date.now(), blatt, name: liste[0].name.replace(/\.(pdf|png|jpe?g|webp)\b/i, '').replace(/ · S\. \d+$/, ''), xml: liste.map(s => mitFarbe(s.erg[beste(s)])) })); }
+async function uebergeben(liste, st) {
+  st = st || $('ueb-stand'); st.hidden = false; st.textContent = 'Übergabe läuft …'; let blatt = '';
+  if (liste.every(s => s.blatt && s.e.lage)) try { blatt = await blattAblegen(liste); } catch (e) { /* dann eben ohne Liedtext */ }
+  try { localStorage.setItem(ABLAGE, JSON.stringify({ at: Date.now(), blatt, seiten: seiten.length, name: liste[0].name.replace(/\.(pdf|png|jpe?g|webp)\b/i, '').replace(/ · S\. \d+$/, ''), xml: liste.map(s => mitFarbe(s.e)) })); }
   catch (e) { st.textContent = 'Übergabe nicht möglich (' + e.message + '). Bitte «MusicXML speichern» und in Notator unter «Datei › MusicXML öffnen» einlesen.'; return; }
   // Ein offenes Notator holt das Blatt sofort ab; sonst Notator öffnen
   setTimeout(() => { let da = null; try { da = localStorage.getItem(ABLAGE); } catch (e) {} if (da) location.href = '../'; else st.textContent = '✓ Übernommen. Du kannst diesen Tab schliessen und in Notator unter «Klassisch» weiterarbeiten.'; }, 1200);
 }
-$('ueb').onclick = () => uebergeben([gewaehlt]);
+$('ueb').onclick = () => uebergeben([gewaehlt], $('ueb-stand2'));
 $('ueb-alle').onclick = () => uebergeben(lesbar());
 $('xml').onclick = () => {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([gewaehlt.erg[zeigt].xml], { type: 'application/vnd.recordare.musicxml+xml' }));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([gewaehlt.e.xml], { type: 'application/vnd.recordare.musicxml+xml' }));
   a.download = gewaehlt.name.replace(/[^\wÀ-ÿ .-]+/g, '_') + '.musicxml'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
-document.querySelectorAll('#urteil .k').forEach(b => b.onclick = () => { gewaehlt.urteil = gewaehlt.urteil === b.dataset.u ? '' : b.dataset.u; notenZeigen(); listeZeigen(); bericht(); });
-
-// ── Bericht ──
+// ── Bericht (zum Lesen) und Protokoll (für die Fehlersuche; Notator legt es im eigenen Google Drive ab) ──
+function geraet() { return { ua: navigator.userAgent, kerne: navigator.hardwareConcurrency || 0, gb: navigator.deviceMemory || 0, iso: self.crossOriginIsolated, bild: innerWidth + '×' + innerHeight, speicherMB: speicher ? Math.round(speicher / 1e6) : 0 }; }
 function bericht() {
-  const z = n => (n || 0).toFixed(1);
-  const t = ['Notator · Test «Noten lesen» · ' + new Date().toLocaleString('de-CH'), navigator.userAgent,
-    'Kerne ' + (navigator.hardwareConcurrency || '?') + ', genutzt ' + (info ? info.threads : '?') + ' · Arbeitsspeicher laut Browser ' + (navigator.deviceMemory ? '≥ ' + navigator.deviceMemory + ' GB' : 'unbekannt') + ' · belegt ' + (speicher ? Math.round(speicher / 1e6) + ' MB' : 'nicht messbar'),
-    info ? 'Modelle: ' + z(info.sekunden) + ' s ' + (info.ausSpeicher ? 'aus dem Gerätespeicher' : 'geladen') + (info.gespeichert ? '' : ', NICHT gespeichert') : ''];
+  const z = n => (n || 0).toFixed(1), g = geraet();
+  const t = ['Notenleser · ' + new Date().toLocaleString('de-CH'), g.ua, 'Kerne ' + (g.kerne || '?') + (info ? ', ' + info.helfer + ' Helfer mit je ' + info.threads + ' Threads' : '') + ' · Arbeitsspeicher laut Browser ' + (g.gb ? '≥ ' + g.gb + ' GB' : 'unbekannt') + (g.speicherMB ? ', belegt ' + g.speicherMB + ' MB' : ''),
+    info ? 'Grafikkarte: ' + (info.gpu ? 'benutzt' + (info.karte ? ' (' + info.karte + ')' : '') : 'nicht benutzt') + (info.gpuHinweis ? ' – ' + info.gpuHinweis.trim() : gpuLs() === 'aus' ? ' – ausgeschaltet' : '') : '', info ? 'Start: ' + z(info.sekunden) + ' s, geladen ' + Math.round(info.geladen / 1e6) + ' MB' + (info.gespeichert ? '' : ', NICHT gespeichert') : ''];
   seiten.filter(s => s.stand === 'gelesen' || s.stand === 'abgebrochen').forEach(s => {
-    t.push('', s.name + ': ' + (s.urteil || 'ohne Urteil') + (s.fehler ? ' · ' + s.fehler : ''));
-    for (const f in FASSUNG) { const m = s.erg[f]; if (!m) continue;
-      t.push('  ' + FASSUNG[f] + ': ' + (m.xml ? m.systeme + ' Systeme, ' + zahl(m) + ' Noten, ' + z(m.sekunden) + ' s (Bild ' + z(m.zeiten.bild) + ', Suche ' + z(m.zeiten.segmentierung) + ', Ordnen ' + z(m.zeiten.systeme) + ', Lesen ' + z(m.zeiten.noten) + ')' : 'Fehler: ' + m.fehler)); }
-    if (s.gleich != null) t.push('  gleich gelesen: ' + s.gleich);
+    const m = s.e || {}; t.push('', s.name + (s.fehler ? ': ' + s.fehler : '')); if (!m.xml) { if (m.fehler) t.push('  Fehler: ' + m.fehler); return; }
+    t.push('  ' + m.systeme + ' Systeme, ' + zahl(m) + ' Noten, ' + m.versch.size + ' unsicher, ' + z(s.sekunden) + ' s (Bild ' + z(m.zeiten.bild) + ', Suche ' + z(m.zeiten.segmentierung) + ', Ordnen ' + z(m.zeiten.systeme) + ', Lesen ' + z(m.zeiten.noten) + ')');
   });
-  $('bericht').textContent = t.join('\n'); $('bericht-box').hidden = false;
+  $('bericht').textContent = t.filter((x, i) => x || i > 4).join('\n'); $('bericht-box').hidden = false;
 }
+function protokollAblegen(sekunden) {
+  const e = { at: Date.now(), art: 'lesen', geraet: geraet(), info, sekunden, seiten: seiten.filter(s => !s.alt).map(s => { const m = s.e || {}; return { name: s.name, stand: s.stand, fehler: s.fehler || m.fehler, fassung: m.fassung, sekunden: s.sekunden, zeiten: m.zeiten, mess: m.mess, systeme: m.systeme, guete: m.guete, noten: zahl(m), unsicher: m.versch && m.versch.size, xml: m.roh, sicher: m.sicher, lage: m.lage }; }) };
+  const r = indexedDB.open('notator-klassisch-blatt', 1); r.onupgradeneeded = () => r.result.createObjectStore('blatt');
+  r.onsuccess = () => { const d = r.result, o = d.transaction('blatt', 'readwrite').objectStore('blatt'), q = o.get('leser-log'); q.onsuccess = () => { const l = ((q.result || {}).l || []).slice(-2); l.push(e); o.put({ at: Date.now(), l }, 'leser-log'); }; o.transaction.oncomplete = () => { d.close(); try { localStorage.setItem('notatorKlLeserLog', String(e.at)); } catch (x) {} }; };
+}
+$('gpu').checked = gpuLs() !== 'aus' && gpuLs() !== 'versuch2'; $('gpu').disabled = !navigator.gpu;
+$('gpu').onchange = () => { gpuSetz($('gpu').checked ? '' : 'aus'); if (!laeuft && worker) { worker.terminate(); worker = null; } };
 $('kopieren').onclick = async () => {
   try { await navigator.clipboard.writeText($('bericht').textContent); $('kopieren').textContent = 'Kopiert'; }
   catch (e) { const r = document.createRange(); r.selectNodeContents($('bericht')); getSelection().removeAllRanges(); getSelection().addRange(r); $('kopieren').textContent = 'Markiert – bitte kopieren'; }

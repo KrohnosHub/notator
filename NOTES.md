@@ -1,4 +1,4 @@
-# Notator – Stand Build 495 (24.12.2026)
+# Notator – Stand Build 496 (25.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,12 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 496 (25.12.2026)
+- Notenleser rund dreimal schneller auf dem Prozessor (gemessen), dazu Lesen mit der Grafikkarte, wo möglich; Download 82 statt 160 MB, Modelle aus eigener Ablage (Branch `modelle`). Fortschritt mit Restzeit. Unsichere Noten kommen aus der Wahrscheinlichkeit des Lesemodells statt aus zwei Lesungen; erfundene Systeme (Titel, Handschrift) fallen weg.
+- Übernahme: Der Hauptknopf übernimmt alle Seiten (bisher nur die angezeigte). Doppelgriffe mit Dreiklängen und einzelnen Zweitstimmen werden sauber auf Ober- und Unterstimme verteilt; Seiten mit anderer Besetzung behalten ihr System.
+- Liedtext: API-Key lässt sich im Dialog eingeben und ändern; ein ungültiger Key oder ein Netzfehler bricht nicht mehr ab, gelesene Seiten bleiben («Weiter»).
+- «🩺 Protokoll» (Klassisch, Datei-Menü): Leseläufe, Übernahme, Liedtext, Fehler; liegt als `Notator-Protokoll.json` im Notator-Ordner. Lange Titel passen aufs Blatt.
 
 ## Build 495 (24.12.2026)
 - «Klassisch», Liedtext vom Blatt lesen: Nach «In Notator übernehmen» bietet Notator «📝 Liedtext lesen …» an (später: Datei-Menü oder Textfenster). Notator schneidet die Textzeilen aus dem Blatt, die KI schreibt sie ab (gleicher Zugang und gleiche Kostengrenze wie «PDF lesen»), die Silben werden nach ihrer Lage auf die Noten verteilt – mit Strophen, Rezitationstönen und Überschriften («Antiphon»). Rückgängig mit ↩.
