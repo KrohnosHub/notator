@@ -67,7 +67,18 @@ function kltSeite(img, lage) {
       out.push(zr); });
   });
   const o = {}; out.filter(z => z.seite === 'o').reverse().forEach(z => { z.nr = o[z.sys] = (o[z.sys] == null ? 0 : o[z.sys] + 1); });
+  out.forEach(z => { if (z.seite === 'u' && !z.nr) kltInitiale(img, z); });
   return out;
+}
+// Grosse Zier-Initiale links der ersten Textzeile («H|EUTE»): z.ini = Kasten in Seitenkoordinaten. Im Zeilenstreifen läge nur ein Stück von ihr
+function kltInitiale(img, z) {
+  const { u, st } = z, links = st.L.linien[0][0], T = z.teile.slice().sort((a, b) => a.x0 - b.x0), y = kltLinie(st.L, links, 2) + st.t0 + z.basis, x0 = Math.max(0, Math.round(links - 16 * u)), x1 = Math.min(img.w, Math.round(links + u)), y0 = Math.max(0, Math.round(y - 13 * u)), y1 = Math.min(img.h, Math.round(y + 13 * u)), w = x1 - x0, h = y1 - y0; if (w < 3 * u) return;
+  const a = new Uint8Array(w * h); for (let r = 0; r < h; r++) a.set(img.a.subarray((y0 + r) * img.w + x0, (y0 + r) * img.w + x1), r * w);
+  const c = kltFlecken({ w, h, a }).filter(c => { const b = c.x1 - c.x0 + 1, k = c.y1 - c.y0 + 1; return k >= 4 * u && k <= 12 * u && b >= 0.35 * k && b <= 1.6 * k && c.n > 0.12 * b * k && c.n < 0.75 * b * k && c.x0 > 1 && c.x1 < w - 2 && y0 + c.y0 < y - z.xh && y0 + c.y1 > y - 0.6 * z.xh; }).sort((p, q) => q.x1 - p.x1)[0]; if (!c) return;
+  const ende = x0 + c.x1 - st.x0, rest = T.filter(t => (t.x0 + t.x1) / 2 > ende); if (!rest.length || rest[0].x0 - ende > 5 * u) return;   // muss dicht vor dem Text stehen
+  z.ini = { x0: x0 + c.x0, x1: x0 + c.x1, y0: y0 + c.y0, y1: y0 + c.y1 };
+  // für die Ortung der Silben so breit wie ein gewöhnlicher Grossbuchstabe
+  const e = rest[0].x0 - 0.15 * z.xh; z.teile = [{ x0: e - 1.5 * z.xh, x1: e, y0: z.basis - 1.5 * z.xh, y1: z.basis, n: 9 }].concat(rest);
 }
 
 // ── Gedruckte Wortteile orten ──
@@ -88,7 +99,7 @@ function kltOrten(zeile, teile) {
   // Trennstrich: flach, in halber Höhe
   F.forEach(f => { const h = f.y1 - f.y0 + 1, m = (f.y0 + f.y1) / 2; f.strich = h <= 0.42 * xh && f.x1 - f.x0 <= 1.6 * xh && f.x1 - f.x0 >= 0.2 * xh && m > basis - 0.95 * xh && m < basis - 0.12 * xh; });
   const n = F.length, m = teile.length; if (!n || !m) return Infinity;
-  const W = teile.map(t => kltBreite(t.t)), sum = W.reduce((a, b) => a + b, 0); let s = xh * 0.95;
+  const W = teile.map((t, j) => kltBreite(t.t) * (zeile.ini && !j && /^[A-ZÄÖÜ]{2,}/.test(t.t) ? 2 : 1)), sum = W.reduce((a, b) => a + b, 0); let s = xh * 0.95;
   let back = null, best = Infinity;
   for (let runde = 0; runde < 3; runde++) {
     const D = Array.from({ length: m + 1 }, () => new Float64Array(n + 1).fill(Infinity)), B = Array.from({ length: m + 1 }, () => new Int32Array(n + 1).fill(-1)), A = Array.from({ length: m + 1 }, () => new Int32Array(n + 1).fill(-1));

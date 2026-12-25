@@ -655,6 +655,15 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 - **API-Key (Build 496):** `greg-api-key` ist ein Passwortfeld – vermutlich hat die Passwortverwaltung ein fremdes Passwort eingesetzt («invalid x-api-key», ohne dass je ein Key erfasst war; nicht belegt). Deshalb gilt nur, was mit «sk-» beginnt (`ntKeyOk`), und `autocomplete="new-password"`.
 - **Protokoll (Build 496, Wunsch Matthias):** `088-protokoll.js`; `Notator-Protokoll.json` im Notator-Ordner (Drive), automatisch nur in Matthias' Ablage und nur mit gültiger Anmeldung (nie ein Google-Fenster), sonst per Knopf. Einträge: `lesen` (Gerät, Zeiten, je Seite Rohlesung als
   MusicXML, Wahrscheinlichkeiten, Lage), `uebernahme`, `liedtext` (Zeilen und KI-Antwort), `programmfehler`. **Vor Fehlersuche im Bereich «Klassisch» zuerst dieses Protokoll aus dem Drive lesen.**
+- **Erstes Protokoll ausgewertet (Build 497, 25.12.2026; Lauf von Matthias am PC, «Heute ist uns der Heiland geboren»):** 7 Seiten in 38.6 s (davon 12.9 s Start) mit Grafikkarte (erster echter GPU-Lauf, Probe bestanden). Liedtext mit **echter KI**:
+  34 Zeilen, Abweichungen vom Druck nur «EUTE» (Initiale H abgeschnitten) und «a-le» (al-le); Kosten 0.0485 USD, also rund 0.7 Rappen je Seite.
+  - **Bild gegen Lesung (`quelle/breven.ts`):** Das Lesemodell rät Rezitationstöne (Brevis) oft falsch oder lässt sie aus. Der Kasten ist geometrisch eindeutig: zwei gleich hohe Striche im Abstand 1.3–2.1 Linienabstände, Balken je 0.4 über/unter der Mitte;
+    Terz = 2.8 hoch mit dickem Mittelbalken, Quinte = durchgehende Striche. Liegt der Kasten zwischen zwei Linien, können Notenlinien wie Balken aussehen → muss zwischen den Strichen dunkler sein als daneben. 49 von 50 Kästen der 7 Seiten gefunden, der fehlende ist
+    von Hand überschrieben; Höhen am Bild geprüft; kein Fehlfund auf vier anderen Blättern. Höhen aus der **Mitte** des Systems und dem mittleren Linienabstand der Seite rechnen (der gemessene obere Rand liegt oft 0.1–0.2 zu tief).
+  - Notenkopf ohne gelesene Note → ergänzt (Viertel, unsicher); ab zwei Stellen wird das System geglättet nochmals gelesen. Köpfe auf grauem Grund (Schatten, Leuchtstift) zählen dabei nicht. Gelesene Note, weit und breit kein Kopf → weg.
+  - Ein einzelnes falsches Bogenende macht Dutzende Noten zu Fortsetzungen und verschiebt den **Liedtext** der ganzen Zeile – deshalb Bögen je System paaren.
+  - homrly: Die Zeichen nennen den geschriebenen Ton, die Oktave kommt allein vom Schlüssel (`clef_G2_8vb`).
+  - Geprüft auf dem Prozessor in der Cloud-Umgebung; die neue Fassung lief noch nicht auf der Grafikkarte. Im Test ergeben 7 Seiten 276 Silben, 10 Noten ohne Silbe, meist Handschrift.
 - **Falsche Markierung nach Custos/Schlüsselwechsel (Build 491, Meldung Matthias):** exsurge zeichnet je Zeile einen wiederholten Schlüssel und einen automatischen Custos, die nicht in `score.notations` stehen. Früher wurden alle Schlüssel und
   Custodes weggefiltert – auch gesetzte («In splendóribus.(f+)»), ab dort war alles um eins verschoben. Zuordnung Notation → SVG-Element nur noch über `gregNotationSvgEls` (je Zeile über `notationsStartIndex`).
 

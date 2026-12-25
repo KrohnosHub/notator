@@ -187,6 +187,13 @@ const ok = (n, c, info) => { if (!c) bad++; console.log((c ? '  ✓ ' : '  ✗ '
       window._imp = klImportXmlText(xml, 'Blatt', true, 'btest1');
     });
     await t.waitForTimeout(500); eq('nach der Übergabe: Angebot, den Liedtext zu lesen', await e(() => [...document.querySelectorAll('#modal-btns button')].map(b => b.textContent)), ['📝 Liedtext lesen …', 'Später']);
+    ok('grosse Zier-Initiale: links der Zeile gefunden und dem Streifen vorangestellt', await e(async () => {
+      const c = document.createElement('canvas'); c.width = 1700; c.height = 420; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1700, 420); x.fillStyle = '#000'; const lage = [100, 280].map(y => ({ system: 0, einheit: 15, linien: [[400, y, y + 60], [1400, y, y + 60]], koepfe: [] }));
+      lage.forEach(L => { for (let k = 0; k < 5; k++) x.fillRect(400, L.linien[0][1] + k * 15, 1000, 2); }); x.font = '34px serif'; x.fillText('EUTE frohlocken die Engel', 420, 232); x.fillRect(240, 150, 22, 140); x.fillRect(350, 150, 22, 140); x.fillRect(240, 214, 130, 12);
+      const img = await klBlattGrau(await new Promise(o => c.toBlob(o, 'image/png'))), z = kltSeite(img, lage)[0], ohne = Object.assign({}, z, { ini: null }), t = kltTeile('HEUTE frohlocken die Engel'); kltOrten(z, t);
+      const bild = async q => { const i = new Image(); i.src = 'data:image/png;base64,' + klTextBild(img, [q]); await i.decode(); const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; const g = k.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(60, 12, 60, 60).data; let n = 0; for (let p = 0; p < d.length; p += 4) if (d[p] < 100) n++; return n; };
+      return z.ini && Math.abs(z.ini.x0 - 240) < 4 && Math.abs(z.ini.x1 - 371) < 4 && t[0].x0 > 380 && t[0].x0 < 425 && t[1].x0 > 500 && await bild(z) > 60 || JSON.stringify([z.ini, t, await bild(z), await bild(ohne)]);
+    }) === true);
     eq('fünf Textzeilen gefunden, Überschrift inbegriffen', await e(async () => { const r = await klBlattHolen('btest1'); return kltSeite(await klBlattGrau(r.seiten[0].bild), r.seiten[0].lage).map(z => z.sys + z.seite + z.nr).join(' '); }), '0u0 0u1 1u0 2u0 2u1');
     antwort = ['Heu-te frohlocken die Engel-li-che', '2. Al-le-lu-ia Gott', 'Antiphon', 'und alle, die an das Licht glau-ben, du', '2. ist hier bei uns'].map((text, i) => ({ row: i + 1, kind: i === 2 ? 'heading' : 'lyrics', text }));
     await e(() => { document.getElementById('greg-api-key').value = 'EinPasswort!'; }); await t.click('#modal-btns button:has-text("Liedtext lesen")'); await t.waitForTimeout(400); const feld = '.kl-dlg input[type=password]', kn = x => '#modal-btns button:text-is("' + x + '")', inf = () => t.textContent('.kl-dlg .kl-info');

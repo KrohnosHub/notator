@@ -9,6 +9,7 @@ import type { Staff } from './homrly/src/model.js'
 import { EncodedSymbol } from './homrly/src/vocabulary.js'
 import { articulationTokens, liftTokens, pitchTokens, positionTokens, rhythmTokens, slurTokens } from './homrly/src/vocabulary-data.js'
 import { einsetzen, sammeln } from './zeichenleser.js'
+import { abgleichen, bogenPaare, brevenFinden, ergaenzen, ohneSchatten, oktavschluessel, type Brevis, type Lage, type Zeichen } from './breven.js'
 import { probe, pruefEnc, pruefSeg } from './probe.js'
 import { dateiHolen, dbAufraeumen, type Liste as Dateiliste } from './laden.js'
 
@@ -132,7 +133,6 @@ function rgba(g: Grau) {
 
 // Lage der Notensysteme und Notenköpfe im gelesenen Bild – Notator braucht sie, um den Liedtext zu finden und den Noten zuzuordnen.
 // Je Notensystem: einheit (Linienabstand), linien [[x, y oberste, y unterste Linie], …], koepfe [[x, y], …]
-type Lage = { system: number; einheit: number; linien: number[][]; koepfe: number[][] }
 function lageVon(systeme: { staffs: Staff[] }[], ort: (p: [number, number]) => [number, number]): Lage[] {
   const r = (x: number) => Math.round(x * 10) / 10, aus: Lage[] = []
   systeme.forEach((sys, system) => sys.staffs.flatMap((s) => (s.isGrandstaff && s.split()) || [s]).forEach((s) => {
@@ -184,7 +184,6 @@ function gpuAus(h: Helfer, grund: string): Promise<void> {
 // ── Eine Seite ──
 const TOKEN = [rhythmTokens, pitchTokens, liftTokens, articulationTokens, slurTokens, positionTokens] as const
 type Lesung = { z: Int32Array; ort: Float32Array; p: Float32Array }
-type Zeichen = { s: EncodedSymbol; sicher: number }
 /** Zeichenfolge in homrlys Form; sicher = kleinste Wahrscheinlichkeit von Wert, Tonhöhe und Vorzeichen. */
 function alsZeichen(l: Lesung): Zeichen[] {
   const aus: Zeichen[] = []
@@ -205,7 +204,7 @@ async function systemLesen(rang: number, d: Uint8Array, mess: Mess): Promise<Les
   const e = await auftrag('enc', rang, d); mess.enc += e.ms!
   const r = await auftrag('dec', rang, e.a); mess.dec += r.ms!; return r.a
 }
-type Mess = { kacheln: number; leer: number; seg: number; enc: number; dec: number; zweite: number; zweiteBesser: number; verworfen: number }
+type Mess = { kacheln: number; leer: number; seg: number; enc: number; dec: number; zweite: number; zweiteBesser: number; verworfen: number; breven: number; nochmals: number; nochmalsBesser: number; ohneNote: number }
 type Schalter = { schwelle: number }
 
 /** Kacheln ohne Tinte braucht das Netz nicht zu sehen. */
@@ -228,7 +227,7 @@ async function klassen(rang: number, g: GrayImage, mess: Mess, schritt: (n: numb
 }
 
 async function lesen(rang: number, bild: Grau, sch: Schalter, schritt: (t: string, anteil: number) => void) {
-  const zeiten: Record<string, number> = {}, mess: Mess = { kacheln: 0, leer: 0, seg: 0, enc: 0, dec: 0, zweite: 0, zweiteBesser: 0, verworfen: 0 }
+  const zeiten: Record<string, number> = {}, mess: Mess = { kacheln: 0, leer: 0, seg: 0, enc: 0, dec: 0, zweite: 0, zweiteBesser: 0, verworfen: 0, breven: 0, nochmals: 0, nochmalsBesser: 0, ohneNote: 0 }
   let t = performance.now()
   const uhr = (n: string) => { const j = performance.now(); zeiten[n] = (j - t) / 1000; t = j }
   const cv = await loadCv()
@@ -244,30 +243,48 @@ async function lesen(rang: number, bild: Grau, sch: Schalter, schritt: (t: strin
   await parseStaffs(models!, systeme, p.preprocessed, opt)
   let fertig = 0; schritt('Noten lesen: 0 von ' + n + ' Systemen', 0.5)
   const gelesen = await Promise.all(bilder.map(async (d) => {
-    let z = alsZeichen(await systemLesen(rang, d, mess)), g = guete(z), g2 = -1
-    if (g < sch.schwelle) { mess.zweite++; const y = alsZeichen(await systemLesen(rang, systemGlatt(d), mess)); g2 = guete(y); if (g2 > g + 0.01) { mess.zweiteBesser++; z = y } }
+    let z = alsZeichen(await systemLesen(rang, d, mess)), g = guete(z), g2 = -1, glatt = false
+    if (g < sch.schwelle) { mess.zweite++; const y = alsZeichen(await systemLesen(rang, systemGlatt(d), mess)); g2 = guete(y); if (g2 > g + 0.01) { mess.zweiteBesser++; z = y; glatt = true } }
     schritt('Noten lesen: ' + ++fertig + ' von ' + n + ' Systemen', 0.5 + (0.5 * fertig) / n)
-    return { z, g, g2 }
+    return { z, g, g2, glatt }
   }))
-  einsetzen(gelesen.map((q) => q.z.map((x) => x.s)))
-  let stimmen = await parseStaffs(models!, systeme, p.preprocessed, opt)
-  // Erfundene Systeme (Titel, Handschrift, Seitenrand): viele gelesene Noten, aber im Bild sind dort keine Notenköpfe
-  const lage = lageVon(systeme, toInputImage), falsch = gelesen.filter((q) => {
-    const o = q.z.filter((x) => x.s.rhythm.startsWith('note') && x.s.imageCoordinates).map((x) => x.s.imageCoordinates!); if (o.length < 3) return false
-    const nah = o.map(([x, y]) => { let b = 0, bd = Infinity; lage.forEach((l, i) => { const t = l.linien.reduce((u, v) => (Math.abs(v[0]! - x) < Math.abs(u[0]! - x) ? v : u)), d = Math.abs((t[1]! + t[2]!) / 2 - y); if (d < bd) { bd = d; b = i } }); return b })
-    const n = [...new Set(nah)].sort((u, v) => nah.filter((i) => i === v).length - nah.filter((i) => i === u).length)[0]!
-    return lage[n]!.koepfe.length < o.length * 0.2
-  })
-  if (falsch.length && falsch.length < gelesen.length) {
-    falsch.forEach((q) => { q.z = [] }); mess.verworfen = falsch.length
-    einsetzen(gelesen.map((q) => q.z.map((x) => x.s))); stimmen = await parseStaffs(models!, systeme, p.preprocessed, opt)
+  const parsen = () => { einsetzen(gelesen.map((q) => q.z.map((x) => x.s))); return parseStaffs(models!, systeme, p.preprocessed, opt) }
+  let stimmen = await parsen()
+  const lage = lageVon(systeme, toInputImage)
+  // Systeme einer Seite sind fast immer gleich gross: kleine Messfehler des Linienabstands ausgleichen
+  const u = lage.map((l) => l.einheit).sort((a, b) => a - b)[lage.length >> 1] || 1, eben = lage.map((l) => (Math.abs(l.einheit - u) < 0.15 * u ? { ...l, einheit: u } : l))
+  // Zu welchem Notensystem gehört eine Lesung? Die Mehrheit ihrer Noten entscheidet
+  const sysVon = (z: Zeichen[]) => {
+    const v = new Map<number, number>()
+    z.forEach((x) => { const o = x.s.rhythm.startsWith('note') && x.s.imageCoordinates; if (!o) return; let b = 0, bd = Infinity; lage.forEach((l, i) => { const t = l.linien.reduce((a, q) => (Math.abs(q[0]! - o[0]) < Math.abs(a[0]! - o[0]) ? q : a)), d = Math.abs((t[1]! + t[2]!) / 2 - o[1]); if (d < bd) { bd = d; b = i } }); v.set(b, (v.get(b) || 0) + 1) })
+    return v.size ? [...v].sort((a, b) => b[1] - a[1])[0]![0] : -1
   }
+  const noten = (z: Zeichen[]) => z.filter((x) => x.s.rhythm.startsWith('note') && x.s.imageCoordinates).length
+  // Erfundene Systeme (Titel, Handschrift, Seitenrand): viele gelesene Noten, aber im Bild sind dort keine Notenköpfe
+  const kaesten: Brevis[][] = eben.map((l) => brevenFinden(bild, l))
+  const falsch = gelesen.filter((q) => { const n = noten(q.z), i = sysVon(q.z); return n >= 3 && i >= 0 && lage[i]!.koepfe.length < n * 0.2 && !kaesten[i]!.length })
+  if (falsch.length && falsch.length < gelesen.length) { falsch.forEach((q) => { q.z = [] }); mess.verworfen = falsch.length }
+  oktavschluessel(gelesen.map((q) => q.z))
+  // Mehrere Notenköpfe ohne gelesene Note: das System geglättet nochmals lesen; besser ist, was mehr Köpfe erklärt
+  const klar = eben.map((l) => ohneSchatten(bild, l))
+  const maengel = (z: Zeichen[], i: number) => { const a = abgleichen(z, klar[i]!, kaesten[i]!); return a.luecken.length + 0.25 * a.zuviel }
+  const pruefen = gelesen.map((q, nr) => ({ q, nr, i: sysVon(q.z) })).filter((x) => x.i >= 0 && x.q.z.length).map((x) => ({ ...x, m: maengel(x.q.z, x.i) })), schlecht = pruefen.filter((x) => x.m >= 2)
+  if (schlecht.length) {
+    mess.nochmals = schlecht.length
+    const alt = schlecht.map((x) => x.q.z), neu = await Promise.all(schlecht.map(async (x) => alsZeichen(await systemLesen(rang, weich({ w: 1280, h: 256, d: bilder[x.nr]! }, x.q.glatt ? 0.7 : 1.2, 4).d, mess))))
+    schlecht.forEach((x, j) => { x.q.z = neu[j]! }); await parsen(); oktavschluessel(gelesen.map((q) => q.z))
+    schlecht.forEach((x, j) => { const m = x.q.z.length ? maengel(x.q.z, x.i) : Infinity; if (m < x.m) { x.m = m; mess.nochmalsBesser++ } else x.q.z = alt[j]! })
+  }
+  const luecken: number[][] = []   // ergänzte Stellen: [System, x]
+  pruefen.forEach((x) => { const a = abgleichen(x.q.z, klar[x.i]!, kaesten[x.i]!); a.luecken.forEach((j) => luecken.push([x.i, Math.round(a.O[j]!.x)])); mess.breven += kaesten[x.i]!.length; x.q.z = ergaenzen(x.q.z, klar[x.i]!, kaesten[x.i]!, lage[x.i]!.koepfe) })
+  mess.ohneNote = luecken.length; gelesen.forEach((q) => bogenPaare(q.z))
+  stimmen = await parsen()
   const xml = toXmlString(generateXml({}, stimmen, ''))
   // unsichere Noten nach ihrer Lage im Bild (so stehen sie auch im MusicXML, «imgpos»)
   const sicher: [number, number, number][] = []
   gelesen.forEach((q) => q.z.forEach((x) => { const o = x.s.imageCoordinates; if (o && x.s.rhythm.startsWith('note')) sicher.push([o[0], o[1], Math.round(x.sicher * 1000) / 1000]) }))
   uhr('noten')
-  return { xml, systeme: n, zeiten, mess, sicher, guete: gelesen.map((q) => (q.z.length ? [q.g, q.g2] : [0, 0]).map((x) => Math.round(x * 1000) / 1000)), lage }
+  return { xml, systeme: n, zeiten, mess, sicher, guete: gelesen.map((q) => (q.z.length ? [q.g, q.g2] : [0, 0]).map((x) => Math.round(x * 1000) / 1000)), lage, luecken }
 }
 
 self.onmessage = async (ev: MessageEvent) => {

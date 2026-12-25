@@ -35,8 +35,10 @@ async function klBlattGrau(blob) {
 function klTextBild(img, zeilen) {
   const H = 64, W = PG_IMG_W, parts = [];
   zeilen.forEach((z, k) => {
-    const L = z.st.L, x1 = z.st.x0 + z.st.w, s = kltStreifen(img, L, z.st.i, z.st.x0 - 6 * z.u, x1, z.st.t0 + z.basis - 2.3 * z.xh, Math.round(3.3 * z.xh));
-    const c = pgScaled(pgGrayCanvas({ w: s.w, h: s.h, a: s.a }, 0, 0, s.w, s.h), s.w * H / s.h, H);
+    const L = z.st.L, x1 = z.st.x0 + z.st.w, s = kltStreifen(img, L, z.st.i, z.ini ? z.ini.x1 + 2 : z.st.x0 - 6 * z.u, x1, z.st.t0 + z.basis - 2.3 * z.xh, Math.round(3.3 * z.xh));
+    let c = pgScaled(pgGrayCanvas({ w: s.w, h: s.h, a: s.a }, 0, 0, s.w, s.h), s.w * H / s.h, H);
+    // Zier-Initiale auf Buchstabenhöhe verkleinert davorsetzen
+    if (z.ini) { const g = z.ini, w = g.x1 - g.x0 + 1, h = g.y1 - g.y0 + 1, k = 1.6 * z.xh * H / s.h, i = pgScaled(pgGrayCanvas({ w: img.w, h: img.h, a: img.a }, g.x0, g.y0, g.x1 + 1, g.y1 + 1), w * k / h, k), n = document.createElement('canvas'); n.width = Math.ceil(i.width + 5 + c.width); n.height = H; const q = n.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, n.width, H); q.drawImage(i, 2, 2.3 * z.xh * H / s.h - k); q.drawImage(c, i.width + 5, 0); c = n; }
     (c.width > W - 70 ? pgSplitStrip(c, W - 70) : [c]).forEach((p, i) => parts.push([(k + 1) + (i ? '+' : ''), p]));
   });
   const cv = document.createElement('canvas'); cv.width = W; cv.height = parts.reduce((s, q) => s + q[1].height + 10, 10); const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, cv.height); x.font = '14px sans-serif'; x.textBaseline = 'middle';

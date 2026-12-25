@@ -334,7 +334,7 @@ function bericht() {
   $('bericht').textContent = t.filter((x, i) => x || i > 4).join('\n'); $('bericht-box').hidden = false;
 }
 function protokollAblegen(sekunden) {
-  const e = { at: Date.now(), art: 'lesen', geraet: geraet(), info, sekunden, seiten: seiten.filter(s => !s.alt).map(s => { const m = s.e || {}; return { name: s.name, stand: s.stand, fehler: s.fehler || m.fehler, fassung: m.fassung, sekunden: s.sekunden, zeiten: m.zeiten, mess: m.mess, systeme: m.systeme, guete: m.guete, noten: zahl(m), unsicher: m.versch && m.versch.size, xml: m.roh, sicher: m.sicher, lage: m.lage }; }) };
+  const e = { at: Date.now(), art: 'lesen', geraet: geraet(), info, sekunden, seiten: seiten.filter(s => !s.alt).map(s => { const m = s.e || {}; return { name: s.name, stand: s.stand, fehler: s.fehler || m.fehler, fassung: m.fassung, sekunden: s.sekunden, zeiten: m.zeiten, mess: m.mess, systeme: m.systeme, guete: m.guete, noten: zahl(m), unsicher: m.versch && m.versch.size, xml: m.roh, sicher: m.sicher, lage: m.lage, ergaenzt: m.luecken }; }) };
   const r = indexedDB.open('notator-klassisch-blatt', 1); r.onupgradeneeded = () => r.result.createObjectStore('blatt');
   r.onsuccess = () => { const d = r.result, o = d.transaction('blatt', 'readwrite').objectStore('blatt'), q = o.get('leser-log'); q.onsuccess = () => { const l = ((q.result || {}).l || []).slice(-2); l.push(e); o.put({ at: Date.now(), l }, 'leser-log'); }; o.transaction.oncomplete = () => { d.close(); try { localStorage.setItem('notatorKlLeserLog', String(e.at)); } catch (x) {} }; };
 }

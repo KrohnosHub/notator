@@ -5,6 +5,7 @@ Live: https://krohnoshub.github.io/notator/klassisch-test/ · Lizenz dieses Ordn
 
 - `worker.ts` – Ablauf je Seite: Bild vorbereiten, Kacheln einteilen, Systeme ordnen, Notensysteme lesen, MusicXML; verteilt die Rechenarbeit auf Helfer; liefert auch die Lage von Systemen und Notenköpfen (`lage`) und die Wahrscheinlichkeit je Note (`sicher`).
 - `helfer.ts` – rechnet mit den Netzen; gebaut als `../helfer.js` (Prozessor) und `../helfer-gpu.js` (Grafikkarte, WebGPU). `probe.ts` prüft die Grafikkarte, `laden.ts` holt die Modelle, `zeichenleser.ts` ersetzt beim Bauen homrlys `transformer.ts`.
+- `breven.ts` – vergleicht die Lesung mit dem Bild: Rezitationstöne (Kasten) nach ihrer Höhe setzen, ausgelassene Noten ergänzen, Erfundenes weglassen. Prüfung: `node breven.test.mjs`.
 - `modelle/` – verkleinert homrs Netze (`bauen.py`); die fertigen Dateien liegen im Branch `modelle`.
 - `homrly/` – unveränderte Kopie von https://github.com/goodgriefgnome/homrly, Commit `8e05e80de4e4e1169d3b4fb9802d3be28df41d89`
   (AGPL-3.0; `vendor/opencv/opencv.mjs`: Apache 2). Browser-Fassung von homr, https://github.com/liebharc/homr (AGPL-3.0).
