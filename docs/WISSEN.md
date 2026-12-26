@@ -659,7 +659,7 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   - **Zeilenumbruch** rechnet Notator selbst: einmal ohne Umbruch setzen, Taktbreiten messen, gleichmässig verteilen (`klBreakLines`). Das `wrap` von abcjs wurde nicht benutzt.
   - **abcjs-Eigenheiten:** Untertitel zählen als Zeile (Klasse `abcjs-l<N>` verschoben); Pausen in zweistimmigen Systemen setzt es weit weg, bis in den Text (`klTidy` rückt sie zurecht); stumme Stimmen (`voicesOff`) bleiben in der Tonfolge mit Lautstärke 0;
     `treble-8` wird eine Oktave höher geschrieben, als es klingt.
-  - **Notenleser bleibt eine eigene Seite** (`klassisch-test/`, AGPL): Übergabe als MusicXML über `localStorage` (`notatorKlInbox`), unsichere Noten über das Attribut `color`. So bleiben Lizenz, COOP/COEP und 160 MB Modelle ausserhalb der App.
+  - **Notenleser bleibt eine eigene Seite** (`klassisch-test/`, AGPL): Übergabe als MusicXML über `localStorage` (seit Build 508 `notatorKlBlatt_<Nummer>` an genau einen neuen Tab, siehe unten), unsichere Noten über das Attribut `color`. So bleiben Lizenz, COOP/COEP und 160 MB Modelle ausserhalb der App.
   - Offen: Übernahme aus der Orgelfassung, Klammern «1./2. Mal», Orgel- oder Basssystem. Am Tablet und mit echten Klängen noch nicht auf Matthias' Geräten geprüft.
 - **Notenleser, gemischte Seiten (Build 493, 24.12.2026, Meldung Matthias «nur 6 Seiten», «Heute ist uns der Heiland geboren»):** Die Seitengrenze war fest gesetzt, kein Lesefehler. Am Blatt gefunden: Bei wechselnder
   Besetzung hängt homr alle Systeme in einer Stimme hintereinander; `systemeOrdnen` (`klassisch-test/app.js`) legt Violin- und Bassschlüssel-System wieder zusammen (Schlüssel, Reihenfolge, Abstand). Bei verschieden vielen
@@ -710,6 +710,10 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   - **Satz ohne Hälse** (Psalmodie): gefüllter Kopf ohne Hals = Viertel, egal was gelesen wurde. Dünne Hälse sind im Scan gestrichelt (Schwelle 190, Lücken bis 2 Bildpunkte). homrly merkt sich die Dauer eines Zeichens (`duration`) – beim Ändern des Werts zurücksetzen.
   - Vorzeichen gilt nur, wenn links vom Kopf ein senkrechter Strich ab 1.5 Linienabständen steht, sonst die Vorzeichnung. Einzelner Kopf in halslosem Doppelgriff-Satz ohne Gegenstück im anderen System = Handschrift, fällt weg (Hinweis: «heute» auf Seite 1 hat zwei solche Noten).
   - Entwickeln ohne Neulesen: Das Protokoll enthält jetzt `zeichen` (Rohlesung je System) – damit lassen sich `berichtigen`/`ergaenzen` in Node nachspielen.
+- **Übergabe überspielte alle offenen Tabs (Build 508, 26.12.2026, Meldung Matthias):** Jeder Notator-Tab hörte auf `storage` und holte dieselbe Ablage ab; das Entfernen des Schlüssels kam zu spät. Nachgestellt: Choral-Tabs wechselten nach «Klassisch» (Choralstück blieb im Tab),
+  gespeicherte klassische Stücke wurden ersetzt (Datei unverändert, `libId` gelöst), bei ungespeicherten kam die Rückfrage. Jetzt: je Übergabe eine Nummer, neuer Tab `#blatt=<Nummer>`, nur er liest `notatorKlBlatt_<Nummer>`. Kommt die Nummer in einem Tab mit offenem Stück an
+  (installierte App kann ihr Fenster weiterbenutzen → `hashchange`), wird gefragt. **Regel: Stücke nie über `storage`/BroadcastChannel in offene Tabs laden**; Tests immer auch mit mehreren offenen Tabs. Tabs mit einer Fassung vor 508 reagieren noch auf einen Notenleser vor 508, bis sie neu geladen sind.
+  Offen: Die Notfall-Sicherung (`notatorRecovery_v1`, `notatorKlRecovery_v1`) teilen sich alle Tabs – es bleibt nur die des zuletzt bearbeiteten Tabs, und ein Tab ohne Änderungen löscht sie.
 - **Falsche Markierung nach Custos/Schlüsselwechsel (Build 491, Meldung Matthias):** exsurge zeichnet je Zeile einen wiederholten Schlüssel und einen automatischen Custos, die nicht in `score.notations` stehen. Früher wurden alle Schlüssel und
   Custodes weggefiltert – auch gesetzte («In splendóribus.(f+)»), ab dort war alles um eins verschoben. Zuordnung Notation → SVG-Element nur noch über `gregNotationSvgEls` (je Zeile über `notationsStartIndex`).
 
@@ -722,6 +726,7 @@ Allgemein
   ersetzen: Originale als «Leser» freigeben, fremde Stücke beim Speichern als Kopie anlegen. Kein gemeinsames Bearbeiten derselben Datei.
 - **«PDF lesen» in der Testphase (Entscheid 23.12.2026):** für alle Testpersonen kostenlos und einfach; Kostengrenze CHF 20 je Person und Monat, CHF 40 über alle –
   was zuerst erreicht ist.
+- **Offene Stücke nie überspielen (Entscheid 26.12.2026, «zwingend»):** Nichts, was von aussen kommt (Notenleser, andere Tabs), ersetzt ein offenes Stück ohne ausdrückliche Wahl in diesem Tab.
 - **Einfügen (Entscheid 26.11.2026, Build 448):** Neue Elemente kommen an die Einfügemarke («⇤ davor»/«danach ⇥» im Notenfenster) oder an
   die getippte Stelle zwischen zwei Neumen; ohne Marke und rechts der letzten Note wie bisher ans Ende. Eingefügte Noten gelten als
   **neue Einträge** (Silbe aus dem Silbenfeld), wie am Ende hinzugefügte. Töne einer bestehenden Silbe ergänzt man im bestehenden

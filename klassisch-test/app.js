@@ -294,7 +294,8 @@ async function notenZeigen() {
   } catch (e) { box.textContent = 'Notenbild nicht möglich: ' + e.message; }
 }
 // ── Übergabe an Notator (Bereich «Klassisch») über die gemeinsame Ablage im Browser; unsichere Noten sind eingefärbt ──
-const ABLAGE = 'notatorKlInbox';
+// Jede Übergabe hat eine eigene Nummer und öffnet dafür einen neuen Notator-Tab; bereits offene Tabs bleiben unberührt.
+const ABLAGE = 'notatorKlBlatt_';
 const lesbar = () => seiten.filter(s => s.stand === 'gelesen' && (s.e || {}).xmlId);
 function mitFarbe(m) {
   const doc = new DOMParser().parseFromString(m.xmlId, 'application/xml'); doc.querySelectorAll('note').forEach(n => { if (m.versch.has(n.getAttribute('id'))) n.setAttribute('color', '#D97A00'); n.removeAttribute('id'); [...n.childNodes].forEach(c => { if (c.nodeType === 8) c.remove(); }); });
@@ -310,12 +311,19 @@ function blattAblegen(liste) {
   });
 }
 async function uebergeben(liste, st) {
-  st = st || $('ueb-stand'); st.hidden = false; st.textContent = 'Übergabe läuft …'; let blatt = '';
+  st = st || $('ueb-stand'); if (uebergeben.laeuft) return; uebergeben.laeuft = true; st.hidden = false; st.textContent = 'Übergabe läuft …'; let blatt = '';
   if (liste.every(s => s.blatt && s.e.lage)) try { blatt = await blattAblegen(liste); } catch (e) { /* dann eben ohne Liedtext */ }
-  try { localStorage.setItem(ABLAGE, JSON.stringify({ at: Date.now(), blatt, seiten: seiten.length, name: liste[0].name.replace(/\.(pdf|png|jpe?g|webp)\b/i, '').replace(/ · S\. \d+$/, ''), xml: liste.map(s => mitFarbe(s.e)) })); }
-  catch (e) { st.textContent = 'Übergabe nicht möglich (' + e.message + '). Bitte «MusicXML speichern» und in Notator unter «Datei › MusicXML öffnen» einlesen.'; return; }
-  // Ein offenes Notator holt das Blatt sofort ab; sonst Notator öffnen
-  setTimeout(() => { let da = null; try { da = localStorage.getItem(ABLAGE); } catch (e) {} if (da) location.href = '../'; else st.textContent = '✓ Übernommen. Du kannst diesen Tab schliessen und in Notator unter «Klassisch» weiterarbeiten.'; }, 1200);
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10), ziel = '../#blatt=' + id;
+  try { localStorage.setItem(ABLAGE + id, JSON.stringify({ at: Date.now(), blatt, seiten: seiten.length, name: liste[0].name.replace(/\.(pdf|png|jpe?g|webp)\b/i, '').replace(/ · S\. \d+$/, ''), xml: liste.map(s => mitFarbe(s.e)) })); }
+  catch (e) { uebergeben.laeuft = false; st.textContent = 'Übergabe nicht möglich (' + e.message + '). Bitte «MusicXML speichern» und in Notator unter «Datei › MusicXML öffnen» einlesen.'; return; }
+  const link = t => { const a = document.createElement('a'); a.href = ziel; a.target = '_blank'; a.textContent = 'Blatt in Notator öffnen'; st.replaceChildren(t + ' ', a); };
+  if (window.open(ziel, '_blank')) st.textContent = 'Notator öffnet sich in einem neuen Tab …'; else link('Der Browser hat den neuen Tab nicht zugelassen.');
+  // Abgeholt ist das Blatt, sobald der neue Tab es aus der Ablage genommen hat
+  let n = 0; const uhr = setInterval(() => {
+    let da = null; try { da = localStorage.getItem(ABLAGE + id); } catch (e) {} n++;
+    if (!da) { clearInterval(uhr); uebergeben.laeuft = false; st.textContent = '✓ Übernommen: Das Stück ist in einem neuen Notator-Tab offen. Andere Tabs sind unverändert.'; }
+    else if (n === 4) uebergeben.laeuft = false; else if (n === 30) link('Notator hat das Blatt noch nicht abgeholt.'); else if (n > 1200) clearInterval(uhr);
+  }, 500);
 }
 $('ueb').onclick = () => uebergeben([gewaehlt], $('ueb-stand2'));
 $('ueb-alle').onclick = () => uebergeben(lesbar());

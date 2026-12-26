@@ -91,16 +91,39 @@ function klOpen() {
 }
 
 // ── Notenleser (eigene Seite, eigene Lizenz): übergibt das gelesene Blatt als MusicXML über die gemeinsame Ablage im Browser ──
-const KL_INBOX = 'notatorKlInbox';
+// Jede Übergabe hat eine eigene Nummer und geht an genau einen, neuen Tab (Adresse «#blatt=Nummer»). Andere offene Tabs reagieren nie
+// darauf – nicht auf «storage» hören, sonst überschreibt ein gelesenes Blatt alle offenen Stücke (Meldung Matthias 26.12.2026).
+const KL_ABLAGE = 'notatorKlBlatt_';
 function klOmrOpen() {
-  showModal('📄 Noten aus PDF oder Bild lesen', 'Der Notenleser öffnet sich in einem eigenen Tab. Dort Blatt wählen, lesen lassen und «In Notator übernehmen» drücken – das Stück erscheint dann hier.\n\nGelesen werden Noten, Pausen, Schlüssel und Vorzeichen; den Liedtext liest Notator danach auf Wunsch per KI. Die Notenerkennung läuft auf diesem Gerät; beim ersten Mal werden rund 100 MB geladen. Die Noten danach bitte mit dem Original vergleichen.', [
+  showModal('📄 Noten aus PDF oder Bild lesen', 'Der Notenleser öffnet sich in einem eigenen Tab. Dort Blatt wählen, lesen lassen und «In Notator übernehmen» drücken – das Stück öffnet sich in einem neuen Notator-Tab. Was hier und in anderen Tabs offen ist, bleibt unverändert.\n\nGelesen werden Noten, Pausen, Schlüssel und Vorzeichen; den Liedtext liest Notator danach auf Wunsch per KI. Die Notenerkennung läuft auf diesem Gerät; beim ersten Mal werden rund 100 MB geladen. Die Noten danach bitte mit dem Original vergleichen.', [
     { label: 'Notenleser öffnen', fn: () => { closeModal(); window.open('klassisch-test/#notator', 'notator-notenleser'); } }, { label: 'Abbrechen', fn: closeModal } ]);
 }
-function klInboxCheck() {
-  let raw = null; try { raw = localStorage.getItem(KL_INBOX); if (raw) localStorage.removeItem(KL_INBOX); } catch (e) {} if (!raw) return;
-  try { const r = JSON.parse(raw); const xs = r && (Array.isArray(r.xml) ? r.xml : [r.xml]).filter(x => typeof x === 'string'); if (!xs || !xs.length || !(Date.now() - r.at < 864e5)) return; klLogLeser(); window._ntIncomingHandled = true; closeModal(); if (window._ntTab !== 'klassisch') switchTab('klassisch'); klImportXmlText(xs, klTxt(r.name, 200), true, typeof r.blatt === 'string' ? r.blatt : '').catch(e => showModal('Notenleser', 'Gelesenes Blatt nicht übernommen: ' + e.message)); } catch (e) { klGst('Gelesenes Blatt nicht übernommen: ' + e.message); }
+function klBlattLaden(raw) {
+  try {
+    const r = JSON.parse(raw), xs = r && (Array.isArray(r.xml) ? r.xml : [r.xml]).filter(x => typeof x === 'string'); if (!xs || !xs.length) throw new Error('keine Noten in der Übergabe');
+    klLogLeser(); window._ntIncomingHandled = true; closeModal(); if (window._ntTab !== 'klassisch') switchTab('klassisch');
+    klImportXmlText(xs, klTxt(r.name, 200), true, typeof r.blatt === 'string' ? r.blatt : '').catch(e => showModal('Notenleser', 'Gelesenes Blatt nicht übernommen: ' + e.message));
+  } catch (e) { showModal('Notenleser', 'Gelesenes Blatt nicht übernommen: ' + e.message); }
 }
-window.addEventListener('storage', e => { if (e.key === KL_INBOX && e.newValue) klInboxCheck(); });
+function klBlattCheck() {
+  const m = /[#&]blatt=([a-z0-9]{6,40})(?:&|$)/.exec(location.hash || ''); if (!m) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} window._ntIncomingHandled = true;
+  const holen = () => { let raw = null; try { raw = localStorage.getItem(KL_ABLAGE + m[1]); if (raw) localStorage.removeItem(KL_ABLAGE + m[1]); } catch (e) {} if (raw) klBlattLaden(raw); else showModal('Notenleser', 'Dieses Blatt ist schon übernommen. Im Notenleser kannst du es nochmals übergeben.'); };
+  // Ein Tab mit einem offenen Stück nimmt nie von selbst ein Blatt an (etwa wenn die installierte App ihr bestehendes Fenster benutzt)
+  const k = klHasNotes(kl.sc), c = ntStateHasContent(gregBuildStateObject()); if (!k && !c) { holen(); return; }
+  showModal('Gelesenes Blatt', 'In diesem Tab ist bereits ein Stück offen. Es bleibt unverändert, solange du hier nichts anderes wählst.', [
+    { label: 'In neuem Tab öffnen', fn: () => { closeModal(); window.open(location.pathname + '#blatt=' + m[1], '_blank'); } },
+    { label: k ? 'Hier öffnen (ersetzt «' + (klTxt(kl.sc.title, 40) || 'Unbenanntes Stück') + '» in «Klassisch»)' : 'Hier in «Klassisch» öffnen (Choralstück bleibt)', fn: () => { closeModal(); holen(); } }, { label: 'Abbrechen', fn: closeModal } ]);
+}
+window.addEventListener('hashchange', klBlattCheck);
+// Nicht abgeholte Übergaben aufräumen; eine noch offene ältere Fassung des Notenlesers übergibt ohne Nummer und öffnet Notator in ihrem eigenen Tab
+function klBlattStart() {
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith(KL_ABLAGE)).forEach(k => { let t = 0; try { t = JSON.parse(localStorage.getItem(k)).at; } catch (e) {} if (!(Date.now() - t < 864e5)) localStorage.removeItem(k); });
+    const alt = localStorage.getItem('notatorKlInbox'); if (alt && !klHasNotes(kl.sc) && /\/klassisch-test\/$/.test((document.referrer || '').split(/[?#]/)[0])) { localStorage.removeItem('notatorKlInbox'); klBlattLaden(alt); return; }
+  } catch (e) {}
+  klBlattCheck();
+}
 
 // ── Start: nach dem Neuladen dort weiter, wo man war; sonst ungespeicherten Stand anbieten ──
 function klStart() {
@@ -108,13 +131,13 @@ function klStart() {
   const read = (s, k) => { try { const r = JSON.parse(s.getItem(k) || 'null'); return r && klIsState(r.state) && klHasNotes(klNorm(r.state.klassisch)) ? r : null; } catch (e) { return null; } };
   const put = r => { klLoadScore(r.state.klassisch, { meta: r.state.meta }); kl.base = r.base || null; if (r.libId != null) { kl.libId = r.libId; gregLibGet(r.libId).then(x => { if (kl.libId !== r.libId) return; if (x) kl.file = x.title; else kl.libId = null; klTitle(); }).catch(() => {}); } };
   const re = window._klForce || (nav && (nav.type === 'reload' || nav.type === 'back_forward')), a = re ? read(sessionStorage, KL_AUTO) : null;
-  if (a) { put(a); if (a.tab && !/[#&](n|song|drive)=/.test(location.hash || '')) { window._ntIncomingHandled = true; switchTab('klassisch'); klGst('Letzter Stand automatisch wiederhergestellt.'); } }
+  if (a) { put(a); if (a.tab && !/[#&](n|song|drive|blatt)=/.test(location.hash || '')) { window._ntIncomingHandled = true; switchTab('klassisch'); klGst('Letzter Stand automatisch wiederhergestellt.'); } }
   else {
-    const r = read(localStorage, KL_RECOVERY); if (r && !/[#&](n|song|drive)=/.test(location.hash || '')) {
+    const r = read(localStorage, KL_RECOVERY); if (r && !/[#&](n|song|drive|blatt)=/.test(location.hash || '')) {
       const bar = document.createElement('div'); bar.id = 'kl-recovery'; bar.className = 'kl-rec'; const sp = document.createElement('span'); sp.textContent = 'Nicht gespeicherter Stand in «Klassisch»: «' + (klTxt(r.state.title, 60) || 'Unbenanntes Stück') + '»'; bar.appendChild(sp);
       bar.append(klBtn('↺ Wiederherstellen', '', () => { bar.remove(); closeModal(); window._ntIncomingHandled = true; switchTab('klassisch'); put(r); klSetMode('edit'); klGst('Nicht gespeicherten Stand wiederhergestellt – bitte speichern.'); }), klBtn('Verwerfen', '', () => { bar.remove(); try { localStorage.removeItem(KL_RECOVERY); } catch (e) {} })); document.body.appendChild(bar);
     }
   }
-  klInboxCheck();
+  klBlattStart();
 }
 ntNachLaden(klStart, 600);
