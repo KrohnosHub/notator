@@ -117,4 +117,4 @@ function klStart() {
   }
   klInboxCheck();
 }
-setTimeout(klStart, 600);
+ntNachLaden(klStart, 600);

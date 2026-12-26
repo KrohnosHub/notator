@@ -98,4 +98,4 @@ function ntNetInit() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ntNetCheck(); });
   setInterval(() => { if (!document.hidden) { ntNetCheck(); ntOffAuto(); } }, 15000);
 }
-setTimeout(() => { try { ntNetInit(); } catch (e) {} }, 1200);
+ntNachLaden(() => { try { ntNetInit(); } catch (e) {} }, 1200);

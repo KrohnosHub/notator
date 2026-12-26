@@ -1,6 +1,12 @@
 // ── Gemeinsame Hilfsfunktionen (Dialog, Skript-Nachladen, Start) ─────
 // (Der frühere Klick-Noten-Editor wurde in Build 230 entfernt; die
 // klassische Fassung entsteht jetzt im Tab "Orgel (klassisch)".)
+// Startroutinen erst ansetzen, wenn alle Skripte da sind (Build 498): Die Seite ist 1.7 MB gross; bei langsamem Netz lief ein blosses
+// setTimeout schon, bevor die späteren Skriptblöcke geladen waren, und brach ab («ntPinchZoom is not defined»).
+function ntNachLaden(fn, ms) {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(fn, ms), { once: true });
+  else setTimeout(fn, ms);
+}
 function showModal(title,body,btns){
   // Dialoge haben Vorrang: offenes Bearbeitungsfenster/Silbenfeld schliessen
   try { if (document.getElementById('greg-edit-pop')) { gregCloseEditForm(); gregRefreshListNoRender(); } gregSylInlineClose(true); } catch (e) {}

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-mVpObBPJrVncs1jRRFPst3ZnBfT7fEXcezTKSFH6HRo=' 'sha256-MKRaT7tDAuabnpt/V1nvtc771J8q3onSgdvca5arZio=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-hf7emrGdOEItTOt7PZ6FJlc5s2Bsqcc7kGZNTigYcho=' 'sha256-c3mzn6u7+tyssGL6DXX3UP6q5wdDZ3uEbMxHW0RRBlM='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-ZPvoKbLQAVruYaQ5skzQhwNiYa4dMwUGsj7LnKlndko=' 'sha256-MT8TfbwUg4ZNSQFDh/IKK+5NtoQpiFJ6+xImptbFh2w=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-hf7emrGdOEItTOt7PZ6FJlc5s2Bsqcc7kGZNTigYcho=' 'sha256-XMzbqCu3s9w8gKgNMKVBQKr9KsdDf/ra98EDras4Yng='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -1000,6 +1000,12 @@ const NT_INLINE_HANDLERS = {
 // ── Gemeinsame Hilfsfunktionen (Dialog, Skript-Nachladen, Start) ─────
 // (Der frühere Klick-Noten-Editor wurde in Build 230 entfernt; die
 // klassische Fassung entsteht jetzt im Tab "Orgel (klassisch)".)
+// Startroutinen erst ansetzen, wenn alle Skripte da sind (Build 498): Die Seite ist 1.7 MB gross; bei langsamem Netz lief ein blosses
+// setTimeout schon, bevor die späteren Skriptblöcke geladen waren, und brach ab («ntPinchZoom is not defined»).
+function ntNachLaden(fn, ms) {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(fn, ms), { once: true });
+  else setTimeout(fn, ms);
+}
 function showModal(title,body,btns){
   // Dialoge haben Vorrang: offenes Bearbeitungsfenster/Silbenfeld schliessen
   try { if (document.getElementById('greg-edit-pop')) { gregCloseEditForm(); gregRefreshListNoRender(); } gregSylInlineClose(true); } catch (e) {}
@@ -9926,7 +9932,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '497';
+const NOTATOR_BUILD_ID = '498';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -10563,7 +10569,7 @@ function gdAutoConnectInit() {
   };
   document.addEventListener('pointerdown', onAct, true);
 }
-setTimeout(() => { try { gdAutoConnectInit(); } catch (e) {} }, 800);
+ntNachLaden(() => { try { gdAutoConnectInit(); } catch (e) {} }, 800);
 
 function gdListFolder(folderId, interactive) {
   const q = encodeURIComponent("'" + folderId + "' in parents and trashed = false and name contains '.notator'");
@@ -11216,7 +11222,7 @@ function ntNetInit() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ntNetCheck(); });
   setInterval(() => { if (!document.hidden) { ntNetCheck(); ntOffAuto(); } }, 15000);
 }
-setTimeout(() => { try { ntNetInit(); } catch (e) {} }, 1200);
+ntNachLaden(() => { try { ntNetInit(); } catch (e) {} }, 1200);
 // ── Bibliothek ordnen: Kategorien + freie Tags ──────────────────────
 // Gespeichert im Stück (state.meta) und – für Suche ohne Herunterladen –
 // zusätzlich als Drive-"appProperties" an der .notator-Datei.
@@ -12177,7 +12183,7 @@ function gregImportFromPanel() {
 })();
 
 // ── Init ─────────────────────────────────────────────────────────
-setTimeout(function(){
+ntNachLaden(function(){
   document.getElementById('greg-annotation')?.addEventListener('input',()=>{clearTimeout(window._gregAT);window._gregAT=setTimeout(gregRender,500);});
   document.getElementById('greg-title')?.addEventListener('input',()=>{clearTimeout(window._gregTT);window._gregTT=setTimeout(gregRender,500);});
   document.getElementById('greg-subtitle')?.addEventListener('input',()=>{clearTimeout(window._gregST);window._gregST=setTimeout(gregRender,500);});
@@ -25998,7 +26004,7 @@ function klStart() {
   }
   klInboxCheck();
 }
-setTimeout(klStart, 600);
+ntNachLaden(klStart, 600);
 // ── Klassisch 8: Wiedergabe und PDF ─────────────────────────────────
 // Gespielt wird das angezeigte Notenbild (Klang wie bei Choral/Orgel); Stimmen lassen sich einzeln stummschalten.
 kl.mute = {}; kl.playSec = -1;

@@ -578,6 +578,11 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   unter «Orgel». Jetzt rechts `minmax(max-content,1fr)`, der Titel gibt nach. Klassenname `on` am Netzstatus kollidierte mit `.b.on` (aktiver Knopf, braun):
   deshalb `.b.nt-net.on`. Neue Knöpfe in der Kopfzeile mit `tests/kopfzeile.test.js` prüfen (320–1280 px, mit «Installieren»).
 
+- **Start bei langsamem Laden (Build 498, 26.12.2026, Meldung Matthias, Tablet, Link aus dem Terminplan):** Die Startroutine lief 500 ms nach dem **zweiten** Skriptblock, ruft aber
+  Funktionen aus dem vierten auf (`ntPinchZoom`). War die 1.7 MB grosse Seite dann noch nicht ganz da, brach sie ab: leerer Editor mit allen Leisten, kein Modus aktiv, `#song=`/`#drive=`/`#n=` ignoriert.
+  Erkennungsmerkmal im Screenshot: keiner der Knöpfe «Ansehen/Bearbeiten/Details» ist hervorgehoben. Regel: Startroutinen auf oberster Ebene nie mit blossem `setTimeout`, sondern mit `ntNachLaden(fn, ms)`.
+  Test `tests/langsam-laden.test.js` liefert die Seite mit Pausen zwischen den Skriptblöcken aus. Nur emuliert geprüft, nicht auf dem Tablet.
+
 - **Schutz fremder Stücke (Build 488, 23.12.2026):** `src/js/2-choral/232-eigene-ablage.js`. Massgebend ist der Eigentümer (`ownedByMe`), nicht die
   Schreibberechtigung – ein Mitleser mit Schreibfreigabe hätte sonst Originale ersetzt. Fehlt `ownedByMe` (z. B. geteilte Ablagen), gilt die Datei als
   fremd. Das Konto kommt je Token aus `about`, nicht aus dem Hinweis im localStorage (der kann noch das vorige Konto nennen). Uploads desselben

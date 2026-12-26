@@ -423,7 +423,7 @@ function gregImportFromPanel() {
 })();
 
 // ── Init ─────────────────────────────────────────────────────────
-setTimeout(function(){
+ntNachLaden(function(){
   document.getElementById('greg-annotation')?.addEventListener('input',()=>{clearTimeout(window._gregAT);window._gregAT=setTimeout(gregRender,500);});
   document.getElementById('greg-title')?.addEventListener('input',()=>{clearTimeout(window._gregTT);window._gregTT=setTimeout(gregRender,500);});
   document.getElementById('greg-subtitle')?.addEventListener('input',()=>{clearTimeout(window._gregST);window._gregST=setTimeout(gregRender,500);});

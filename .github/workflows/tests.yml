@@ -50,6 +50,8 @@ jobs:
         run: node tests/abschnitte-laden.test.js
       - name: Startansicht Handy/Tablet/PC
         run: node tests/tablet-start.test.js
+      - name: Start und Links bei stockend geladener Seite
+        run: node tests/langsam-laden.test.js
       - name: KI-Proxy (Zugang, Kostengrenzen, Zusammenspiel mit der App)
         run: node tests/ki-proxy.test.js
       - name: Schutz fremder Stücke, eigener Ordner je Nutzer

@@ -171,7 +171,7 @@ function gdAutoConnectInit() {
   };
   document.addEventListener('pointerdown', onAct, true);
 }
-setTimeout(() => { try { gdAutoConnectInit(); } catch (e) {} }, 800);
+ntNachLaden(() => { try { gdAutoConnectInit(); } catch (e) {} }, 800);
 
 function gdListFolder(folderId, interactive) {
   const q = encodeURIComponent("'" + folderId + "' in parents and trashed = false and name contains '.notator'");
