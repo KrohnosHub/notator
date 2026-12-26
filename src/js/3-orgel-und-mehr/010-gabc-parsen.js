@@ -313,6 +313,9 @@ function clBaseKeyFifths(gabc, parsed) {
   if (!parsed || !parsed.events) return clefBase;
   let flat = 0, nat = 0;
   parsed.events.forEach(e => { if (e.k === 'note' && clMod(e.D, 7) === 6) { if (e.alt === -1) flat++; else if (e.alt === 0) nat++; } });
+  // Finalis E (Modus III/IV): b ist dort nur Nebenton. Mit 1♭ läge über der Finalis eine verminderte Quinte («E lokrisch»), der Satz hätte kein h mehr.
+  // Die NOH notiert Credo I (alle 16 b/h-Töne sind b) auf Fis mit 2♯ und einzelnen Auflösungszeichen (Build 514). Ein b im Schlüssel gilt weiter.
+  if (clMod(clFinalis(parsed).D, 7) === 2 && !clFinalis(parsed).alt) return clefBase;
   if (flat >= 3 && flat > 2 * nat) return -1;
   if (nat >= 3 && nat > 2 * flat) return 0;
   // Modus V/VI (Finalis F), in dem die b/h-Stufe nicht oder nicht überwiegend als h vorkommt: Der Satz verwendet dort b (4. Stufe als Dur-Akkord,

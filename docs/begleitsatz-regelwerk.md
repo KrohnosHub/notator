@@ -301,3 +301,31 @@ Anlass: Matthias, Sanctus VIII: C⁷ auf dem 5. Ton, Auflösung nach F-Dur vor d
 
 Beleg für `org`: NOH, Sanctus VIII (Flor Peeters): Bass F und Alt C liegen, Tenor B → A, keine Terz E. Der reine Dominantseptakkord mit Terz ist in der NOH an dieser Stelle **nicht** belegt – er klingt dur-moll-tonal, ist aber möglich.
 **Klanglich nicht geprüft.**
+
+## 14. Vorzeichnung und Teilschlüsse im Modus IV (Build 514, 26.12.2026)
+
+Anlass: Matthias, Credo I (E → Fis): «Leitmelodie korrekt, Akkorde klingen holprig; eigentlich 2♯ statt 1♯?»
+
+**Vorzeichnung:** Die Melodie enthält 16-mal b und nie h; die Regel aus Build 484 (Credo III) machte daraus 1♭. Über der Finalis E ergibt das eine verminderte Quinte («lokrisch», kein Kirchenton). Jetzt gilt bei Finalis E nur der Schlüssel. Beleg: NOH 1235
+(Credo I, gleiche Lage, Finalis Fis) hat 2♯ und einzelne Auflösungszeichen. **Nicht einheitlich:** NOH Credo II (gleicher Modus, anderer Bearbeiter) hat nur 1♯.
+
+**Auszählung NOH 1235, Teilschlüsse** (aus dem Scan gelesen; in Fis, in Klammern untransponiert):
+
+| Schlusston der Melodie | Akkord | Anzahl |
+|---|---|---|
+| A [G] | D-Dur [C-Dur], davon rund 7 als Sextakkord | 16 |
+| | a-Moll [g-Moll], nur in oder direkt nach Phrasen mit b | 9 |
+| | fis-Moll, A-Dur [e-Moll, G-Dur] | **0** |
+| H [A] | h-Moll [a-Moll] | 8 |
+| | G-Dur [F-Dur] | 3–4 |
+| Fis [E] | h-Moll [a-Moll] / D-Dur [C-Dur] | 4 / 3 |
+| E [D] | e-Moll [d-Moll] | 3 |
+
+Gegenprobe Credo II (rund zwei Drittel gelesen): gleiches Bild; Schlüsse auf G [F] mit G-Dur oder e-Moll – dafür gibt es keine Regel, dort entscheidet weiter die Automatik.
+
+**Umsetzung** (`CL_PHRYG`): Zusatzkosten je Schlusston und Akkord, an allen Strichen und Atemzeichen. Nicht für den Stückschluss, nicht für Psalmtöne, nicht gegen eigene Akkordvorgaben. In Phrasen mit b kostet ein Akkord mit h zusätzlich 3.
+Credo I und II: alle Teilschlüsse auf A, H, Fis und E liegen jetzt im Muster der Tabelle.
+
+**Geltung:** nur mit angegebenem Modus 4 und Finalis E. Modus III ist nicht ausgezählt und unverändert (ausser der Vorzeichnung).
+
+**Offen:** a-Moll [g-Moll] nach b wählt die Automatik im Credo I nie (die NOH in 9 von 25 Fällen) – im Akkordmenü möglich; Sextakkorde an Teilschlüssen. **Klanglich nicht geprüft.**

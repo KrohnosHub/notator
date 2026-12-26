@@ -208,6 +208,9 @@ function clMakeChord(rootStep, rootPc, minor, kind) {
 }
 // Halbschluss (Modus V/VI): Zusatzkosten für den Moll-Akkord der 3. Stufe, für andere Akkorde und für einen Neubeginn ohne Finalis-Akkord
 const CL_HALB = { terz: 1.5, sonst: 4, danach: 2 };
+// Teilschlüsse im Modus IV (Build 514, Meldung Matthias, Credo I; NOH-Auszählung Credo I und II, Regelwerk Abschnitt 14).
+// Schlusston → Grundton des Akkords, je als Abstand zur Finalis (untransponiert: 0 = E, 2 = G, 3 = A, 6 = D) mit Zusatzkosten; alles andere: sonst
+const CL_PHRYG = { 0: { 3: 0, 5: 0 }, 2: { 5: 0 }, 3: { 3: 0, 1: 0.8, 6: 1.5 }, 6: { 6: 0 }, sonst: 4, moll: 0.4, h: 3 };
 function clHarmonize(segs, ctx) {
   if (!segs.length) return;
   // Schlussakkord: Finalis-Akkord; phrygisch (Halbton über der Finalis, Modus
@@ -229,6 +232,17 @@ function clHarmonize(segs, ctx) {
   // steht dort der Akkord auf diesem Ton (D-Dur: A-Dur), ersatzweise der Moll-Akkord der 3. Stufe – nicht der Finalis-Akkord. Danach wieder Finalis.
   const f56 = !!ctx.f56 && !ctx.tonus;
   const halfClose = seg => f56 && !!seg.endBar && seg !== segs[nLast] && clMod(seg.notes[seg.notes.length - 1].pitch.D, 7) === clMod(fS + 4, 7);
+  const f4 = phryg && !ctx.tonus && !!ctx.f4 && !!ctx.bVar;
+  // Phrasen (bis zum nächsten Strich/Atemzeichen), in denen die Melodie die andere b/h-Form bringt (Credo I: b)
+  const mitB = new Set();
+  if (f4) { let ph = []; segs.forEach((sg, i) => { ph.push(sg); if (sg.endBar || i === nLast) { if (ph.some(x => x.notes.some(n => clMod(n.pitch.D, 7) === ctx.bVar.step && n.pitch.alt === ctx.bVar.alt))) ph.forEach(x => mitB.add(x)); ph = []; } }); }
+  const phrygClose = (seg, ch) => {
+    const rel = clMod(seg.notes[seg.notes.length - 1].pitch.D - fS, 7), tab = CL_PHRYG[rel]; if (!tab) return null;
+    const r = clMod(ch.root - fS, 7); if (tab[r] != null) return tab[r];
+    // Schluss auf G nach einem b in der Melodie: auch g-Moll (NOH 11 von 30)
+    if (rel === 2 && r === 2 && ch.alt2 && mitB.has(seg)) return CL_PHRYG.moll - 2.5;
+    return CL_PHRYG.sonst;
+  };
   const states = segs.map((seg, si) => {
     seg.anc = si === nLast ? seg.notes.length - 1 : 0;
     let chords = clSegChords(seg, ctx.keyAlt);
@@ -289,6 +303,7 @@ function clHarmonize(segs, ctx) {
       seg.notes.forEach((n, ni) => { if (ni !== seg.anc && !chordPcs.includes(clPcOf(clMod(n.pitch.D, 7), n.pitch.alt))) hc += n.dur >= 2 ? 6 : 0.6; });
       if (ch.alt2) hc += lyd ? 0 : 2.5; // andere b/h-Form: nur Vorschlag, automatisch selten (Modus V/VI: bevorzugt)
       if (ch.hNat) hc += 1.5;
+      if (mitB.has(seg) && !ch.alt2 && ch.steps.some((x, i) => x === ctx.bVar.step && ch.alts[i] !== ctx.bVar.alt)) hc += CL_PHRYG.h;   // kein h im Satz, wo die Melodie b singt
       if (ch.kind) hc -= ch.bonus;
       if (isLast && ch.root !== finalRoot) hc += 20;
       if (si === 0 && ch.root !== (ctx.tonus ? finalRoot : ctx.finalisStep)) hc += 1;
@@ -297,6 +312,7 @@ function clHarmonize(segs, ctx) {
       if (ctx.tonus && !ov && onTen(seg.notes[0]) && onTen(seg.notes[1] || {}) && seg.notes.filter(onTen).length >= 0.6 * seg.notes.length) hc += clTonusCost(ctx.tonus, ch) * (seg.pulses >= CL_REC_MIN ? 3 : 1);   // Liegeakkord: deutlich, kurze Stelle: Neigung
       // Phrasenschluss an Doppel-/Schlussstrich: Finalis-Akkord deutlich bevorzugt
       if (halfClose(seg)) hc += ch.root === clMod(fS + 4, 7) ? 0 : ch.root === clMod(fS + 2, 7) ? CL_HALB.terz : CL_HALB.sonst;
+      else if (f4 && seg.endBar && !isLast && phrygClose(seg, ch) != null) hc += phrygClose(seg, ch);
       else if (phraseEnd && !isLast && ch.root !== finalRoot) hc += (seg.endBar === 'minor' ? 0.6 : 2.5);
       if (si > 0 && halfClose(segs[si - 1]) && ch.root !== finalRoot) hc += CL_HALB.danach;
       const invs = ch.kind && !(ch.chosen && ch.kind === '7') ? [0] : forcedInv != null ? [forcedInv] : [0, 1];
@@ -687,9 +703,11 @@ function clGabcToAbc(gabcList, opts) {
       const finalisPc = clPcOf(tgt.step, keyAlt[clMod(tgt.step, 7)]);
       // Psalmton erkannt: Modus angegeben und mindestens zwei Phrasen (Halbverse) rezitieren auf seinem Rezitationston
       const mode = clModeNumber(parsed), ton = CL_TONUS[mode];
-      const tonus = ton && recTones.filter(D => clMod(D, 7) === ton[1]).length >= 2
+      // Psalmton nur, wenn mindestens jede fünfte Phrase rezitiert: im Credo II sind es 2 von rund 40 (Build 514)
+      const nPhr = flat.filter((u, i) => u.kind === 'bar' && i && flat[i - 1].kind !== 'bar').length || 1, nRec = recTones.filter(D => clMod(D, 7) === ton?.[1]).length;
+      const tonus = ton && nRec >= 2 && nRec >= 0.2 * nPhr
         ? { mode, shift: d, finStep: clMod(ton[0] + d, 7), phryg: ton[0] === 2 } : null;
-      const hctx = overrides => ({ tonus, f56: clIsF56(parsed), keyAlt, finalisStep: tgt.step, finalisPc, bVar, pedal: !!opts.pedal, overrides });
+      const hctx = overrides => ({ tonus, f56: clIsF56(parsed), f4: clModeNumber(parsed) === 4, keyAlt, finalisStep: tgt.step, finalisPc, bVar, pedal: !!opts.pedal, overrides });
       const ovs = opts.chordOverrides || {}, brk = opts.chordBreaks || {}, pins = new Map();
       if (Object.keys(ovs).length || Object.keys(brk).length) {
         // Satz ohne Vorgaben als Grundlage: eine Änderung an einer Stelle lässt alle anderen Akkorde stehen (Build 504, Meldung Matthias, Tui sunt caeli)

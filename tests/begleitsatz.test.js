@@ -316,6 +316,22 @@ function unitTests(env) {
     const r1 = cl.clGabcToAbc([{ gabc: '(c4) Tes(d)ti(f)mó(h)ni(h)um(hg) (,) mo(h)di(ixi) pri(h)mi(g) (;) de(f)cán(gh)tat(g) cho(f)rus(e) (:) in(d) fi(f)ne(e) re(d)quí(dc)es(d.)cit.(d.) (::)' }], {});
     return (r.info.sigText === '2♯' && r.info.modeName === 'ionisch' && r1.info.modeName === 'dorisch') || (r.info.sigText + ' ' + r.info.modeName + ' / ' + r1.info.modeName);
   });
+  // Build 514 (Meldung Matthias, Credo I): Finalis E mit vielen einzelnen b → keine Vorzeichnung («E phrygisch», in Fis 2♯); Teilschlüsse im Modus IV wie NOH 1235
+  const C1 = '%%\n(c4) CRe(g)do(e) in(f) u(d)num(e) De(g)um,(h.) (::) (ix)Pa(hi)trem(h) o(h)mni(g)pot(f)én(g)tem,(g.) (;) fa(ef)ctó(g)rem(g) cae(g)li(f) et(h) ter(g.)rae,(g.) (,) vi(e)si(f)bí(g)li(g)um(h) ó(g)mni(f)um,(e.d.) (,) (ix)et(hi) in(h)vi(g)si(f)bí(h)li(gf)um.(g.) (::) (ix)Fí(hi)li(h)um(h) De(h)i(h) u(g)ni(f)gé(h)ni(gf)tum.(g.) (::) A(hg/ef)men.(e.) (::)';
+  t('Tonart: Finalis E mit einzelnen b (Credo I, E → Fis) = 2♯ phrygisch, b im Schlüssel gilt weiter', () => {
+    const o = g => { const i = harmonize(env, g, { targetPc: 6 }).res.info; return i.sigText + ' ' + i.modeName; };
+    return eq([o('annotation: 4;\n' + C1), o('annotation: 4;\n' + C1.replace('(c4)', '(cb4)'))], ['2♯ phrygisch', '1♯ lokrisch']);
+  });
+  t('Modus IV: Teilschlüsse auf A = D-Dur oder a-Moll, auf H = h-Moll oder G-Dur, auf E = e-Moll (nie fis-Moll/A-Dur)', () => {
+    const s = harmonize(env, 'annotation: 4;\n' + C1, { targetPc: 6 }).segs, ok = { A: ['D-Dur', 'a-Moll'], H: ['h-Moll', 'G-Dur'], E: ['e-Moll'], Fis: ['h-Moll', 'D-Dur'] };
+    const enden = s.filter(x => x.endBar).map(x => { const p = x.notes[x.notes.length - 1].pitch; return [cl.clGermanNote(p.D, p.alt), cl.clChordName(x.chord).replace(/[⁷ ].*/, m => /Quart/.test(m) ? '-Dur' : '')]; });
+    return enden.length >= 7 && enden.every(([n, a]) => ok[n] && ok[n].includes(a)) || JSON.stringify(enden);
+  });
+  t('Modus IV: zwei lange Tonwiederholungen in einem langen Stück sind kein Psalmton', () => {
+    const ph = 'E(e)t(f) i(g)n(h) u(g)num.(g.) (;) ', r = 'a(h)a(h)a(h)a(h)a(h)a(g) (;) ';
+    const f = n => !!harmonize(env, 'mode: 4;\n%%\n(c4) ' + r + ph.repeat(n) + r + 'a(f)men.(e.) (::)').hctx.tonus;
+    return eq([f(1), f(12)], [true, false]);
+  });
   // Build 500 (Meldung Matthias, Gloria VIII): Modus V/VI ohne h in der Melodie → 1♭ (in D: 2♯); Teilschluss auf dem Tenor = Halbschluss, danach Finalis
   const G5 = (h) => '%%\n(c4) Lau(m)dá(lk)mus(k) te.(j.) (::) Be(m)ne(l)dí(k)ci(j)mus(k) te.(j.) (;) Ad(j)o(j)rá(hgf)mus(gh) te.(f.) (::) Quó(m)ni(l)am(k) tu(j) san(' + h + ')ctus.(j.) (::) A(jhgf)men.(gf.) (::)';
   t('Modus V ohne h: D-Dur mit 2♯ statt lydisch 3♯', () => {

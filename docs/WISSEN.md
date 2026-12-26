@@ -632,6 +632,9 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   galten nur in der 1. Strophe. Regel: Die Wiedergabe nimmt immer das gedruckte Modell (`ntPlaySeq` aus `clBuild().models`), Wiederholungen nur als Reihenfolge (`ntPlayOrder`). (3) «Orgel – sanft»: Aufnahme F2–G2 fällt nach 0.8 s um 14 dB ab (`NT_SANFT_ERSATZ`). Lehre: Die Notenfolge von abcjs war immer richtig –
   bei «Ton fehlt» auch Dateilänge und Pegel prüfen (`raw.githubusercontent.com/paulrosen/midi-js-soundfonts/gh-pages/…` ist in der Cloud-Umgebung erreichbar). Pegel und Notenfolge gemessen, nicht angehört.
 
+- **Credo I, Modus IV (Build 514, 26.12.2026, Meldung Matthias):** Einzelne b ergeben bei Finalis E keine Vorzeichnung (die Regel aus Build 484 machte «E lokrisch» daraus). Regeln und NOH-Auszählung in `docs/begleitsatz-regelwerk.md`, Abschnitt 14. Die NOH ist selbst nicht einheitlich: Credo I 2♯, Credo II 1♯.
+  Die Vorzeichnung allein genügte nicht: Danach schlossen viele Phrasen auf fis-Moll/A-Dur, was in der NOH nie vorkommt. **Lehre:** Psalmton-Erkennung («zwei Phrasen rezitieren») braucht einen Anteil – im langen Credo II lief sonst das ganze Stück als Psalmton (jetzt mindestens jede fünfte Phrase).
+
 - **Schutz fremder Stücke (Build 488, 23.12.2026):** `src/js/2-choral/232-eigene-ablage.js`. Massgebend ist der Eigentümer (`ownedByMe`), nicht die
   Schreibberechtigung – ein Mitleser mit Schreibfreigabe hätte sonst Originale ersetzt. Fehlt `ownedByMe` (z. B. geteilte Ablagen), gilt die Datei als
   fremd. Das Konto kommt je Token aus `about`, nicht aus dem Hinweis im localStorage (der kann noch das vorige Konto nennen). Uploads desselben

@@ -1,4 +1,4 @@
-# Notator – Stand Build 513 (26.12.2026)
+# Notator – Stand Build 514 (26.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,11 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 514 (26.12.2026)
+- **Credo I, Tonart (Meldung Matthias):** Stücke mit Finalis E bekommen wegen einzelner b in der Melodie keine b-Vorzeichnung mehr: auf Fis 2♯ («phrygisch») statt 1♯ («lokrisch»), das b steht als Auflösungszeichen – wie in der NOH.
+- **Teilschlüsse im Modus IV** nach Auszählung der NOH (Credo I): Schluss auf G → C-Dur, auf A → a-Moll, auf E → a-Moll oder C-Dur, auf D → d-Moll; nicht mehr e-Moll oder G-Dur. Kein h im Akkord, wo die Phrase b singt.
+- Psalmton wird nicht mehr erkannt, wenn in einem langen Stück nur vereinzelt lange Tonwiederholungen vorkommen (Credo II).
 
 ## Build 513 (26.12.2026)
 - «Klassisch», Wiedergabe: Die Pause nach jedem Satzzeichen und nach gesetzten Atem- und Divisio-Zeichen dauert zwei Viertel. Neuer Regler «Atempause» (0–4 Viertel, je Stück) unter «Stimmen, Tempo».
