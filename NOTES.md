@@ -1,4 +1,4 @@
-# Notator – Stand Build 510 (26.12.2026)
+# Notator – Stand Build 511 (26.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,12 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 511 (26.12.2026)
+- **Wiedergabe der Orgel:** Lange gehaltene Töne (vor allem Bass, Tenor, Alt) verstummen nicht mehr nach 3 Sekunden. Bei mehreren Strophen klingt jede Strophe genau wie gedruckt, auch mit eigenen Akkordvorgaben (vorher wurde für die Wiedergabe neu harmonisiert).
+- «Orgel – sanft»: F, Fis und G im Bass wurden nach einer Sekunde fast unhörbar; alle Töne sind jetzt ähnlich laut. Keine zufälligen Betonungen mehr.
+- Mitlesen: Vom Liedtext wird nur die Zeile der gespielten Strophe rot, beim Kehrvers die ausgeschriebene. Gehaltene Unterstimmen bleiben markiert, solange sie klingen.
+- Fehlt eine Klangdatei (schlechtes Netz), klingt der umgestimmte Nachbarton, mit Hinweis in der Statuszeile. Eigene Klangerzeugung statt jener von abcjs, auch für Choral und «Klassisch».
 
 ## Build 510 (26.12.2026)
 - Strophen, «Text untereinander» mit Kurzform: In der ersten Textzeile steht der ganze Kehrvers mit Noten, darunter je Strophe nur «℟. In cordis.» (Choral, Orgel). Bestehende Stücke werden beim Öffnen umgestellt. Die Wiedergabe spielt den Kehrvers nach jeder Strophe.

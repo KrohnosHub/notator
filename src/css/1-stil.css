@@ -45,6 +45,8 @@ html,body{height:100%;overflow:hidden}
   #cl-status{flex:1 1 100%;margin-left:0 !important}
 }
 .nt-playing, .nt-playing path, .nt-playing text{fill:#c0392b !important;stroke:#c0392b}
+.nt-playing.nt-zeile text{fill:currentColor !important;stroke:none}
+.nt-playing.nt-zeile text tspan.nt-playing{fill:#c0392b !important;stroke:#c0392b}
 body{font-family:var(--fu);background:#2a2318;color:var(--ink)}
 #shell{display:flex;flex-direction:column;height:100vh;height:var(--nt-vh,100dvh)}
 @media (min-width:701px){ #greg-pdf-panel .nt-mob-only{display:none !important} }

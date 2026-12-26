@@ -627,6 +627,11 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   **Notizen:** unsichtbare Fläche `.greg-comment-hit` fängt alle Zeiger-Ereignisse ab. `touch-action` allein genügt bei einem SVG-Rechteck nicht (schneller Zug mit dem Finger kam nicht an) – `touchstart` muss `preventDefault` aufrufen. Gestaltung in `rich`/`al` (`132-notiz-editor.js`), `text` bleibt reiner Text für ältere Fassungen.
   Nur mit emuliertem Touch geprüft, nicht auf Matthias' Geräten.
 
+- **Wiedergabe der Orgel (Build 511, 26.12.2026, Meldung Matthias «Bassnoten fehlen oder versetzt»):** Drei getrennte Ursachen. (1) abcjs spielt jede Klangdatei nur einmal ab; die FluidR3-Dateien sind 3.16 s lang, Unterstimmen werden oft länger gehalten → Stille. Jetzt `085-klang.js`: gehaltener Teil
+  als Schleife (`ntLoopPrep`, Schleifenende nach bester Übereinstimmung, überblendet), Töne laufend eingeplant, Markierung nach derselben Uhr. (2) Für mehrere Strophen wurde das ausgeschriebene Stück **neu harmonisiert**: bei Puer natus 32 von 48 Melodienoten je Strophe mit anderer Begleitung als gedruckt, Akkordvorgaben
+  galten nur in der 1. Strophe. Regel: Die Wiedergabe nimmt immer das gedruckte Modell (`ntPlaySeq` aus `clBuild().models`), Wiederholungen nur als Reihenfolge (`ntPlayOrder`). (3) «Orgel – sanft»: Aufnahme F2–G2 fällt nach 0.8 s um 14 dB ab (`NT_SANFT_ERSATZ`). Lehre: Die Notenfolge von abcjs war immer richtig –
+  bei «Ton fehlt» auch Dateilänge und Pegel prüfen (`raw.githubusercontent.com/paulrosen/midi-js-soundfonts/gh-pages/…` ist in der Cloud-Umgebung erreichbar). Pegel und Notenfolge gemessen, nicht angehört.
+
 - **Schutz fremder Stücke (Build 488, 23.12.2026):** `src/js/2-choral/232-eigene-ablage.js`. Massgebend ist der Eigentümer (`ownedByMe`), nicht die
   Schreibberechtigung – ein Mitleser mit Schreibfreigabe hätte sonst Originale ersetzt. Fehlt `ownedByMe` (z. B. geteilte Ablagen), gilt die Datei als
   fremd. Das Konto kommt je Token aus `about`, nicht aus dem Hinweis im localStorage (der kann noch das vorige Konto nennen). Uploads desselben

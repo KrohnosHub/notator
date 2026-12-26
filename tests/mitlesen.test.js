@@ -38,7 +38,7 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
 
   // echter Ablauf mit Attrappe statt Klang: Markierung erscheint, wandert, verschwindet; Zeichenfläche scrollt mit
   await lade('(c4) ' + 'A(fgh)ve(ih) ma(gf)rí(gh)a,(g.) (;) '.repeat(24) + 'A(f)men.(f.) (::)');
-  await p.evaluate(() => { gregSetMode('details'); ntPlayRun = window._run; ABCJS.synth.CreateSynth = function () { return { init: () => Promise.resolve(), prime: () => Promise.resolve(), start() {}, stop() {}, pause() {}, resume() {}, seek() {} }; };
+  await p.evaluate(() => { gregSetMode('details'); ntPlayRun = window._run; ntKlangLaden = ac => Promise.resolve({ buf: ac.createBuffer(1, 4410, 44100), ls: 0, le: 0.1 });
     localStorage.setItem('notatorPlay', JSON.stringify({ tempo: 2400, instr: 19 })); window._seen = new Set(); const w = document.getElementById('greg-canvas-wrap'); w.scrollTop = 0;
     new MutationObserver(() => { const a = ntChoralNoteEls(0); document.querySelectorAll('#greg-svg-wrap .nt-playing').forEach(x => window._seen.add(a.indexOf(x))); window._max = Math.max(window._max || 0, w.scrollTop); }).observe(document.getElementById('greg-svg-wrap'), { subtree: true, attributes: true, attributeFilter: ['class'] }); ntPlayToggle('greg'); });
   await p.waitForTimeout(6000);

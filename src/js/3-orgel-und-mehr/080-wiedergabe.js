@@ -1,5 +1,5 @@
 // ── Wiedergabe (Choral + Orgel) ─────────────────────────────────────
-// Klangerzeugung über den Synthesizer von abcjs (Klangbibliothek wird beim
+// Klangerzeugung: 085-klang.js (Klangdateien werden beim
 // ersten Abspielen aus dem Netz geladen, danach vom Browser/Service Worker
 // zwischengespeichert). Choral: die einstimmige Übertragung in Original-
 // lage; Orgel: genau die angezeigte Fassung (inkl. Transposition und
@@ -32,18 +32,9 @@ function ntLegato(tracks, qpm, program) {
   });
 }
 const ntPlayProgram = instr => instr >= 1000 ? instr - 1000 : instr;
-// Leise Dynamik in den Abspiel-Notentext einfügen (sanfte Registrierung)
-function ntSoftenAbc(abc) {
-  if (ntPlayPrefs().instr < 1000) return abc;
-  return abc.split('\n').map(l => {
-    if (/^\[V:S\]/.test(l)) return l.replace(/^\[V:S\]\s*/, '[V:S] !mp! ');
-    if (/^\[V:[ATB]\]/.test(l)) return l.replace(/^(\[V:[ATB]\])\s*/, '$1 !p! ');
-    // einstimmige Choral-Wiedergabe: Notenzeilen ohne Stimmangabe
-    if (l && !/^[A-Za-z]:|^%|^\[V:/.test(l) && /[A-Ga-g]/.test(l)) return '!mp! ' + l;
-    return l;
-  }).join('\n');
-}
-const ntPlay = { synth: null, timer: null, state: 'stop', source: null, token: 0, ac: null, sec: -1 };
+// Lautstärke je Klang: Melodie, Begleitstimmen (sanfte Registrierung: leiser). Gleichmässig – abcjs betonte nach einem gedachten 4/4-Takt
+const ntPlayVol = instr => instr >= 1000 ? [65, 50] : [95, 95];
+const ntPlay = { synth: null, state: 'stop', source: null, token: 0, ac: null, sec: -1 };
 // Abschnittswahl für die Wiedergabe (nur bei mehreren Abschnitten sichtbar):
 // -1 = alle Abschnitte nacheinander, sonst nur dieser Abschnitt.
 function ntPlaySecCount() { return (window._gregMultiSection && typeof gregSections !== 'undefined' && gregSections.length > 1) ? gregSections.length : 1; }
@@ -76,14 +67,13 @@ function ntPlayUpdateButtons() {
   });
 }
 function ntClearHighlight() {
-  document.querySelectorAll('.nt-playing').forEach(el => el.classList.remove('nt-playing'));
+  document.querySelectorAll('.nt-playing').forEach(el => el.classList.remove('nt-playing', 'nt-zeile'));
 }
 
 function ntPlayStop() {
   ntPlay.token++;
   try { if (ntPlay.synth) ntPlay.synth.stop(); } catch (e) {}
-  try { if (ntPlay.timer) ntPlay.timer.stop(); } catch (e) {}
-  ntPlay.synth = null; ntPlay.timer = null; ntPlay.state = 'stop'; ntPlay.source = null;
+  ntPlay.synth = null; ntPlay.state = 'stop'; ntPlay.source = null;
   ntClearHighlight();
   ntPlayUpdateButtons();
 }

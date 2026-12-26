@@ -3,7 +3,7 @@
 kl.mute = {}; kl.playSec = -1;
 function klPlayTunes(from) {
   const off = kl.sc.voices.map((_, i) => i).filter(i => kl.mute[i]);
-  let l = kl.tunes.map((t, i) => ({ obj: t, highlight: true, qpm: kl.sc.tempo, voicesOff: off, scroll: 'kl-score-wrap', what: '♩ = ' + kl.sc.tempo + (off.length ? ', ohne ' + off.map(klVName).join(', ') : ''), part: i }));
+  let l = kl.tunes.map((t, i) => ({ obj: t, highlight: true, takt: true, qpm: kl.sc.tempo, voicesOff: off, scroll: 'kl-score-wrap', what: '♩ = ' + kl.sc.tempo + (off.length ? ', ohne ' + off.map(klVName).join(', ') : ''), part: i }));
   if (from && from.part != null) { const i = kl.geo.findIndex(g => g.pi === from.part); l = l.slice(Math.max(0, i)); if (l[0]) l[0].startChar = from.el.startChar; }
   return klHasNotes(kl.sc) ? l : [];
 }
