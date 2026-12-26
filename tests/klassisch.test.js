@@ -151,6 +151,45 @@ const ok = (n, c, info) => { if (!c) bad++; console.log((c ? '  ✓ ' : '  ✗ '
     eq('keine Fehler', q.errs, []); await q.context().close();
   }
 
+  console.log('Zweite Stimme im System, Bereich über alle Stimmen');
+  {
+    const q = await open(1400, 1000), E = (f, x) => q.evaluate(f, x);
+    const T = (p, m) => E(([p, m]) => kl.sc.parts[p].ms[m].v.map(v => v.map(e => (e.r ? (e.hid ? 'x' : 'z') : e.p.map(klPitchName).join('+')) + '/' + e.d + (e.dt ? '.' : '')).join(' ')), [p, m]);
+    const laden = mt => E(mt => { closeModal(); switchTab('klassisch'); const sc = klNewScore('satb'), n = (s, ly, d) => ({ d: d || 4, p: [{ s, a: 0 }], ly: ly ? [ly] : undefined }), P = sc.parts[0]; P.mt = mt; const M = (l, bar) => { const m = klMeasure(4); m.v[0] = l; if (bar) m.bar = bar; return m; };
+      P.ms = [M([n(32, 'Un-'), n(33, 'ser'), n(34, 'Kö-'), n(33, 'nig')]), M([n(29, 'Heu-'), n(29, 'te'), n(33, 'ist', 2)]), M([n(34, 'Chris-'), n(33, 'tus'), n(32, 'Herr.', 2)], '||'), M([n(30, 'A-', 2), n(29, 'men', 2)], '|]')]; P.ms[0].v[3] = [n(22), n(22), n(18), n(22)];
+      sc.parts.push({ t: '', key: 0, mt, pu: 0, ms: [M([n(28, 'Z', 1)])] }); klLoadScore(klNorm(sc), {}); klSetMode('edit'); }, mt).then(() => q.waitForTimeout(700));
+    const ort = (v, m, i, s) => E(([v, m, i, s]) => { const g = klEvGeo(0, v, m, i), M = g.g.svg.getScreenCTM(); return [g.e.cx, s].concat([M.a, M.d, M.e, M.f]); }, [v, m, i, s]);
+    // Klick auf Höhe der Stufe s im System st, waagrecht bei der Note (v, m, i)
+    const klick = async (v, m, i, st, s, o) => { const [x, y] = await E(([v, m, i, st, s]) => { const g = klEvGeo(0, v, m, i), h = new DOMPoint(g.e.cx, klStepToY(kl.sc, st, g.L.staffs[st], s)).matrixTransform(g.g.svg.getScreenCTM()); return [h.x, h.y]; }, [v, m, i, st, s]); await q.mouse.move(x, y); await q.mouse.click(x, y); await q.waitForTimeout(250); };
+    await laden(null);
+    await E(() => klSetVoice(2)); await klick(0, 1, 0, 1, 26); await klick(0, 1, 0, 1, 22); eq('zuerst a, dann d darunter: beide stehen, Tenor oben', await T(0, 1), ["d'/4 d'/4 a'/2", '', 'a/4', 'd/4']);
+    await E(() => { klUndo(); klUndo(); klSetVoice(2); }); await q.waitForTimeout(250); await klick(0, 1, 0, 1, 22); await klick(0, 1, 0, 1, 26); eq('umgekehrt ebenso', (await T(0, 1)).slice(2), ['a/4', 'd/4']);
+    await klick(2, 1, 0, 1, 29); eq('beide Stimmen besetzt: Klick ändert wie bisher die Tonhöhe', (await T(0, 1)).slice(2), ["d'/4", 'd/4']);
+    await E(() => klSetVoice(3)); await klick(0, 1, 2, 1, 19); eq('weiter hinten unter einer Note: gleicher Zeitpunkt, davor bleibt frei', (await T(0, 1))[3], 'd/4 x/4 A/4');
+    await E(() => klSelect(0, 0, 1, 1)); eq('Notenfenster zeigt die Stimmen; leere sind erkennbar', await q.$$eval('#kl-pop .kl-vo', l => l.map(b => b.textContent + (b.classList.contains('sel') ? '*' : b.classList.contains('leer') ? '-' : ''))), ['S*', 'A-', 'T-', 'B-']);
+    await q.click('#kl-pop .kl-vo:has-text("B")'); await q.keyboard.press('g'); await q.waitForTimeout(200); eq('dort Stimme gewählt und Ton getippt: füllt genau diese Stelle', (await T(0, 1))[3], 'd/4 g/4 A/4');
+    await E(() => klSelect(0, 0, 1, 0)); await q.click('#kl-pop .kl-vo:has-text("T")'); eq('vorhandene Note der Stimme wird gewählt', await E(() => [kl.sel.v, kl.sel.i]), [2, 0]);
+    // Bereich wählen, kopieren, verschieben
+    await laden(null); const takte = () => E(() => kl.sc.parts.map(p => p.ms.map(m => m.v[0].map(e => (e.ly || [''])[0]).join('') + m.bar))), v0 = await takte(), wahl = async (a, b) => { if (await E(() => !!kl.blk)) await q.keyboard.press('Escape'); await q.click('#kl-range'); await klick(0, a[0], a[1], 0, await E(([m, i]) => kl.sc.parts[0].ms[m].v[0][i].p[0].s, a)); await klick(0, b[0], b[1], 0, await E(([m, i]) => kl.sc.parts[0].ms[m].v[0][i].p[0].s, b)); }, leiste = t => q.click('#kl-block-bar button:has-text("' + t + '")').then(() => q.waitForTimeout(250));
+    await wahl([1, 0], [2, 2]); eq('Leiste nennt den Bereich', await E(() => document.querySelector('#kl-block-bar span').textContent), '▭ Abschnitt 1, Takte 2–3 · alle Stimmen');
+    await leiste('Kopieren'); await leiste('an den Anfang'); eq('Kopie an den Anfang, Striche bleiben, Kopie markiert', [await takte(), await E(() => [kl.blk.a.m, kl.blk.b.m])], [[['Heu-teist|', 'Chris-tusHerr.||'].concat(v0[0]), v0[1]], [0, 1]]);
+    await q.click('#kl-paste'); await q.waitForTimeout(150); await leiste('ans Ende'); eq('nochmals einfügen: ans Ende des Stücks', (await takte())[1], ['Z|', 'Heu-teist|', 'Chris-tusHerr.||']);
+    await E(() => { klUndo(); klUndo(); }); eq('rückgängig', await takte(), v0);
+    await wahl([1, 0], [1, 2]); await leiste('Verschieben'); await klick(0, 3, 1, 0, 29); eq('hinter eine Note verschoben', (await takte())[0], ['Un-serKö-nig|', 'Chris-tusHerr.||', 'A-men|]', 'Heu-teist|']);
+    await leiste('Verschieben'); await leiste('an den Anfang'); eq('und nach vorn', (await takte())[0], ['Heu-teist|', 'Un-serKö-nig|', 'Chris-tusHerr.||', 'A-men|]']); await E(() => { klUndo(); klUndo(); });
+    await wahl([0, 1], [0, 2]); await leiste('danach'); eq('Teil eines Takts verdoppelt, Bass geht mit', [(await takte())[0][0], (await T(0, 0))[3]], ['Un-serKö-serKö-nig|', 'd/4 d/4 G/4 d/4 G/4 d/4']);
+    await q.keyboard.press('Delete'); await q.waitForTimeout(250); eq('Entf löscht den markierten Bereich in allen Stimmen', [await takte(), await T(0, 0)], [v0, ["g'/4 a'/4 h'/4 a'/4", '', '', 'd/4 d/4 G/4 d/4']]);
+    await wahl([0, 0], [0, 3]); await leiste('nur eine Stimme'); await q.click('#kl-bv-menu button:has-text("Bass")'); eq('nur eine Stimme: Auswahl im Notenfenster', await E(() => [kl.blk, kl.sel.v, klSelList().length]), [null, 3, 4]);
+    await q.click('#kl-pop button:has-text("alle Stimmen")'); eq('und zurück auf alle Stimmen', await E(() => [!!kl.blk, !!kl.sel]), [true, false]); await q.keyboard.press('Escape'); eq('Esc hebt auf', await E(() => [kl.blk, !!document.getElementById('kl-block-bar')]), [null, false]);
+    // Noten einer Stimme über Taktstriche in eine leere Stimme
+    await E(() => { klSelect(0, 0, 1, 0); klSelect(0, 0, 2, 2, true); klCopy(); klDeselect(); klSetVoice(1); klSetCursor(0, 1, 0); klPaste(); }); await q.waitForTimeout(250); eq('Einfügen in eine andere Stimme behält die Takte', [(await T(0, 1))[1], (await T(0, 2))[1]], ["d'/4 d'/4 a'/2", "h'/4 a'/4 g'/2"]);
+    // mit Taktart
+    await laden([4, 4]); await wahl([0, 1], [0, 1]); await leiste('danach'); eq('mit Taktart: neu eingeteilt, alle Takte gehen auf', await E(() => [klCheck(kl.sc.parts[0]).length, klSeq(kl.sc.parts[0], 0).length >= 13, kl.sc.parts[0].ms[1].v[0].map(e => (e.ly || [''])[0]).join('')]), [0, true, 'nigHeu-teist']);
+    await E(() => klUndo()); await wahl([1, 0], [2, 2]); await leiste('Kopieren'); await leiste('an den Anfang'); eq('ganze Takte bleiben ganz', [(await takte())[0].slice(0, 3), await E(() => klCheck(kl.sc.parts[0]).length)], [['Heu-teist|', 'Chris-tusHerr.||', 'Un-serKö-nig|'], 0]);
+    await E(() => klSetMode('view')); eq('Ansehen: keine Markierung, keine Leiste', await E(() => [kl.blk, !!document.getElementById('kl-block-bar'), document.querySelectorAll('.kl-blk').length]), [null, false, 0]);
+    eq('keine Fehler', q.errs, []); await q.context().close();
+  }
+
   console.log('Notenleser → Notator (gleicher Ursprung nachgebildet)');
   {
     const ROOT = path.join(__dirname, '..'), O = 'https://krohnoshub.github.io/notator/', ctx = await b.newContext({ viewport: { width: 1400, height: 900 }, serviceWorkers: 'block' });

@@ -16,7 +16,7 @@ function klChanged() { klRender(); klScheduleAutosave(); }
 function klStep(from, to) {
   if (!from.length) { klGst(from === kl.hist ? 'Nichts rückgängig zu machen.' : 'Nichts zu wiederholen.'); return; }
   to.push(JSON.stringify(kl.sc)); kl.sc = JSON.parse(from.pop());
-  kl.sel = null; kl.cur = null; kl.v = Math.min(kl.v, kl.sc.voices.length - 1); kl.p = Math.min(kl.p, kl.sc.parts.length - 1);
+  kl.sel = null; kl.cur = null; kl.blk = null; kl.pick = null; klBlkBar(); kl.v = Math.min(kl.v, kl.sc.voices.length - 1); kl.p = Math.min(kl.p, kl.sc.parts.length - 1);
   klPopClose(); klToolbar(); klChanged();
 }
 const klUndo = () => klStep(kl.hist, kl.redo);
@@ -25,12 +25,12 @@ const klRedo = () => klStep(kl.redo, kl.hist);
 // ── Einfügestelle: gesetzte Marke, sonst Ende der aktiven Stimme ──
 function klPos() {
   const p = klPart();
-  if (kl.cur && p.ms[kl.cur.m] && kl.cur.i <= p.ms[kl.cur.m].v[kl.v].length) return { p: kl.p, m: kl.cur.m, i: kl.cur.i };
+  if (kl.cur && p.ms[kl.cur.m] && kl.cur.i <= p.ms[kl.cur.m].v[kl.v].length) return Object.assign({ p: kl.p, m: kl.cur.m, i: kl.cur.i }, kl.cur.t != null ? { t: kl.cur.t } : {});
   kl.cur = null;
   const m = klLastM(p, kl.v); if (m < 0) return { p: kl.p, m: 0, i: 0 };
   const evs = p.ms[m].v[kl.v];
   // Voller Takt (bzw. gesetzter Strich ohne Taktart): im nächsten Takt weiter
-  if ((p.mt && klSum(evs) >= klCap(p, m) - 0.01) || (!p.mt && m < p.ms.length - 1)) return { p: kl.p, m: m + 1, i: 0 };
+  if ((p.mt && klSum(evs) >= klCap(p, m) - 0.01) || (!p.mt && m < p.ms.length - 1 && klSum(evs) >= Math.max(0, ...p.ms[m].v.map((l, v) => v === kl.v ? 0 : klSum(l))) - 0.01)) return { p: kl.p, m: m + 1, i: 0 };
   return { p: kl.p, m, i: evs.length };
 }
 // Vorzeichen für eine Stufe: im Takt schon gesetztes gilt weiter, sonst die Vorzeichnung
@@ -75,6 +75,12 @@ function klPlace(tones, pos) {
   if (tones) ev.p = tones; else ev.r = 1;
   if (tones) klTakeSyllable(p, kl.v, pos, ev);
   const atEnd = pos.m >= p.ms.length || (pos.i >= p.ms[pos.m].v[kl.v].length && klLastM(p, kl.v) <= pos.m);
+  // Zeitpunkt vorgegeben (unter/über einer Note der anderen Stimme): genau dorthin, davor bleibt frei
+  if (pos.t != null && klFreeAt(p, kl.v, pos.m, pos.t, klLen(ev))) {
+    const i = klSetAt(p, kl.v, pos.m, pos.t, ev), end = pos.t + klLen(ev), ms = p.ms[pos.m], more = Math.max(0, ...ms.v.map((l, v) => v === kl.v ? 0 : klSum(l))) > end + 0.01;
+    kl.cur = i < ms.v[kl.v].length - 1 ? { m: pos.m, i: i + 1 } : more ? { m: pos.m, i: i + 1, t: end } : null;
+    kl.last = { p: kl.p, v: kl.v, m: pos.m, i }; kl.sel = null; kl.acc = null; klPopClose(); klChanged(); klToolbar(); return { m: pos.m, i };
+  }
   const at = klPutEvent(p, kl.v, pos, ev);
   // mitten im Stück eingefügt: Marke wandert mit; am Ende bleibt es beim Anhängen
   kl.cur = atEnd ? null : { m: at.m, i: at.i + 1 };
@@ -154,13 +160,20 @@ function klDelete() {
   if (!x) { klGst('Vor der Einfügestelle ist nichts zu löschen.'); return; }
   klPush(); klPart().ms[x.m].v[kl.v].splice(x.i, 1); if (kl.cur) kl.cur = { m: x.m, i: x.i }; kl.last = null; klChanged();
 }
-function klCopy() { const l = klSelList(); if (!l.length) { klGst('Zuerst Noten wählen (Klick, dann Shift+Klick für einen Bereich).'); return; } kl.clip = l.map(x => JSON.parse(JSON.stringify(x.e))); klGst(l.length + ' Einträge kopiert – einfügen an der Einfügestelle, auch in einer anderen Stimme.'); klToolbar(); }
+function klCopy() { const l = klSelList(); if (!l.length) { klGst('Zuerst Noten wählen (Klick, dann Shift+Klick für einen Bereich).'); return; } kl.clip = l.map(x => { const e = JSON.parse(JSON.stringify(x.e)); delete e.xp; return e; }); kl.clip.mo = l.map(x => x.m - l[0].m); klGst(l.length + ' Einträge kopiert – einfügen an der Einfügestelle, auch in einer anderen Stimme.'); klToolbar(); }
 function klPaste() {
+  if (kl.clip && kl.clip.blk) {
+    // kopierter Bereich: hinter die gewählte Note bzw. an die Einfügemarke, sonst Stelle wählen
+    const s = kl.sel, l = klSelList().pop(), P = kl.sc.parts[s ? s.p : kl.p], c = kl.cur; if (!l && !c) { klBlkPick('paste'); return; }
+    kl.pick = 'paste'; klBlkTo(l ? { p: s.p, m: l.m, t: klAb(P.ms[l.m].v[s.v], l.i + 1) } : { p: kl.p, m: c.m, t: c.t != null ? c.t : klAb(P.ms[c.m].v[kl.v], c.i) }); return;
+  }
   if (!kl.clip || !kl.clip.length) { klGst('Nichts kopiert.'); return; }
   if (kl.sel) { kl.p = kl.sel.p; kl.v = kl.sel.v; const l = klSelList().pop(); kl.cur = { m: l.m, i: l.i + 1 }; kl.sel = null; klPopClose(); }
   klPush();
   let pos = klPos(); const p = klPart(); const n = kl.clip.length;
-  kl.clip.forEach(e => {
+  const mo = kl.clip.mo || [], m0 = pos.m; let vo = 0;
+  kl.clip.forEach((e, k) => {
+    if (!p.mt && mo[k] > vo) { vo = mo[k]; while (p.ms.length <= m0 + vo) p.ms.push(klMeasure(kl.sc.voices.length)); pos = { m: m0 + vo, i: 0 }; }   // ohne Taktart: gleiche Taktstriche wie in der Vorlage
     const at = klPutEvent(p, kl.v, pos, JSON.parse(JSON.stringify(e)));
     pos = { m: at.m, i: at.i + 1 };
     if (p.mt && klSum(p.ms[pos.m].v[kl.v]) >= klCap(p, pos.m) - 0.01 && pos.i >= p.ms[pos.m].v[kl.v].length) { const nx = p.ms[pos.m + 1]; if (!nx || !nx.v[kl.v].length) pos = { m: pos.m + 1, i: 0 }; }
@@ -250,10 +263,10 @@ function klRender() {
 const KL_COL = ['#1f6f2b', '#8a4a00', '#1d4f91', '#8a1f5a'];       // Farben der aktiven Stimme
 function klEvGeo(p, v, m, i) { const g = kl.geo.find(x => x.pi === p); if (!g) return null; for (const L of g.lines) { const e = L.evs.find(x => x.v === v && x.m === m && x.i === i); if (e) return { g, L, e }; } return null; }
 // Stelle (m, i) der Stimme v im Bild: { g, L, S, x }
-function klPosGeo(p, v, m, i) {
+function klPosGeo(p, v, m, i, tt) {
   const g = kl.geo.find(x => x.pi === p); if (!g) return null;
-  const P = kl.sc.parts[p], mv = P.ms[m] ? P.ms[m].v[v] : [], t = klSum(mv.slice(0, i));
-  const L = klLineAt(g, m, i >= mv.length && t ? t - 0.02 : t) || g.lines.find(l => m >= l.a && m <= l.b) || (m > (g.lines[g.lines.length - 1] || {}).b ? g.lines[g.lines.length - 1] : null); if (!L) return null;
+  const P = kl.sc.parts[p], mv = P.ms[m] ? P.ms[m].v[v] : [], t = tt != null ? tt : klSum(mv.slice(0, i));
+  const L = klLineAt(g, m, tt == null && i >= mv.length && t ? t - 0.02 : t) || g.lines.find(l => m >= l.a && m <= l.b) || (m > (g.lines[g.lines.length - 1] || {}).b ? g.lines[g.lines.length - 1] : null); if (!L) return null;
   const S = L.staffs[kl.sc.voices[v].st]; if (!S) return null;
   const evs = L.evs.filter(e => e.v === v && e.m === m).sort((a, b) => a.i - b.i), bar = k => { const b = L.bars.find(q => q.m === k); return b ? b.x : null; };
   const left = m > L.a && bar(m - 1) != null ? bar(m - 1) : L.x0, right = bar(m) != null ? bar(m) : L.x1;
@@ -272,6 +285,7 @@ function klOverlay() {
   host.querySelectorAll('.kl-ov').forEach(n => n.remove());
   host.querySelectorAll('.kl-actv').forEach(n => { n.classList.remove('kl-actv'); n.style.removeProperty('--klc'); });
   if (kl.mode !== 'edit') return;
+  klBlkOverlay();
   if (kl.sc.voices.length > 1) kl.geo.forEach(g => g.lines.forEach(L => L.evs.forEach(e => { if (e.v === kl.v) e.els.forEach(n => { if (n.classList) { n.classList.add('kl-actv'); n.style.setProperty('--klc', KL_COL[kl.v]); } }); })));
   if (kl.sc.voices.length > 1 && kl.geo.some(g => new Set((g.texts || []).map(t => t.v)).size > 1)) host.querySelectorAll('.kl-tx[data-v="' + kl.v + '"]').forEach(n => { n.classList.add('kl-actv'); n.style.setProperty('--klc', KL_COL[kl.v]); });
   if (kl.sel) klSelList().forEach(x => {
@@ -279,8 +293,8 @@ function klOverlay() {
     const y0 = Math.min(...b.map(k => k.y)), y1 = Math.max(...b.map(k => k.y + k.height));
     q.g.svg.insertBefore(klSvg('rect', { x: q.e.x - 4, y: y0 - 4, width: q.e.x2 - q.e.x + 8, height: y1 - y0 + 8, rx: 3, fill: '#e0a03055', stroke: '#d08000', 'stroke-width': 1.3 }), q.g.svg.firstChild);
   });
-  else {
-    const pos = klPos(), q = klPosGeo(pos.p, kl.v, pos.m, pos.i);
+  else if (!kl.blk && !kl.pick) {
+    const pos = klPos(), q = klPosGeo(pos.p, kl.v, pos.m, pos.i, pos.t);
     if (q) { const c = KL_COL[kl.v], y0 = q.S.top - 9, y1 = q.S.bot + 9; klSvg('line', { x1: q.x, x2: q.x, y1: y0, y2: y1, stroke: c, 'stroke-width': kl.cur ? 2 : 1.4, 'stroke-dasharray': kl.cur ? 'none' : '3 2', opacity: 0.75 }, q.g.svg); klSvg('path', { d: 'M' + (q.x - 4) + ' ' + (y0 - 5) + 'h8l-4 5z', fill: c, opacity: 0.8 }, q.g.svg); }
   }
   kl.geo.forEach(g => {
@@ -336,7 +350,7 @@ function klHit(ev) {
   return h;
 }
 // Was ein Klick an dieser Stelle tut: { note } | { change: Ereignis } | { place: Stelle }
-function klPlan(h) {
+function klPlan(h, shift) {
   if (!h) return null;
   if (h.note) return { note: h.note };
   if (h.m == null) return null;
@@ -345,13 +359,20 @@ function klPlan(h) {
   if (v < 0) return null;
   const evs = h.L.evs.filter(e => e.v === v && e.m === h.m).sort((a, b) => a.i - b.i);
   const col = evs.find(e => h.x >= e.x - 1.5 && h.x <= e.x2 + 1.5);
-  if (col) return { v, change: col, x: col.cx, step: h.step };
+  if (col) {
+    // Nachbarstimme dort noch leer: beide Töne übereinander statt den ersten zu ersetzen (Shift: Ton zur selben Stimme)
+    const w = klMate(v), evs = kl.sc.parts[h.pi].ms[h.m].v[v], e = evs[col.i];
+    if (w >= 0 && !shift && e && e.p && !e.p.some(t => t.s === h.step) && klFreeAt(kl.sc.parts[h.pi], w, h.m, klAb(evs, col.i), klLen(e))) return { v, second: col, x: col.cx, step: h.step, gv: (w > v) === (h.step > e.p[0].s) ? v : w };
+    return { v, change: col, x: col.cx, step: h.step };
+  }
   let i = 0; while (i < evs.length && evs[i].cx < h.x) i++;
   let m = h.m; const p = kl.sc.parts[h.pi], mv = p.ms[m] ? p.ms[m].v[v] : [];
   // Zeile mit nur einem Teil des Takts: Nummer im Takt, nicht in der Zeile
   if (evs.length) i = i < evs.length ? evs[i].i : evs[evs.length - 1].i + 1; else if (h.L.t0 && m === h.L.a) { i = 0; while (i < mv.length && klSum(mv.slice(0, i)) < h.L.t0 - 0.01) i++; }
   // Ende eines vollen Takts angeklickt → nächster Takt, wenn dort noch nichts steht
   if (p.mt && i >= mv.length && p.ms[m] && evs.length && klSum(p.ms[m].v[v]) >= klCap(p, m) - 0.01 && (!p.ms[m + 1] || !p.ms[m + 1].v[v].length)) { m++; i = 0; }
+  // Klick bei einer Note der anderen Stimmen, diese Stimme ist dort noch leer: gleicher Zeitpunkt
+  if (m === h.m && i >= mv.length) { const o = h.L.evs.filter(e => e.m === m && e.v !== v && e.heads.length && h.x >= e.x - 1.5 && h.x <= e.x2 + 1.5)[0], t = o ? klAb(p.ms[m].v[o.v], o.i) : 0; if (o && t > klSum(mv) + 0.01 && klFreeAt(p, v, m, t, 6)) return { v, place: { p: h.pi, m, i, t }, x: o.cx, step: h.step }; }
   const q = klPosGeo(h.pi, v, m, i);
   return { v, place: { p: h.pi, m, i }, x: q && q.L === h.L ? q.x : h.x, step: h.step };
 }
@@ -364,12 +385,18 @@ function klClick(ev) {
     ntPlay.pick = null; ntPlayPickUi(); if (e) ntPlayToggle('kl', { part: h.pi, el: e.el }); return;
   }
   if (kl.mode !== 'edit') return;
+  if (klBlkClick(h)) return; if (kl.blk) { klBlkOff(); return; }
   const sy = klSylHit(ev); if (sy) { const g = kl.geo.find(x => x.svg === sy.closest('svg')), d = sy.dataset; if (g) { klSelect(g.pi, +d.v, +d.m, +d.i); const f = document.querySelector('#kl-pop [data-k="ly' + d.k + '"]'); if (f && !klMob()) { f.focus(); f.select(); } } return; }
-  const a = klPlan(h);
+  const a = klPlan(h, ev.shiftKey);
   if (!a) { if (kl.sel) klDeselect(); return; }
   if (a.note) { const ext = ev.shiftKey || kl._range; kl._range = false; klSelect(h.pi, a.note.v, a.note.m, a.note.i, ext); return; }
   kl.v = a.v; kl['v' + h.st] = a.v;
   const p = kl.sc.parts[h.pi];
+  if (a.second) {
+    const c = a.second; klPush(); const q = klSecond(p, a.v, c, { s: a.step, a: kl.acc != null ? kl.acc : klAltFor(p, a.gv, c.m, c.i, a.step) });
+    kl.acc = null; kl.last = { p: h.pi, v: q.nv, m: c.m, i: q.nv === a.v ? c.i : q.i }; kl.sel = null; kl.cur = null; kl.p = h.pi; klPopClose(); klChanged(); klToolbar();
+    klGst(klVName(q.nv) + ': ' + klPitchName({ s: a.step, a: p.ms[c.m].v[q.nv][kl.last.i].p[0].a }) + ' dazugesetzt. Nur die Tonhöhe ändern: Note ziehen oder ↑/↓.'); return;
+  }
   if (a.change) {
     // über/unter einer Note der Stimme: Tonhöhe ändern (Shift: zusätzlicher Ton)
     const c = a.change, e = p.ms[c.m].v[a.v][c.i], t = { s: a.step, a: kl.acc != null ? kl.acc : klAltFor(p, a.v, c.m, c.i, a.step) };
@@ -400,11 +427,11 @@ function klGhost(ev) {
   const host = document.getElementById('kl-score'); if (!host) return;
   if (kl.mode !== 'edit' || !ev || ev.pointerType === 'touch') { host.style.cursor = ''; return; }
   if (!kl._drag && klSylHit(ev)) { host.style.cursor = 'text'; return; }
-  const D = kl._drag, h = klHit(ev), a = D ? null : klPlan(h);
+  const D = kl._drag, h = klHit(ev); if (kl.pick || kl.blk) { host.style.cursor = h && h.note ? 'pointer' : ''; return; } const a = D ? null : klPlan(h, ev.shiftKey);
   host.style.cursor = D ? 'ns-resize' : a && a.note ? 'pointer' : a ? 'crosshair' : '';
   let g, L, S, st, x, s, v;
   if (D && D.moved) { ({ g, L } = D); st = kl.sc.voices[D.e.v].st; S = L.staffs[st]; x = D.e.cx; s = D.step; v = D.e.v; }
-  else if (a && !a.note) { g = h.g; L = h.L; S = h.S; st = h.st; x = a.x; s = a.step; v = a.v; }
+  else if (a && !a.note) { g = h.g; L = h.L; S = h.S; st = h.st; x = a.x; s = a.step; v = a.gv != null ? a.gv : a.v; }
   else return;
   const c = KL_COL[v], y = klStepToY(kl.sc, st, S, s), sp = (S.bot - S.top) / 8, bot = klLineBottom(kl.sc, st);
   const G = klSvg('g', { class: 'kl-gh', 'pointer-events': 'none', opacity: 0.6 }, g.svg);
@@ -434,7 +461,7 @@ function klInitPointer() {
   host.addEventListener('pointerleave', () => { if (!kl._drag) klGhost(null); });
   // Note mit der Maus auf eine andere Tonhöhe ziehen
   host.addEventListener('pointerdown', ev => {
-    kl._drag = null; if (kl.mode !== 'edit' || ev.pointerType === 'touch' || ev.button || (ntPlay && ntPlay.pick)) return;
+    kl._drag = null; if (kl.mode !== 'edit' || kl.pick || kl.blk || ev.pointerType === 'touch' || ev.button || (ntPlay && ntPlay.pick)) return;
     const sy = klSylHit(ev); if (sy) { const g = kl.geo.find(x => x.svg === sy.closest('svg')), L = g && g.lines.find(l => l.wrap && l.wrap.contains(sy)); if (L) kl._drag = { tx: 1, g, L, v: +sy.dataset.v, k: +sy.dataset.k, y0: ev.clientY }; return; }
     const h = klHit(ev); if (!h || !h.note || !h.note.heads.length) return;
     const e = kl.sc.parts[h.pi].ms[h.note.m].v[h.note.v][h.note.i]; if (!e || !e.p) return;
@@ -461,6 +488,7 @@ document.addEventListener('keydown', ev => {
     if (lk === 's') { done(); klSave(); return; }
     if (inField) return;
     if (lk === 'z') { done(); if (ev.shiftKey) klRedo(); else klUndo(); } else if (lk === 'y') { done(); klRedo(); }
+    else if (kl.blk && (lk === 'c' || lk === 'x')) { done(); klBlkClip(); if (lk === 'x') klBlkDelete(); else klGst('Bereich kopiert – Strg+V, dann die Stelle wählen.'); }
     else if (lk === 'c' && kl.sel) { done(); klCopy(); } else if (lk === 'v' && kl.mode === 'edit' && kl.clip) { done(); klPaste(); }
     else if (lk === 'x' && kl.sel) { done(); klCopy(); klDelete(); }
     else if (/^Arrow(Up|Down)$/.test(k) && kl.mode === 'edit') { done(); klMove(k === 'ArrowUp' ? 7 : -7); }
@@ -470,7 +498,8 @@ document.addEventListener('keydown', ev => {
   if (k === ' ' && tag !== 'BUTTON') { done(); ntPlayToggle('kl'); return; }
   if (kl.mode !== 'edit') return;
   if (k === '?') { done(); klHelp(); return; }
-  if (k === 'Escape') { done(); if (kl.sel) klDeselect(); else if (kl.cur) { kl.cur = null; klOverlay(); klToolbar(); klGst('Neue Noten wieder am Ende.'); } return; }
+  if (k === 'Escape') { done(); if (kl.pick === 'move' || kl.pick === 'paste') { kl.pick = null; klOverlay(); klBlkBar(); } else if (kl.pick || kl.blk) klBlkOff(); else if (kl.sel) klDeselect(); else if (kl.cur) { kl.cur = null; klOverlay(); klToolbar(); klGst('Neue Noten wieder am Ende.'); } return; }
+  if (kl.blk) { if (k === 'Delete' || k === 'Backspace') { done(); klBlkDelete(); } return; }
   if (k === 'ArrowUp' || k === 'ArrowDown') { done(); klMove(k === 'ArrowUp' ? 1 : -1); return; }
   if (k === 'ArrowLeft' || k === 'ArrowRight') { done(); klSelStep(k === 'ArrowRight' ? 1 : -1); return; }
   if (k === 'Delete' || k === 'Backspace') { done(); klDelete(); return; }
@@ -501,5 +530,5 @@ function klHelp() {
     'Noten: c d e f g a h – nächstliegende Oktave; b = b, h = h (auch in F-Dur)\nNotenwert: 1 Ganze · 2 Halbe · 4 Viertel · 8 Achtel · 6 Sechzehntel · 0 Doppelganze\n. Punkt · T Triole · P Pause · + oder # ♯ · - ♭ · N ♮ (für die nächste bzw. die gewählte Note)\n' +
     'L Haltebogen · S Bindebogen zur nächsten Note · | Taktstrich\n\n↑ / ↓ Tonhöhe (gewählte oder zuletzt gesetzte Note) · Strg+↑ / ↓ Oktave\n← / → vorige / nächste Note · Enter Silbe der gewählten Note · Tab nächste Stimme\n' +
     'Entf / Rücktaste löschen · Esc Auswahl bzw. Einfügemarke aufheben\nStrg+Z / Y rückgängig / wiederholen · Strg+C / V / X · Strg+S speichern · Leertaste Wiedergabe\n\n' +
-    'Maus: Klick ins System setzt eine Note, zwischen zwei Noten fügt er ein; direkt über oder unter einer Note ändert er ihre Tonhöhe (Shift: zusätzlicher Ton). Noten lassen sich auch ziehen. Shift+Klick auf eine zweite Note wählt den Bereich.');
+    'Maus: Klick ins System setzt eine Note, zwischen zwei Noten fügt er ein; direkt über oder unter einer Note setzt er den Ton der zweiten Stimme im selben System; ist sie dort schon besetzt, ändert er die Tonhöhe (Shift: zusätzlicher Ton in derselben Stimme). Noten lassen sich auch ziehen. Shift+Klick auf eine zweite Note wählt mehrere Noten einer Stimme, «▭ Bereich» alle Stimmen.');
 }

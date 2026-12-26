@@ -50,6 +50,7 @@
 .kl-f textarea{resize:vertical;font-family:var(--fh)}
 .kl-h{grid-column:1/-1;font-weight:600;font-size:13px;border-top:1px solid var(--parch3);padding-top:8px;margin-top:2px}
 .kl-rec{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:3000;background:#6a4a1a;color:#fff;padding:8px 12px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.4);font:13px system-ui,sans-serif;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:94vw}
+.kl-block-bar{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);z-index:2300;background:#1a2a3a;color:#d8e8f8;padding:6px 8px;border-radius:6px;border:1px solid #3a5a7a;box-shadow:0 4px 14px rgba(0,0,0,.45);font:13px system-ui,sans-serif;display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:center;width:max-content;max-width:96vw;box-sizing:border-box}.kl-block-bar .b{font-size:12px;padding:3px 8px}.kl-block-bar .kl-del{background:#5a1a1a;color:#f0c0c0;border-color:#7a2a2a}.kl-pop .kl-vo.leer{opacity:.6;border-style:dashed}
 .nt-rec{flex-direction:column;align-items:stretch;gap:6px}.nt-rec-z{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.nt-rec-z span{flex:1;min-width:200px}.nt-rec .b{font-size:12px;padding:3px 10px}
 @media (min-width:701px) and (max-width:860px){#kl-score-wrap{padding:4px 0}}
 /* drei Reiter: am Handy kein Platz für Namenszug und Bildzeichen */

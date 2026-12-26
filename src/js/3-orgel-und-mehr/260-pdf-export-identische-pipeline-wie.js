@@ -108,7 +108,7 @@ function switchTab(tab) {
   const be=document.getElementById('tab-editor');
   const klp=document.getElementById('klassisch-panel'), bkl=document.getElementById('tab-klassisch');
   if(klp) klp.style.display='none';
-  if (tab !== 'klassisch' && typeof klPopClose === 'function') { kl.sel = null; klPopClose(); }
+  if (tab !== 'klassisch' && typeof klPopClose === 'function') { kl.sel = null; klPopClose(); } if (typeof klBlkBar === 'function') setTimeout(klBlkBar, 0);
   const bgr=document.getElementById('tab-greg');
   if(grp) grp.style.display='none';
   [be,bgr,bkl].forEach(x => { if (x) { x.classList.remove('nt-tab-on'); x.style.background=''; x.style.color=''; } });

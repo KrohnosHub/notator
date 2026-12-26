@@ -28,7 +28,7 @@ function klConfirmDiscard() {
 function klLoadScore(sc, o) {
   if (typeof ntPlayStop === 'function') ntPlayStop();
   o = o || {}; kl.sc = klNorm(sc); kl.libId = o.libId != null ? o.libId : null; kl.file = o.file || null; kl.foreign = o.foreign || null; kl.trashed = !!o.trashed; kl.meta = ntMetaNorm(o.meta);
-  kl.p = 0; kl.v = 0; kl.cur = null; kl.sel = null; kl.last = null; kl.acc = null; kl.hist = []; kl.redo = []; kl.v0 = kl.v1 = null; kl.verse = 0; klPopClose(); klToolbar(); klTitle(); klRender();
+  kl.p = 0; kl.v = 0; kl.cur = null; kl.sel = null; kl.last = null; kl.acc = null; kl.hist = []; kl.redo = []; kl.v0 = kl.v1 = null; kl.verse = 0; kl.blk = null; kl.pick = null; klPopClose(); klBlkBar(); klToolbar(); klTitle(); klRender();
 }
 function klTitle() { const el = document.getElementById('kl-vb-title'); if (!el) return; el.textContent = (kl.trashed ? '🗑 gelöscht · ' : '📄 ') + (kl.file || 'Neu – nicht gespeichert'); el.style.color = kl.trashed ? '#ff6b6b' : '#c0d890'; el.title = kl.file ? 'Datei: ' + kl.file : 'Noch nicht in der Bibliothek gespeichert'; }
 const klFileBase = () => { const n = (kl.file || '').trim(), t = kl.sc.title.trim(); return ((n && t.toLowerCase().startsWith(n.toLowerCase() + ' ') ? t : n || t) || 'Stueck').replace(/[\\/:*?"<>|]+/g, '_'); };
@@ -79,7 +79,7 @@ function klFileMenu(btn) {
 function klSetMode(m) {
   kl.mode = m === 'view' ? 'view' : 'edit'; const P = document.getElementById('klassisch-panel'); if (!P) return;
   P.classList.toggle('kl-view', kl.mode === 'view'); document.querySelectorAll('#kl-mode [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === kl.mode));
-  if (kl.mode === 'view') { kl.sel = null; klPopClose(); klGhost(null); } klRender();
+  if (kl.mode === 'view') { kl.sel = null; kl.blk = null; kl.pick = null; klPopClose(); klGhost(null); } klBlkBar(); klRender();
 }
 function klOpen() {
   // Nach einem Mausklick auf Reiter oder Kopfleiste den Fokus lösen – sonst lösen Leertaste und Tab den Knopf aus statt Wiedergabe/Stimmwechsel
