@@ -345,7 +345,7 @@ function gregMobileInit() {
   // einer vorherigen Sitzung), gleich die Bibliotheksliste zeigen statt
   // eines leeren Editors — auf dem PC bleibt das Verhalten unverändert.
   // Nicht bei eingehendem Link (#song=… / #drive=… / #n=…): dort öffnet ntSongCheckIncoming das Stück.
-  const incomingLink = /[#&](song|drive|n|blatt)=/.test(location.hash || '');
+  const incomingLink = /[#&](song|drive|n|blatt|wieder)=/.test(location.hash || '');
   if (ntStartsInView() && gregEntries.length === 0 && !incomingLink) {
     setTimeout(function() {
       const open = document.getElementById('modal-bg') && document.getElementById('modal-bg').classList.contains('open');

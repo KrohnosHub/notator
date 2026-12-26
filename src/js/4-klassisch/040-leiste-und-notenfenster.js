@@ -31,7 +31,7 @@ function klToolbarBuild() {
   [[-1, '♭', 'b (Taste -)'], [0, '♮', 'Auflösung (Taste N)'], [1, '♯', 'Kreuz (Taste +)']].forEach(([a, s, n]) => { const b = klBtn(s, n + ' – für die nächste bzw. die gewählte Note', () => klAcc(a), 'kl-ic kl-acc'); b.dataset.a = a; g.appendChild(b); });
   g = grp('Bogen', r2);
   g.append(klBtn(KL_ICONS.tie, 'Haltebogen zur nächsten gleichen Note (Taste L)', () => klFlag('tie', 'Haltebogen'), 'kl-ic'), klBtn(KL_ICONS.sl, 'Bindebogen zur nächsten Note – eine Silbe auf mehreren Noten (Taste S)', () => klFlag('sl', 'Bindebogen'), 'kl-ic'),
-    klBtn(KL_ICONS.fm, 'Fermate', () => klFlag('fm', 'Fermate'), 'kl-ic'), klBtn('’', 'Atemzeichen nach dieser Note', () => klFlag('br', 'Atemzeichen'), 'kl-ic'));
+    klBtn(KL_ICONS.fm, 'Fermate', () => klFlag('fm', 'Fermate'), 'kl-ic'), klBtn('’ ▾', 'Pause nach dieser Note: Atemzeichen, kleine oder grosse Divisio, keine Pause', ev => klAtemMenu(ev.currentTarget)));
   g = grp('Silbe', r2);
   const sy = document.createElement('input'); sy.type = 'text'; sy.id = 'kl-syl'; sy.placeholder = 'nächste'; sy.title = 'Silbe für die nächste Note – Bindestrich am Ende, wenn das Wort weitergeht («Tan-»)'; sy.autocomplete = 'off'; sy.setAttribute('autocapitalize', 'off');
   sy.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === 'Escape') { ev.preventDefault(); if (ev.key === 'Escape') sy.value = ''; sy.blur(); } });
@@ -103,7 +103,7 @@ function klPopOpen(keep) {
   }
   r = row('Zeichen');
   const fl = (k, h, n) => r.appendChild(klBtn(h, n, () => klFlag(k, n), 'kl-ic' + (list.every(x => x.e[k]) ? ' on2' : '')));
-  if (!e.r || many) { fl('tie', KL_ICONS.tie, 'Haltebogen'); fl('sl', KL_ICONS.sl, 'Bindebogen'); } fl('fm', KL_ICONS.fm, 'Fermate'); fl('br', '’', 'Atemzeichen');
+  if (!e.r || many) { fl('tie', KL_ICONS.tie, 'Haltebogen'); fl('sl', KL_ICONS.sl, 'Bindebogen'); } fl('fm', KL_ICONS.fm, 'Fermate'); r.appendChild(klBtn((KL_ATEM[e.br] || KL_ATEM[1])[0] + ' ▾', 'Pause nach dieser Note: Atemzeichen, kleine oder grosse Divisio, keine Pause', ev => klAtemMenu(ev.currentTarget), e.br && !many ? 'on2' : ''));
   if (!many && !e.r && klNominal(e) < KL_Q) fl('nb', 'Balken', 'Balken vor dieser Note getrennt');
   if (!many) {
     const an = document.createElement('input'); an.type = 'text'; an.dataset.k = 'an'; an.value = e.an || ''; an.placeholder = 'Hinweis'; an.title = 'Kleiner Text über oder unter der Note (Vortragszeichen, «Cantores», Akkord)'; an.style.width = mob ? '100px' : '130px';

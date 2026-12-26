@@ -121,7 +121,8 @@ function ntViewScalePop(btn) {
   const cur = Math.round(ntViewScale(src) / base * 100);
   d.innerHTML = '<span>Grösse</span><input type="range" min="40" max="' + (gregIsMobileViewport() ? 300 : 160) + '" step="5" value="' + cur + '" style="flex:1;min-width:0;accent-color:#5a8a40;height:28px">' +
     '<span class="v" style="min-width:36px;text-align:right">' + cur + '%</span><button class="b" style="font-size:11px;padding:3px 6px" title="Zurück auf 100 %">100%</button>';
-  if (src === 'kl') { /* Notengrösse im Druck: «Stück …» */ } else if (ntPaperOn() && src !== 'cl') {
+  if (ntPaperOn() && src !== 'cl') {
+    const K = src === 'kl', A4 = K ? KL_PAPER_A4 : GREG_PAPER_A4, jetzt = K ? klPaperW : gregPaperW;
     // Choral: Breitenregler in px wie bei der Orgel (−/Regler/+/A4); Breite = logische Blattbreite, bestimmt Zeilenumbruch und Druckgrösse
     const row = document.createElement('div');
     row.style.cssText = 'flex-basis:100%;display:flex;align-items:center;gap:6px';
@@ -132,12 +133,12 @@ function ntViewScalePop(btn) {
       '<span class="wv" style="min-width:48px;text-align:right"></span><button class="b" data-w="0" style="font-size:11px;padding:2px 6px" title="Zurück auf A4">A4</button>';
     const ri = row.querySelector('input'), rv = row.querySelector('.wv');
     const show = w => { ri.value = w; rv.textContent = Math.round(w) + ' px'; };
-    show(gregPaperW());
-    const live = w => document.documentElement.style.setProperty('--greg-paper-w', Math.round(w * gregVS()) + 'px');
-    const commit = w => { w = Math.max(NT_PAPER_MIN, Math.min(NT_PAPER_MAX, Math.round(w))); window._gregPageW = Math.abs(w - GREG_PAPER_A4) < 4 ? null : w; show(gregPaperW()); gregRender(); };
+    show(jetzt());
+    const live = K ? klPaperLive : w => document.documentElement.style.setProperty('--greg-paper-w', Math.round(w * gregVS()) + 'px');
+    const commit = K ? w => { klPaperSet(w); show(jetzt()); } : w => { w = Math.max(NT_PAPER_MIN, Math.min(NT_PAPER_MAX, Math.round(w))); window._gregPageW = Math.abs(w - GREG_PAPER_A4) < 4 ? null : w; show(gregPaperW()); gregRender(); };
     ri.oninput = () => { rv.textContent = ri.value + ' px'; live(+ri.value); };
     ri.onchange = () => commit(+ri.value);
-    row.querySelectorAll('button').forEach(b => b.onclick = () => { const dv = +b.dataset.w; commit(dv ? gregPaperW() + dv : GREG_PAPER_A4); if (!dv) gregGst('Seitenbreite: A4'); });
+    row.querySelectorAll('button').forEach(b => b.onclick = () => { const dv = +b.dataset.w; commit(dv ? jetzt() + dv : A4); if (!dv) gregGst('Seitenbreite: A4'); });
     d.style.flexWrap = 'wrap';
     d.appendChild(row);
   } else if (ntPaperOn()) {

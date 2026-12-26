@@ -1,12 +1,12 @@
 // ── Klassisch 1: Notenmodell ────────────────────────────────────────
 // Eigenständige Stücke in moderner Notation (1–4 Stimmen auf höchstens zwei Systemen). Quelle ist immer das
 // Modell hier; Notenbild (abcjs), Wiedergabe, PDF und MusicXML werden daraus erzeugt.
-//   Stück    { v, title, sub, comp, tempo (Viertel/min), size, more (weitere Strophen als Text), tx (Lage der Textspuren, siehe 025), blatt (gelesenes Blatt auf diesem Gerät, siehe 087), set, voices[], parts[] }
+//   Stück    { v, title, sub, comp, tempo (Viertel/min), size (Zeilenbreite des Blatts), rz (Silbe im Rezitationston in % eines Viertels), ap (Atempausen in %), more (weitere Strophen als Text), tx (Lage der Textspuren, siehe 025), blatt (gelesenes Blatt auf diesem Gerät, siehe 087), set, voices[], parts[] }
 //   Stimme   { n: Name, k: Kürzel, st: System 0|1, clef: treble|bass|treble-8, stem: up|down|auto }
 //   Abschnitt{ t: Titel, key: Quinten −7…7, mt: [Zähler, Nenner] | null (ohne Takt), pu: Auftakt in Einheiten, pb, ms[] }
 //   Takt     { v: [Ereignisse je Stimme], bar: Strich danach, br: Zeilenumbruch danach, rs: Wiederholung beginnt }
 //   Ereignis { d: 0|1|2|4|8|16|32 (0 = Doppelganze), dt: Punkte, tu: Triole, r: Pause, p: [{ s: Stufe, a: Vorzeichen }],
-//              tie: Haltebogen, sl: Bindebogen zur nächsten Note, fm: Fermate, br: Atem danach, nb: Balken trennen,
+//              tie: Haltebogen, sl: Bindebogen zur nächsten Note, fm: Fermate, br: Atem danach (1 ’ · 2 kleine · 3 grosse Divisio · 9 keine Pause), nb: Balken trennen,
 //              q: unsicher gelesen (Notenleser), an: Text darüber (anu: darunter), ly: [Silbe je Strophe, «Tan-» = Wort geht weiter] }
 // Stufe s = 7 × Oktave + (c d e f g a h = 0…6), c′ = 28. a = klingende Erhöhung (−2…2), unabhängig von der Vorzeichnung.
 const KL_Q = 48;                                   // Einheiten je Viertel
@@ -91,7 +91,7 @@ function klNormEvent(e) {
   const p = Array.isArray(e.p) ? e.p.slice(0, 6).map(x => x && { s: klInt(x.s, 7, 55, null), a: klInt(x.a, -2, 2, 0) }).filter(x => x && x.s != null) : [];
   if (e.r || !p.length) { o.r = 1; if (e.hid) o.hid = 1; } else o.p = p;
   if (!o.r) ['tie', 'sl', 'nb'].forEach(k => { if (e[k]) o[k] = 1; });
-  ['fm', 'br', 'q'].forEach(k => { if (e[k]) o[k] = 1; });
+  ['fm', 'q'].forEach(k => { if (e[k]) o[k] = 1; }); if (e.br) o.br = [1, 2, 3, 9].indexOf(+e.br) >= 0 ? +e.br : 1;
   if (Array.isArray(e.xp) && e.xp.length === 3) { const q = [klInt(e.xp[0], 0, 99, -1), klInt(e.xp[1], 0, 99, -1), klInt(e.xp[2], 0, 9999, -1)]; if (q.every(z => z >= 0)) o.xp = q; }   // Lage im gelesenen Blatt [Seite, System, x]
   const an = klTxt(e.an, 80).trim(); if (an) { o.an = an; if (e.anu) o.anu = 1; }
   if (Array.isArray(e.ly) && !o.r) { const ly = e.ly.slice(0, 12).map(x => klTxt(x, 240).trim()); while (ly.length && !ly[ly.length - 1]) ly.pop(); if (ly.length) o.ly = ly; }
@@ -102,7 +102,8 @@ function klNorm(x) {
   const out = klNewScore(KL_SETS[x.set] ? x.set : 'satb');
   ['title', 'sub', 'comp'].forEach(k => { out[k] = klTxt(x[k], 300); });
   out.more = klTxt(x.more, 20000, true);
-  out.tempo = klInt(x.tempo, 20, 240, 72); out.size = klInt(x.size, 500, 1300, 740);
+  out.tempo = klInt(x.tempo, 20, 240, 72); out.size = klInt(x.size, 360, 1700, 740);
+  if (x.rz != null && klInt(x.rz, 20, 150, 50) !== 50) out.rz = +x.rz; if (x.ap != null && klInt(x.ap, 0, 300, 100) !== 100) out.ap = +x.ap;
   if (Array.isArray(x.voices) && x.voices.length) out.voices = x.voices.slice(0, 4).map((v, i) => { v = v || {}; const st = v.st ? 1 : 0; return {
     n: klTxt(v.n, 30) || 'Stimme ' + (i + 1), k: klTxt(v.k, 4) || String(i + 1), st,
     clef: ['treble', 'bass', 'treble-8'].indexOf(v.clef) >= 0 ? v.clef : 'treble', stem: ['up', 'down'].indexOf(v.stem) >= 0 ? v.stem : 'auto' }; });

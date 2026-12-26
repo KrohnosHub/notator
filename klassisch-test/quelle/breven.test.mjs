@@ -44,4 +44,14 @@ const o = ['clef_G2', 'clef_G2', 'clef_G2_8vb'].map((c) => [{ s: { rhythm: c }, 
   Z.push({ s: { rhythm: 'clef_G2' }, sicher: 1 }, { s: { rhythm: 'keySignature_2' }, sicher: 1 }); n([['A4', 150], ['F4', 150]]); n([['F4', 600]]); n([['B4', 680], ['G4', 680]]); n([['A4', 760], ['F4', 760]])
   eq('fehlender Oberton aus dem Bild ergänzt', zeig(B.berichtigen(Z, bild, { ...L, koepfe: K }, [], K, { doppelt: 0, ton: 0, wert: 0, einzeln: 0, zeichen: 0, hand: 0 })), '4A4_ 4F4# 4F4# 4A4_ 4B4_ 4G4_ 4A4_ 4F4#')
 }
+{
+  // Was unsicher ist, entscheidet das Bild (Meldung 26.12.2026: viele richtige Noten markiert, falsche nicht)
+  const Z = [], n = (l) => l.forEach(([t, x], i) => { if (i) Z.push({ s: { rhythm: 'chord' }, sicher: 1 }); Z.push({ s: { rhythm: 'note_4', pitch: t, lift: t[0] === 'F' ? '#' : '_', articulation: '_', slur: '_', position: 'upper', coordinates: new Float32Array([x, 128]), imageCoordinates: [x, T + 40] }, sicher: 0.3 }) })
+  Z.push({ s: { rhythm: 'clef_G2' }, sicher: 1 }, { s: { rhythm: 'keySignature_2' }, sicher: 1 }); n([['A4', 150], ['F4', 150]]); n([['A4', 600], ['F4', 600]]); n([['B4', 680], ['G4', 680]]); n([['A4', 760], ['F4', 760]])
+  const LK = { ...L, koepfe: K }, unsicher = () => Z.filter((q) => q.s.rhythm === 'note_4' && q.sicher < 0.6).length
+  eq('schwach gelesen, aber vom Bild bestätigt → nicht markiert', [B.beurteilen(Z, bild, LK, []).length, unsicher()], [0, 0])
+  Z.forEach((q) => { q.sicher = 0.95 }); Z.find((q) => q.s.pitch === 'G4').s.pitch = 'E4'
+  eq('sicher gelesen, aber im Bild steht ein anderer Ton → markiert', [B.beurteilen(Z, bild, LK, []).map((g) => g[1]), unsicher()], [['Höhe'], 1])
+  const vier = [0, 1, 2, 3].map((i) => ({ system: 0, linien: [[0, 100 * i, 0]] })); eq('vier Systeme in einer Klammer: je zwei gehören zusammen', [0, 1, 2, 3].map((i) => B.partner(vier, i)), [1, 0, 3, 2])
+}
 process.exit(fehler ? 1 : 0)

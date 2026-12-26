@@ -22,7 +22,7 @@ function klTuplets(evs) {
   close(evs.length); return out;
 }
 
-// Einen Abschnitt als ABC. lines: [[von, bis], …] Taktbereiche je Zeile. Ergebnis { abc, map: [{ c0, c1, m, v, i }] }
+// Einen Abschnitt als ABC. lines: [[von, bis, t0, t1], …] Taktbereiche je Zeile; t0/t1 = Zeitpunkt im ersten/letzten Takt, wenn ein überlanger Takt geteilt ist. Ergebnis { abc, map: [{ c0, c1, m, v, i }] }
 function klPartAbc(sc, pi, lines, o) {
   o = o || {};
   const p = sc.parts[pi], nv = sc.voices.length, map = [], multi = nv > 1, lay = o.lay || {};
@@ -44,7 +44,7 @@ function klPartAbc(sc, pi, lines, o) {
   const hasLy = sc.voices.map((_, v) => klSeq(p, v).some(x => x.e.ly));
   const tieIn = Array(nv).fill(null);                       // übergebundene Töne aus dem vorigen Takt
   const slur = Array(nv).fill(false);
-  lines.forEach(([a, b], li) => {
+  lines.forEach(([a, b, t0, t1], li) => {
     if (lay.sk && lay.sk[li]) abc += '%%vskip ' + lay.sk[li] + '\n';
     for (let v = 0; v < nv; v++) {
       let t = multi ? '[V:v' + v + '] ' : '';
@@ -54,9 +54,15 @@ function klPartAbc(sc, pi, lines, o) {
         const ms = p.ms[m] || klMeasure(nv), evs = ms.v[v];
         const cap = m >= p.ms.length ? (klMeter(p) || KL_Q * 4) : klCap(p, m);
         const want = Math.max(cap && ms.v.every(x => klSum(x) <= cap) && (klEmptyM(ms) || m < lastM) ? cap : 0, ...ms.v.map(klSum)) || (klMeter(p) || KL_Q * 4);
-        if (ms.rs) { if (m === a) t += '|: '; else t = t.replace(/(:\||\|\]|\|\||\[\|\]|\|)\s*$/, x => /^:/.test(x) ? ':: ' : '|: '); }
-        const acc = {}, cls = {}; const tup = klTuplets(evs); let pos = m === 0 && p.pu > 0 && p.mt ? klMeter(p) - p.pu : 0, tupPos = null;
+        const von = m === a && t0 ? t0 : 0, bis = m === b && t1 != null ? t1 : Infinity;
+        if (ms.rs && !von) { if (m === a) t += '|: '; else t = t.replace(/(:\||\|\]|\|\||\[\|\]|\|)\s*$/, x => /^:/.test(x) ? ':: ' : '|: '); }
+        const acc = {}, cls = {}; const tup = klTuplets(evs); let pos = m === 0 && p.pu > 0 && p.mt ? klMeter(p) - p.pu : 0, tupPos = null, zeit = 0;
         evs.forEach((e, i) => {
+          const z0 = zeit; zeit += klLen(e);
+          if (z0 < von - 0.01 || z0 >= bis - 0.01) {   // steht in einer anderen Zeile; Vorzeichen im Takt gelten weiter
+            if (z0 < von) { pos += klLen(e); if (!e.r) e.p.forEach(x => { if (x.a !== (acc[x.s] != null ? acc[x.s] : klKeyAlt(p.key, x.s))) { acc[x.s] = x.a; cls[((x.s % 7) + 7) % 7] = x.a; } }); }
+            return;
+          }
           const nom = klNominal(e), len = klLen(e);
           // Balken: Leerzeichen trennt – an jeder Zählzeit, vor/nach Pausen und längeren Noten
           const pe = evs[i - 1], short = nom < KL_Q && !e.r, pShort = pe && !pe.r && klNominal(pe) < KL_Q;
@@ -64,10 +70,10 @@ function klPartAbc(sc, pi, lines, o) {
           if (i && !(short && pShort && !e.nb && (inTup || Math.abs(pos % beat) > 0.01))) t += ' ';
           if (tup[i]) { t += '(3:2:' + tup[i]; tupPos = i + tup[i]; }
           if (e.sl && !slur[v]) { t += '('; slur[v] = 'neu'; }
-          const hold = !e.r && e.ly ? klHoldTokens(klTextHold(sc, v, e.ly)) : null; if (hold) t += hold.r;
+          const hold = !e.r && e.ly ? klHoldTokens(klTextHold(sc, v, e.ly, (lay.add || {})[v + '|' + m + '|' + i])) : null; if (hold) t += hold.r;
           if (e.an) t += (e.anu ? '"_' : '"^') + klAbcText(e.an, 80).replace(/"/g, '') + '"';
           if (e.fm) t += '!fermata!';
-          if (e.br) t += '!breath!';
+          if (e.br === 1) t += '!breath!';
           if (e.r && slur[v]) { t = t.replace(/\s*$/, ')$&'); slur[v] = false; }
           const c0 = base + t.length;
           if (e.r) t += (e.hid ? 'x' : 'z') + klAbcFrac(nom);
@@ -91,6 +97,7 @@ function klPartAbc(sc, pi, lines, o) {
           if (e.tie) tieIn[v] = e.p;
           pos += len;
         });
+        if (bis < Infinity) { t += ' '; continue; }                  // der Takt geht in der nächsten Zeile weiter: kein Taktstrich
         if (evs.length) { const le = evs[evs.length - 1]; tieIn[v] = le.tie ? le.p : null; }
         const fill = want - klSum(evs);
         if (m >= p.ms.length) t += 'x/4 y90 ';                       // Leertakt zum Weiterschreiben: kurz, damit die Wiedergabe nicht darauf wartet
@@ -99,7 +106,7 @@ function klPartAbc(sc, pi, lines, o) {
         if (m === lastM && bar === '|') bar = lastP ? '|]' : '||';
         t += ' ' + (bar === 'inv' ? '[|]' : bar) + ' ';
       }
-      if (slur[v] === true && b >= lastM) { t = t.replace(/(\s*\S+\s*)$/, ')$1'); slur[v] = false; }   // offener Bogen am Schluss
+      if (slur[v] === true && b >= lastM && t1 == null) { t = t.replace(/(\s*\S+\s*)$/, ')$1'); slur[v] = false; }   // offener Bogen am Schluss
       abc += t.replace(/\s+$/, '') + '\n';
       if (hasLy[v] && any) abc += 'w: ' + w.trim() + '\n';
     }
@@ -124,7 +131,7 @@ function klAbcOpts(width, titel, unter) {
 const _klWCache = new Map();
 function klBreakLines(sc, pi, width, nM, ghost) {
   const p = sc.parts[pi];
-  const key = JSON.stringify([sc.voices, p.key, p.mt, p.pu, p.ms, nM]);
+  const key = JSON.stringify([_klRecMax, sc.voices, p.key, p.mt, p.pu, p.ms, nM]);
   let W = _klWCache.get(key);
   if (!W) {
     const r = klPartAbc(sc, pi, [[0, nM - 1]], { bare: true, ghost });
@@ -133,35 +140,55 @@ function klBreakLines(sc, pi, width, nM, ghost) {
       const o = klAbcOpts(100); o.format = Object.assign({}, o.format, { stretchlast: false });
       const t = ABCJS.renderAbc(host, r.abc, o)[0];
       const vs = (((t.lines || [])[0] || {}).staff || []).map(s => s.voices[0]).filter(Boolean);
-      let first = null; const ends = [];
+      let first = null; const ends = [], xs = {}; vs.concat(...(((t.lines || [])[0] || {}).staff || []).map(s => s.voices.slice(1))).forEach(vc => vc.forEach(el => { if (el.el_type !== 'note' || !el.abselem) return; const q = r.map.find(k => el.startChar <= k.c0 && el.endChar > k.c0); if (q) xs[q.v + '|' + q.m + '|' + q.i] = el.abselem.x; }));
       (vs[0] || []).forEach(el => { const x = el.abselem ? el.abselem.x : null; if (x == null) return; if (el.el_type === 'note' && first == null) first = x; if (el.el_type === 'bar' && first != null) ends.push(x + (el.abselem.w || 1)); });
-      W = { head: first || 60, w: ends.map((x, i) => x - (i ? ends[i - 1] : first)) };
+      W = { head: first || 60, xs, ends, first, w: ends.map((x, i) => x - (i ? ends[i - 1] : first)) };
     } catch (e) { console.warn(e); W = { head: 60, w: [] }; } finally { host.remove(); }
     if (_klWCache.size > 40) _klWCache.clear();
     _klWCache.set(key, W);
   }
-  const w = Array.from({ length: nM }, (_, i) => Math.max(20, W.w[i] || 120)), room = Math.max(120, width - W.head);
+  // Einheiten sind Takte; ein Takt, der breiter ist als das Blatt (Psalmodie ohne Taktstriche, langer Text), zerfällt an gemeinsamen Notenanfängen
+  const room = Math.max(120, width - W.head), U = [];
+  for (let m = 0; m < nM; m++) {
+    const w = Math.max(20, W.w[m] || 120), cut = w > room ? klCuts(p.ms[m]) : []; if (!cut.length) { U.push({ m, w, end: true, t0: 0 }); continue; }
+    const x0 = m ? W.ends[m - 1] : W.first, x1 = W.ends[m]; let px = x0, pt = 0;
+    cut.forEach(c => { const x = Math.min(...c.at.map(([v, i]) => W.xs[v + '|' + m + '|' + i]).filter(q => q != null)) - 12; if (!isFinite(x) || x <= px) return; U.push({ m, w: x - px, t0: pt, t1: c.t, mal: c.wort ? 0.35 : 0.08 }); px = x; pt = c.t; });
+    U.push({ m, w: Math.max(10, x1 - px), end: true, t0: pt });
+  }
   // bester Umbruch: kleinste Summe der quadrierten Lücken; feste Umbrüche (br) werden eingehalten
-  const best = Array(nM + 1).fill(Infinity), from = Array(nM + 1).fill(0); best[0] = 0;
-  for (let i = 0; i < nM; i++) {
+  const n = U.length, best = Array(n + 1).fill(Infinity), from = Array(n + 1).fill(0); best[0] = 0;
+  for (let i = 0; i < n; i++) {
     if (best[i] === Infinity) continue;
     let s = 0;
-    for (let j = i; j < nM; j++) {
-      s += w[j]; if (s > room && j > i) break;
-      const end = j === nM - 1, forced = p.ms[j] && p.ms[j].br, gap = Math.max(0, room - s) / room;
-      const cost = best[i] + ((forced ? 0 : end ? gap * gap * 0.35 : gap * gap) + 0.02);
+    for (let j = i; j < n; j++) {
+      s += U[j].w; if (s > room && j > i) break;
+      const end = j === n - 1, forced = U[j].end && p.ms[U[j].m] && p.ms[U[j].m].br, gap = Math.max(0, room - s) / room;
+      const cost = best[i] + ((forced ? 0 : end ? gap * gap * 0.35 : gap * gap) + 0.02) + (U[j].mal || 0);
       if (cost < best[j + 1]) { best[j + 1] = cost; from[j + 1] = i; }
       if (forced) break;
     }
   }
-  const out = []; for (let j = nM; j > 0; j = from[j]) out.unshift([from[j], j - 1]);
+  const out = []; for (let j = n; j > 0; j = from[j]) { const a = U[from[j]], b = U[j - 1]; out.unshift(a.t0 || !b.end ? [a.m, b.m, a.t0, b.end ? undefined : b.t1] : [a.m, b.m]); }
   return out;
 }
+// Mögliche Umbruchstellen in einem Takt: Zeitpunkte, an denen in keiner Stimme eine Note weiterklingt und kein Bogen, keine Triole und kein Balken getrennt wird → [{ t, at: [[Stimme, Nr.]], wort: mitten im Wort }]
+function klCuts(ms) {
+  const T = ms.v.map(v => { let t = 0; return v.map(e => { const z = t; t += klLen(e); return z; }); }), used = ms.v.map((v, k) => k).filter(k => ms.v[k].length), out = []; if (!used.length) return out;
+  T[used[0]].slice(1).forEach(t => {
+    const at = used.map(k => [k, T[k].findIndex(z => Math.abs(z - t) < 0.01)]);
+    if (at.some(([k, i]) => i < 1 && t < klSum(ms.v[k]) - 0.01)) return; const da = at.filter(([, i]) => i > 0);
+    if (da.some(([k, i]) => { const a = ms.v[k][i - 1], b = ms.v[k][i]; return a.tie || a.sl || (a.tu && b.tu) || (!a.r && !b.r && !b.nb && klNominal(a) < KL_Q && klNominal(b) < KL_Q); })) return;
+    out.push({ t, at: da, wort: da.some(([k, i]) => { let j = i - 1; while (j > 0 && !ms.v[k][j].ly) j--; return (ms.v[k][j].ly || []).some(s => /[-‐–]$/.test(s)); }) });
+  });
+  return out;
+}
+// Zeile, in der die Stelle (Takt m, Zeit t) steht
+const klLineAt = (g, m, t) => g.lines.find(L => m >= L.a && m <= L.b && (m > L.a || t >= (L.t0 || 0) - 0.01) && (m < L.b || L.t1 == null || t < L.t1 - 0.01));
 
 const _klLay = new Map();   // zuletzt nötige Abstände je Abschnitt
 // Zeichnet alle Abschnitte in host. o: { width, edit } → { tunes, geo }
 function klDraw(host, sc, o) {
-  host.innerHTML = '';
+  Array.from(host.children).forEach(n => { if (!/nt-paper/.test(n.className)) n.remove(); }); _klRecMax = Math.max(160, o.width - 150);
   const tunes = [], geo = [];
   sc.parts.forEach((p, pi) => {
     let nM = p.ms.length; while (!o.edit && nM > 1 && klEmptyM(p.ms[nM - 1])) nM--;
@@ -170,14 +197,14 @@ function klDraw(host, sc, o) {
     const div = document.createElement('div'); div.className = 'kl-tune'; div.setAttribute('data-part', pi); div.style.position = 'relative'; host.appendChild(div);
     // Platz für den Text: mit den zuletzt gemessenen Abständen setzen, nachmessen, bei Abweichung nochmals setzen
     const lk = (host.id || '-') + '|' + pi; let lay = _klLay.get(lk) || {}, t, g, tr, plan;
-    for (let n = 0; n < 4; n++) {
+    for (let n = 0; n < 6; n++) {
       const r = klPartAbc(sc, pi, lines, { ghost: real, lay });
       const ti = (pi ? [sc.parts[pi].t] : [sc.title, sc.sub, sc.parts[0].t]).map(x => klAbcText(x)).filter(Boolean);
       t = ABCJS.renderAbc(div, r.abc, klAbcOpts(o.width, ti[0], ti.slice(1).sort((a, b) => b.length - a.length)[0]))[0]; div.style.height = 'auto';
       const svg = div.querySelector('svg'); if (!svg) return;
       svg.querySelectorAll('.abcjs-lyric').forEach(x => x.remove()); svg.querySelectorAll('.abcjs-annotation').forEach(x => { if (x.textContent.indexOf(KL_WCH) >= 0) x.remove(); });
       g = klGeometry(sc, pi, t, r, svg, lines); klTidy(sc, g); tr = klTextTracks(sc, g); plan = klTextPlan(sc, g, tr, lay);
-      const w = plan.need, same = Math.abs((w.D || 0) - (lay.D || 0)) < 2 && w.sk.every((x, i) => Math.abs(x - ((lay.sk || [])[i] || 0)) < 2); if (same) break; lay = w;
+      const eng = klTextEng(g, tr, lay.add), w = Object.assign(plan.need, { add: eng || lay.add }), same = !eng && Math.abs((w.D || 0) - (lay.D || 0)) < 2 && w.sk.every((x, i) => Math.abs(x - ((lay.sk || [])[i] || 0)) < 2); if (same) break; lay = w;
     }
     _klLay.set(lk, lay); klTextDraw(sc, g, tr, plan);
     if (typeof clTightenHeader === 'function') clTightenHeader(g.svg);
@@ -201,7 +228,7 @@ function klGeometry(sc, pi, tune, r, svg, lines) {
   const nums = Array.from(new Set(Array.from(svg.querySelectorAll('.abcjs-staff')).map(n => +(/abcjs-l(\d+)/.exec(n.getAttribute('class')) || [0, -1])[1]))).sort((a, b) => a - b);
   (tune.lines || []).filter(l => l.staff).forEach((ln, li) => {
     if (!lines[li]) return;
-    const L = { li, num: nums[li], wrap: svg.querySelector('.abcjs-staff-wrapper.abcjs-l' + nums[li]), a: lines[li][0], b: lines[li][1], staffs: [], bars: [], evs: [], x0: 0, x1: 0 };
+    const L = { li, num: nums[li], wrap: svg.querySelector('.abcjs-staff-wrapper.abcjs-l' + nums[li]), a: lines[li][0], b: lines[li][1], t0: lines[li][2], t1: lines[li][3], staffs: [], bars: [], evs: [], x0: 0, x1: 0 };
     let vo = 0;
     ln.staff.forEach((sf, si) => {
       const stEl = svg.querySelectorAll('.abcjs-staff.abcjs-l' + nums[li])[si]; const sb = stEl && bb(stEl);
@@ -231,6 +258,7 @@ function klGeometry(sc, pi, tune, r, svg, lines) {
 }
 // Feinheiten, die abcjs anders setzt: Pausen zweistimmiger Systeme rücken sonst weit weg (bis in den Text), Atemzeichen stehen über statt nach der Note
 function klTidy(sc, g) {
+  const strich = new Set();
   const p = sc.parts[g.pi], move = (n, dx, dy) => n.setAttribute('transform', 'translate(' + dx.toFixed(2) + ',' + dy.toFixed(2) + ')');
   g.lines.forEach(L => L.evs.forEach(e => {
     const ev = p.ms[e.m] && p.ms[e.m].v[e.v][e.i], st = sc.voices[e.v].st, S = L.staffs[st]; if (!ev || !S) return;
@@ -246,8 +274,13 @@ function klTidy(sc, g) {
       const dy = y - (e.box.y + h / 2); e.els.forEach(n => { if (/abcjs-rest/.test(n.getAttribute('class') || '')) Array.from(n.children).forEach(k => { if (/^(rests|dots)/.test(k.getAttribute('data-name') || '')) move(k, 0, dy); }); });
       e.box = { x: e.box.x, y: e.box.y + dy, width: e.box.width, height: h };
     }
-    if (ev.br) {
+    if (ev.br && ev.br !== 9) {
       const nx = L.evs.filter(y => y.v === e.v && y.x > e.x2).sort((a, b) => a.x - b.x)[0], bar = L.bars.find(b => b.x > e.x2), right = Math.min(nx ? nx.x - 7 : 1e9, bar ? bar.x - 5 : L.x1 - 5);
+      if (ev.br === 2 || ev.br === 3) {   // Divisio: einmal je System, vor der nächsten Note
+        const x = Math.min(right - 3, Math.max(e.x2 + 6, right - 3)), k = st + '|' + Math.round(x / 4); if (strich.has(k)) return; strich.add(k);
+        const n = document.createElementNS('http://www.w3.org/2000/svg', 'line'), y1 = ev.br === 2 ? S.top - sp * 0.6 : S.top + sp, y2 = ev.br === 2 ? S.top + sp * 0.6 : S.top + 3 * sp;
+        Object.entries({ x1: x, x2: x, y1, y2, stroke: 'currentColor', 'stroke-width': 1.7, class: 'kl-dv abcjs-l' + L.num }).forEach(([a, b]) => n.setAttribute(a, b)); (L.wrap || g.svg).appendChild(n); return;
+      }
       e.els.forEach(n => { if (!n.querySelectorAll) return; n.querySelectorAll('path[data-name=","]').forEach(k => { try { const b = k.getBBox(); move(k, Math.max(0, right - b.x - b.width), S.top - 3 - b.y - b.height); } catch (x) {} }); });
     }
   }));

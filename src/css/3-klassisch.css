@@ -50,11 +50,21 @@
 .kl-f textarea{resize:vertical;font-family:var(--fh)}
 .kl-h{grid-column:1/-1;font-weight:600;font-size:13px;border-top:1px solid var(--parch3);padding-top:8px;margin-top:2px}
 .kl-rec{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:3000;background:#6a4a1a;color:#fff;padding:8px 12px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.4);font:13px system-ui,sans-serif;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:94vw}
+.nt-rec{flex-direction:column;align-items:stretch;gap:6px}.nt-rec-z{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.nt-rec-z span{flex:1;min-width:200px}.nt-rec .b{font-size:12px;padding:3px 10px}
 @media (min-width:701px) and (max-width:860px){#kl-score-wrap{padding:4px 0}}
 /* drei Reiter: am Handy kein Platz für Namenszug und Bildzeichen */
 @media (max-width:480px){#hdr h1,.kl-tab-z{display:none}#hdr{grid-template-columns:0 auto minmax(max-content,1fr);gap:4px}#hdr-tabs{gap:3px}#hdr-tabs .nt-tab{padding:3px 9px}}
 @media (min-width:701px) and (max-width:780px){.kl-tab-z{display:none}#hdr-tabs .nt-tab{padding:3px 9px}}   /* je nach Schriften des Geräts sonst zu breit */
 @media (max-width:380px){#hdr-tabs .nt-tab{padding:3px 5px;font-size:12.5px}#hdr-right{gap:2px}}
+/* Notenleser im selben Tab */
+#kl-leser{position:fixed;inset:3vh max(2vw,calc((100vw - 1500px)/2));z-index:2500;background:#f7f5ee;border:1px solid #5a8a40;border-radius:6px;box-shadow:0 0 0 100vmax rgba(0,0,0,.55),0 8px 30px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden}
+#kl-leser.klein{visibility:hidden;pointer-events:none;left:-300vw;right:auto;width:900px;box-shadow:none}
+#kl-leser iframe{flex:1;border:0;width:100%;min-height:0;background:#fff}
+.kl-leser-bar{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#1a2414;color:#c0d890;font:14px system-ui,sans-serif}
+.kl-leser-bar .b{font-size:13px;min-height:32px;padding:3px 10px;white-space:nowrap}
+.kl-leser-st{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#8b9a70;text-align:right}
+#kl-leser-pille{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2400;font-size:13px;padding:8px 14px;border-radius:18px;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.5)}
+@media (max-width:700px){#kl-leser{inset:0;border:0;border-radius:0}.kl-leser-bar b,.kl-leser-st{display:none}.kl-leser-bar{justify-content:flex-end}}
 #kl-status{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}
 @media (max-width:700px){
   #kl-score-wrap{padding:6px 6px calc(48px + env(safe-area-inset-bottom))}

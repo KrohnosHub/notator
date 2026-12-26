@@ -1,18 +1,31 @@
 // ── Klassisch 8: Wiedergabe und PDF ─────────────────────────────────
-// Gespielt wird das angezeigte Notenbild (Klang wie bei Choral/Orgel); Stimmen lassen sich einzeln stummschalten.
+// Gespielt wird eine eigene Abspielfassung (klSpielplan: Atempausen, Rezitationstöne nach Silbenzahl); markiert werden die Noten im Notenbild.
+// Stimmen lassen sich einzeln stummschalten.
 kl.mute = {}; kl.playSec = -1;
 function klPlayTunes(from) {
   const off = kl.sc.voices.map((_, i) => i).filter(i => kl.mute[i]);
-  let l = kl.tunes.map((t, i) => ({ obj: t, highlight: true, takt: true, qpm: kl.sc.tempo, voicesOff: off, scroll: 'kl-score-wrap', what: '♩ = ' + kl.sc.tempo + (off.length ? ', ohne ' + off.map(klVName).join(', ') : ''), part: i }));
-  if (from && from.part != null) { const i = kl.geo.findIndex(g => g.pi === from.part); l = l.slice(Math.max(0, i)); if (l[0]) l[0].startChar = from.el.startChar; }
+  // Ohne «takt»: Der Spielplan hat keine Taktstriche, abcjs würde nach einem gedachten Takt betonen
+  // Note der Abspielfassung → Noten im Bild; die Zeichenpositionen liest abcjs aus dem Text
+  const bau = pi => {
+    const r = klSpielplan(kl.sc, pi), o = ABCJS.renderAbc('*', r.abc)[0], M = new Map();
+    (o.lines || []).forEach(l => (l.staff || []).forEach(s => s.voices.forEach(v => v.forEach(el => { if (el.el_type !== 'note' || el.rest) return; const q = r.map.find(k => el.startChar <= k.c0 && el.endChar > k.c0); if (q) M.set(el.startChar, q); }))));
+    return { o, M };
+  };
+  let l = kl.tunes.map((t, i) => { const pi = kl.geo[i].pi, b = bau(pi); return { obj: b.o, plan: b.M, pi, els: c => { const q = b.M.get(c), g = q && klEvGeo(pi, q.v, q.m, q.i); return g ? g.e.els : []; }, highlight: true, qpm: kl.sc.tempo, voicesOff: off, scroll: 'kl-score-wrap', what: '♩ = ' + kl.sc.tempo + (off.length ? ', ohne ' + off.map(klVName).join(', ') : ''), part: i }; });
+  if (from && from.part != null) { const i = kl.geo.findIndex(g => g.pi === from.part); l = l.slice(Math.max(0, i)); if (l[0]) { const z = klEvOf(from.part, from.el); l[0].plan.forEach((q, c) => { if (z && l[0].startChar == null && q.v === z.v && q.m === z.m && q.i === z.i) l[0].startChar = c; }); } }
   return klHasNotes(kl.sc) ? l : [];
 }
+const klEvOf = (pi, el) => { const g = kl.geo.find(x => x.pi === pi); if (g) for (const L of g.lines) { const e = L.evs.find(x => x.el === el); if (e) return e; } return null; };
 function klPlaySettings(btn) {
   const old = document.getElementById('nt-play-pop'); if (old) { old.remove(); return; }
   const d = document.createElement('div'); d.id = 'nt-play-pop'; d.className = 'kl-menu kl-play'; const pr = ntPlayPrefs();
   const row = (...n) => { const r = document.createElement('label'); r.append(...n); d.appendChild(r); return r; };
   const t = klInput(kl.sc.tempo, 'range'); t.min = 30; t.max = 200; t.step = 2; const tv = document.createElement('span'); tv.textContent = '♩ = ' + kl.sc.tempo; t.oninput = () => { kl.sc.tempo = +t.value; tv.textContent = '♩ = ' + t.value; klScheduleAutosave(); }; row(document.createTextNode('Tempo'), t, tv);
   const s = klSelectEl(NT_INSTRUMENTS.map(x => [x.p, x.n]), pr.instr); s.onchange = () => { pr.instr = +s.value; ntPlaySavePrefs(pr); }; row(document.createTextNode('Klang'), s);
+  const rz = klInput(klRz(kl.sc), 'range'), rv = document.createElement('span'), rt = () => { rv.textContent = Math.round(klRz(kl.sc)) + ' % · ' + (kl.sc.tempo / 60 / (klRz(kl.sc) / 100)).toFixed(1) + ' Silben/s'; }; rz.min = 25; rz.max = 100; rz.step = 5; rt(); t.addEventListener('input', rt);
+  rz.oninput = () => { if (+rz.value === 50) delete kl.sc.rz; else kl.sc.rz = +rz.value; rt(); klScheduleAutosave(); }; row(document.createTextNode('Rezitation'), rz, rv).title = 'Dauer einer Silbe auf einem Rezitationston, in Prozent eines Viertels. Der Ton wird so lange gehalten, wie sein Text Silben hat.';
+  const ap = klSelectEl([[0, 'keine'], [60, 'kurz'], [100, 'normal'], [160, 'lang']].concat([0, 60, 100, 160].indexOf(klAp(kl.sc)) < 0 ? [[klAp(kl.sc), klAp(kl.sc) + ' %']] : []), klAp(kl.sc)); ap.onchange = () => { if (+ap.value === 100) delete kl.sc.ap; else kl.sc.ap = +ap.value; klScheduleAutosave(); };
+  row(document.createTextNode('Atempausen'), ap).title = 'Pausen nach Satzzeichen im Text: nach dem Satzende lang, nach dem Komma kurz. Gesetzte Atem- und Divisio-Zeichen gelten immer.';
   if (kl.sc.voices.length > 1) {
     const g = document.createElement('div'); g.className = 'kl-mute'; const cap = document.createElement('span'); cap.textContent = 'Stimmen'; g.appendChild(cap); d.appendChild(g); const bs = [];
     const draw = () => bs.forEach((b, i) => { b.classList.toggle('on2', !kl.mute[i]); b.title = klVName(i) + (kl.mute[i] ? ' ist stumm' : ' klingt') + ' – antippen zum Umschalten'; });

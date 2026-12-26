@@ -3,7 +3,54 @@
 // Öffnen oder Importieren. Weicht der aktuelle Zustand ab, gilt das Stück als
 // «ungespeichert»: Rückfrage vor Neu/Öffnen/Import, Warnung beim Schliessen
 // und eine Sicherungskopie in localStorage (übersteht auch das Schliessen).
-const NT_RECOVERY_KEY = 'notatorRecovery_v1';
+// Jeder Tab hat seine eigene Sicherung (Build 512): Früher teilten sich alle Tabs eine einzige – es blieb nur die des zuletzt bearbeiteten
+// Tabs, und ein Tab ohne Änderungen löschte sie. Ein Tab hält eine Sperre mit seiner Nummer, solange er offen ist; angeboten werden nur
+// Sicherungen ohne solche Sperre, also von geschlossenen oder abgestürzten Tabs.
+const NT_REC = { greg: 'notatorRecovery_v1', kl: 'notatorKlRecovery_v1' }, NT_TAB_ID = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), NT_LOCK = 'notator-tab:';
+let _ntVorTab = null; try { _ntVorTab = sessionStorage.getItem('notatorTabId'); sessionStorage.setItem('notatorTabId', NT_TAB_ID); } catch (e) {}
+const ntRecKey = (k, id) => NT_REC[k] + ':' + (id || NT_TAB_ID);
+function ntRecPut(k, rec) { try { localStorage.setItem(ntRecKey(k), rec); } catch (e) { ntRecTidy(true); try { localStorage.setItem(ntRecKey(k), rec); } catch (x) {} } }
+function ntRecDel(k) { try { localStorage.removeItem(ntRecKey(k)); } catch (e) {} }
+const _ntSperre = (navigator.locks && navigator.locks.request) ? new Promise(ok => { navigator.locks.request(NT_LOCK + NT_TAB_ID, () => { ok(); return new Promise(() => {}); }).catch(ok); }) : Promise.resolve();
+async function ntOffeneTabs() { await _ntSperre; try { const q = await navigator.locks.query(); return new Set((q.held || []).map(l => l.name).filter(n => n.startsWith(NT_LOCK)).map(n => n.slice(NT_LOCK.length))); } catch (e) { return null; } }
+// alle Sicherungen im Browser: [{ k, id, key, rec }], neueste zuerst
+function ntRecAll() {
+  const o = []; try { for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i); Object.keys(NT_REC).forEach(k => { if (key !== NT_REC[k] && !key.startsWith(NT_REC[k] + ':')) return; let rec = null; try { rec = JSON.parse(localStorage.getItem(key)); } catch (e) {} o.push({ k, key, id: key.slice(NT_REC[k].length + 1), rec }); }); } } catch (e) {}
+  return o.sort((a, b) => ((b.rec || {}).savedAt || 0) - ((a.rec || {}).savedAt || 0));
+}
+const ntRecGut = x => !!x.rec && (x.k === 'kl' ? klIsState(x.rec.state) && klHasNotes(klNorm(x.rec.state.klassisch)) : ntStateHasContent(x.rec.state));
+// höchstens 12 Sicherungen und 30 Tage; bei vollem Speicher nur die drei neusten
+async function ntRecTidy(eng) { const offen = await ntOffeneTabs(); let n = 0; ntRecAll().forEach(x => { if (x.id === NT_TAB_ID || (offen && offen.has(x.id))) return; if (++n > (eng ? 3 : 12) || !x.rec || Date.now() - (x.rec.savedAt || 0) > 30 * 864e5) try { localStorage.removeItem(x.key); } catch (e) {} }); }
+// Nach dem Neuladen ist der Stand schon aus der Sitzung da: die Sicherung des Vorgängers wird durch die eigene ersetzt
+async function ntRecVorgaenger(k) { if (!_ntVorTab) return; const offen = await ntOffeneTabs(); if (offen && !offen.has(_ntVorTab)) try { localStorage.removeItem(ntRecKey(k, _ntVorTab)); } catch (e) {} }
+// Sicherung in diesen Tab laden; sie bleibt liegen, bis die eigene geschrieben ist
+function ntRecLaden(x) {
+  if (x.k === 'kl') { window._ntIncomingHandled = true; closeModal(); switchTab('klassisch'); klRecPut(x.rec); klSetMode('edit'); klAutosaveNow(); klGst('Nicht gespeicherten Stand wiederhergestellt – bitte speichern.'); }
+  else { window._ntIncomingHandled = true; if (window._ntTab === 'klassisch') switchTab('greg'); gregApplyLoadedState(x.rec.state); gregLibCurrentId = null; ntRestoreLibId(x.rec.libId); gregRefreshList(); gregRender(); gregGst('Nicht gespeicherten Stand wiederhergestellt – bitte speichern.'); gregAutosaveNow(); }
+  if (x.k === 'kl' ? klIsDirty() : ntIsDirty()) try { localStorage.removeItem(x.key); } catch (e) {}
+}
+// Leiste mit den Sicherungen geschlossener Tabs. Ist in diesem Tab schon etwas offen, geht die nächste in einen neuen Tab
+async function ntRecLeiste() {
+  if (/[#&](n|song|drive|blatt)=/.test(location.hash || '')) return;
+  const w = /[#&]wieder=([\w:.-]+)/.exec(location.hash || ''), alle = ntRecAll();
+  if (w) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} const x = alle.find(q => q.key === w[1]); if (x && ntRecGut(x)) { ntRecLaden(x); return; } }
+  const offen = await ntOffeneTabs(), l = alle.filter(x => x.id !== NT_TAB_ID && (offen ? !offen.has(x.id) : Date.now() - ((x.rec || {}).savedAt || 0) > 12e4) && ntRecGut(x)).slice(0, 12); if (!l.length || document.getElementById('nt-recovery-bar')) return;
+  const bar = document.createElement('div'); bar.id = 'nt-recovery-bar'; bar.className = 'kl-rec nt-rec'; const kopf = document.createElement('div'); kopf.textContent = l.length > 1 ? 'Nicht gespeicherte Stände aus geschlossenen Tabs:' : 'Nicht gespeicherter Stand gefunden:'; bar.appendChild(kopf);
+  const leer = () => { if (!bar.querySelector('.nt-rec-z')) bar.remove(); };
+  l.forEach(x => {
+    const z = document.createElement('div'); z.className = 'nt-rec-z'; const t = document.createElement('span'), titel = x.k === 'kl' ? klTxt(x.rec.state.title, 60) : ntPieceTitle(x.rec.state);
+    t.textContent = '«' + (titel || 'Unbenanntes Stück') + '» · ' + (x.k === 'kl' ? 'Klassisch' : 'Choral/Orgel') + ', ' + new Date(x.rec.savedAt || Date.now()).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const go = klBtn('↺ Wiederherstellen', '', () => {
+      if (x.k === 'kl' ? klHasNotes(kl.sc) : ntStateHasContent(gregBuildStateObject())) { if (!window.open(location.pathname + '#wieder=' + x.key, '_blank')) { gregGst('Der Browser hat den neuen Tab nicht zugelassen.'); return; } }
+      else ntRecLaden(x);
+      z.remove(); leer();
+    }), no = klBtn('Verwerfen', '', () => { z.remove(); try { localStorage.removeItem(x.key); } catch (e) {} leer(); });
+    z.append(t, go, no); bar.appendChild(z);
+  });
+  if (l.length > 1) bar.appendChild(klBtn('Später', 'Leiste schliessen; die Stände bleiben erhalten', () => bar.remove()));
+  document.body.appendChild(bar);
+}
+ntNachLaden(() => { ntRecLeiste().catch(e => console.warn(e)); ntRecTidy(false); }, 900);
 let _ntBaseSig = null;
 function ntHash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + str.length; }
 function ntStateHasContent(st) {
@@ -16,7 +63,7 @@ function ntStateSig(st) {
 }
 function ntMarkClean(st) {
   try { _ntBaseSig = ntStateSig(st || gregBuildStateObject()); sessionStorage.setItem('notatorBaseSig', _ntBaseSig); } catch (e) {}
-  try { localStorage.removeItem(NT_RECOVERY_KEY); } catch (e) {}
+  ntRecDel('greg');
 }
 function ntIsDirty(st) {
   try { st = st || gregBuildStateObject(); return ntStateHasContent(st) && ntStateSig(st) !== _ntBaseSig; } catch (e) { return false; }
@@ -45,8 +92,7 @@ function ntRestoreLibId(id) {
 }
 function ntRecoveryWrite(st) {
   try {
-    if (ntIsDirty(st)) localStorage.setItem(NT_RECOVERY_KEY, JSON.stringify({ savedAt: Date.now(), state: st, libId: gregLibCurrentId }));
-    else localStorage.removeItem(NT_RECOVERY_KEY);
+    if (ntIsDirty(st)) ntRecPut('greg', JSON.stringify({ savedAt: Date.now(), state: st, libId: gregLibCurrentId })); else ntRecDel('greg');
   } catch (e) {}
 }
 window.addEventListener('beforeunload', e => {
@@ -54,23 +100,11 @@ window.addEventListener('beforeunload', e => {
   if (ntIsDirty() && !window._ntReloadOk) { e.preventDefault(); e.returnValue = ''; }
 });
 // Start: Prüfwert aus dieser Sitzung übernehmen (Neuladen) oder leeres Blatt
-// als «gespeichert» werten; ggf. Wiederherstellung nach dem Schliessen anbieten.
+// als «gespeichert» werten. Die Wiederherstellung nach dem Schliessen bietet ntRecLeiste an.
 function ntInitDirtyTracking(restoredFromSession) {
   let base = null; try { base = sessionStorage.getItem('notatorBaseSig'); } catch (e) {}
   if (restoredFromSession && base) _ntBaseSig = base; else if (!restoredFromSession) ntMarkCleanKeepRecovery();
-  if (restoredFromSession) return;
-  let rec = null; try { rec = JSON.parse(localStorage.getItem(NT_RECOVERY_KEY) || 'null'); } catch (e) {}
-  if (!rec || !ntStateHasContent(rec.state) || /[#&](n|song)=/.test(location.hash || '')) return;
-  const when = new Date(rec.savedAt || Date.now()).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  const t = (rec.state.title || (rec.state.sections && rec.state.sections[0] && rec.state.sections[0].title) || 'Unbenanntes Stück');
-  const bar = document.createElement('div'); bar.id = 'nt-recovery-bar';
-  bar.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:3000;background:#6a4a1a;color:#fff;padding:8px 12px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.4);font:13px system-ui,sans-serif;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 24px);box-sizing:border-box';
-  const sp = document.createElement('span'); sp.textContent = 'Nicht gespeicherter Stand gefunden: «' + t + '» (' + when + ')'; bar.appendChild(sp);
-  const go = document.createElement('button'); go.className = 'b'; go.textContent = '↺ Wiederherstellen'; go.style.cssText = 'font-size:12px;padding:3px 10px';
-  go.onclick = () => { bar.remove(); gregApplyLoadedState(rec.state); gregLibCurrentId = null; ntRestoreLibId(rec.libId); gregRefreshList(); gregRender(); gregGst('Nicht gespeicherten Stand wiederhergestellt – bitte speichern.'); gregScheduleAutosave(); };
-  const no = document.createElement('button'); no.className = 'b'; no.textContent = 'Verwerfen'; no.style.cssText = 'font-size:12px;padding:3px 8px';
-  no.onclick = () => { bar.remove(); try { localStorage.removeItem(NT_RECOVERY_KEY); } catch (e) {} };
-  bar.appendChild(go); bar.appendChild(no); document.body.appendChild(bar);
+  if (restoredFromSession) ntRecVorgaenger('greg');
 }
 function ntMarkCleanKeepRecovery() { try { _ntBaseSig = ntStateSig(gregBuildStateObject()); sessionStorage.setItem('notatorBaseSig', _ntBaseSig); } catch (e) {} }
 

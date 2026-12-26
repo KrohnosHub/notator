@@ -9,7 +9,7 @@ import type { Staff } from './homrly/src/model.js'
 import { EncodedSymbol } from './homrly/src/vocabulary.js'
 import { articulationTokens, liftTokens, pitchTokens, positionTokens, rhythmTokens, slurTokens } from './homrly/src/vocabulary-data.js'
 import { einsetzen, sammeln } from './zeichenleser.js'
-import { abgleichen, berichtigen, bogenPaare, brevenFinden, ergaenzen, ohneSchatten, oktavschluessel, spalten, type Brevis, type Lage, type Zeichen } from './breven.js'
+import { abgleichen, berichtigen, beurteilen, bogenPaare, brevenFinden, ergaenzen, ohneSchatten, oktavschluessel, partner, spalten, type Brevis, type Lage, type Zeichen } from './breven.js'
 import { probe, pruefEnc, pruefSeg } from './probe.js'
 import { dateiHolen, dbAufraeumen, type Liste as Dateiliste } from './laden.js'
 
@@ -190,7 +190,7 @@ function alsZeichen(l: Lesung): Zeichen[] {
   for (let i = 0; i < l.z.length / 6; i++) {
     const z = l.z.subarray(i * 6, i * 6 + 6); if (z[0] === 2) break // Ende
     const t = TOKEN.map((k, j) => k[z[j]!]!) as [string, string, string, string, string, string]
-    aus.push({ s: new EncodedSymbol(...t, l.ort.slice(i * 2, i * 2 + 2)), sicher: Math.min(l.p[i * 6]!, l.p[i * 6 + 1]!, l.p[i * 6 + 2]!) })
+    aus.push({ s: new EncodedSymbol(...t, l.ort.slice(i * 2, i * 2 + 2)), sicher: Math.min(l.p[i * 6]!, l.p[i * 6 + 1]!, l.p[i * 6 + 2]!), wert: l.p[i * 6]! })
   }
   return aus
 }
@@ -251,7 +251,7 @@ async function lesen(rang: number, bild: Grau, sch: Schalter, schritt: (t: strin
   const parsen = () => { einsetzen(gelesen.map((q) => q.z.map((x) => x.s))); return parseStaffs(models!, systeme, p.preprocessed, opt) }
   let stimmen = await parsen()
   // Rohlesung je System fürs Protokoll: Wert, Ton, Vorzeichen, Bogen, x, y, Wahrscheinlichkeit
-  const zeichen = gelesen.map((q) => q.z.map((x) => [x.s.rhythm, x.s.pitch, x.s.lift, x.s.slur, ...(x.s.imageCoordinates ? [Math.round(x.s.imageCoordinates[0]), Math.round(x.s.imageCoordinates[1])] : [null, null]), Math.round(x.sicher * 100) / 100]))
+  const zeichen = gelesen.map((q) => q.z.map((x) => [x.s.rhythm, x.s.pitch, x.s.lift, x.s.slur, ...(x.s.imageCoordinates ? [Math.round(x.s.imageCoordinates[0]), Math.round(x.s.imageCoordinates[1])] : [null, null]), Math.round(x.sicher * 100) / 100, Math.round((x.wert ?? x.sicher) * 100) / 100]))
   const lage = lageVon(systeme, toInputImage)
   // Systeme einer Seite sind fast immer gleich gross: kleine Messfehler des Linienabstands ausgleichen
   const u = lage.map((l) => l.einheit).sort((a, b) => a - b)[lage.length >> 1] || 1, eben = lage.map((l) => (Math.abs(l.einheit - u) < 0.15 * u ? { ...l, einheit: u } : l))
@@ -277,20 +277,28 @@ async function lesen(rang: number, bild: Grau, sch: Schalter, schritt: (t: strin
     schlecht.forEach((x, j) => { x.q.z = neu[j]! }); await parsen(); oktavschluessel(gelesen.map((q) => q.z))
     schlecht.forEach((x, j) => { const m = x.q.z.length ? maengel(x.q.z, x.i) : Infinity; if (m < x.m) { x.m = m; mess.nochmalsBesser++ } else x.q.z = alt[j]! })
   }
-  pruefen.forEach((x) => { x.q.z = berichtigen(x.q.z, bild, klar[x.i]!, kaesten[x.i]!, eben[x.i]!.koepfe, mess, lage.flatMap((l, k) => (k !== x.i && l.system === lage[x.i]!.system ? spalten(klar[k]!, kaesten[k]!) : []))) })
+  // Noten im anderen System der Akkolade, zum Vergleich
+  const neben = (i: number) => { const k = partner(lage, i); return k < 0 ? [] : spalten(klar[k]!, kaesten[k]!) }
+  const bessern = (x: { q: { z: Zeichen[] }; i: number }) => { x.q.z = berichtigen(x.q.z, bild, klar[x.i]!, kaesten[x.i]!, eben[x.i]!.koepfe, mess, neben(x.i)) }
+  pruefen.forEach(bessern)
   // Wiederholungszeichen gelten für beide Systeme einer Akkolade: steht eines nur oben oder nur unten, ist es verlesen (Leuchtstift, dicker Strich)
   const wdh = (z: Zeichen[]) => z.some((q) => q.s.rhythm.startsWith('repeat'))
-  pruefen.forEach((x) => { const p = pruefen.filter((y) => y !== x && lage[y.i]!.system === lage[x.i]!.system); if (p.length && !p.some((y) => wdh(y.q.z))) x.q.z.forEach((q) => { if (q.s.rhythm.startsWith('repeat')) q.s.rhythm = 'barline' }) })
+  pruefen.forEach((x) => { const p = pruefen.filter((y) => y.i === partner(lage, x.i)); if (p.length && !p.some((y) => wdh(y.q.z))) x.q.z.forEach((q) => { if (q.s.rhythm.startsWith('repeat')) q.s.rhythm = 'barline' }) })
   const luecken: number[][] = []   // ergänzte Stellen: [System, x]
   pruefen.forEach((x) => { const a = abgleichen(x.q.z, klar[x.i]!, kaesten[x.i]!); a.luecken.forEach((j) => luecken.push([x.i, Math.round(a.O[j]!.x)])); mess.breven += kaesten[x.i]!.length; x.q.z = ergaenzen(x.q.z, klar[x.i]!, kaesten[x.i]!, lage[x.i]!.koepfe) })
   mess.ohneNote = luecken.length; gelesen.forEach((q) => bogenPaare(q.z))
   stimmen = await parsen()
+  // Wo viel ergänzt wurde, stand vorher zu wenig Richtiges zum Vergleichen: jetzt nochmals (übrig gebliebenes Falsches, etwa Handschrift, fällt weg)
+  const viel = pruefen.filter((x) => luecken.some((l) => l[0] === x.i)); if (viel.length) { viel.forEach(bessern); gelesen.forEach((q) => bogenPaare(q.z)); stimmen = await parsen() }
+  // Erst jetzt, mit der endgültigen Lage: Was bestätigt das Bild, was ist zu prüfen? Gründe [System, x, Grund] fürs Protokoll
+  const gruende: [number, number, string][] = []
+  pruefen.forEach((x) => beurteilen(x.q.z, bild, klar[x.i]!, kaesten[x.i]!, neben(x.i)).forEach((g) => gruende.push([x.i, ...g])))
   const xml = toXmlString(generateXml({}, stimmen, ''))
   // unsichere Noten nach ihrer Lage im Bild (so stehen sie auch im MusicXML, «imgpos»)
   const sicher: [number, number, number][] = []
   gelesen.forEach((q) => q.z.forEach((x) => { const o = x.s.imageCoordinates; if (o && x.s.rhythm.startsWith('note')) sicher.push([o[0], o[1], Math.round(x.sicher * 1000) / 1000]) }))
   uhr('noten')
-  return { xml, systeme: n, zeiten, mess, sicher, guete: gelesen.map((q) => (q.z.length ? [q.g, q.g2] : [0, 0]).map((x) => Math.round(x * 1000) / 1000)), lage, luecken, zeichen }
+  return { xml, systeme: n, zeiten, mess, sicher, guete: gelesen.map((q) => (q.z.length ? [q.g, q.g2] : [0, 0]).map((x) => Math.round(x * 1000) / 1000)), lage, luecken, zeichen, gruende }
 }
 
 self.onmessage = async (ev: MessageEvent) => {

@@ -1,13 +1,13 @@
 // ── Klassisch 7: Speichern, Öffnen, Teilen ──────────────────────────
 // Ein klassisches Stück ist eine eigene .notator-Datei (kind: 'klassisch'); Bibliothek, Drive-Ablage, Schutz fremder Stücke und
 // Teilen-Links laufen über dieselben Funktionen wie beim Choral. Das offene Choralstück bleibt dabei unberührt.
-const KL_AUTO = 'notatorKlAutosave_v1', KL_RECOVERY = 'notatorKlRecovery_v1';
+const KL_AUTO = 'notatorKlAutosave_v1';   // Notfall-Sicherung je Tab: ntRecPut/ntRecDel (2-choral/200)
 const klIsState = st => !!st && st.kind === 'klassisch' && !!st.klassisch;
 const klSig = sc => ntHash(JSON.stringify(sc));
 function klState() { const m = Object.assign({}, kl.meta, { txt: klIncipit() }); return { kind: 'klassisch', app: 'Notator', title: kl.sc.title || '', entries: [], sections: null, meta: m, klassisch: kl.sc }; }
 function klIncipit() { const p = kl.sc.parts[0]; for (let v = 0; v < kl.sc.voices.length; v++) { const t = klSung(p, v).map(x => (x.e.ly && x.e.ly[0]) || '').filter(Boolean).slice(0, 30).map(s => /-$/.test(s) ? s.slice(0, -1) : s + ' ').join('').trim(); if (t) return t.slice(0, 90); } return ''; }
 const klIsDirty = () => klHasNotes(kl.sc) && klSig(kl.sc) !== kl.base;
-function klMarkClean() { kl.base = klSig(kl.sc); try { localStorage.removeItem(KL_RECOVERY); } catch (e) {} klAutosaveNow(); }
+function klMarkClean() { kl.base = klSig(kl.sc); ntRecDel('kl'); klAutosaveNow(); }
 let _klAutoT = null;
 function klScheduleAutosave() { clearTimeout(_klAutoT); _klAutoT = setTimeout(klAutosaveNow, 500); }
 function klAutosaveNow() {
@@ -15,7 +15,7 @@ function klAutosaveNow() {
   try {
     const rec = JSON.stringify({ savedAt: Date.now(), state: klState(), libId: kl.libId, base: kl.base, tab: window._ntTab === 'klassisch' });
     sessionStorage.setItem(KL_AUTO, rec);
-    if (klIsDirty()) localStorage.setItem(KL_RECOVERY, rec); else localStorage.removeItem(KL_RECOVERY);
+    if (klIsDirty()) ntRecPut('kl', rec); else ntRecDel('kl');
   } catch (e) {}
 }
 window.addEventListener('beforeunload', e => { klAutosaveNow(); if (klIsDirty() && !window._ntReloadOk) { e.preventDefault(); e.returnValue = ''; } });
@@ -50,7 +50,7 @@ function klSave(newName) {
   const finish = base => {
     const rec = Object.assign({}, base, { updatedAt: Date.now(), state, pending: true }); if (!rec.savedAt) rec.savedAt = rec.updatedAt; if (kl.trashed && rec.driveId) rec._untrash = true;
     gregLibPut(rec).then(id => {
-      rec.id = id; kl.libId = id; kl.file = rec.title; kl.base = sig; try { localStorage.setItem('notatorKlSet', kl.sc.set); if (!klIsDirty()) localStorage.removeItem(KL_RECOVERY); } catch (e) {} klAutosaveNow(); klTitle(); done(true);
+      rec.id = id; kl.libId = id; kl.file = rec.title; kl.base = sig; try { localStorage.setItem('notatorKlSet', kl.sc.set); } catch (e) {} klAutosaveNow(); klTitle(); done(true);
       if (!gdConfigured()) { klGst('In Bibliothek gespeichert (nur lokal – Google Drive noch nicht eingerichtet): "' + rec.title + '"'); return; }
       klGst('Speichere "' + rec.title + '" in Google Drive …');
       gregLibPushToDrive(rec, true).then(() => {
@@ -72,7 +72,7 @@ function klFileMenu(btn) {
   klMenu(btn, 'kl-f-menu', [
     ['✚ Neues Stück', 'Neues Stück in moderner Notation', klNew], ['📂 Öffnen · Bibliothek …', 'Stück aus der Bibliothek, einem Drive-Ordner oder vom Gerät öffnen', () => gregLibShowModal()], ['💾 Speichern unter …', 'Unter neuem Namen speichern', klSaveUnder],
     ['🕘 Frühere Fassungen …', 'Ältere Fassungen aus Google Drive (etwa 30 Tage)', () => ntRevisionsShow()], ['🏷 Einordnen …', 'Kirchenjahr, Gattung und Tags für die Bibliothek', klEditMeta], null,
-    ['📄 Noten aus PDF oder Bild lesen …', 'Öffnet den Notenleser; das gelesene Blatt kommt danach hierher', klOmrOpen], ['📥 MusicXML öffnen …', 'Noten aus MuseScore, Sibelius, Finale usw. (.musicxml, .mxl)', klXmlFile]].concat(kl.sc.blatt ? [['📝 Liedtext vom Blatt lesen …', 'Liest den Text des zuletzt gelesenen Blatts per KI und verteilt ihn auf die Noten', klTextLesenDialog]] : [], [null,
+    ['📄 Noten aus PDF oder Bild lesen …', 'Notenleser in diesem Fenster; das gelesene Blatt kommt danach hierher', klOmrOpen], ['📥 MusicXML öffnen …', 'Noten aus MuseScore, Sibelius, Finale usw. (.musicxml, .mxl)', klXmlFile]].concat(kl.sc.blatt ? [['📝 Liedtext vom Blatt lesen …', 'Liest den Text des zuletzt gelesenen Blatts per KI und verteilt ihn auf die Noten', klTextLesenDialog]] : [], [null,
     ['↓ PDF …', '', () => ntPdfSave('kl')], ['⬇ MusicXML', 'Für andere Notenprogramme', klXmlDownload], ['🔗 Teilen …', '', () => ntShareShow('kl')], null, ['📑 Mappe …', 'Gottesdienst-Mappe: mehrere Stücke zu einem PDF', () => ntMappeShow()], ['⌨ Tastenkürzel', '', klHelp], ['🩺 Protokoll …', 'Angaben zu den letzten Leseläufen für die Fehlersuche', klLogDialog],
   ]));
 }
@@ -91,13 +91,31 @@ function klOpen() {
 }
 
 // ── Notenleser (eigene Seite, eigene Lizenz): übergibt das gelesene Blatt als MusicXML über die gemeinsame Ablage im Browser ──
-// Jede Übergabe hat eine eigene Nummer und geht an genau einen, neuen Tab (Adresse «#blatt=Nummer»). Andere offene Tabs reagieren nie
-// darauf – nicht auf «storage» hören, sonst überschreibt ein gelesenes Blatt alle offenen Stücke (Meldung Matthias 26.12.2026).
+// Jede Übergabe hat eine eigene Nummer und geht an genau einen Tab: an den, in dem der Leser eingebettet ist, sonst an einen neuen («#blatt=Nummer»).
+// Andere offene Tabs reagieren nie darauf – nicht auf «storage» hören, sonst überschreibt ein gelesenes Blatt alle offenen Stücke (Meldung Matthias 26.12.2026).
 const KL_ABLAGE = 'notatorKlBlatt_';
+// Der Notenleser läuft als eingebettete Seite im selben Tab (Wunsch Matthias 26.12.2026). Er bleibt ein eigenes Programm; ausgetauscht werden nur
+// Meldungen; das fertige Blatt steht in der Meldung selbst (localStorage kommt aus dem abgeschotteten Rahmen verzögert an). «Verkleinern» lässt ihn weiterlesen, während man in Notator arbeitet.
+const klLeser = { box: null, laeuft: false };
 function klOmrOpen() {
-  showModal('📄 Noten aus PDF oder Bild lesen', 'Der Notenleser öffnet sich in einem eigenen Tab. Dort Blatt wählen, lesen lassen und «In Notator übernehmen» drücken – das Stück öffnet sich in einem neuen Notator-Tab. Was hier und in anderen Tabs offen ist, bleibt unverändert.\n\nGelesen werden Noten, Pausen, Schlüssel und Vorzeichen; den Liedtext liest Notator danach auf Wunsch per KI. Die Notenerkennung läuft auf diesem Gerät; beim ersten Mal werden rund 100 MB geladen. Die Noten danach bitte mit dem Original vergleichen.', [
-    { label: 'Notenleser öffnen', fn: () => { closeModal(); window.open('klassisch-test/#notator', 'notator-notenleser'); } }, { label: 'Abbrechen', fn: closeModal } ]);
+  if (klLeser.box) { klLeserGross(true); return; }
+  const d = document.createElement('div'); d.id = 'kl-leser'; const bar = document.createElement('div'); bar.className = 'kl-leser-bar'; const t = document.createElement('b'); t.textContent = '📄 Noten aus PDF oder Bild lesen'; const st = document.createElement('span'); st.className = 'kl-leser-st';
+  const f = document.createElement('iframe'); f.src = 'klassisch-test/#notator'; f.title = 'Notenleser'; f.allow = 'cross-origin-isolated; screen-wake-lock';
+  bar.append(t, st, klBtn('– Verkleinern', 'Weiterlesen lassen und in Notator weiterarbeiten', () => klLeserGross(false)), klBtn('✕ Schliessen', 'Notenleser schliessen', () => klLeserZu())); d.append(bar, f);
+  const p = klBtn('📄 Notenleser', 'Notenleser wieder zeigen', () => klLeserGross(true)); p.id = 'kl-leser-pille'; p.style.display = 'none'; document.body.append(d, p);
+  Object.assign(klLeser, { box: d, f, st, p, laeuft: false }); klLeserGross(true);
 }
+function klLeserGross(an) { if (!klLeser.box) return; klLeser.box.classList.toggle('klein', !an); klLeser.p.style.display = an ? 'none' : ''; }
+function klLeserZu(ohneFrage) {
+  if (!klLeser.box || (!ohneFrage && klLeser.laeuft && !confirm('Der Notenleser liest noch. Abbrechen und schliessen?'))) return;
+  klLeser.box.remove(); klLeser.p.remove(); klLeser.box = null; klLeser.laeuft = false;
+}
+window.addEventListener('message', e => {
+  if (!klLeser.box || e.origin !== location.origin || e.source !== klLeser.f.contentWindow || !e.data) return; const m = e.data;
+  if (m.art === 'stand') { klLeser.laeuft = !!m.laeuft; const x = klTxt(m.text, 160); klLeser.st.textContent = x; klLeser.p.textContent = '📄 ' + (x || 'Notenleser'); }
+  // Nur auf den Druck im eingebetteten Leser hin, nur in diesem Tab. Übrige gelesene Seiten bleiben im verkleinerten Leser greifbar
+  if (m.art === 'blatt' && /^[a-z0-9]{6,40}$/.test(m.id || '') && typeof m.roh === 'string') klBlattAnnehmen(m.id, m.roh, () => { if (m.rest) klLeserGross(false); else klLeserZu(true); });
+});
 function klBlattLaden(raw) {
   try {
     const r = JSON.parse(raw), xs = r && (Array.isArray(r.xml) ? r.xml : [r.xml]).filter(x => typeof x === 'string'); if (!xs || !xs.length) throw new Error('keine Noten in der Übergabe');
@@ -107,13 +125,17 @@ function klBlattLaden(raw) {
 }
 function klBlattCheck() {
   const m = /[#&]blatt=([a-z0-9]{6,40})(?:&|$)/.exec(location.hash || ''); if (!m) return;
-  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} window._ntIncomingHandled = true;
-  const holen = () => { let raw = null; try { raw = localStorage.getItem(KL_ABLAGE + m[1]); if (raw) localStorage.removeItem(KL_ABLAGE + m[1]); } catch (e) {} if (raw) klBlattLaden(raw); else showModal('Notenleser', 'Dieses Blatt ist schon übernommen. Im Notenleser kannst du es nochmals übergeben.'); };
-  // Ein Tab mit einem offenen Stück nimmt nie von selbst ein Blatt an (etwa wenn die installierte App ihr bestehendes Fenster benutzt)
-  const k = klHasNotes(kl.sc), c = ntStateHasContent(gregBuildStateObject()); if (!k && !c) { holen(); return; }
-  showModal('Gelesenes Blatt', 'In diesem Tab ist bereits ein Stück offen. Es bleibt unverändert, solange du hier nichts anderes wählst.', [
-    { label: 'In neuem Tab öffnen', fn: () => { closeModal(); window.open(location.pathname + '#blatt=' + m[1], '_blank'); } },
-    { label: k ? 'Hier öffnen (ersetzt «' + (klTxt(kl.sc.title, 40) || 'Unbenanntes Stück') + '» in «Klassisch»)' : 'Hier in «Klassisch» öffnen (Choralstück bleibt)', fn: () => { closeModal(); holen(); } }, { label: 'Abbrechen', fn: closeModal } ]);
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} window._ntIncomingHandled = true; klBlattAnnehmen(m[1], null);
+}
+// roh: Blatt aus dem eingebetteten Leser, also in diesem Tab angefordert – dann genügt ein leeres «Klassisch»; sonst zählt auch ein offenes Choralstück als offen
+function klBlattAnnehmen(id, roh, fertig) {
+  const hier = roh != null, holen = async () => { let raw = roh; for (let n = 0; !raw && n < 12; n++) { if (n) await new Promise(r => setTimeout(r, 250)); try { raw = localStorage.getItem(KL_ABLAGE + id); if (raw) localStorage.removeItem(KL_ABLAGE + id); } catch (e) {} } if (fertig) fertig(); if (raw) klBlattLaden(raw); else showModal('Notenleser', 'Dieses Blatt ist schon übernommen. Im Notenleser kannst du es nochmals übergeben.'); };
+  // Ein Tab mit einem offenen Stück nimmt nie von selbst ein Blatt an
+  const k = klHasNotes(kl.sc), c = !hier && ntStateHasContent(gregBuildStateObject()); if (!k && !c) { holen(); return; }
+  if (hier) klLeserGross(false);
+  showModal('Gelesenes Blatt', 'In ' + (hier ? '«Klassisch»' : 'diesem Tab') + ' ist bereits ein Stück offen' + (k ? ': «' + (klTxt(kl.sc.title, 40) || 'Unbenanntes Stück') + '»' : '') + '. Es bleibt unverändert, solange du hier nichts anderes wählst.', [
+    { label: 'In neuem Tab öffnen', fn: () => { closeModal(); if (hier) try { localStorage.setItem(KL_ABLAGE + id, roh); } catch (e) { klGst('Kein Speicherplatz für den neuen Tab.'); return; } if (window.open(location.pathname + '#blatt=' + id, '_blank') && fertig) fertig(); } },
+    { label: k ? 'Hier öffnen (ersetzt «' + (klTxt(kl.sc.title, 40) || 'Unbenanntes Stück') + '» in «Klassisch»)' : 'Hier in «Klassisch» öffnen (Choralstück bleibt)', fn: () => { closeModal(); holen(); } }, { label: 'Abbrechen', fn: () => { closeModal(); if (hier) klLeserGross(true); } } ]);
 }
 window.addEventListener('hashchange', klBlattCheck);
 // Nicht abgeholte Übergaben aufräumen; eine noch offene ältere Fassung des Notenlesers übergibt ohne Nummer und öffnet Notator in ihrem eigenen Tab
@@ -125,19 +147,14 @@ function klBlattStart() {
   klBlattCheck();
 }
 
-// ── Start: nach dem Neuladen dort weiter, wo man war; sonst ungespeicherten Stand anbieten ──
+// ── Start: nach dem Neuladen dort weiter, wo man war (Sicherungen geschlossener Tabs bietet ntRecLeiste an) ──
+function klRecPut(r) { klLoadScore(r.state.klassisch, { meta: r.state.meta }); kl.base = r.base || null; if (r.libId != null) { kl.libId = r.libId; gregLibGet(r.libId).then(x => { if (kl.libId !== r.libId) return; if (x) kl.file = x.title; else kl.libId = null; klTitle(); }).catch(() => {}); } }
 function klStart() {
   let nav = null; try { nav = performance.getEntriesByType('navigation')[0]; } catch (e) {}
   const read = (s, k) => { try { const r = JSON.parse(s.getItem(k) || 'null'); return r && klIsState(r.state) && klHasNotes(klNorm(r.state.klassisch)) ? r : null; } catch (e) { return null; } };
-  const put = r => { klLoadScore(r.state.klassisch, { meta: r.state.meta }); kl.base = r.base || null; if (r.libId != null) { kl.libId = r.libId; gregLibGet(r.libId).then(x => { if (kl.libId !== r.libId) return; if (x) kl.file = x.title; else kl.libId = null; klTitle(); }).catch(() => {}); } };
   const re = window._klForce || (nav && (nav.type === 'reload' || nav.type === 'back_forward')), a = re ? read(sessionStorage, KL_AUTO) : null;
-  if (a) { put(a); if (a.tab && !/[#&](n|song|drive|blatt)=/.test(location.hash || '')) { window._ntIncomingHandled = true; switchTab('klassisch'); klGst('Letzter Stand automatisch wiederhergestellt.'); } }
-  else {
-    const r = read(localStorage, KL_RECOVERY); if (r && !/[#&](n|song|drive|blatt)=/.test(location.hash || '')) {
-      const bar = document.createElement('div'); bar.id = 'kl-recovery'; bar.className = 'kl-rec'; const sp = document.createElement('span'); sp.textContent = 'Nicht gespeicherter Stand in «Klassisch»: «' + (klTxt(r.state.title, 60) || 'Unbenanntes Stück') + '»'; bar.appendChild(sp);
-      bar.append(klBtn('↺ Wiederherstellen', '', () => { bar.remove(); closeModal(); window._ntIncomingHandled = true; switchTab('klassisch'); put(r); klSetMode('edit'); klGst('Nicht gespeicherten Stand wiederhergestellt – bitte speichern.'); }), klBtn('Verwerfen', '', () => { bar.remove(); try { localStorage.removeItem(KL_RECOVERY); } catch (e) {} })); document.body.appendChild(bar);
-    }
-  }
+  if (a) { klRecPut(a); if (a.tab && !/[#&](n|song|drive|blatt)=/.test(location.hash || '')) { window._ntIncomingHandled = true; switchTab('klassisch'); klGst('Letzter Stand automatisch wiederhergestellt.'); } klAutosaveNow(); }
+  if (re) ntRecVorgaenger('kl');
   klBlattStart();
 }
 ntNachLaden(klStart, 600);

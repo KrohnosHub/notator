@@ -1,4 +1,4 @@
-# Notator – Stand Build 511 (26.12.2026)
+# Notator – Stand Build 512 (26.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,13 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 512 (26.12.2026)
+- **Notenleser als Fenster in Notator** (Wunsch Matthias): «Noten aus PDF oder Bild lesen» öffnet ein Fenster im selben Tab, «Übernehmen» legt das Blatt im selben Tab ab. Verkleinern lässt weiterlesen. Ist in «Klassisch» schon ein Stück offen, wird gefragt.
+- Notenleser genauer: doppelt gelesene Akkorde (Bass bei «Feier»), falsche Vorzeichen durch Handschrift, Einklang nebeneinander, dazugeschriebene Noten. «Unsicher» richtet sich nach dem Bild statt nach der Wahrscheinlichkeit des Lesemodells: im Stück «Heute ist uns der Heiland geboren» noch 3 statt 43 Markierungen.
+- «Klassisch»: Wortabstände bei langem Text auf einer Note, keine abgeschnittenen Zeilen (überlange Takte werden geteilt), Seitenbreite am Blattrand ziehbar und je Stück gespeichert.
+- «Klassisch»: Atemzeichen, kleine und grosse Divisio (Knopf «’ ▾»), auch nach allen Satzzeichen auf einmal. Die Wiedergabe setzt nach Satzzeichen ab und hält Rezitationstöne nach der Zahl der Silben; beides einstellbar unter «Stimmen, Tempo».
+- Notfall-Sicherung je Tab (Choral, Klassisch): Nach einem Absturz werden alle nicht gespeicherten Stände geschlossener Tabs angeboten.
 
 ## Build 511 (26.12.2026)
 - **Wiedergabe der Orgel:** Lange gehaltene Töne (vor allem Bass, Tenor, Alt) verstummen nicht mehr nach 3 Sekunden. Bei mehreren Strophen klingt jede Strophe genau wie gedruckt, auch mit eigenen Akkordvorgaben (vorher wurde für die Wiedergabe neu harmonisiert).

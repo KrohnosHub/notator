@@ -42,7 +42,7 @@ function klXmlImport(text) {
           const f = list[0], z = list[list.length - 1];
           if (kids(n, 'tie').some(x => x.getAttribute('type') === 'start')) z.tie = 1;
           const no = Array.from(n.querySelectorAll('notations'));
-          no.forEach(q => { q.querySelectorAll('slur').forEach(s => { const k = id; if (s.getAttribute('type') === 'start') slurOpen[k] = true; if (s.getAttribute('type') === 'stop') slurOpen[k] = false; }); if (q.querySelector('fermata')) z.fm = 1; if (q.querySelector('breath-mark')) z.br = 1; });
+          no.forEach(q => { q.querySelectorAll('slur').forEach(s => { const k = id; if (s.getAttribute('type') === 'start') slurOpen[k] = true; if (s.getAttribute('type') === 'stop') slurOpen[k] = false; }); if (q.querySelector('fermata')) z.fm = 1; const bm = q.querySelector('breath-mark'); if (q.querySelector('caesura')) z.br = 3; else if (bm) z.br = bm.textContent.trim() === 'tick' ? 2 : 1; });
           if (slurOpen[id] && t) list.forEach(x => { if (!x.tie) x.sl = 1; });
           kids(n, 'lyric').forEach((l, k) => {
             const nr = parseInt(l.getAttribute('number'), 10), vi = nr > 0 && nr < 13 ? nr - 1 : k, tx = kids(l, 'text').map(x => x.textContent).join(' ').trim(), sy = val(l, 'syllabic', 'single'); if (!tx) return;
@@ -162,7 +162,7 @@ function klXmlExport(sc) {
               let no = (ti ? '<tied type="stop"/>' : '') + (e.tie ? '<tied type="start"/>' : '');
               if (!j) { if (t && slur[v] && !e.sl) { no += '<slur type="stop" number="1"/>'; slur[v] = false; } else if (t && e.sl && !slur[v]) { no += '<slur type="start" number="1"/>'; slur[v] = true; }
                 if (tup[i]) { no += '<tuplet type="start" bracket="no"/>'; tEnd = i + tup[i] - 1; } if (i === tEnd) no += '<tuplet type="stop"/>';
-                if (e.fm) no += '<fermata/>'; if (e.br) no += '<articulations><breath-mark/></articulations>'; }
+                if (e.fm) no += '<fermata/>'; if (e.br && e.br !== 9) no += '<articulations>' + (e.br === 3 ? '<caesura/>' : e.br === 2 ? '<breath-mark>tick</breath-mark>' : '<breath-mark/>') + '</articulations>'; }
               if (no) x += '<notations>' + no + '</notations>';
               if (!j && e.ly) e.ly.forEach((s, q) => { if (!s) return; const hy = /-$/.test(s), was = prev[v + '|' + q]; x += '<lyric number="' + (q + 1) + '" placement="' + (/o$/.test(klTextAt(sc, v, q)) ? 'above' : 'below') + '"><syllabic>' + (was ? (hy ? 'middle' : 'end') : (hy ? 'begin' : 'single')) + '</syllabic>' + (klTextIt(sc, v, q) ? '<text font-style="italic">' : '<text>') + esc(s.replace(/-+$/, '')) + '</text></lyric>'; prev[v + '|' + q] = hy; });
               x += '</note>';

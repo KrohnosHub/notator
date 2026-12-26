@@ -8,13 +8,18 @@ const UNSICHER = 0.6;            // Noten unter dieser Wahrscheinlichkeit werden
 const seiten = [];               // {id, name, holen, bild, blatt, stand, anteil, e: Ergebnis des Workers + Auswertung, fehler}
 let laeuft = false, gewaehlt = null, worker = null, warte = new Map(), info = null, speicher = 0, tk = null, t0Lauf = 0;
 
+// Eingebettet in Notator (gleicher Tab) oder eigene Seite? Dem umgebenden Notator nur Meldungen schicken, nie auf seine Seite zugreifen.
+const eingebettet = window.parent !== window;
+const melden = m => { if (eingebettet) try { window.parent.postMessage(m, location.origin); } catch (e) {} };
+if (eingebettet) document.documentElement.classList.add('eingebettet');
+
 // Mehrere Rechenkerne brauchen besondere Kopfzeilen; sw.js ergänzt sie. Danach einmal neu laden.
 (async () => {
   if (self.crossOriginIsolated || !navigator.serviceWorker) return;
   try {
-    const reg = await navigator.serviceWorker.register('sw.js', { scope: './' });
-    if (sessionStorage.getItem('kt-kerne')) return;
-    const neu = () => { if (laeuft || seiten.length) return; sessionStorage.setItem('kt-kerne', '1'); location.reload(); };
+    const reg = await navigator.serviceWorker.register('sw.js?v=2', { scope: './' });
+    if (sessionStorage.getItem('kt-kerne2')) return;
+    const neu = () => { if (laeuft || seiten.length) return; sessionStorage.setItem('kt-kerne2', '1'); location.reload(); };
     const w = reg.installing || reg.waiting || reg.active;
     if (w.state === 'activated') neu(); else w.addEventListener('statechange', () => { if (w.state === 'activated') neu(); });
   } catch (e) { /* dann eben mit einem Kern */ }
@@ -23,7 +28,7 @@ let laeuft = false, gewaehlt = null, worker = null, warte = new Map(), info = nu
 function skript(src) {
   return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => no(new Error('Programmteil nicht ladbar – Internetverbindung prüfen')); document.head.appendChild(s); });
 }
-function stand(text, anteil) { $('stand').hidden = !text; $('stand-text').textContent = text || ''; $('balken').hidden = anteil == null; $('balken').firstElementChild.style.width = (anteil || 0) * 100 + '%'; }
+function stand(text, anteil) { melden({ art: 'stand', text: text || '', laeuft: !!text }); $('stand').hidden = !text; $('stand-text').textContent = text || ''; $('balken').hidden = anteil == null; $('balken').firstElementChild.style.width = (anteil || 0) * 100 + '%'; }
 function fehler(t) { $('fehler').hidden = !t; $('fehler').textContent = t || ''; }
 const handy = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 // Aufteilung der Rechenkerne: mehrere Helfer mit wenigen Threads lesen schneller als einer mit vielen (das Lesen der Zeichen lässt sich kaum aufteilen)
@@ -314,7 +319,10 @@ async function uebergeben(liste, st) {
   st = st || $('ueb-stand'); if (uebergeben.laeuft) return; uebergeben.laeuft = true; st.hidden = false; st.textContent = 'Übergabe läuft …'; let blatt = '';
   if (liste.every(s => s.blatt && s.e.lage)) try { blatt = await blattAblegen(liste); } catch (e) { /* dann eben ohne Liedtext */ }
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10), ziel = '../#blatt=' + id;
-  try { localStorage.setItem(ABLAGE + id, JSON.stringify({ at: Date.now(), blatt, seiten: seiten.length, name: liste[0].name.replace(/\.(pdf|png|jpe?g|webp)\b/i, '').replace(/ · S\. \d+$/, ''), xml: liste.map(s => mitFarbe(s.e)) })); }
+  const roh = JSON.stringify({ at: Date.now(), blatt, seiten: seiten.length, name: liste[0].name.replace(/\.(pdf|png|jpe?g|webp)\b/i, '').replace(/ · S\. \d+$/, ''), xml: liste.map(s => mitFarbe(s.e)) });
+  // Im eingebetteten Fenster geht das Blatt mit der Meldung: Es läuft in einem eigenen Prozess, der localStorage erst verzögert abgleicht
+  if (eingebettet) { uebergeben.laeuft = false; st.textContent = 'An Notator übergeben.'; melden({ art: 'blatt', id, roh, rest: lesbar().length - liste.length }); return; }
+  try { localStorage.setItem(ABLAGE + id, roh); }
   catch (e) { uebergeben.laeuft = false; st.textContent = 'Übergabe nicht möglich (' + e.message + '). Bitte «MusicXML speichern» und in Notator unter «Datei › MusicXML öffnen» einlesen.'; return; }
   const link = t => { const a = document.createElement('a'); a.href = ziel; a.target = '_blank'; a.textContent = 'Blatt in Notator öffnen'; st.replaceChildren(t + ' ', a); };
   if (window.open(ziel, '_blank')) st.textContent = 'Notator öffnet sich in einem neuen Tab …'; else link('Der Browser hat den neuen Tab nicht zugelassen.');
@@ -344,7 +352,7 @@ function bericht() {
   $('bericht').textContent = t.filter((x, i) => x || i > 4).join('\n'); $('bericht-box').hidden = false;
 }
 function protokollAblegen(sekunden) {
-  const e = { at: Date.now(), art: 'lesen', geraet: geraet(), info, sekunden, seiten: seiten.filter(s => !s.alt).map(s => { const m = s.e || {}; return { name: s.name, stand: s.stand, fehler: s.fehler || m.fehler, fassung: m.fassung, sekunden: s.sekunden, zeiten: m.zeiten, mess: m.mess, systeme: m.systeme, guete: m.guete, noten: zahl(m), unsicher: m.versch && m.versch.size, xml: m.roh, sicher: m.sicher, lage: m.lage, ergaenzt: m.luecken, zeichen: m.zeichen, rechnen: m.sekunden, verdeckt: s.verdeckt }; }) };
+  const e = { at: Date.now(), art: 'lesen', geraet: geraet(), info, sekunden, seiten: seiten.filter(s => !s.alt).map(s => { const m = s.e || {}; return { name: s.name, stand: s.stand, fehler: s.fehler || m.fehler, fassung: m.fassung, sekunden: s.sekunden, zeiten: m.zeiten, mess: m.mess, systeme: m.systeme, guete: m.guete, noten: zahl(m), unsicher: m.versch && m.versch.size, xml: m.roh, sicher: m.sicher, lage: m.lage, ergaenzt: m.luecken, zeichen: m.zeichen, gruende: m.gruende, rechnen: m.sekunden, verdeckt: s.verdeckt }; }) };
   const r = indexedDB.open('notator-klassisch-blatt', 1); r.onupgradeneeded = () => r.result.createObjectStore('blatt');
   r.onsuccess = () => { const d = r.result, o = d.transaction('blatt', 'readwrite').objectStore('blatt'), q = o.get('leser-log'); q.onsuccess = () => { const l = ((q.result || {}).l || []).slice(-2); l.push(e); o.put({ at: Date.now(), l }, 'leser-log'); }; o.transaction.oncomplete = () => { d.close(); try { localStorage.setItem('notatorKlLeserLog', String(e.at)); } catch (x) {} }; };
 }

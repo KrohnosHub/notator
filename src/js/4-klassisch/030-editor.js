@@ -221,6 +221,12 @@ function klStaffWidth() {
   if (klMob()) return Math.max(260, ((w && w.clientWidth) || 360) - 12) / ((kl.mode === 'edit' ? 1.3 : 1) * vs) - 20;
   return kl.sc.size;
 }
+// Seitenbreite wie bei Choral und Orgel: am Blattrand ziehen, Doppelklick = A4. Gespeichert je Stück (size = Zeilenbreite), gilt auch fürs PDF
+const KL_PAPER_A4 = 784, KL_PAPER_RAND = 44;
+const klPaperW = () => kl.sc.size + KL_PAPER_RAND;
+function klPaperSet(w) { const n = Math.max(360, Math.min(1700, Math.round(w - KL_PAPER_RAND))); if (n === kl.sc.size) return; klPush(); kl.sc.size = n; klChanged(); }
+const klPaperLive = w => { const h = document.getElementById('kl-score'); if (h) h.style.width = Math.round((w - 24) * ntViewScale('kl') + 24) + 'px'; };
+const klPapier = () => ({ getW: klPaperW, vs: () => ntViewScale('kl'), a4: KL_PAPER_A4, live: klPaperLive, commit: klPaperSet, reset: () => { klPaperSet(KL_PAPER_A4); klGst('Seitenbreite: A4'); } });
 function klRender() {
   if (window._ntTab !== 'klassisch') return;
   const host = document.getElementById('kl-score'); if (!host) return;
@@ -233,9 +239,10 @@ function klRender() {
     host.querySelectorAll('svg').forEach(sv => {
       const w = parseFloat(sv.getAttribute('width')) || W + 20, h = parseFloat(sv.getAttribute('height')) || 100;
       if (!sv.getAttribute('viewBox')) sv.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
-      sv.style.width = Math.round(w * vs) + 'px'; sv.style.height = Math.round(h * vs) + 'px'; sv.style.display = 'block';
+      const f = vs * Math.min(1, (W + 20) / w);   // ist eine Zeile trotz allem breiter als das Blatt, wird sie verkleinert statt abgeschnitten
+      sv.style.width = Math.round(w * f) + 'px'; sv.style.height = Math.round(h * f) + 'px'; sv.style.display = 'block';
     });
-    host.style.width = klMob() ? '' : Math.round((W + 20) * vs + 24) + 'px';
+    host.style.width = klMob() ? '' : Math.round((W + 20) * vs + 24) + 'px'; document.body.classList.toggle('nt-paper', ntPaperOn()); if (ntPaperOn()) ntPaperHandles(host, klPapier());
     wrap.scrollTop = st; wrap.scrollLeft = sl;
     klOverlay(); klStatus();
   });
@@ -245,16 +252,17 @@ function klEvGeo(p, v, m, i) { const g = kl.geo.find(x => x.pi === p); if (!g) r
 // Stelle (m, i) der Stimme v im Bild: { g, L, S, x }
 function klPosGeo(p, v, m, i) {
   const g = kl.geo.find(x => x.pi === p); if (!g) return null;
-  const L = g.lines.find(l => m >= l.a && m <= l.b) || (m > (g.lines[g.lines.length - 1] || {}).b ? g.lines[g.lines.length - 1] : null); if (!L) return null;
+  const P = kl.sc.parts[p], mv = P.ms[m] ? P.ms[m].v[v] : [], t = klSum(mv.slice(0, i));
+  const L = klLineAt(g, m, i >= mv.length && t ? t - 0.02 : t) || g.lines.find(l => m >= l.a && m <= l.b) || (m > (g.lines[g.lines.length - 1] || {}).b ? g.lines[g.lines.length - 1] : null); if (!L) return null;
   const S = L.staffs[kl.sc.voices[v].st]; if (!S) return null;
   const evs = L.evs.filter(e => e.v === v && e.m === m).sort((a, b) => a.i - b.i), bar = k => { const b = L.bars.find(q => q.m === k); return b ? b.x : null; };
   const left = m > L.a && bar(m - 1) != null ? bar(m - 1) : L.x0, right = bar(m) != null ? bar(m) : L.x1;
   if (m > L.b) return { g, L, S, x: L.x1 - 6 };
   // gleiche Zeit in einer anderen Stimme: dort steht die neue Note
-  const P = kl.sc.parts[p], t = P.ms[m] ? klSum(P.ms[m].v[v].slice(0, i)) : 0;
-  if (i >= evs.length) for (const o of L.evs) { if (o.m !== m || o.v === v) continue; if (Math.abs(klSum(P.ms[m].v[o.v].slice(0, o.i)) - t) < 0.01) return { g, L, S, x: o.cx, left, right }; }
+  if (i >= mv.length) for (const o of L.evs) { if (o.m !== m || o.v === v) continue; if (Math.abs(klSum(P.ms[m].v[o.v].slice(0, o.i)) - t) < 0.01) return { g, L, S, x: o.cx, left, right }; }
   let x;
-  if (!evs.length) x = left + 16; else if (i <= 0) x = Math.max(left + 3, evs[0].x - 9); else if (i >= evs.length) x = Math.min(right - 6, evs[evs.length - 1].x2 + 16); else x = (evs[i - 1].x2 + evs[i].x) / 2;
+  const vor = evs.filter(e => e.i < i).pop(), nach = evs.find(e => e.i >= i);
+  if (!evs.length) x = left + 16; else if (!vor) x = Math.max(left + 3, nach.x - 9); else if (!nach) x = Math.min(right - 6, vor.x2 + 16); else x = (vor.x2 + nach.x) / 2;
   return { g, L, S, x, left, right };
 }
 const klSvg = (tag, at, parent) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.keys(at).forEach(k => n.setAttribute(k, at[k])); n.setAttribute('class', 'kl-ov ' + (at.class || '')); if (parent) parent.appendChild(n); return n; };
@@ -283,7 +291,7 @@ function klOverlay() {
       const r = klSvg('rect', { x: q.left + 2, y: S.top - 3, width: Math.max(8, q.right - q.left - 4), height: S.bot - S.top + 6, fill: '#e0702022', stroke: '#e07020', 'stroke-width': 1, 'stroke-dasharray': '4 3' }); g.svg.insertBefore(r, g.svg.firstChild);
       klSvg('title', {}, r).textContent = klVName(c.v) + ', Takt ' + (c.m + 1) + ': ' + klFrac(c.sum) + ' statt ' + klFrac(c.cap);
     });
-    g.lines.forEach(L => { const ms = p.ms[L.b]; if (ms && ms.br && L.staffs[0]) { const t = klSvg('text', { x: L.x1 - 2, y: L.staffs[0].top - 6, 'text-anchor': 'end', 'font-size': 11, fill: '#7a8a6a' }, g.svg); t.textContent = '⏎'; } });
+    g.lines.forEach(L => { const ms = p.ms[L.b]; if (ms && ms.br && L.t1 == null && L.staffs[0]) { const t = klSvg('text', { x: L.x1 - 2, y: L.staffs[0].top - 6, 'text-anchor': 'end', 'font-size': 11, fill: '#7a8a6a' }, g.svg); t.textContent = '⏎'; } });
   });
 }
 function klStatus() {
@@ -339,9 +347,11 @@ function klPlan(h) {
   const col = evs.find(e => h.x >= e.x - 1.5 && h.x <= e.x2 + 1.5);
   if (col) return { v, change: col, x: col.cx, step: h.step };
   let i = 0; while (i < evs.length && evs[i].cx < h.x) i++;
-  let m = h.m; const p = kl.sc.parts[h.pi];
+  let m = h.m; const p = kl.sc.parts[h.pi], mv = p.ms[m] ? p.ms[m].v[v] : [];
+  // Zeile mit nur einem Teil des Takts: Nummer im Takt, nicht in der Zeile
+  if (evs.length) i = i < evs.length ? evs[i].i : evs[evs.length - 1].i + 1; else if (h.L.t0 && m === h.L.a) { i = 0; while (i < mv.length && klSum(mv.slice(0, i)) < h.L.t0 - 0.01) i++; }
   // Ende eines vollen Takts angeklickt → nächster Takt, wenn dort noch nichts steht
-  if (p.mt && i >= evs.length && p.ms[m] && evs.length && klSum(p.ms[m].v[v]) >= klCap(p, m) - 0.01 && (!p.ms[m + 1] || !p.ms[m + 1].v[v].length)) { m++; i = 0; }
+  if (p.mt && i >= mv.length && p.ms[m] && evs.length && klSum(p.ms[m].v[v]) >= klCap(p, m) - 0.01 && (!p.ms[m + 1] || !p.ms[m + 1].v[v].length)) { m++; i = 0; }
   const q = klPosGeo(h.pi, v, m, i);
   return { v, place: { p: h.pi, m, i }, x: q && q.L === h.L ? q.x : h.x, step: h.step };
 }
@@ -425,7 +435,7 @@ function klInitPointer() {
   // Note mit der Maus auf eine andere Tonhöhe ziehen
   host.addEventListener('pointerdown', ev => {
     kl._drag = null; if (kl.mode !== 'edit' || ev.pointerType === 'touch' || ev.button || (ntPlay && ntPlay.pick)) return;
-    const sy = klSylHit(ev); if (sy) { const g = kl.geo.find(x => x.svg === sy.closest('svg')), L = g && g.lines.find(l => +sy.dataset.m >= l.a && +sy.dataset.m <= l.b); if (L) kl._drag = { tx: 1, g, L, v: +sy.dataset.v, k: +sy.dataset.k, y0: ev.clientY }; return; }
+    const sy = klSylHit(ev); if (sy) { const g = kl.geo.find(x => x.svg === sy.closest('svg')), L = g && g.lines.find(l => l.wrap && l.wrap.contains(sy)); if (L) kl._drag = { tx: 1, g, L, v: +sy.dataset.v, k: +sy.dataset.k, y0: ev.clientY }; return; }
     const h = klHit(ev); if (!h || !h.note || !h.note.heads.length) return;
     const e = kl.sc.parts[h.pi].ms[h.note.m].v[h.note.v][h.note.i]; if (!e || !e.p) return;
     const S = h.L.staffs[kl.sc.voices[h.note.v].st];
