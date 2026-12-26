@@ -518,7 +518,7 @@ function clGabcToAbc(gabcList, opts) {
         // Viertel (mind. 2 Achtel) – das Tenuto-Zeichen allein war unter
         // Balken/Bogen kaum sichtbar (Nutzerwunsch 2026-10-14).
         const lng = (e.ten || e.preQuil) && !e.liq && e.dur < 2;
-        cur.notes.push({ pitch, oD: e.D, dur: lng ? 2 : e.dur, ten: e.ten, liq: e.liq, pq: !!e.preQuil, lng });
+        cur.notes.push({ pitch, oD: e.D, dur: lng ? 2 : e.dur, ten: e.ten, liq: e.liq, pq: !!e.preQuil, lng, src: e.src, srcN: e.srcN });
       } else if (e.k === 'bar') {
         flush();
         // Notenloser Text vor dem Strich (z.B. «℟. Roráte.»): bleibt an seiner
@@ -762,7 +762,7 @@ function clGabcToAbc(gabcList, opts) {
     const right = (hdr && hdr.right != null) ? hdr.right : autoRight;
     secInfo.autoLeft = autoLeft; secInfo.autoRight = autoRight;
     head += clAbcSideLines(left, right);
-    models.push({ title, subtitle, left, right, sigFifths, accomp: !!opts.accomp, pedal: !!(opts.accomp && opts.pedal), lines, segs });
+    models.push({ li: si, title, subtitle, left, right, sigFifths, accomp: !!opts.accomp, pedal: !!(opts.accomp && opts.pedal), lines, segs });
     head += 'M:none\nL:1/8\n%%stretchlast false\n';   // Build 480: letzte Zeile eines Abschnitts nie strecken (abcjs streckt sonst ab 66 % Füllung)
     if (opts.accomp) head += clAbcScoreHeader(!!opts.pedal);
     head += 'K:' + abcKey + ' clef=treble\n';

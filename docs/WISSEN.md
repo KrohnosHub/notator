@@ -609,6 +609,9 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   Akkordwechsel (`teile({})`), dann mit – jeder Abschnitt ohne eigene Akkordwahl ist auf seinen Akkord aus dem ersten Durchgang festgelegt (`seg.pin`). Ausweichen dürfen nur Lage (+5), Stimmen (+1.5/2.5) und ein Vorhalt/Septakkord zum Dreiklang auf demselben Grundton (+2). Der Satz ohne Vorgaben ist unverändert.
   Neue Regeln für die Automatik wirken damit weiterhin auch in Stücken mit Vorgaben. Test: jede mögliche Einzelvorgabe in allen Testfällen (`tests/begleitsatz.test.js`).
 
+- **«jvv» und Mitlesen im Choral (Build 506, 26.12.2026, Meldung Matthias, Dies sanctificatus):** exsurge liest «jvv»/«jsss» als zwei/drei Noten, `clParseGabc` las nur eine – falsche Dauer in Orgelfassung und Wiedergabe; «jvjv» war richtig, deshalb fiel es im Nachbau nicht auf (immer die GregoBase-Schreibweise prüfen).
+  Mitlesen: `ev.src/srcN` = Nummer der gedruckten Note(n); im Bild zeichnet exsurge je Note genau ein `<use>` (`ntChoralNoteEls`; beim Porrectus ist das zweite `#None`). An allen 64 Stücken des Testsets stimmt die Anzahl; weicht sie ab, wird nichts markiert. Der Klang selbst ist nur mit Attrappen geprüft.
+
 - **Schutz fremder Stücke (Build 488, 23.12.2026):** `src/js/2-choral/232-eigene-ablage.js`. Massgebend ist der Eigentümer (`ownedByMe`), nicht die
   Schreibberechtigung – ein Mitleser mit Schreibfreigabe hätte sonst Originale ersetzt. Fehlt `ownedByMe` (z. B. geteilte Ablagen), gilt die Datei als
   fremd. Das Konto kommt je Token aus `about`, nicht aus dem Hinweis im localStorage (der kann noch das vorige Konto nennen). Uploads desselben

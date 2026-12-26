@@ -57,7 +57,7 @@ const CL_MARK_ONLY_RE = /^\s*(?:(?:[VR]\s*\/|[℣℟])\.?|i{1,3}j\.|Ps\.|Ant\.|\
 const CL_VR_RE = /^\s*(?:[VR]\s*\/|[℣℟])/;
 function clParseGabc(gabc, popts) {
   const flatToBar = !!(popts && popts.flatToBar); // ♭ gilt bis zum nächsten Trennstrich statt bis Wortende
-  const out = { title: '', subtitle: '', annotation: '', mode: '', events: [] };
+  const out = { title: '', subtitle: '', annotation: '', mode: '', events: [], rawNotes: 0 };   // rawNotes: gedruckte Noten; ev.src/srcN = welche davon (Mitlesen im Choral)
   let body = gabc;
   const hdrSplit = gabc.match(/^([\s\S]*?)\n?%%\s*\n?([\s\S]*)$/);
   if (hdrSplit && /:/.test(hdrSplit[1])) {
@@ -180,7 +180,7 @@ function clParseGabc(gabc, popts) {
         // Note mit Modifikatoren
         const D = DofLetter(c);
         let j = i + 1;
-        let mora = 0, ten = false, liq = false, quil = false, strophaLike = false;
+        let mora = 0, ten = false, liq = false, quil = false, sv = 0;   // sv: «jvv» / «jss» = zwei Noten auf derselben Höhe, «jsss» drei (GregoBase, Build 506)
         while (j < n.length) {
           const d = n[j];
           if (d === '.') { mora++; j++; }
@@ -188,17 +188,17 @@ function clParseGabc(gabc, popts) {
           else if (d === "'") { j++; while (/[01]/.test(n[j] || '')) j++; }
           else if (d === '~' || d === '<' || d === '>') { liq = true; j++; }
           else if (d === 'w' || d === 'W') { quil = true; j++; }
-          else if (d === 's' || d === 'v' || d === 'V') { strophaLike = true; j++; }
+          else if (d === 's' || d === 'v' || d === 'V') { sv++; j++; }
           else if (/[oOrRq=@\-]/.test(d)) { j++; while (/[0-9]/.test(n[j] || '')) j++; }
           else if (/[0-9]/.test(d)) { j++; }
           else if (d === '[') { const e = n.indexOf(']', j); j = e < 0 ? n.length : e + 1; }
           else break;
         }
         i = j;
-        const alt = altFor(D);
+        const alt = altFor(D), rep = Math.max(1, sv), src = out.rawNotes; out.rawNotes += rep;
         // Tonwiederholung ohne Trennung -> verschmelzen (Stropha, Pressus, Bivirga)
         if (prevInGroup && !sepSinceLast && prevInGroup.D === D && prevInGroup.alt === alt && !prevInGroup.liq) {
-          prevInGroup.dur += 1 + mora;
+          prevInGroup.dur += rep + mora; prevInGroup.srcN += rep;
           if (ten) prevInGroup.ten = true;
           if (liq) prevInGroup.liq = true;
           sepSinceLast = false;
@@ -210,7 +210,7 @@ function clParseGabc(gabc, popts) {
           const pv = out.events[out.events.length - 1];
           if (pv && pv.k === 'note') { pv.ten = true; pv.preQuil = true; }
         }
-        const ev = { k: 'note', D, alt, dur: 1 + mora, ten, liq };
+        const ev = { k: 'note', D, alt, dur: rep + mora, ten, liq, src, srcN: rep };
         startSyllableIfNeeded(ev);
         out.events.push(ev);
         prevInGroup = ev; lastNoteEv = ev; hadNote = true;

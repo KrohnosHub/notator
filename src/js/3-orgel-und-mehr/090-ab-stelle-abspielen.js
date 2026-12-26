@@ -28,7 +28,8 @@ function ntPlayFromChoralEntry(idx) {
   let clef = gregClefVal, clefRaw = gregClefRaw || '';
   for (let k = 0; k < idx; k++) { const e = gregEntries[k]; const m = e && e.type === 'raw' && /^\(([cf]b?[1-5](?:@[cf]b?[1-5])?)\)$/.exec(e.gabc || ''); if (m) { clef = m[1]; clefRaw = ''; } }
   const body = gregEntriesToBody(gregEntries.slice(idx), clef, clefRaw);
-  let list = [{ gabc: body }];
+  const nRaw = g => clParseGabc(g).rawNotes;
+  let list = [{ gabc: body, si: gregActiveIdx, off: nRaw(gregBuildGABC()) - nRaw(body) }];   // off: Noten vor der Stelle (Mitlesen)
   if (window._gregMultiSection && gregSections.length > 1 && !(ntPlay.sec >= 0 && ntPlay.sec === gregActiveIdx)) {
     const all = clCollectGabc();
     list = list.concat(all.slice(gregActiveIdx + 1));
@@ -150,18 +151,54 @@ function ntPlayToggle(source, from) {
       }
     } else {
       let list = from && from.list ? from.list : clCollectGabc();
-      list = list.map(x => Object.assign({}, x, { gabc: ntVerseExpandGabc(x.gabc, 'full') }));
+      list = list.map(x => Object.assign({}, x, { gabc: ntVerseExpandGabc(x.gabc, 'full'), g0: x.gabc }));
       if (!from && ntPlay.sec >= 0 && ntPlaySecCount() > 1) list = list[ntPlay.sec] ? [list[ntPlay.sec]] : [];
       if (!clHasNotes(list)) { gregGst('Keine Noten zum Abspielen.'); ntPlayStop(); return; }
       const r = clGabcToAbc(list, { targetPc: null, octave: 0, accomp: false, charsPerLine: 400, playRests: true, flatToBar: (typeof clState === 'undefined' || clState.flatToBar !== false) });
-      r.abc.split(/(?=^X:)/m).filter(x => x.trim()).forEach(part => {
+      r.abc.split(/(?=^X:)/m).filter(x => x.trim()).forEach((part, k) => {
         const objs = ABCJS.renderAbc('*', ntSoftenAbc(part));
-        if (objs && objs[0]) tunes.push({ obj: objs[0], highlight: false });
+        if (objs && objs[0]) tunes.push({ obj: objs[0], highlight: true, scroll: 'greg-canvas-wrap', els: ntChoralFollow(objs[0], r.models[k], list) });
       });
     }
     if (!tunes.length) { gregGst('Keine Noten zum Abspielen.'); ntPlayStop(); return; }
     ntPlayRun(tunes, 0, token);
   });
+}
+
+// Mitlesen im Choral (Build 506, Wunsch Matthias): gespielte Note → Notenköpfe im Choralbild. Jede Melodienote kennt ihre gedruckten Noten
+// (src/srcN aus clParseGabc); im Bild zeichnet exsurge je Note genau ein <use>. Gesucht wird erst beim Spielen, damit ein Neuzeichnen
+// (Zoom, Bearbeiten) nicht stört. Stimmt die Anzahl nicht überein, wird nichts markiert statt der falschen Note.
+const NT_KEINE_NOTE = /^#(Mora|Flat|Natural|Sharp|.*Clef.*|.*Custos.*|.*Ictus.*|.*Episema.*|.*Brace.*|.*Accent.*|Virgula)$/i;
+function ntChoralNoteEls(si) {
+  const multi = window._gregMultiSection && gregSections.length > 1;
+  const box = multi ? gregSections[si] && document.getElementById('greg-secbox-' + gregSections[si].id) : document.getElementById('greg-svg-wrap');
+  const out = [];
+  if (box) box.querySelectorAll('.chantLine .ChantNotationElement').forEach(g => {
+    if (/Clef|Custos|Accidental|Bar\b/.test(g.getAttribute('class') || '')) return;
+    let vor = '';
+    g.querySelectorAll('use').forEach(u => {
+      const h = u.getAttribute('xlink:href') || u.getAttribute('href') || '';
+      if (!NT_KEINE_NOTE.test(h) && (h !== '#None' || /^#Porrectus\d/.test(vor))) out.push(u);   // leeres Zeichen: 2. Note des Porrectus, sonst Text ohne Noten
+      vor = h;
+    });
+  });
+  return out;
+}
+function ntChoralFollow(obj, model, list) {
+  const it = model && list[model.li]; if (!it) return null;
+  const mel = ntPlayMelody(obj), notes = [].concat(...model.lines.map(ln => [].concat(...ln.filter(u => u.kind === 'syl').map(u => u.notes))));
+  if (!mel.length || mel.length !== notes.length) return null;
+  // Strophen untereinander: ausgeschriebene Wiederholungen auf die eine gedruckte Zeile zurückrechnen
+  const raw = g => clParseGabc(g).rawNotes, n0 = raw(it.g0), reps = ntVerseReps(it.g0), off = it.off || 0;
+  let back = k => k;
+  if (reps > 1) { const s0 = raw(ntVerseExpandGabc(it.g0, 'prefix')), L = (raw(it.gabc) - n0) / (reps - 1); back = k => k < s0 ? k : k < s0 + reps * L ? s0 + (k - s0) % L : k - (reps - 1) * L; }
+  const m = new Map(); mel.forEach((el, k) => m.set(el.startChar, notes[k]));
+  return c => {
+    const nt = m.get(c); if (!nt) return [];
+    const all = ntChoralNoteEls(it.si || 0); if (all.length !== n0 + off) return [];
+    const res = []; for (let q = 0; q < nt.srcN; q++) { let i = off + back(nt.src + q); res.push(all[i]); if (/#None$/.test(all[i].getAttribute('xlink:href') || '') && i) res.push(all[i - 1]); }   // Porrectus: zwei Noten in einem Zeichen
+    return res;
+  };
 }
 
 // Ordnet die Noten einer Abspiel-Fassung (mit zusätzlichen Pausen) den
@@ -279,7 +316,10 @@ function ntPlayTone(notes) {
 function ntPlayFollow(id) {
   const w = document.getElementById(id), el = w && w.querySelector('.nt-playing'); if (!el) return;
   const r = el.getBoundingClientRect(), b = w.getBoundingClientRect();
-  if (r.top < b.top + 20 || r.bottom > b.bottom - Math.min(150, b.height / 3)) w.scrollTo({ top: w.scrollTop + r.top - b.top - 90, behavior: 'smooth' });
+  if (r.top < b.top + 20 || r.bottom > b.bottom - Math.min(150, b.height / 3)) {
+    if (Date.now() - (w._ntScroll || 0) < 500) return;   // laufendes sanftes Scrollen nicht bei jeder Note neu beginnen
+    w._ntScroll = Date.now(); w.scrollTo({ top: w.scrollTop + r.top - b.top - 90, behavior: 'smooth' });
+  }
 }
 function ntPlayRun(tunes, i, token) {
   if (token !== ntPlay.token) return;
@@ -310,11 +350,17 @@ function ntPlayRun(tunes, i, token) {
       } catch (e) {}
       if (startSec > 0) synth.seek(startSec, 'seconds');
     }
-    if (tunes[i].highlight) {
+    if (tunes[i].highlight && tunes[i].els !== null) {
       ntPlay.timer = new ABCJS.TimingCallbacks(tunes[i].obj, {
         qpm,
         eventCallback: ev => {
           if (!ev) { ntClearHighlight(); return; }
+          if (tunes[i].els) {
+            const els = [].concat(...(ev.startCharArray || [ev.startChar]).map(c => tunes[i].els(c)));
+            if (!els.length && ev.type !== 'end') return;   // gehaltene Pause: Markierung stehen lassen
+            ntClearHighlight(); els.forEach(el => el.classList.add('nt-playing')); ntPlayFollow(tunes[i].scroll);
+            return;
+          }
           if (tunes[i].map) {
             const els = [];
             (ev.startCharArray || [ev.startChar]).forEach(c => (tunes[i].map.get(c) || []).forEach(el => els.push(el)));
