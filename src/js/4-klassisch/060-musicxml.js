@@ -209,12 +209,14 @@ function klSeitenVereinen(L) {
   if (!r.voices) { r.voices = []; [0, 1].forEach(k => { const v = [].concat(...L.map(q => q.voices.filter((_, i) => st(q)[i] === k))); for (let i = 0; i < n[k]; i++) r.voices.push({ n: 'Stimme ' + (r.voices.length + 1), k: String(r.voices.length + 1), st: k, clef: (v[0] || {}).clef || (k ? 'bass' : 'treble'), stem: n[k] < 2 ? 'auto' : i ? 'down' : 'up' }); }); }
   L.forEach(q => {
     const s = st(q), ziel = q.voices.map((_, v) => { const k = s.slice(0, v).filter(x => x === s[v]).length, o = r.voices.map((x, i) => i).filter(i => r.voices[i].st === s[v]); return o[Math.min(k + (s[v] ? Math.max(0, o.length - s.filter(x => x === 1).length) : 0), o.length - 1)]; });   // unten zuerst der Bass
-    q.parts.forEach(p => r.parts.push(Object.assign({}, p, { ms: p.ms.map(m => { const v = r.voices.map(() => []); m.v.forEach((e, i) => { if (!v[ziel[i]].length) v[ziel[i]] = e; }); return Object.assign({}, m, { v }); }) })));
+    q.parts.forEach((p, k) => { r.parts.push(Object.assign({}, p, { ms: p.ms.map(m => { const v = r.voices.map(() => []); m.v.forEach((e, i) => { if (!v[ziel[i]].length) v[ziel[i]] = e; }); return Object.assign({}, m, { v }); }) }));
+      // Seitenwechsel ist kein neuer Abschnitt: gleiche Tonart und Taktart → läuft weiter
+      const i = r.parts.length - 2; if (!k && i >= 0 && !p.t && klPartFits(r.parts[i], r.parts[i + 1])) klPartGlue(r.parts, i); });
   });
   return r;
 }
 const klKoepfe = sc => sc.parts.reduce((a, p) => a + p.ms.reduce((b, m) => b + m.v.reduce((c, v) => c + v.reduce((d, e) => d + (e.p ? e.p.length : 0), 0), 0), 0), 0);
-// text: eine Datei oder mehrere Seiten (weitere Seiten werden als Abschnitte angehängt)
+// text: eine Datei oder mehrere Seiten (weitere Seiten werden angehängt; bei gleicher Tonart und Taktart laufen sie im selben Abschnitt weiter)
 function klImportXmlText(text, name, read, blatt) {
   let r; const log = [];
   try {

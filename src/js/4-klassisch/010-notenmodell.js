@@ -80,6 +80,16 @@ function klSplitLen(len) {
   return out;
 }
 
+// Unsichtbare Pausen kürzer als ein Achtel sind Reste einer Lesung: Sie rücken eine Stimme gegen die andern, und niemand sieht warum. Weg damit, wenn eine
+// andere Stimme dort ohne Pause weitergeht und an ihrem Ende nichts beginnt (nur ohne Taktart, sonst gingen die Takte nicht mehr auf)
+function klRestReste(ms) {
+  for (let n = 0; n < 50; n++) {
+    const S = ms.v.map(l => { let t = 0; return l.map(e => { const a = t; t += klLen(e); return { a, e, l: klLen(e), x: e.r && e.hid }; }); });
+    const r = [].concat(...S).find(q => q.x && q.l < 24 && (() => { const o = S.filter(l => !l.some(y => y.x && Math.abs(y.a - q.a) < 0.01 && Math.abs(y.l - q.l) < 0.01)); return o.some(l => l.some(y => !y.x && Math.abs(y.a - q.a) < 0.01)) && !o.some(l => l.some(y => Math.abs(y.a - q.a - q.l) < 0.01)); })());
+    if (!r) return; const weg = new Set([].concat(...S).filter(q => q.x && Math.abs(q.a - r.a) < 0.01 && Math.abs(q.l - r.l) < 0.01).map(q => q.e)); ms.v = ms.v.map(l => l.filter(e => !weg.has(e)));
+  }
+}
+
 // ── Prüfen/Bereinigen: Dateien aus Links, Drive oder MusicXML sind fremde Daten – nur bekannte Felder, nur erwartete Typen ──
 const klTxt = (x, max, nl) => (typeof x === 'string' || typeof x === 'number' ? String(x) : '').replace(nl ? /[\u0000-\u0009\u000b-\u001f]/g : /[\u0000-\u001f]+/g, ' ').slice(0, max || 300);
 const klInt = (x, lo, hi, def) => { const n = Math.round(+x); return isFinite(n) && n >= lo && n <= hi ? n : def; };
@@ -125,6 +135,7 @@ function klNorm(x) {
       if (m.br) o.br = 1; if (m.rs) o.rs = 1;
       return o;
     });
+    if (!q.mt) q.ms.forEach(klRestReste);
     if (!q.ms.length) q.ms = [klMeasure(nv)];
     if (p.tq && typeof p.tq === 'object') { const tq = {}; for (let i = 0; i < nv; i++) if (Array.isArray(p.tq[i])) tq[i] = p.tq[i].slice(0, 12).map(a => Array.isArray(a) ? a.slice(0, 2000).map(s => klTxt(s, 240)) : []); if (Object.keys(tq).length) q.tq = tq; }
     return q;

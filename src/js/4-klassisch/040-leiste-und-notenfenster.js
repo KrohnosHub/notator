@@ -64,15 +64,18 @@ function klMenu(btn, id, items) {
   const close = e => { if (!d.contains(e.target) && !btn.contains(e.target)) { d.remove(); document.removeEventListener('pointerdown', close, true); } };
   setTimeout(() => document.addEventListener('pointerdown', close, true), 0);
 }
-function klMeasureMenu(btn) {
-  const { p, m } = klCurM(), ms = p.ms[m];
-  klMenu(btn, 'kl-m-menu', [
+// at = { p, m }: Strich nach diesem Takt angeklickt; sonst gilt die gewählte Note bzw. die Einfügemarke
+function klMeasureMenu(btn, at) {
+  kl._bm = at || null; const { p, m } = klCurM(); kl._bm = null; const ms = p.ms[m], pi = kl.sc.parts.indexOf(p), z = pi + 1 < kl.sc.parts.length && m === p.ms.length - 1, L = [];
+  if (z) { L.push(['⇥ Mit Abschnitt ' + (pi + 2) + ' verbinden', 'Kein neuer Zeilenanfang mehr; gleiche Tonart und Taktart nötig', () => klPartJoin(pi)]); if (kl.sc.parts.length > 2) L.push(['⇥ Alle Abschnitte verbinden', 'Das Stück läuft durch, z. B. nach dem Einlesen mehrerer Seiten', () => klPartJoin(0, true)]); L.push(null); }
+  else if (!p.mt && p.ms[m + 1]) L.push(['✕ Strich nach Takt ' + (m + 1) + ' entfernen', 'Der Takt läuft in den nächsten hinein', klBarRemove], null);
+  klMenu(btn, 'kl-m-menu', L.concat([
     ['|]  Schlussstrich nach Takt ' + (m + 1), '', () => klBar('|]')], [(ms.rs ? '✓ ' : '') + '|:  Wiederholung beginnt hier', '', klRepeatStart], [':|  Wiederholung bis hier', '', () => klBar(':|')],
     ['Unsichtbarer Strich', 'Kein sichtbarer Strich, aber mögliche Umbruchstelle', () => klBar('inv')], ['Strich wieder normal', '', () => klBar('|')], null,
     [(ms.br ? '✓ ' : '') + '⏎ Zeilenumbruch nach Takt ' + (m + 1), '', klLineBreak], null,
     ['Takt davor einfügen', '', () => klMeasureIns(false)], ['Takt danach einfügen', '', () => klMeasureIns(true)], ['Takt ' + (m + 1) + ' löschen (alle Stimmen)', '', klMeasureDel], null,
     ['Takte ab hier neu einteilen', 'Verteilt alle Noten ab diesem Takt neu nach der Taktart; Noten über dem Strich werden geteilt und gebunden', klRebarCmd],
-  ]);
+  ]).map(x => x && [x[0], x[1], () => { kl._bm = at || null; try { x[2](); } finally { kl._bm = null; } }]));
 }
 
 // ── Notenfenster ──
@@ -232,6 +235,7 @@ function klPieceDialog(onlyPart, isNew) {
   if (multi && !isNew) {
     b('↑', () => { const i = kl.p; if (!i) return; apply(); klPush(); const q = kl.sc.parts.splice(i, 1)[0]; kl.sc.parts.splice(i - 1, 0, q); kl.p--; klChanged(); klPieceDialog(onlyPart); }).title = 'Abschnitt nach vorn';
     b('↓', () => { const i = kl.p; if (i >= kl.sc.parts.length - 1) return; apply(); klPush(); const q = kl.sc.parts.splice(i, 1)[0]; kl.sc.parts.splice(i + 1, 0, q); kl.p++; klChanged(); klPieceDialog(onlyPart); }).title = 'Abschnitt nach hinten';
+    if (kl.p > 0) b('⇤ Verbinden', () => { const i = kl.p - 1; apply(); klPartJoin(i); if (kl.sc.parts.length > 1) klPieceDialog(onlyPart); else closeModal(); }).title = 'Mit dem vorigen Abschnitt verbinden (kein neuer Zeilenanfang)';
     b('🗑 Abschnitt löschen', () => { if (!confirm('Abschnitt ' + (kl.p + 1) + ' mit allen Noten löschen?')) return; klPush(); kl.sc.parts.splice(kl.p, 1); kl.p = Math.max(0, kl.p - 1); kl.sel = null; kl.cur = null; kl.last = null; closeModal(); klChanged(); klToolbar(); }, 'color:#a03020;margin-right:auto');
   }
   b(isNew ? 'Beginnen' : 'Übernehmen', () => { apply(); closeModal(); if (isNew) klGst('Klick ins Notensystem setzt die erste Note.'); }, 'background:#3d6b35;color:#fff;border-color:#3d6b35');

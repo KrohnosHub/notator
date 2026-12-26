@@ -200,10 +200,10 @@ function klSetVoice(v) { kl.v = v; kl.cur = null; kl.last = null; if (kl.sel) { 
 function klSetCursor(p, m, i) { kl.p = p; kl.cur = { m, i }; kl.sel = null; klPopClose(); klOverlay(); klToolbar(); klGst('Einfügemarke gesetzt – neue Noten kommen hierhin (Esc = wieder am Ende).'); }
 
 // ── Takte, Abschnitte ──
-function klCurM() { return kl.sel ? { p: kl.sc.parts[kl.sel.p], m: kl.sel.m } : (() => { const x = klPos(), p = klPart(); let m = x.m; if (m > 0 && x.i === 0 && !kl.cur) m--; return { p, m: Math.min(m, p.ms.length - 1) }; })(); }
+function klCurM() { return kl._bm ? { p: kl.sc.parts[kl._bm.p], m: kl._bm.m } : kl.sel ? { p: kl.sc.parts[kl.sel.p], m: kl.sel.m } : (() => { const x = klPos(), p = klPart(); let m = x.m; if (m > 0 && x.i === 0 && !kl.cur) m--; return { p, m: Math.min(m, p.ms.length - 1) }; })(); }
 function klBar(bar) {
   const { p, m } = klCurM(); klPush();
-  if (!p.mt && !kl.sel && kl.cur && kl.cur.i > 0 && kl.cur.i < p.ms[m].v[kl.v].length) {
+  if (!p.mt && !kl._bm && !kl.sel && kl.cur && kl.cur.i > 0 && kl.cur.i < p.ms[m].v[kl.v].length) {
     // ohne Taktart: an der Einfügemarke teilen (alle Stimmen zur gleichen Zeit)
     const at = klSum(p.ms[m].v[kl.v].slice(0, kl.cur.i)), n = klMeasure(kl.sc.voices.length); n.bar = p.ms[m].bar; if (p.ms[m].br) { n.br = 1; delete p.ms[m].br; }
     p.ms[m].v = p.ms[m].v.map((evs, v) => { let s = 0, k = 0; while (k < evs.length && s < at - 0.01) { s += klLen(evs[k]); k++; } n.v[v] = evs.slice(k); return evs.slice(0, k); });
@@ -213,6 +213,25 @@ function klBar(bar) {
     if (!p.mt && m === p.ms.length - 1 && !klEmptyM(p.ms[m])) p.ms.push(klMeasure(kl.sc.voices.length));   // ohne Taktart beginnt nach dem Strich ein neuer Takt
   }
   klChanged(); klToolbar(); klGst((KL_BARS[bar] || 'Strich') + ' nach Takt ' + (m + 1) + '.');
+}
+// Strich weg: der Takt läuft in den nächsten hinein (nur ohne Taktart; mit Taktart ginge die Zählung nicht mehr auf)
+function klBarRemove() {
+  const { p, m } = klCurM(), a = p.ms[m], b = p.ms[m + 1]; if (!b) { klGst('Danach folgt kein weiterer Takt in diesem Abschnitt.'); return; }
+  klPush(); a.v = klJoin(a, b); a.bar = b.bar; if (b.br) a.br = 1; else delete a.br; p.ms.splice(m + 1, 1);
+  kl.sel = null; kl.cur = null; kl.last = null; klPopClose(); klChanged(); klToolbar(); klGst('Strich nach Takt ' + (m + 1) + ' entfernt (↩ = rückgängig).');
+}
+// Abschnitte verbinden: gleiche Tonart und Taktart, kein Auftakt. Ohne Taktart bleibt an der Nahtstelle nur eine unsichtbare Umbruchstelle – das Seitenende eines Blatts ist kein Taktstrich
+const klPartFits = (a, b) => !!a && !!b && a.key === b.key && JSON.stringify(a.mt || null) === JSON.stringify(b.mt || null) && !b.pu;
+function klPartGlue(P, i) {
+  const a = P[i], b = P[i + 1]; while (a.ms.length > 1 && klEmptyM(a.ms[a.ms.length - 1])) a.ms.pop();
+  const z = a.ms[a.ms.length - 1]; if (!a.mt && z.bar === '|') z.bar = 'inv'; a.ms = a.ms.concat(b.ms); delete a.tq; P.splice(i + 1, 1);
+}
+function klPartJoin(i, alle) {
+  const P = kl.sc.parts; if (!alle && !klPartFits(P[i], P[i + 1])) { klGst('Verbinden geht nur bei gleicher Tonart und Taktart (und ohne Auftakt).'); return; }
+  const weg = P.slice(1).filter((q, k) => q.t && (alle ? klPartFits(P[k], q) : k === i)).map(q => '«' + q.t + '»'); if (weg.length && !confirm('Die Überschrift ' + weg.join(', ') + ' fällt dabei weg. Trotzdem verbinden?')) return;
+  klPush(); const n = P.length; if (alle) { for (let k = 0; k < P.length - 1;) if (klPartFits(P[k], P[k + 1])) klPartGlue(P, k); else k++; } else klPartGlue(P, i);
+  kl.p = Math.min(alle ? 0 : i, P.length - 1); kl.sel = null; kl.cur = null; kl.last = null; kl.blk = null; kl.pick = null; klPopClose(); klBlkBar(); klChanged(); klToolbar();
+  klGst(n - P.length > 0 ? (n - P.length > 1 ? n + ' Abschnitte verbunden' : 'Abschnitte verbunden') + ' (↩ = rückgängig).' : 'Keine Abschnitte mit gleicher Tonart und Taktart hintereinander.');
 }
 function klRepeatStart() { const { p, m } = klCurM(); klPush(); if (p.ms[m].rs) delete p.ms[m].rs; else p.ms[m].rs = 1; klChanged(); klGst('Wiederholung ' + (p.ms[m].rs ? 'beginnt' : 'beginnt nicht mehr') + ' bei Takt ' + (m + 1) + '.'); }
 function klLineBreak() { const { p, m } = klCurM(); klPush(); if (p.ms[m].br) delete p.ms[m].br; else p.ms[m].br = 1; klChanged(); klGst('Zeilenumbruch nach Takt ' + (m + 1) + (p.ms[m].br ? ' gesetzt.' : ' entfernt.')); }
@@ -376,6 +395,11 @@ function klPlan(h, shift) {
   const q = klPosGeo(h.pi, v, m, i);
   return { v, place: { p: h.pi, m, i }, x: q && q.L === h.L ? q.x : h.x, step: h.step };
 }
+// Taktstrich getroffen? → Nummer des Takts davor, sonst −1
+function klBarHit(h) {
+  if (!h || h.note) return -1; const S = h.L.staffs.filter(Boolean); if (h.y < S[0].top - 1 || h.y > S[S.length - 1].bot + 1) return -1;
+  const b = h.L.bars.find(b => Math.abs(b.x - h.x) <= (klMob() ? 7 : 4) && b.m < kl.sc.parts[h.pi].ms.length); return b ? b.m : -1;
+}
 function klClick(ev) {
   if (kl._drag && kl._drag.done) { kl._drag = null; return; }
   const h = klHit(ev);
@@ -387,6 +411,7 @@ function klClick(ev) {
   if (kl.mode !== 'edit') return;
   if (klBlkClick(h)) return; if (kl.blk) { klBlkOff(); return; }
   const sy = klSylHit(ev); if (sy) { const g = kl.geo.find(x => x.svg === sy.closest('svg')), d = sy.dataset; if (g) { klSelect(g.pi, +d.v, +d.m, +d.i); const f = document.querySelector('#kl-pop [data-k="ly' + d.k + '"]'); if (f && !klMob()) { f.focus(); f.select(); } } return; }
+  const bm = klBarHit(h); if (bm >= 0) { if (kl.sel) klDeselect(); const x = ev.clientX, y = ev.clientY; klMeasureMenu({ getBoundingClientRect: () => ({ left: x + 4, bottom: y + 4 }), contains: () => false }, { p: h.pi, m: bm }); return; }
   const a = klPlan(h, ev.shiftKey);
   if (!a) { if (kl.sel) klDeselect(); return; }
   if (a.note) { const ext = ev.shiftKey || kl._range; kl._range = false; klSelect(h.pi, a.note.v, a.note.m, a.note.i, ext); return; }
@@ -427,7 +452,7 @@ function klGhost(ev) {
   const host = document.getElementById('kl-score'); if (!host) return;
   if (kl.mode !== 'edit' || !ev || ev.pointerType === 'touch') { host.style.cursor = ''; return; }
   if (!kl._drag && klSylHit(ev)) { host.style.cursor = 'text'; return; }
-  const D = kl._drag, h = klHit(ev); if (kl.pick || kl.blk) { host.style.cursor = h && h.note ? 'pointer' : ''; return; } const a = D ? null : klPlan(h, ev.shiftKey);
+  const D = kl._drag, h = klHit(ev); if (kl.pick || kl.blk) { host.style.cursor = h && h.note ? 'pointer' : ''; return; } if (!D && klBarHit(h) >= 0) { klGhost(null); host.style.cursor = 'pointer'; return; } const a = D ? null : klPlan(h, ev.shiftKey);
   host.style.cursor = D ? 'ns-resize' : a && a.note ? 'pointer' : a ? 'crosshair' : '';
   let g, L, S, st, x, s, v;
   if (D && D.moved) { ({ g, L } = D); st = kl.sc.voices[D.e.v].st; S = L.staffs[st]; x = D.e.cx; s = D.step; v = D.e.v; }

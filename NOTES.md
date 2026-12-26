@@ -1,4 +1,4 @@
-# Notator – Stand Build 516 (26.12.2026)
+# Notator – Stand Build 517 (27.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,12 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 517 (27.12.2026)
+- «Klassisch»: Klick auf einen Taktstrich öffnet sein Menü; «Strich entfernen» lässt den Takt in den nächsten hineinlaufen.
+- «Klassisch»: Abschnitte verbinden (Strich am Abschnittsende, «Takt ▾» oder «Stück …»), einzeln oder alle auf einmal. Neu eingelesene Seiten mit gleicher Tonart und Taktart laufen von selbst im selben Abschnitt weiter.
+- «Klassisch» ohne Taktart: Takte dürfen am Zeilenende geteilt werden (am liebsten nach einem Satzzeichen, nie mitten im Wort) – keine halbleeren Zeilen mehr.
+- «Klassisch»: Unsichtbare Pausen aus einer Lesung, die Tenor und Bass gegen die Oberstimmen verschoben, fallen beim Öffnen weg.
 
 ## Build 516 (26.12.2026)
 - «Klassisch»: Stimme im Notenfenster wählbar. Klick unter oder über eine Note setzt die zweite Stimme im selben System, statt die erste zu ersetzen.
