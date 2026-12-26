@@ -1,9 +1,11 @@
 // ── Klassisch 7b: Atemzeichen, Divisio und Spielplan der Wiedergabe ──
 // Zeichen nach einer Note (e.br): 1 = Atemzeichen ’, 2 = kleine Divisio (kurzer Strich an der obersten Linie), 3 = grosse Divisio (halber Strich), 9 = hier keine Pause.
-// Ohne Zeichen macht die Wiedergabe an Satzzeichen von selbst eine Pause: nach Satzende lang, nach Komma kurz – auch mitten im Text eines Rezitationstons.
+// Ohne Zeichen macht die Wiedergabe an jedem Satzzeichen von selbst eine Pause, auch mitten im Text eines Rezitationstons.
+// Alle Pausen sind gleich lang: sc.pa Viertel (Regler «Atempause», Vorgabe 2, Entscheid Matthias 26.12.2026). In Stücken mit Taktart bleibt der Takt erhalten; dort gelten
+// die Gewichte (Satzende 1, «: ;» ¾, Komma ½) und der Regler verändert sie im Verhältnis zur Vorgabe.
 const KL_ATEM = { 1: ['’', 'Atemzeichen'], 2: ['╵', 'Kleine Divisio'], 3: ['❘', 'Grosse Divisio'], 9: ['⌀', 'Keine Pause hier'] };
 const KL_SATZ = /[.!?…]["»”’)\]]*$/, KL_MITTE = /[:;]["»”’)\]]*$/, KL_KOMMA = /(?:,|[–—])["»”’)\]]*$/;
-// Pause nach einem Text in Vierteln
+// Gewicht der Pause nach einem Text (0 = keine)
 const klTextPause = s => { s = String(s || '').replace(/(\s+[*†])+$/, '').trim(); return !s || /^\d+\.$/.test(s) ? 0 : KL_SATZ.test(s) ? 1 : KL_MITTE.test(s) ? 0.75 : KL_KOMMA.test(s) ? 0.5 : 0; };
 // Silben zählen: deutsch nach Vokalgruppen, sonst mit der lateinischen Trennung des Psalmton-Assistenten
 const KL_DEUTSCH = /[äöüß]|\b(der|die|das|den|dem|des|und|ist|ein|eine|einen|uns|unser|nicht|von|zu|mit|heute|sei|wir|ihr|auf|aus|im|am)\b|\w(sch|ck|tz)|ung\b/i;
@@ -16,7 +18,7 @@ function klSilbenZahl(text, deutsch) {
   return n;
 }
 const klDeutsch = sc => KL_DEUTSCH.test(sc.parts.map(p => p.ms.map(m => m.v.map(v => v.map(e => (e.ly || []).join(' ')).join(' ')).join(' ')).join(' ')).join(' '));
-const klRz = sc => sc.rz || 50, klAp = sc => sc.ap != null ? sc.ap : 100;   // Silbe im Rezitationston in % eines Viertels; Stärke der Atempausen in %
+const KL_RZ = 100, KL_PA = 2, klRz = sc => sc.rz || KL_RZ, klPa = sc => sc.pa != null ? sc.pa : KL_PA;   // Silbe im Rezitationston in % eines Viertels; Atempause in Vierteln
 
 // Reihenfolge der Takte mit Wiederholungen
 function klTaktfolge(p) {
@@ -29,7 +31,7 @@ function klTaktfolge(p) {
 }
 // Abspielfassung eines Abschnitts: { abc, map: [{ c0, c1, m, v, i }] }. Keine Taktstriche, alle Vorzeichen ausgeschrieben; Dauern in Einheiten (48 = Viertel).
 function klSpielplan(sc, pi) {
-  const p = sc.parts[pi], nv = sc.voices.length, Q = KL_Q, de = klDeutsch(sc), silbe = klRz(sc) / 100 * Q, ap = klAp(sc) / 100, map = [], lastM = p.ms.length - 1;
+  const p = sc.parts[pi], nv = sc.voices.length, Q = KL_Q, de = klDeutsch(sc), silbe = klRz(sc) / 100 * Q, pa = klPa(sc), dauer = w => !w ? 0 : (p.mt ? w * pa / KL_PA : pa) * Q, map = [], lastM = p.ms.length - 1;
   // Zu welcher Silbe gehört eine Note, und endet die Silbe dort? (Bögen: eine Silbe auf mehreren Noten)
   const S = sc.voices.map((_, v) => { const o = {}, l = klSung(p, v); let t = ''; l.forEach((x, k) => { if (!x.cont) t = (x.e.ly || []).find(Boolean) || ''; o[x.m + '|' + x.i] = { t, erste: !x.cont, ende: !(l[k + 1] && l[k + 1].cont) }; }); return o; });
   const out = Array.from({ length: nv }, () => []);      // je Stimme: { l: Länge, p: Töne | null, m, i, tie }
@@ -42,16 +44,16 @@ function klSpielplan(sc, pi) {
       const s = S[v][m + '|' + i]; if (e.r || !s || !s.t || !s.erste) return; const q = klSylParts(s.t), k = at(T[v][i][0]); if (at(T[v][i][1]) !== k + 1) return;
       const n = klSilbenZahl(q.main, de); if (!q.rec && !(e.d <= 1 && n > 1 && !p.mt)) return;
       // Rezitationston: so lang, wie die Silben brauchen; an Satzzeichen im Text wird abgesetzt
-      const st = q.main.split(/(?<=[,;:.!?…–—]["»”’)]*)\s+/).map((x, j, l) => ({ l: Math.max(Q / 2, klSilbenZahl(x, de) * silbe), z: j < l.length - 1 ? klTextPause(x) * ap * Q : 0 })), g = st.reduce((a, x) => a + x.l + x.z, 0);
+      const st = q.main.split(/(?<=[,;:.!?…–—]["»”’)]*)\s+/).map((x, j, l) => ({ l: Math.max(Q / 2, klSilbenZahl(x, de) * silbe), z: j < l.length - 1 ? dauer(klTextPause(x)) : 0 })), g = st.reduce((a, x) => a + x.l + x.z, 0);
       if (g < Q) st[st.length - 1].l += Q - g; if (!teile[k] || g > teile[k].g) teile[k] = { st, g: Math.max(Q, g) };
     }));
     const nie = new Set();
     ms.v.forEach((evs, v) => evs.forEach((e, i) => {
       const b = at(T[v][i][1]), s = S[v][m + '|' + i]; if (e.br === 9) nie.add(b); if (e.tie || e.sl || (evs[i + 1] && evs[i + 1].r)) return;
-      const hand = e.br === 3 ? 1 : e.br === 1 || e.br === 2 ? 0.5 : 0, auto = e.br === 9 || e.r || !s || !s.ende ? 0 : klTextPause(s.t) * ap; if (!hand && !auto) return;
+      const hand = e.br === 3 ? 1 : e.br === 1 || e.br === 2 ? 0.5 : 0, auto = e.br === 9 || e.r || !s || !s.ende ? 0 : klTextPause(s.t), w = Math.max(hand, auto); if (!w || !pa) return;
       const frei = ms.v.every((_, w) => !T[w].some(([a, c]) => a < B[b] - 0.02 && c > B[b] + 0.02));
-      if (frei && (hand || !p.mt)) P[b] = Math.max(P[b], Math.max(hand, auto) * Q);
-      else kurz[v + '|' + i] = Math.min(Math.max(hand, auto) * Q * 0.5, klLen(e) * 0.35);   // mit Taktart oder über weiterklingenden Stimmen: von der Note abziehen, der Takt bleibt
+      if (frei && (hand || !p.mt)) P[b] = Math.max(P[b], dauer(w));
+      else kurz[v + '|' + i] = Math.min(w * pa / KL_PA * Q * 0.5, klLen(e) * 0.35);   // mit Taktart oder über weiterklingenden Stimmen: von der Note abziehen, der Takt bleibt
     }));
     nie.forEach(b => { P[b] = 0; }); const lang = k => teile[k] ? teile[k].g : L[k];
     ms.v.forEach((evs, v) => {
@@ -85,11 +87,11 @@ function klAtem(val) {
   const l = klTargets(), x = l[l.length - 1]; if (!x) { klGst('Zuerst die Note anklicken, nach der die Pause kommt.'); return; }
   const s = kl.sel || kl.last, ms = kl.sc.parts[s.p].ms[x.m], ende = klSum(ms.v[s.v].slice(0, x.i + 1)), weg = !val || x.e.br === val;
   klPush(); ms.v.forEach(evs => { let t = 0; evs.forEach(e => { t += klLen(e); if (Math.abs(t - ende) < 0.02) { if (weg) delete e.br; else e.br = val; } }); });
-  klChanged(); klPopRefresh(); klToolbar(); klGst(weg ? 'Zeichen entfernt' + (klAp(kl.sc) ? ' – bei der Wiedergabe gelten wieder die Satzzeichen.' : '.') : KL_ATEM[val][1] + ' gesetzt.');
+  klChanged(); klPopRefresh(); klToolbar(); klGst(weg ? 'Zeichen entfernt' + (klPa(kl.sc) ? ' – bei der Wiedergabe gelten wieder die Satzzeichen.' : '.') : KL_ATEM[val][1] + ' gesetzt.');
 }
 function klAtemMenu(btn) {
   const l = klTargets(), e = l.length ? l[l.length - 1].e : {}, z = (n, h) => [(e.br === n ? '✓ ' : '') + KL_ATEM[n][0] + '  ' + KL_ATEM[n][1], h, () => klAtem(n)];
-  klMenu(btn, 'kl-a-menu', [z(1, 'Kurze Pause nach dieser Note'), z(2, 'Kurzer Strich an der obersten Linie, kurze Pause'), z(3, 'Halber Strich, Pause zum Luftholen'), z(9, 'Satzzeichen hier bei der Wiedergabe übergehen'), ['Automatisch (nach Satzzeichen)', 'Zeichen nach dieser Note entfernen', () => klAtem(0)], null,
+  klMenu(btn, 'kl-a-menu', [z(1, 'Atempause nach dieser Note; Dauer unter «Stimmen, Tempo»'), z(2, 'Kurzer Strich an der obersten Linie, Atempause'), z(3, 'Halber Strich, Atempause'), z(9, 'Satzzeichen hier bei der Wiedergabe übergehen'), ['Automatisch (nach Satzzeichen)', 'Zeichen nach dieser Note entfernen', () => klAtem(0)], null,
     ['Divisio nach allen Satzzeichen setzen', 'Satzende: grosse Divisio, Komma, Strichpunkt und Doppelpunkt: kleine Divisio. Vorhandene Zeichen bleiben.', klAtemAlle], ['Alle Atem- und Divisio-Zeichen entfernen', '', klAtemWeg]]);
 }
 function klAtemAlle() {

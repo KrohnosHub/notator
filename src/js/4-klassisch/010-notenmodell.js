@@ -103,7 +103,8 @@ function klNorm(x) {
   ['title', 'sub', 'comp'].forEach(k => { out[k] = klTxt(x[k], 300); });
   out.more = klTxt(x.more, 20000, true);
   out.tempo = klInt(x.tempo, 20, 240, 72); out.size = klInt(x.size, 360, 1700, 740);
-  if (x.rz != null && klInt(x.rz, 20, 150, 50) !== 50) out.rz = +x.rz; if (x.ap != null && klInt(x.ap, 0, 300, 100) !== 100) out.ap = +x.ap;
+  if (x.rz != null && klInt(x.rz, 20, 150, KL_RZ) !== KL_RZ) out.rz = +x.rz;
+  { const pa = x.pa != null ? Math.round(+x.pa * 4) / 4 : x.ap === 0 ? 0 : KL_PA; if (pa >= 0 && pa <= 4 && pa !== KL_PA) out.pa = pa; }   // ap: Stärke in % aus Build 512, nur «keine» bleibt
   if (Array.isArray(x.voices) && x.voices.length) out.voices = x.voices.slice(0, 4).map((v, i) => { v = v || {}; const st = v.st ? 1 : 0; return {
     n: klTxt(v.n, 30) || 'Stimme ' + (i + 1), k: klTxt(v.k, 4) || String(i + 1), st,
     clef: ['treble', 'bass', 'treble-8'].indexOf(v.clef) >= 0 ? v.clef : 'treble', stem: ['up', 'down'].indexOf(v.stem) >= 0 ? v.stem : 'auto' }; });

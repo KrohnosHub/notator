@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-InhcLzJC0j2lpAti3Hzzr/ahRQGEXfWztYuldrKDbwo=' 'sha256-tcZgcmChgFW4GPxzIvx7nia8wMUH6ad4IHBzANFDxnA=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-wRVyRDSslHlaNLHaGzIUhGgGLKcmvRcS+iBZKhRsvaM=' 'sha256-qy62gbN54AdRvlXGNBO7AjAVgeKtaippX/EfJHf/0JI='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-InhcLzJC0j2lpAti3Hzzr/ahRQGEXfWztYuldrKDbwo=' 'sha256-YXP549Nos3bGpnvGhj8G4aTd/sXt310DVKU6hWk7cmM=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-wRVyRDSslHlaNLHaGzIUhGgGLKcmvRcS+iBZKhRsvaM=' 'sha256-4Ik6AvJivVim5mKR/Oy8R2u5b1/uD29UCPVIYF225Ug='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -10083,7 +10083,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '512';
+const NOTATOR_BUILD_ID = '513';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -25118,7 +25118,8 @@ function klNorm(x) {
   ['title', 'sub', 'comp'].forEach(k => { out[k] = klTxt(x[k], 300); });
   out.more = klTxt(x.more, 20000, true);
   out.tempo = klInt(x.tempo, 20, 240, 72); out.size = klInt(x.size, 360, 1700, 740);
-  if (x.rz != null && klInt(x.rz, 20, 150, 50) !== 50) out.rz = +x.rz; if (x.ap != null && klInt(x.ap, 0, 300, 100) !== 100) out.ap = +x.ap;
+  if (x.rz != null && klInt(x.rz, 20, 150, KL_RZ) !== KL_RZ) out.rz = +x.rz;
+  { const pa = x.pa != null ? Math.round(+x.pa * 4) / 4 : x.ap === 0 ? 0 : KL_PA; if (pa >= 0 && pa <= 4 && pa !== KL_PA) out.pa = pa; }   // ap: Stärke in % aus Build 512, nur «keine» bleibt
   if (Array.isArray(x.voices) && x.voices.length) out.voices = x.voices.slice(0, 4).map((v, i) => { v = v || {}; const st = v.st ? 1 : 0; return {
     n: klTxt(v.n, 30) || 'Stimme ' + (i + 1), k: klTxt(v.k, 4) || String(i + 1), st,
     clef: ['treble', 'bass', 'treble-8'].indexOf(v.clef) >= 0 ? v.clef : 'treble', stem: ['up', 'down'].indexOf(v.stem) >= 0 ? v.stem : 'auto' }; });
@@ -26950,10 +26951,12 @@ function klStart() {
 ntNachLaden(klStart, 600);
 // ── Klassisch 7b: Atemzeichen, Divisio und Spielplan der Wiedergabe ──
 // Zeichen nach einer Note (e.br): 1 = Atemzeichen ’, 2 = kleine Divisio (kurzer Strich an der obersten Linie), 3 = grosse Divisio (halber Strich), 9 = hier keine Pause.
-// Ohne Zeichen macht die Wiedergabe an Satzzeichen von selbst eine Pause: nach Satzende lang, nach Komma kurz – auch mitten im Text eines Rezitationstons.
+// Ohne Zeichen macht die Wiedergabe an jedem Satzzeichen von selbst eine Pause, auch mitten im Text eines Rezitationstons.
+// Alle Pausen sind gleich lang: sc.pa Viertel (Regler «Atempause», Vorgabe 2, Entscheid Matthias 26.12.2026). In Stücken mit Taktart bleibt der Takt erhalten; dort gelten
+// die Gewichte (Satzende 1, «: ;» ¾, Komma ½) und der Regler verändert sie im Verhältnis zur Vorgabe.
 const KL_ATEM = { 1: ['’', 'Atemzeichen'], 2: ['╵', 'Kleine Divisio'], 3: ['❘', 'Grosse Divisio'], 9: ['⌀', 'Keine Pause hier'] };
 const KL_SATZ = /[.!?…]["»”’)\]]*$/, KL_MITTE = /[:;]["»”’)\]]*$/, KL_KOMMA = /(?:,|[–—])["»”’)\]]*$/;
-// Pause nach einem Text in Vierteln
+// Gewicht der Pause nach einem Text (0 = keine)
 const klTextPause = s => { s = String(s || '').replace(/(\s+[*†])+$/, '').trim(); return !s || /^\d+\.$/.test(s) ? 0 : KL_SATZ.test(s) ? 1 : KL_MITTE.test(s) ? 0.75 : KL_KOMMA.test(s) ? 0.5 : 0; };
 // Silben zählen: deutsch nach Vokalgruppen, sonst mit der lateinischen Trennung des Psalmton-Assistenten
 const KL_DEUTSCH = /[äöüß]|\b(der|die|das|den|dem|des|und|ist|ein|eine|einen|uns|unser|nicht|von|zu|mit|heute|sei|wir|ihr|auf|aus|im|am)\b|\w(sch|ck|tz)|ung\b/i;
@@ -26966,7 +26969,7 @@ function klSilbenZahl(text, deutsch) {
   return n;
 }
 const klDeutsch = sc => KL_DEUTSCH.test(sc.parts.map(p => p.ms.map(m => m.v.map(v => v.map(e => (e.ly || []).join(' ')).join(' ')).join(' ')).join(' ')).join(' '));
-const klRz = sc => sc.rz || 50, klAp = sc => sc.ap != null ? sc.ap : 100;   // Silbe im Rezitationston in % eines Viertels; Stärke der Atempausen in %
+const KL_RZ = 100, KL_PA = 2, klRz = sc => sc.rz || KL_RZ, klPa = sc => sc.pa != null ? sc.pa : KL_PA;   // Silbe im Rezitationston in % eines Viertels; Atempause in Vierteln
 
 // Reihenfolge der Takte mit Wiederholungen
 function klTaktfolge(p) {
@@ -26979,7 +26982,7 @@ function klTaktfolge(p) {
 }
 // Abspielfassung eines Abschnitts: { abc, map: [{ c0, c1, m, v, i }] }. Keine Taktstriche, alle Vorzeichen ausgeschrieben; Dauern in Einheiten (48 = Viertel).
 function klSpielplan(sc, pi) {
-  const p = sc.parts[pi], nv = sc.voices.length, Q = KL_Q, de = klDeutsch(sc), silbe = klRz(sc) / 100 * Q, ap = klAp(sc) / 100, map = [], lastM = p.ms.length - 1;
+  const p = sc.parts[pi], nv = sc.voices.length, Q = KL_Q, de = klDeutsch(sc), silbe = klRz(sc) / 100 * Q, pa = klPa(sc), dauer = w => !w ? 0 : (p.mt ? w * pa / KL_PA : pa) * Q, map = [], lastM = p.ms.length - 1;
   // Zu welcher Silbe gehört eine Note, und endet die Silbe dort? (Bögen: eine Silbe auf mehreren Noten)
   const S = sc.voices.map((_, v) => { const o = {}, l = klSung(p, v); let t = ''; l.forEach((x, k) => { if (!x.cont) t = (x.e.ly || []).find(Boolean) || ''; o[x.m + '|' + x.i] = { t, erste: !x.cont, ende: !(l[k + 1] && l[k + 1].cont) }; }); return o; });
   const out = Array.from({ length: nv }, () => []);      // je Stimme: { l: Länge, p: Töne | null, m, i, tie }
@@ -26992,16 +26995,16 @@ function klSpielplan(sc, pi) {
       const s = S[v][m + '|' + i]; if (e.r || !s || !s.t || !s.erste) return; const q = klSylParts(s.t), k = at(T[v][i][0]); if (at(T[v][i][1]) !== k + 1) return;
       const n = klSilbenZahl(q.main, de); if (!q.rec && !(e.d <= 1 && n > 1 && !p.mt)) return;
       // Rezitationston: so lang, wie die Silben brauchen; an Satzzeichen im Text wird abgesetzt
-      const st = q.main.split(/(?<=[,;:.!?…–—]["»”’)]*)\s+/).map((x, j, l) => ({ l: Math.max(Q / 2, klSilbenZahl(x, de) * silbe), z: j < l.length - 1 ? klTextPause(x) * ap * Q : 0 })), g = st.reduce((a, x) => a + x.l + x.z, 0);
+      const st = q.main.split(/(?<=[,;:.!?…–—]["»”’)]*)\s+/).map((x, j, l) => ({ l: Math.max(Q / 2, klSilbenZahl(x, de) * silbe), z: j < l.length - 1 ? dauer(klTextPause(x)) : 0 })), g = st.reduce((a, x) => a + x.l + x.z, 0);
       if (g < Q) st[st.length - 1].l += Q - g; if (!teile[k] || g > teile[k].g) teile[k] = { st, g: Math.max(Q, g) };
     }));
     const nie = new Set();
     ms.v.forEach((evs, v) => evs.forEach((e, i) => {
       const b = at(T[v][i][1]), s = S[v][m + '|' + i]; if (e.br === 9) nie.add(b); if (e.tie || e.sl || (evs[i + 1] && evs[i + 1].r)) return;
-      const hand = e.br === 3 ? 1 : e.br === 1 || e.br === 2 ? 0.5 : 0, auto = e.br === 9 || e.r || !s || !s.ende ? 0 : klTextPause(s.t) * ap; if (!hand && !auto) return;
+      const hand = e.br === 3 ? 1 : e.br === 1 || e.br === 2 ? 0.5 : 0, auto = e.br === 9 || e.r || !s || !s.ende ? 0 : klTextPause(s.t), w = Math.max(hand, auto); if (!w || !pa) return;
       const frei = ms.v.every((_, w) => !T[w].some(([a, c]) => a < B[b] - 0.02 && c > B[b] + 0.02));
-      if (frei && (hand || !p.mt)) P[b] = Math.max(P[b], Math.max(hand, auto) * Q);
-      else kurz[v + '|' + i] = Math.min(Math.max(hand, auto) * Q * 0.5, klLen(e) * 0.35);   // mit Taktart oder über weiterklingenden Stimmen: von der Note abziehen, der Takt bleibt
+      if (frei && (hand || !p.mt)) P[b] = Math.max(P[b], dauer(w));
+      else kurz[v + '|' + i] = Math.min(w * pa / KL_PA * Q * 0.5, klLen(e) * 0.35);   // mit Taktart oder über weiterklingenden Stimmen: von der Note abziehen, der Takt bleibt
     }));
     nie.forEach(b => { P[b] = 0; }); const lang = k => teile[k] ? teile[k].g : L[k];
     ms.v.forEach((evs, v) => {
@@ -27035,11 +27038,11 @@ function klAtem(val) {
   const l = klTargets(), x = l[l.length - 1]; if (!x) { klGst('Zuerst die Note anklicken, nach der die Pause kommt.'); return; }
   const s = kl.sel || kl.last, ms = kl.sc.parts[s.p].ms[x.m], ende = klSum(ms.v[s.v].slice(0, x.i + 1)), weg = !val || x.e.br === val;
   klPush(); ms.v.forEach(evs => { let t = 0; evs.forEach(e => { t += klLen(e); if (Math.abs(t - ende) < 0.02) { if (weg) delete e.br; else e.br = val; } }); });
-  klChanged(); klPopRefresh(); klToolbar(); klGst(weg ? 'Zeichen entfernt' + (klAp(kl.sc) ? ' – bei der Wiedergabe gelten wieder die Satzzeichen.' : '.') : KL_ATEM[val][1] + ' gesetzt.');
+  klChanged(); klPopRefresh(); klToolbar(); klGst(weg ? 'Zeichen entfernt' + (klPa(kl.sc) ? ' – bei der Wiedergabe gelten wieder die Satzzeichen.' : '.') : KL_ATEM[val][1] + ' gesetzt.');
 }
 function klAtemMenu(btn) {
   const l = klTargets(), e = l.length ? l[l.length - 1].e : {}, z = (n, h) => [(e.br === n ? '✓ ' : '') + KL_ATEM[n][0] + '  ' + KL_ATEM[n][1], h, () => klAtem(n)];
-  klMenu(btn, 'kl-a-menu', [z(1, 'Kurze Pause nach dieser Note'), z(2, 'Kurzer Strich an der obersten Linie, kurze Pause'), z(3, 'Halber Strich, Pause zum Luftholen'), z(9, 'Satzzeichen hier bei der Wiedergabe übergehen'), ['Automatisch (nach Satzzeichen)', 'Zeichen nach dieser Note entfernen', () => klAtem(0)], null,
+  klMenu(btn, 'kl-a-menu', [z(1, 'Atempause nach dieser Note; Dauer unter «Stimmen, Tempo»'), z(2, 'Kurzer Strich an der obersten Linie, Atempause'), z(3, 'Halber Strich, Atempause'), z(9, 'Satzzeichen hier bei der Wiedergabe übergehen'), ['Automatisch (nach Satzzeichen)', 'Zeichen nach dieser Note entfernen', () => klAtem(0)], null,
     ['Divisio nach allen Satzzeichen setzen', 'Satzende: grosse Divisio, Komma, Strichpunkt und Doppelpunkt: kleine Divisio. Vorhandene Zeichen bleiben.', klAtemAlle], ['Alle Atem- und Divisio-Zeichen entfernen', '', klAtemWeg]]);
 }
 function klAtemAlle() {
@@ -27075,10 +27078,11 @@ function klPlaySettings(btn) {
   const row = (...n) => { const r = document.createElement('label'); r.append(...n); d.appendChild(r); return r; };
   const t = klInput(kl.sc.tempo, 'range'); t.min = 30; t.max = 200; t.step = 2; const tv = document.createElement('span'); tv.textContent = '♩ = ' + kl.sc.tempo; t.oninput = () => { kl.sc.tempo = +t.value; tv.textContent = '♩ = ' + t.value; klScheduleAutosave(); }; row(document.createTextNode('Tempo'), t, tv);
   const s = klSelectEl(NT_INSTRUMENTS.map(x => [x.p, x.n]), pr.instr); s.onchange = () => { pr.instr = +s.value; ntPlaySavePrefs(pr); }; row(document.createTextNode('Klang'), s);
-  const rz = klInput(klRz(kl.sc), 'range'), rv = document.createElement('span'), rt = () => { rv.textContent = Math.round(klRz(kl.sc)) + ' % · ' + (kl.sc.tempo / 60 / (klRz(kl.sc) / 100)).toFixed(1) + ' Silben/s'; }; rz.min = 25; rz.max = 100; rz.step = 5; rt(); t.addEventListener('input', rt);
-  rz.oninput = () => { if (+rz.value === 50) delete kl.sc.rz; else kl.sc.rz = +rz.value; rt(); klScheduleAutosave(); }; row(document.createTextNode('Rezitation'), rz, rv).title = 'Dauer einer Silbe auf einem Rezitationston, in Prozent eines Viertels. Der Ton wird so lange gehalten, wie sein Text Silben hat.';
-  const ap = klSelectEl([[0, 'keine'], [60, 'kurz'], [100, 'normal'], [160, 'lang']].concat([0, 60, 100, 160].indexOf(klAp(kl.sc)) < 0 ? [[klAp(kl.sc), klAp(kl.sc) + ' %']] : []), klAp(kl.sc)); ap.onchange = () => { if (+ap.value === 100) delete kl.sc.ap; else kl.sc.ap = +ap.value; klScheduleAutosave(); };
-  row(document.createTextNode('Atempausen'), ap).title = 'Pausen nach Satzzeichen im Text: nach dem Satzende lang, nach dem Komma kurz. Gesetzte Atem- und Divisio-Zeichen gelten immer.';
+  const rz = klInput(klRz(kl.sc), 'range'), rv = document.createElement('span'), rt = () => { rv.textContent = Math.round(klRz(kl.sc)) + ' % · ' + (kl.sc.tempo / 60 / (klRz(kl.sc) / 100)).toFixed(1) + ' Silben/s'; }; rz.id = 'kl-rz'; rz.min = 25; rz.max = 150; rz.step = 5; rz.value = klRz(kl.sc); rt(); t.addEventListener('input', rt);
+  rz.oninput = () => { if (+rz.value === KL_RZ) delete kl.sc.rz; else kl.sc.rz = +rz.value; rt(); klScheduleAutosave(); }; row(document.createTextNode('Rezitation'), rz, rv).title = 'Dauer einer Silbe auf einem Rezitationston, in Prozent eines Viertels. Der Ton wird so lange gehalten, wie sein Text Silben hat.';
+  const pa = klInput(klPa(kl.sc), 'range'), pv = document.createElement('span'), takt = kl.sc.parts.every(p => p.mt), pt = () => { const x = klPa(kl.sc); pv.textContent = !x ? 'keine' : takt ? Math.round(x / KL_PA * 100) + ' %' : String(x).replace('.25', '¼').replace('.5', '½').replace('.75', '¾').replace(/^0(?=\D)/, '') + ' ♩ · ' + (x * 60 / kl.sc.tempo).toFixed(1) + ' s'; };
+  pa.id = 'kl-pa'; pa.min = 0; pa.max = 4; pa.step = 0.25; pa.value = klPa(kl.sc); pt(); t.addEventListener('input', pt); pa.oninput = () => { if (+pa.value === KL_PA) delete kl.sc.pa; else kl.sc.pa = +pa.value; pt(); klScheduleAutosave(); };
+  row(document.createTextNode('Atempause'), pa, pv).title = 'Dauer der Pause nach jedem Satzzeichen im Text und nach gesetzten Atem- und Divisio-Zeichen' + (takt ? '. Mit Taktart bleibt der Takt erhalten: Nach Satzzeichen wird die Note kürzer.' : ', in Vierteln.');
   if (kl.sc.voices.length > 1) {
     const g = document.createElement('div'); g.className = 'kl-mute'; const cap = document.createElement('span'); cap.textContent = 'Stimmen'; g.appendChild(cap); d.appendChild(g); const bs = [];
     const draw = () => bs.forEach((b, i) => { b.classList.toggle('on2', !kl.mute[i]); b.title = klVName(i) + (kl.mute[i] ? ' ist stumm' : ' klingt') + ' – antippen zum Umschalten'; });
