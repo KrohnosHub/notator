@@ -616,6 +616,10 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   Laut Liber Usualis («Hypermetric Syllables in the Hymns», Dekret der Ritenkongregation vom 14.5.1915; zitiert nach Forum MusicaSacra, nicht im Buch nachgesehen) ist beides erlaubt: auf eigener Note singen oder verschlucken. Matthias verschluckt (Noten im Druck eingekreist).
   Eingabe «(e)», gespeichert «_e_» in der Silbe der nächsten Note («t_e_ o»), GregoBase «t{<e>e</e>}(g)». Mit eigener Note singen: Klammern in Strophe 1 entfernen bzw. Layout «eigene Noten» und die Note von Hand ergänzen. In der Orgel-Textzeile steht der Vokal nicht kursiv (abcjs kennt keine Auszeichnung im Liedtext).
 
+- **Kurzform und Umbrüche der Strophen (Build 509, 26.12.2026, Entscheid Matthias, Puer natus):** Die Kurzform steht **nach** dem Doppelstrich (`gregVsShortAt`; ältere Stände richtet `gregVsShortFix` beim Laden). **Bei eigenen Noten folgen die Strophen fortlaufend** (Entscheid 26.12.2026); Schalter «Jede Strophe auf neuer Zeile» (`vsNl`, Vorgabe aus).
+  Umbrüche der Vorlage gelten nur für «Text untereinander»: beim Wechsel auf eigene Noten merkt sie sich die folgende Note (`vsLb`), beim Zurückwechseln stehen sie wieder da. Danach von Hand gesetzte bleiben (`vsOwn` an der ersten Note). Passt eine Strophe nicht auf eine Zeile, bricht exsurge nach Breite um, auch mitten im Wort.
+  `clFinalis` nimmt bei einer Kurzform am Schluss den letzten Ton des Kehrverses – sonst wurde Puer natus als E phrygisch begleitet.
+
 - **Schutz fremder Stücke (Build 488, 23.12.2026):** `src/js/2-choral/232-eigene-ablage.js`. Massgebend ist der Eigentümer (`ownedByMe`), nicht die
   Schreibberechtigung – ein Mitleser mit Schreibfreigabe hätte sonst Originale ersetzt. Fehlt `ownedByMe` (z. B. geteilte Ablagen), gilt die Datei als
   fremd. Das Konto kommt je Token aus `about`, nicht aus dem Hinweis im localStorage (der kann noch das vorige Konto nennen). Uploads desselben

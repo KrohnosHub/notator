@@ -103,6 +103,7 @@ function gregApplyLoadedState(state) {
     // Seitenbreite des Stücks übernehmen (ältere Dateien: gespeicherte Notenbreite; Handy-Breiten < 600 ignorieren)
     { const pw = +state.pageW || ((+state.canvasWidth >= 600) ? +state.canvasWidth : 0); window._gregPageW = (pw && Math.abs(pw - GREG_PAPER_A4) >= 4) ? Math.max(NT_PAPER_MIN, Math.min(NT_PAPER_MAX, Math.round(pw))) : null; }
     gregFixDoubleAsterisk(state.entries);
+    gregVsShortFix(state.entries); (state.sections || []).forEach(sec => gregVsShortFix(sec && sec.entries));   // Kehrvers-Kurzform hinter den Trennstrich (Build 509)
     (state.sections || []).forEach(sec => gregFixDoubleAsterisk(sec && sec.entries));
   }
   if (typeof clState !== 'undefined') { clState = Object.assign({}, (state && state.classic) || {}); clNormalizeState(); clUndoReset(); }

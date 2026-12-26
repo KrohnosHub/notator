@@ -261,6 +261,16 @@ function clSpellTranspose(D, alt, d, semi) {
 }
 
 function clFinalis(parsed) {
+  // Endet das Stück mit der Kurzform des Kehrverses («‖ ℟. In cordis.», eigene Noten je Strophe), schliesst der Gesang mit dem Kehrvers weiter
+  // vorne: dessen letzte Note ist der Schlusston (Build 509, Puer natus: D statt E der letzten Strophe)
+  const evs = parsed.events, RESP = /^\s*(?:℟|R\/)\.?\s*/, nz = t => String(t || '').replace(RESP, '').toLowerCase().replace(/[^\p{L}]/gu, '');
+  let q = evs.length - 1, kurz = ''; while (q >= 0 && evs[q].k !== 'note') { if (evs[q].k === 'text' && RESP.test(evs[q].text || '')) kurz = nz(evs[q].text); q--; }
+  if (kurz) for (let i = 0; i < q; i++) {
+    if (evs[i].k !== 'note' || !evs[i].sylStart || !(RESP.test(evs[i].text || '') || (evs[i - 1] && evs[i - 1].k === 'text' && RESP.test(evs[i - 1].text || '')))) continue;
+    let txt = '', last = null;
+    for (let k = i; k < evs.length && !(evs[k].k === 'bar' && evs[k].t === 'finalis'); k++) if (evs[k].k === 'note') { last = evs[k]; if (evs[k].sylStart) txt += nz(evs[k].text); }
+    if (last && txt.startsWith(kurz)) return { D: last.D, alt: last.alt };
+  }
   for (let i = parsed.events.length - 1; i >= 0; i--) {
     const e = parsed.events[i];
     if (e.k === 'note') return { D: e.D, alt: e.alt };
