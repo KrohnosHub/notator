@@ -27,6 +27,7 @@ function gregShiftAllPitches(d) {
 }
 // Schlüssel wechseln: wahlweise Melodie beibehalten (Noten wandern mit, Tonhöhen bleiben gleich)
 function gregClefChange(v) {
+  (window._ntHdrUser || (window._ntHdrUser = {})).clef = true;   // von Hand gewählt (Psalmton-Assistent, Build 503)
   const old = gregClefVal;
   const sel = document.getElementById('greg-clef-sel');
   const hasNotes = gregEntries.some(e => e.type === 'note' && e.pitches && e.pitches.length);

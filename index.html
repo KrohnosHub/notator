@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-55ulxBZLPE1wMXkolT074vx6kFig2cbgJt0ex9Qg7/g=' 'sha256-+EM9GpAEv5YylUCEqy2OmBj5hAlbQNSfLT0Wjo7qmPc=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-7Pi0Bi4PSWWUymZuTT0u3hrdxtliKPD762RDjE0lo7Y=' 'sha256-XMzbqCu3s9w8gKgNMKVBQKr9KsdDf/ra98EDras4Yng='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-55ulxBZLPE1wMXkolT074vx6kFig2cbgJt0ex9Qg7/g=' 'sha256-ngWh+z4e7hQfHepEZOvJQD0reh9dqp17nrZxmXWzdTc=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-ha4WaKZP+UwgxMTdltOyl9QPDffuEIznpT8IgCBFKOY=' 'sha256-XMzbqCu3s9w8gKgNMKVBQKr9KsdDf/ra98EDras4Yng='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -1813,6 +1813,7 @@ function gregSectionFromUI() {
 
 // Load gregSections[idx] INTO the UI/editor state (becomes the live/active data)
 function gregLoadSectionToUI(idx) {
+  window._ntHdrUser = null;
   const s = gregSections[idx];
   if (!s) return;
   gregEntries = s.entries;
@@ -4435,6 +4436,7 @@ function gregRedo() {
   gregRender();
 }
 function gregClear() {
+  window._ntHdrUser = null;
   // Resets only the CURRENTLY ACTIVE section (works the same whether in
   // single-section mode or multi-section mode — gregEntries/UI fields
   // always represent the active section).
@@ -5696,6 +5698,7 @@ function gregShiftAllPitches(d) {
 }
 // Schlüssel wechseln: wahlweise Melodie beibehalten (Noten wandern mit, Tonhöhen bleiben gleich)
 function gregClefChange(v) {
+  (window._ntHdrUser || (window._ntHdrUser = {})).clef = true;   // von Hand gewählt (Psalmton-Assistent, Build 503)
   const old = gregClefVal;
   const sel = document.getElementById('greg-clef-sel');
   const hasNotes = gregEntries.some(e => e.type === 'note' && e.pitches && e.pitches.length);
@@ -9912,7 +9915,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '502';
+const NOTATOR_BUILD_ID = '503';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -10210,6 +10213,7 @@ function gregFixDoubleAsterisk(entries) {
 }
 
 function gregApplyLoadedState(state) {
+  window._ntHdrUser = null;
   gregCloseEditForm();
   gregSelectedIndices.clear(); window._gregBlockPick = false; window._gregBlockRange = 0;
   window._ntTrashedOpen = false;
@@ -12169,7 +12173,7 @@ ntNachLaden(function(){
   document.getElementById('greg-subtitle')?.addEventListener('input',()=>{clearTimeout(window._gregST);window._gregST=setTimeout(gregRender,500);});
   document.getElementById('greg-commentary')?.addEventListener('input',()=>{clearTimeout(window._gregST);window._gregST=setTimeout(gregRender,500);});
   document.getElementById('greg-dropcap-letter')?.addEventListener('keydown',e=>{if(e.key==='Enter')gregInsertDropCapLetter();});
-  document.getElementById('greg-dropcap')?.addEventListener('change',gregRender);
+  document.getElementById('greg-dropcap')?.addEventListener('change',()=>{(window._ntHdrUser||(window._ntHdrUser={})).dc=true;gregRender();});
   // Neume grid (visual picker)
   gregComfortApply();
   gregBuildNeumeGrid();
@@ -21918,6 +21922,29 @@ function ntPtAntGuess() {
   }
   return null;
 }
+// Kopffelder beim Übernehmen (Build 503, Wunsch Matthias): Was von Hand gesetzt ist, bleibt; leere Felder füllt der Assistent.
+// Annotation und Titel, die der Assistent (oder ein Import) selbst gesetzt hat, darf er wieder ändern: Ton samt vorhandener «mode:»-Zeile bzw. «Psalm».
+// titleNew: im Assistenten von Hand geänderter Titel – der gilt.
+function ntPtKeepHeader(gabc, cur, titleNew) {
+  const i = gabc.indexOf('%%'), body = gabc.slice(i), one = s => String(s || '').replace(/%%+/g, '%').trim();
+  const lines = gabc.slice(0, i).split('\n').filter(l => l.trim()), get = k => (lines.find(l => l.startsWith(k + ':')) || '').slice(k.length + 1).trim().replace(/;$/, '');
+  const title = one(cur.title), ann = one(cur.annotation);
+  const toneAnn = [...Object.keys(NT_INTROIT_TONES), ...[].concat(...Object.keys(NT_PSALM_TONES).map(t => Object.keys(NT_PSALM_TONES[t].e).map(e => t.replace(/\.$/, '').replace(/^per$/, 'per.') + (e ? ' ' + e : ''))))];
+  const annAuto = !ann || (/^mode:/m.test(cur.hdrExtra || '') && toneAnn.includes(ann));
+  const out = ['name: ' + (titleNew || (title && title !== 'Psalm' ? title : get('name'))) + ';'];
+  (annAuto ? get('annotation') : ann).split('\n').filter(l => l.trim()).forEach(l => out.push('annotation: ' + l.trim() + ';'));
+  if (get('mode')) out.push('mode: ' + get('mode') + ';');
+  if (one(cur.subtitle)) out.push('notator-subtitle: ' + one(cur.subtitle).replace(/\n/g, '\\n'));
+  if (one(cur.commentary)) out.push('commentary: ' + one(cur.commentary) + ';');
+  if (cur.dropCap) out.push('drop-cap: auto');
+  if (cur.dropCap && cur.initial2) out.push('notator-initial-lines: 2');
+  return out.join('\n') + '\n' + body;
+}
+function ntPtHeaderNow() {
+  const v = id => (document.getElementById(id) || { value: '' }).value, c = id => !!(document.getElementById(id) || {}).checked, u = window._ntHdrUser || {};
+  return { title: v('greg-title'), subtitle: v('greg-subtitle'), annotation: v('greg-annotation'), commentary: v('greg-commentary'), hdrExtra: gregHdrExtra,
+    dropCap: c('greg-dropcap') && (!!u.dc || c('greg-dropcap2')), initial2: c('greg-dropcap2') };   // Drop Cap ist bei einem neuen Stück vorgewählt: nur von Hand gesetzt gilt
+}
 function ntPsalmSecKey() {
   const multi = window._gregMultiSection && gregSections.length > 1;
   return (multi && gregSections[gregActiveIdx] ? gregSections[gregActiveIdx].id : 'single') + '@' + (typeof gregLibCurrentId !== 'undefined' && gregLibCurrentId != null ? gregLibCurrentId : '-');
@@ -21931,7 +21958,7 @@ function ntPsalmTargetChoice() {
     showModal('♫ Psalmvers einfügen', 'Wohin soll der Psalmvers?', [
       { label: '➕ Als neuen Abschnitt anfügen', fn: () => { closeModal(); resolve('newsec'); } },
       { label: '↧ Ans Ende von ' + nm, fn: () => { closeModal(); resolve('append'); } },
-      { label: '⟲ ' + (multi ? 'Abschnitt ' + (gregActiveIdx + 1) : 'Stück') + ' ersetzen', fn: () => { closeModal(); resolve(multi ? 'section' : 'new'); } },
+      { label: '⟲ Noten ' + (multi ? 'von Abschnitt ' + (gregActiveIdx + 1) : 'des Stücks') + ' ersetzen (Titel usw. bleiben)', fn: () => { closeModal(); resolve(multi ? 'section' : 'replace'); } },
       ...(multi ? [{ label: '✚ Neues Stück', fn: () => { closeModal(); resolve('new'); } }] : []),
       { label: 'Abbrechen', fn: () => { closeModal(); resolve(null); } }
     ]);
@@ -21942,6 +21969,12 @@ function ntPsalmToneShow() {
   // Text und Titel nur im selben Abschnitt vorschlagen (pro Abschnitt ein eigener Psalmvers)
   const secKey = ntPsalmSecKey();
   if (p.secKey !== secKey) { p.text = ''; p.title = ''; }
+  // Leeres Stück: von Hand gesetzten Titel und Schlüssel übernehmen (Build 503)
+  const leer = !gregEntries.some(e => e.type === 'note'), hdr0 = ntPtHeaderNow();
+  p.title = leer || p.title === hdr0.title.trim() ? hdr0.title.trim() : '';
+  const clef0 = p.clef; let clefKopf = false;
+  if (leer && window._ntHdrUser && window._ntHdrUser.clef && /^[cf][1-4]$/.test(gregClefVal) && gregClefVal !== 'f1') { p.clef = gregClefVal; clefKopf = true; }
+  const title0 = String(p.title || '').trim();
   showModal('♫ Psalmton-Assistent', '', []);
   const body = document.getElementById('modal-body');
   body.innerHTML =
@@ -22005,6 +22038,7 @@ function ntPsalmToneShow() {
   const preview = () => {
     clearTimeout(prevTimer);
     prevTimer = setTimeout(() => {
+      if (!$('pt-kind')) return;   // Dialog inzwischen geschlossen
       const o = readForm();
       const ls = o.text.split(/\n/).map(l => l.trim()).filter(l => l);
       o.text = ls.length ? ls.slice(0, 2).join('\n') : 'Dixit Dóminus Dómino meo: * Sede a dextris meis.\nDonec ponam inimícos tuos, * scabéllum pedum tuórum.';
@@ -22030,7 +22064,8 @@ function ntPsalmToneShow() {
     if (window._ntTab !== 'greg') switchTab('greg');
     const target = await ntPsalmTargetChoice();
     if (!target) return;
-    if (target === 'new' && !(await ntConfirmDiscard())) return;
+    if ((target === 'new' || target === 'replace') && !(await ntConfirmDiscard())) return;
+    if (target === 'section' || target === 'replace') gabc = ntPtKeepHeader(gabc, ntPtHeaderNow(), o.title !== title0 ? o.title : '');
     if (target === 'new' && typeof gregCollapseSections === 'function') gregCollapseSections();
     gregPush();
     if (target === 'newsec') { gregAddSection(); gregImportGABCString(gabc); }
@@ -22046,8 +22081,11 @@ function ntPsalmToneShow() {
       gregRefreshList();
     }
     else gregImportGABCString(gabc);
-    if (target === 'new' && typeof clState !== 'undefined') ntResetOrganForImport();
-    try { localStorage.setItem('notatorPsalmTone', JSON.stringify({ kind: o.kind, tone: o.tone, ending: o.ending, title: o.title, every: o.everyIntonation, solemn: o.solemn, gloria: o.gloria, ant: o.ant.on, text: o.text, clef: o.clef, secKey: ntPsalmSecKey() })); } catch (e) {}
+    if ((target === 'new' || target === 'replace') && typeof clState !== 'undefined') {
+      const k = target === 'replace' ? { head: clState.head, left: clState.left, right: clState.right } : {};
+      ntResetOrganForImport(); Object.assign(clState, k);   // eigener Titel der Orgelfassung bleibt ebenfalls
+    }
+    try { localStorage.setItem('notatorPsalmTone', JSON.stringify({ kind: o.kind, tone: o.tone, ending: o.ending, title: o.title, every: o.everyIntonation, solemn: o.solemn, gloria: o.gloria, ant: o.ant.on, text: o.text, clef: clefKopf && o.clef === p.clef ? clef0 : o.clef, secKey: ntPsalmSecKey() })); } catch (e) {}
     gregGst((o.kind === 'introit' ? 'Introitus-/Communio-Ton ' : 'Psalmton ') + o.tone + (o.ending ? ' ' + o.ending : '') + ' gesetzt – bitte Silbentrennung und Akzente prüfen.');
   }, 'background:#3d6b35;color:#fff;border-color:#3d6b35');
 }

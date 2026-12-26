@@ -197,6 +197,7 @@ function gregRedo() {
   gregRender();
 }
 function gregClear() {
+  window._ntHdrUser = null;
   // Resets only the CURRENTLY ACTIVE section (works the same whether in
   // single-section mode or multi-section mode — gregEntries/UI fields
   // always represent the active section).

@@ -429,7 +429,7 @@ ntNachLaden(function(){
   document.getElementById('greg-subtitle')?.addEventListener('input',()=>{clearTimeout(window._gregST);window._gregST=setTimeout(gregRender,500);});
   document.getElementById('greg-commentary')?.addEventListener('input',()=>{clearTimeout(window._gregST);window._gregST=setTimeout(gregRender,500);});
   document.getElementById('greg-dropcap-letter')?.addEventListener('keydown',e=>{if(e.key==='Enter')gregInsertDropCapLetter();});
-  document.getElementById('greg-dropcap')?.addEventListener('change',gregRender);
+  document.getElementById('greg-dropcap')?.addEventListener('change',()=>{(window._ntHdrUser||(window._ntHdrUser={})).dc=true;gregRender();});
   // Neume grid (visual picker)
   gregComfortApply();
   gregBuildNeumeGrid();

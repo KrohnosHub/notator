@@ -95,6 +95,7 @@ function gregFixDoubleAsterisk(entries) {
 }
 
 function gregApplyLoadedState(state) {
+  window._ntHdrUser = null;
   gregCloseEditForm();
   gregSelectedIndices.clear(); window._gregBlockPick = false; window._gregBlockRange = 0;
   window._ntTrashedOpen = false;

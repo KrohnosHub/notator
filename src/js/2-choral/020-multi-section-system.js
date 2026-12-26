@@ -40,6 +40,7 @@ function gregSectionFromUI() {
 
 // Load gregSections[idx] INTO the UI/editor state (becomes the live/active data)
 function gregLoadSectionToUI(idx) {
+  window._ntHdrUser = null;
   const s = gregSections[idx];
   if (!s) return;
   gregEntries = s.entries;

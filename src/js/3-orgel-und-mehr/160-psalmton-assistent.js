@@ -239,6 +239,29 @@ function ntPtAntGuess() {
   }
   return null;
 }
+// Kopffelder beim Übernehmen (Build 503, Wunsch Matthias): Was von Hand gesetzt ist, bleibt; leere Felder füllt der Assistent.
+// Annotation und Titel, die der Assistent (oder ein Import) selbst gesetzt hat, darf er wieder ändern: Ton samt vorhandener «mode:»-Zeile bzw. «Psalm».
+// titleNew: im Assistenten von Hand geänderter Titel – der gilt.
+function ntPtKeepHeader(gabc, cur, titleNew) {
+  const i = gabc.indexOf('%%'), body = gabc.slice(i), one = s => String(s || '').replace(/%%+/g, '%').trim();
+  const lines = gabc.slice(0, i).split('\n').filter(l => l.trim()), get = k => (lines.find(l => l.startsWith(k + ':')) || '').slice(k.length + 1).trim().replace(/;$/, '');
+  const title = one(cur.title), ann = one(cur.annotation);
+  const toneAnn = [...Object.keys(NT_INTROIT_TONES), ...[].concat(...Object.keys(NT_PSALM_TONES).map(t => Object.keys(NT_PSALM_TONES[t].e).map(e => t.replace(/\.$/, '').replace(/^per$/, 'per.') + (e ? ' ' + e : ''))))];
+  const annAuto = !ann || (/^mode:/m.test(cur.hdrExtra || '') && toneAnn.includes(ann));
+  const out = ['name: ' + (titleNew || (title && title !== 'Psalm' ? title : get('name'))) + ';'];
+  (annAuto ? get('annotation') : ann).split('\n').filter(l => l.trim()).forEach(l => out.push('annotation: ' + l.trim() + ';'));
+  if (get('mode')) out.push('mode: ' + get('mode') + ';');
+  if (one(cur.subtitle)) out.push('notator-subtitle: ' + one(cur.subtitle).replace(/\n/g, '\\n'));
+  if (one(cur.commentary)) out.push('commentary: ' + one(cur.commentary) + ';');
+  if (cur.dropCap) out.push('drop-cap: auto');
+  if (cur.dropCap && cur.initial2) out.push('notator-initial-lines: 2');
+  return out.join('\n') + '\n' + body;
+}
+function ntPtHeaderNow() {
+  const v = id => (document.getElementById(id) || { value: '' }).value, c = id => !!(document.getElementById(id) || {}).checked, u = window._ntHdrUser || {};
+  return { title: v('greg-title'), subtitle: v('greg-subtitle'), annotation: v('greg-annotation'), commentary: v('greg-commentary'), hdrExtra: gregHdrExtra,
+    dropCap: c('greg-dropcap') && (!!u.dc || c('greg-dropcap2')), initial2: c('greg-dropcap2') };   // Drop Cap ist bei einem neuen Stück vorgewählt: nur von Hand gesetzt gilt
+}
 function ntPsalmSecKey() {
   const multi = window._gregMultiSection && gregSections.length > 1;
   return (multi && gregSections[gregActiveIdx] ? gregSections[gregActiveIdx].id : 'single') + '@' + (typeof gregLibCurrentId !== 'undefined' && gregLibCurrentId != null ? gregLibCurrentId : '-');
@@ -252,7 +275,7 @@ function ntPsalmTargetChoice() {
     showModal('♫ Psalmvers einfügen', 'Wohin soll der Psalmvers?', [
       { label: '➕ Als neuen Abschnitt anfügen', fn: () => { closeModal(); resolve('newsec'); } },
       { label: '↧ Ans Ende von ' + nm, fn: () => { closeModal(); resolve('append'); } },
-      { label: '⟲ ' + (multi ? 'Abschnitt ' + (gregActiveIdx + 1) : 'Stück') + ' ersetzen', fn: () => { closeModal(); resolve(multi ? 'section' : 'new'); } },
+      { label: '⟲ Noten ' + (multi ? 'von Abschnitt ' + (gregActiveIdx + 1) : 'des Stücks') + ' ersetzen (Titel usw. bleiben)', fn: () => { closeModal(); resolve(multi ? 'section' : 'replace'); } },
       ...(multi ? [{ label: '✚ Neues Stück', fn: () => { closeModal(); resolve('new'); } }] : []),
       { label: 'Abbrechen', fn: () => { closeModal(); resolve(null); } }
     ]);
@@ -263,6 +286,12 @@ function ntPsalmToneShow() {
   // Text und Titel nur im selben Abschnitt vorschlagen (pro Abschnitt ein eigener Psalmvers)
   const secKey = ntPsalmSecKey();
   if (p.secKey !== secKey) { p.text = ''; p.title = ''; }
+  // Leeres Stück: von Hand gesetzten Titel und Schlüssel übernehmen (Build 503)
+  const leer = !gregEntries.some(e => e.type === 'note'), hdr0 = ntPtHeaderNow();
+  p.title = leer || p.title === hdr0.title.trim() ? hdr0.title.trim() : '';
+  const clef0 = p.clef; let clefKopf = false;
+  if (leer && window._ntHdrUser && window._ntHdrUser.clef && /^[cf][1-4]$/.test(gregClefVal) && gregClefVal !== 'f1') { p.clef = gregClefVal; clefKopf = true; }
+  const title0 = String(p.title || '').trim();
   showModal('♫ Psalmton-Assistent', '', []);
   const body = document.getElementById('modal-body');
   body.innerHTML =
@@ -326,6 +355,7 @@ function ntPsalmToneShow() {
   const preview = () => {
     clearTimeout(prevTimer);
     prevTimer = setTimeout(() => {
+      if (!$('pt-kind')) return;   // Dialog inzwischen geschlossen
       const o = readForm();
       const ls = o.text.split(/\n/).map(l => l.trim()).filter(l => l);
       o.text = ls.length ? ls.slice(0, 2).join('\n') : 'Dixit Dóminus Dómino meo: * Sede a dextris meis.\nDonec ponam inimícos tuos, * scabéllum pedum tuórum.';
@@ -351,7 +381,8 @@ function ntPsalmToneShow() {
     if (window._ntTab !== 'greg') switchTab('greg');
     const target = await ntPsalmTargetChoice();
     if (!target) return;
-    if (target === 'new' && !(await ntConfirmDiscard())) return;
+    if ((target === 'new' || target === 'replace') && !(await ntConfirmDiscard())) return;
+    if (target === 'section' || target === 'replace') gabc = ntPtKeepHeader(gabc, ntPtHeaderNow(), o.title !== title0 ? o.title : '');
     if (target === 'new' && typeof gregCollapseSections === 'function') gregCollapseSections();
     gregPush();
     if (target === 'newsec') { gregAddSection(); gregImportGABCString(gabc); }
@@ -367,8 +398,11 @@ function ntPsalmToneShow() {
       gregRefreshList();
     }
     else gregImportGABCString(gabc);
-    if (target === 'new' && typeof clState !== 'undefined') ntResetOrganForImport();
-    try { localStorage.setItem('notatorPsalmTone', JSON.stringify({ kind: o.kind, tone: o.tone, ending: o.ending, title: o.title, every: o.everyIntonation, solemn: o.solemn, gloria: o.gloria, ant: o.ant.on, text: o.text, clef: o.clef, secKey: ntPsalmSecKey() })); } catch (e) {}
+    if ((target === 'new' || target === 'replace') && typeof clState !== 'undefined') {
+      const k = target === 'replace' ? { head: clState.head, left: clState.left, right: clState.right } : {};
+      ntResetOrganForImport(); Object.assign(clState, k);   // eigener Titel der Orgelfassung bleibt ebenfalls
+    }
+    try { localStorage.setItem('notatorPsalmTone', JSON.stringify({ kind: o.kind, tone: o.tone, ending: o.ending, title: o.title, every: o.everyIntonation, solemn: o.solemn, gloria: o.gloria, ant: o.ant.on, text: o.text, clef: clefKopf && o.clef === p.clef ? clef0 : o.clef, secKey: ntPsalmSecKey() })); } catch (e) {}
     gregGst((o.kind === 'introit' ? 'Introitus-/Communio-Ton ' : 'Psalmton ') + o.tone + (o.ending ? ' ' + o.ending : '') + ' gesetzt – bitte Silbentrennung und Akzente prüfen.');
   }, 'background:#3d6b35;color:#fff;border-color:#3d6b35');
 }
