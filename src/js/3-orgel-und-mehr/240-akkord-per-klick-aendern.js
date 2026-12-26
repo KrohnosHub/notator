@@ -69,13 +69,30 @@ function clChordClick(absChar, ev, absEnd) {
     more.appendChild(grid);
     m.appendChild(more);
   }
+  // Art des Akkords (Build 502): gilt für den angezeigten Akkord, auch wenn er automatisch gewählt ist
+  if (inf.curX && inf.fPc != null) {
+    const cx = inf.curX, box = document.createElement('div');
+    const t = document.createElement('div'); t.textContent = 'Art'; t.style.cssText = 'font-weight:bold;margin:6px 0 2px;color:#e0d4b0;border-top:1px solid #3a4a30;padding-top:4px';
+    box.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:3px';
+    const TIP = { '': 'Dreiklang', '7': 'mit kleiner Septime; löst sich in der Regel eine Quarte höher auf (C⁷ → F-Dur)', sus: 'Quarte statt Terz; löst sich im gleichen Akkord auf', org: 'Septakkord ohne Terz über dem schon liegenden Basston des nächsten Akkords – weicher, wie in der Nova Organi Harmonia' };
+    ['', '7', 'sus', 'org'].forEach(k => {
+      if (k === 'org' && cx.m) return;
+      const ch = clMakeChord(inf.fStep + cx.d, inf.fPc + cx.s, cx.m, k), on = (cx.k || '') === k;
+      const bt = document.createElement('button'); bt.className = 'b'; bt.dataset.art = k || '3'; bt.title = TIP[k];
+      bt.textContent = k === '' ? 'Dreiklang' : k === 'sus' ? 'Quartvorhalt' : clChordName(ch);
+      bt.style.cssText = 'font-size:12px;padding:3px 4px' + (on ? ';background:#3d6b35;color:#fff' : '');
+      bt.onclick = () => { if (Date.now() - m._t0 < 350) return; clCloseChordMenu(); const x = { d: cx.d, s: cx.s, m: cx.m }; if (k) x.k = k; setOv(cx.d, k === 'sus' || k === 'org' ? null : cur.i, x); };
+      box.appendChild(bt);
+    });
+    m.appendChild(t); m.appendChild(box);
+  }
   mk('Akkord automatisch', () => setOv(null, cur.i), cur.d == null && !cur.x);
   const sep = document.createElement('div');
   sep.textContent = 'Lage';
   sep.style.cssText = 'font-weight:bold;margin:6px 0 2px;color:#e0d4b0;border-top:1px solid #3a4a30;padding-top:4px';
   m.appendChild(sep);
   mk('Grundstellung', () => setOv(cur.d, 0, cur.x), cur.i === 0);
-  mk('Sextakkord', () => setOv(cur.d, 1, cur.x), cur.i === 1);
+  if (!cur.x || !['sus', 'org'].includes(cur.x.k)) mk('Sextakkord', () => setOv(cur.d, 1, cur.x), cur.i === 1);
   mk('Lage automatisch' + (cur.i == null ? ' (' + (inf.inv ? 'Sextakkord' : 'Grundstellung') + ')' : ''), () => setOv(cur.d, null, cur.x), cur.i == null);
   mk('↺ Alles automatisch', () => setOv(null, null), !inf.overridden);
   // Akkordwechsel an der angetippten Melodienote setzen/entfernen

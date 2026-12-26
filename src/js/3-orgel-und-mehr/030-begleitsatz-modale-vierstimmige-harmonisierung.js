@@ -33,6 +33,8 @@ function clGermanNote(step, alt) {
 function clChordName(ch) {
   const n = clGermanNote(ch.root, ch.alts[0]);
   if (ch.kind === 'sus') return n + ' (Quartvorhalt)';
+  if (ch.kind === 'org') return n + '⁷ über ' + clGermanNote(ch.steps[3], ch.alts[3]);
+  if (ch.kind === '7' && !ch.minor) return n + '⁷';
   return (ch.minor ? n.toLowerCase() + '-Moll' : n + '-Dur') + (ch.kind === '7' ? '⁷' : '');
 }
 
@@ -86,7 +88,7 @@ function clVoicings(seg, ch, inv, opt, relaxed) {
   const s0 = melS[seg.anc || 0], minMel = Math.min(...melS), maxMel = Math.max(...melS);
   const need = ch.need || [0, 1];
   const tone = D => { const st = clMod(D, 7); const i = ch.steps.indexOf(st); return i < 0 ? null : { D, alt: ch.alts[i], i, s: clSemi(D, ch.alts[i]) }; };
-  const bassStep = ch.steps[inv];
+  const bassStep = ch.steps[ch.kind === 'org' ? 3 : inv];
   const res = [];
   const sIdx = ch.pcs.indexOf(clPcOf(clMod(anc.D, 7), anc.alt));
   for (let bD = 14; bD <= 29; bD++) {
@@ -192,11 +194,17 @@ function clMarkRecitation(flat) {
 // ctx: {keyAlt, finalisStep, overrides:{key: degree}}
 // Beliebiger Dur-/Moll-Dreiklang (freie Akkordwahl): Grundton als Stufe +
 // Tonhöhenklasse, Terz/Quinte richtig benannt (z.B. B-Dur = B–D–F)
-function clMakeChord(rootStep, rootPc, minor) {
-  const steps = [clMod(rootStep, 7), clMod(rootStep + 2, 7), clMod(rootStep + 4, 7)];
-  const pcs = [clMod(rootPc, 12), clMod(rootPc + (minor ? 3 : 4), 12), clMod(rootPc + 7, 12)];
-  const alts = steps.map((st, i) => { let a = clMod(pcs[i] - CL_NAT_PC[st], 12); if (a > 6) a -= 12; return a; });
-  return { root: steps[0], steps, alts, pcs, minor: !!minor, free: true };
+// kind (Build 502, Wunsch Matthias, Sanctus VIII): '7' Septakkord (kleine Septime), 'sus' Quartvorhalt (Quarte statt Terz),
+// 'org' Septakkord ohne Terz über dem liegenden Grundton des Folgeakkords (C–B über F, NOH-Lösung im Sanctus VIII)
+const CL_KINDS = { '7': { st: [0, 2, 4, 6], need: [0, 1, 3], dis: 3 }, sus: { st: [0, 3, 4], need: [0, 1], dis: 1 }, org: { st: [0, 4, 6, 3], need: [0, 2, 3], dis: 2 } };
+function clMakeChord(rootStep, rootPc, minor, kind) {
+  const k = Object.prototype.hasOwnProperty.call(CL_KINDS, kind) ? CL_KINDS[kind] : null;
+  const semi = { 0: 0, 2: minor ? 3 : 4, 3: 5, 4: 7, 6: 10 };
+  const st = k ? k.st : [0, 2, 4];
+  const steps = st.map(x => clMod(rootStep + x, 7)), pcs = st.map(x => clMod(rootPc + semi[x], 12));
+  const alts = steps.map((x, i) => { let a = clMod(pcs[i] - CL_NAT_PC[x], 12); if (a > 6) a -= 12; return a; });
+  const ch = { root: steps[0], steps, alts, pcs, minor: !!minor, free: true };
+  return k ? Object.assign(ch, { kind, dis: k.dis, need: k.need, bonus: 0, chosen: true }) : ch;
 }
 // Halbschluss (Modus V/VI): Zusatzkosten für den Moll-Akkord der 3. Stufe, für andere Akkorde und für einen Neubeginn ohne Finalis-Akkord
 const CL_HALB = { terz: 1.5, sonst: 4, danach: 2 };
@@ -236,7 +244,7 @@ function clHarmonize(segs, ctx) {
     const ov = clOvParse(clOvLookup(ctx.overrides, seg));
     if (ov && ov.x && ctx.finalisPc != null) {
       // frei gewählter Akkord (auch ausserhalb der Vorschläge), relativ zur Finalis gespeichert -> transponierbar
-      chords = [clMakeChord(ctx.finalisStep + ov.x.d, ctx.finalisPc + ov.x.s, ov.x.m)];
+      chords = [clMakeChord(ctx.finalisStep + ov.x.d, ctx.finalisPc + ov.x.s, ov.x.m, ov.x.k)];
     } else if (ov && ov.d != null) {
       const want = clMod(ctx.finalisStep + ov.d, 7);
       const f = chords.filter(c => c.root === want);
@@ -279,10 +287,11 @@ function clHarmonize(segs, ctx) {
       if (halfClose(seg)) hc += ch.root === clMod(fS + 4, 7) ? 0 : ch.root === clMod(fS + 2, 7) ? CL_HALB.terz : CL_HALB.sonst;
       else if (phraseEnd && !isLast && ch.root !== finalRoot) hc += (seg.endBar === 'minor' ? 0.6 : 2.5);
       if (si > 0 && halfClose(segs[si - 1]) && ch.root !== finalRoot) hc += CL_HALB.danach;
-      const invs = ch.kind ? [0] : forcedInv != null ? [forcedInv] : [0, 1];
+      const invs = ch.kind && !(ch.chosen && ch.kind === '7') ? [0] : forcedInv != null ? [forcedInv] : [0, 1];
       invs.forEach(inv => {
         if (inv && phraseEnd && forcedInv == null) return;
         let vs = clVoicings(seg, ch, inv, ctx);
+        if (!vs.length && ch.chosen) vs = clVoicings(seg, Object.assign({}, ch, { need: [ch.dis] }), inv, ctx);   // gewählte Art hier nicht vollständig spielbar: Hauptsache die Dissonanz
         vs.forEach(v => st.push({ ch, inv, v, cost: hc + v.c + (inv && forcedInv == null ? 1.2 : 0) }));
       });
     });
@@ -379,6 +388,13 @@ function clTransCost(p, s, spPrev, sCur, cSeg, pSeg) {
     const d = cv[v].s - pv[v].s;
     if (!(d === 0 || d === -1 || d === -2)) c += 8;
   });
+  // Von Hand gewählter Septakkord: Auflösung eine Quarte höher (C⁷ → F-Dur, Terz einen Halbton aufwärts), wenn dort nichts anderes vorgegeben ist
+  if (p.ch.chosen && (p.ch.kind === '7' || p.ch.kind === 'org')) {
+    const same = s.ch.kind === p.ch.kind && s.ch.root === p.ch.root;
+    if (!same && s.ch.root !== clMod(p.ch.root + 3, 7)) c += 3;
+    if (!same && p.ch.kind === 'org' && s.inv) c += 3;
+    if (p.ch.kind === '7' && !p.ch.minor) VO.forEach(v => { if (clMod(pv[v].s, 12) === p.ch.pcs[1] && ![0, 1].includes(cv[v].s - pv[v].s)) c += 1; });
+  }
   // Quartvorhalt löst sich in den Dreiklang über demselben Grundton auf
   if (p.ch.kind === 'sus' && (s.ch.kind || s.ch.root !== p.ch.root || s.inv)) c += 12;
   if (s.ch.dis != null) VO.forEach(v => {
@@ -672,6 +688,7 @@ function clGabcToAbc(gabcList, opts) {
           currentName: sg.chord ? clChordName(sg.chord) + (sg.inv ? ' (Sextakkord)' : '') : '',
           inv: sg.inv || 0,
           fStep: tgt.step, fPc: finalisPc,
+          curX: sg.chord ? { d: clMod(sg.chord.root - tgt.step, 7), s: clMod(sg.chord.pcs[0] - finalisPc, 12), m: !!sg.chord.minor, k: sg.chord.kind || '' } : null,
           curPcs: sg.chord ? sg.chord.pcs.slice() : null, curFree: !!(sg.chord && sg.chord.free),
           ov: clOvParse(clOvLookup(opts.chordOverrides, sg)),
           legacyKeys: sg.legacyKeys || [],

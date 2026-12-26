@@ -197,6 +197,26 @@ function unitTests(env) {
   t('clOvLookup: legacyKeys als Ausweichschlüssel', () => eq(cl.clOvLookup({ b: 2 }, { key: 'a', legacyKeys: ['x', 'b'] }), 2));
   t('clMakeChord: B-Dur = B–D–F', () => { const c = cl.clMakeChord(6, 10, false); return eq([c.steps, c.alts, c.pcs], [[6, 1, 3], [-1, 0, 0], [10, 2, 5]]); });
   t('clChordName: deutsche Namen', () => eq([cl.clChordName(cl.clMakeChord(6, 10, false)), cl.clChordName(cl.clMakeChord(6, 11, true))], ['B-Dur', 'h-Moll']));
+  // Akkordart (Build 502, Sanctus VIII: C⁷ → F-Dur)
+  t('clMakeChord: C⁷, g-Moll⁷, Quartvorhalt, C⁷ über F', () => eq(['7', 'sus', 'org'].map(k => cl.clMakeChord(0, 0, false, k)).concat(cl.clMakeChord(4, 7, true, '7')).map(c => [cl.clChordName(c), c.pcs]),
+    [['C⁷', [0, 4, 7, 10]], ['C (Quartvorhalt)', [0, 5, 7]], ['C⁷ über F', [0, 7, 10, 5]], ['g-Moll⁷', [7, 10, 2, 5]]]));
+  t('clMakeChord: unbekannte Art (fremde Datei) = Dreiklang', () => eq([cl.clMakeChord(0, 0, false, 'constructor').pcs, cl.clMakeChord(0, 0, false, { a: 1 }).pcs], [[0, 4, 7], [0, 4, 7]]));
+  [['7', 0], ['7', null], ['org', null], ['sus', null]].forEach(([k, i]) => t('Akkordart «' + k + '»' + (i === 0 ? ' in Grundstellung' : '') + ' im Sanctus VIII', () => {
+    const g = '(f3) SAn(hi/jhi/ihh)ctus,(h.) (,) San(hg)ctus,(fe) (::) A(h)men.(h.) (::)';
+    const base = harmonize(env, g), key = base.segs[1].key, ov = {}; ov[key] = { d: 4, i, x: { d: 4, s: 7, m: false, k } };
+    const s = harmonize(env, g, { chordOverrides: ov }).segs, a = s[1], n = s[2], pc = x => cl.clMod(x.s, 12);
+    if (!a.chord || a.chord.kind !== k) return 'Art nicht übernommen (' + s.map(x => x.chord && cl.clChordName(x.chord)).join(' | ') + ')';
+    const has = p => ['A', 'T', 'B'].some(v => pc(a.voicing[v]) === p) || a.notes.some(z => cl.clMod(cl.clSemi(z.pitch.D, z.pitch.alt), 12) === p);
+    if (!has(k === 'sus' ? 5 : 10)) return 'Septime bzw. Quarte fehlt';
+    if (k === 'org' && pc(a.voicing.B) !== 5) return 'Bass liegt nicht auf F';
+    if (i === 0 && pc(a.voicing.B) !== 0) return 'nicht in Grundstellung';
+    if (k !== 'sus') {
+      if (cl.clChordName(n.chord) !== 'F-Dur') return 'danach ' + cl.clChordName(n.chord);
+      const v = ['A', 'T', 'B'].find(q => pc(a.voicing[q]) === 10);
+      if (v && a.voicing[v].s - n.voicing[v].s !== 1) return 'B löst sich nicht nach A auf';
+    }
+    return true;
+  }));
   // Vorgabe Stufe: erster Abschnitt auf Stufe der Finalis+2 (falls Kandidat)
   t('Vorgabe (Stufe) wird befolgt, Rest bleibt harmonisierbar', () => {
     const g = "(c4) Tes(d)ti(f)mó(h)ni(h)um(hg) (::)";

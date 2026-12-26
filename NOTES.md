@@ -1,4 +1,4 @@
-# Notator – Stand Build 501 (26.12.2026)
+# Notator – Stand Build 502 (26.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 502 (26.12.2026)
+- Orgel, Akkordmenü: neue Zeile «Art» – Dreiklang, Septakkord (C⁷, g-Moll⁷), Quartvorhalt und «C⁷ über F» (Septakkord ohne Terz über dem liegenden Basston des nächsten Akkords, wie in der NOH). Gilt für den angezeigten Akkord, wandert beim Transponieren mit.
 
 ## Build 501 (26.12.2026)
 - Strophen-Assistent: Kehrvers wählbar (Beginn aus der Vorlage, am ℟ automatisch erkannt) – bei jeder Strophe ganz ausgeschrieben oder nur einmal ganz und danach als Kurzform am Ende jeder Strophe («℟. In cordis.»); gilt für «Text untereinander», «eigene Noten» und die Orgelfassung.

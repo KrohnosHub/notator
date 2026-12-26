@@ -288,3 +288,16 @@ gegen eigene Akkordvorgaben. Im Gloria VIII enden damit alle 18 Teilabschnitte a
 **Geltung:** Finalis F und kein anderer Modus angegeben (`clIsF56`) – ein Ausschnitt im 1. Ton, der auf F endet, ist ausgenommen.
 
 **Offen:** andere Modi (erst auszählen); Vorhalt 4–3 im Halbschluss; fis-Moll als Abwechslung bei vielen gleichen Schlüssen hintereinander.
+
+## 13. Akkordart von Hand (Build 502, 26.12.2026)
+
+Anlass: Matthias, Sanctus VIII: C⁷ auf dem 5. Ton, Auflösung nach F-Dur vor dem Atemzeichen. Nur auf Wunsch über das Akkordmenü («Art»), nie automatisch.
+
+| Art (`x.k`) | Töne | Verhalten |
+|---|---|---|
+| `7` | Grundton, Terz, kleine Septime (Quinte entbehrlich) | Septime schrittweise abwärts; Auflösung eine Quarte höher bevorzugt (+3 sonst); Dur-Terz bleibt oder geht einen Halbton aufwärts (+1 sonst) |
+| `sus` | Grundton, Quarte, Quinte | Auflösung in den Dreiklang auf demselben Grundton |
+| `org` | Grundton, Quinte, Septime, im Bass die Quarte (= Grundton des Folgeakkords) | wie `7`, nur für Dur; der Bass bleibt liegen |
+
+Beleg für `org`: NOH, Sanctus VIII (Flor Peeters): Bass F und Alt C liegen, Tenor B → A, keine Terz E. Der reine Dominantseptakkord mit Terz ist in der NOH an dieser Stelle **nicht** belegt – er klingt dur-moll-tonal, ist aber möglich.
+**Klanglich nicht geprüft.**

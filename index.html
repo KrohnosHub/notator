@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-55ulxBZLPE1wMXkolT074vx6kFig2cbgJt0ex9Qg7/g=' 'sha256-fI+89w9MXtAspDbFUnsVhJNJ7f0Mfg9HsMjX1LQ15/o=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-N6c8jwsP0pz5hyUG50wv5h6/vTMcxUdKQvQdPFMElVc=' 'sha256-XMzbqCu3s9w8gKgNMKVBQKr9KsdDf/ra98EDras4Yng='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-55ulxBZLPE1wMXkolT074vx6kFig2cbgJt0ex9Qg7/g=' 'sha256-+EM9GpAEv5YylUCEqy2OmBj5hAlbQNSfLT0Wjo7qmPc=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-7Pi0Bi4PSWWUymZuTT0u3hrdxtliKPD762RDjE0lo7Y=' 'sha256-XMzbqCu3s9w8gKgNMKVBQKr9KsdDf/ra98EDras4Yng='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -9912,7 +9912,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '501';
+const NOTATOR_BUILD_ID = '502';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -18648,6 +18648,8 @@ function clGermanNote(step, alt) {
 function clChordName(ch) {
   const n = clGermanNote(ch.root, ch.alts[0]);
   if (ch.kind === 'sus') return n + ' (Quartvorhalt)';
+  if (ch.kind === 'org') return n + '⁷ über ' + clGermanNote(ch.steps[3], ch.alts[3]);
+  if (ch.kind === '7' && !ch.minor) return n + '⁷';
   return (ch.minor ? n.toLowerCase() + '-Moll' : n + '-Dur') + (ch.kind === '7' ? '⁷' : '');
 }
 
@@ -18701,7 +18703,7 @@ function clVoicings(seg, ch, inv, opt, relaxed) {
   const s0 = melS[seg.anc || 0], minMel = Math.min(...melS), maxMel = Math.max(...melS);
   const need = ch.need || [0, 1];
   const tone = D => { const st = clMod(D, 7); const i = ch.steps.indexOf(st); return i < 0 ? null : { D, alt: ch.alts[i], i, s: clSemi(D, ch.alts[i]) }; };
-  const bassStep = ch.steps[inv];
+  const bassStep = ch.steps[ch.kind === 'org' ? 3 : inv];
   const res = [];
   const sIdx = ch.pcs.indexOf(clPcOf(clMod(anc.D, 7), anc.alt));
   for (let bD = 14; bD <= 29; bD++) {
@@ -18807,11 +18809,17 @@ function clMarkRecitation(flat) {
 // ctx: {keyAlt, finalisStep, overrides:{key: degree}}
 // Beliebiger Dur-/Moll-Dreiklang (freie Akkordwahl): Grundton als Stufe +
 // Tonhöhenklasse, Terz/Quinte richtig benannt (z.B. B-Dur = B–D–F)
-function clMakeChord(rootStep, rootPc, minor) {
-  const steps = [clMod(rootStep, 7), clMod(rootStep + 2, 7), clMod(rootStep + 4, 7)];
-  const pcs = [clMod(rootPc, 12), clMod(rootPc + (minor ? 3 : 4), 12), clMod(rootPc + 7, 12)];
-  const alts = steps.map((st, i) => { let a = clMod(pcs[i] - CL_NAT_PC[st], 12); if (a > 6) a -= 12; return a; });
-  return { root: steps[0], steps, alts, pcs, minor: !!minor, free: true };
+// kind (Build 502, Wunsch Matthias, Sanctus VIII): '7' Septakkord (kleine Septime), 'sus' Quartvorhalt (Quarte statt Terz),
+// 'org' Septakkord ohne Terz über dem liegenden Grundton des Folgeakkords (C–B über F, NOH-Lösung im Sanctus VIII)
+const CL_KINDS = { '7': { st: [0, 2, 4, 6], need: [0, 1, 3], dis: 3 }, sus: { st: [0, 3, 4], need: [0, 1], dis: 1 }, org: { st: [0, 4, 6, 3], need: [0, 2, 3], dis: 2 } };
+function clMakeChord(rootStep, rootPc, minor, kind) {
+  const k = Object.prototype.hasOwnProperty.call(CL_KINDS, kind) ? CL_KINDS[kind] : null;
+  const semi = { 0: 0, 2: minor ? 3 : 4, 3: 5, 4: 7, 6: 10 };
+  const st = k ? k.st : [0, 2, 4];
+  const steps = st.map(x => clMod(rootStep + x, 7)), pcs = st.map(x => clMod(rootPc + semi[x], 12));
+  const alts = steps.map((x, i) => { let a = clMod(pcs[i] - CL_NAT_PC[x], 12); if (a > 6) a -= 12; return a; });
+  const ch = { root: steps[0], steps, alts, pcs, minor: !!minor, free: true };
+  return k ? Object.assign(ch, { kind, dis: k.dis, need: k.need, bonus: 0, chosen: true }) : ch;
 }
 // Halbschluss (Modus V/VI): Zusatzkosten für den Moll-Akkord der 3. Stufe, für andere Akkorde und für einen Neubeginn ohne Finalis-Akkord
 const CL_HALB = { terz: 1.5, sonst: 4, danach: 2 };
@@ -18851,7 +18859,7 @@ function clHarmonize(segs, ctx) {
     const ov = clOvParse(clOvLookup(ctx.overrides, seg));
     if (ov && ov.x && ctx.finalisPc != null) {
       // frei gewählter Akkord (auch ausserhalb der Vorschläge), relativ zur Finalis gespeichert -> transponierbar
-      chords = [clMakeChord(ctx.finalisStep + ov.x.d, ctx.finalisPc + ov.x.s, ov.x.m)];
+      chords = [clMakeChord(ctx.finalisStep + ov.x.d, ctx.finalisPc + ov.x.s, ov.x.m, ov.x.k)];
     } else if (ov && ov.d != null) {
       const want = clMod(ctx.finalisStep + ov.d, 7);
       const f = chords.filter(c => c.root === want);
@@ -18894,10 +18902,11 @@ function clHarmonize(segs, ctx) {
       if (halfClose(seg)) hc += ch.root === clMod(fS + 4, 7) ? 0 : ch.root === clMod(fS + 2, 7) ? CL_HALB.terz : CL_HALB.sonst;
       else if (phraseEnd && !isLast && ch.root !== finalRoot) hc += (seg.endBar === 'minor' ? 0.6 : 2.5);
       if (si > 0 && halfClose(segs[si - 1]) && ch.root !== finalRoot) hc += CL_HALB.danach;
-      const invs = ch.kind ? [0] : forcedInv != null ? [forcedInv] : [0, 1];
+      const invs = ch.kind && !(ch.chosen && ch.kind === '7') ? [0] : forcedInv != null ? [forcedInv] : [0, 1];
       invs.forEach(inv => {
         if (inv && phraseEnd && forcedInv == null) return;
         let vs = clVoicings(seg, ch, inv, ctx);
+        if (!vs.length && ch.chosen) vs = clVoicings(seg, Object.assign({}, ch, { need: [ch.dis] }), inv, ctx);   // gewählte Art hier nicht vollständig spielbar: Hauptsache die Dissonanz
         vs.forEach(v => st.push({ ch, inv, v, cost: hc + v.c + (inv && forcedInv == null ? 1.2 : 0) }));
       });
     });
@@ -18994,6 +19003,13 @@ function clTransCost(p, s, spPrev, sCur, cSeg, pSeg) {
     const d = cv[v].s - pv[v].s;
     if (!(d === 0 || d === -1 || d === -2)) c += 8;
   });
+  // Von Hand gewählter Septakkord: Auflösung eine Quarte höher (C⁷ → F-Dur, Terz einen Halbton aufwärts), wenn dort nichts anderes vorgegeben ist
+  if (p.ch.chosen && (p.ch.kind === '7' || p.ch.kind === 'org')) {
+    const same = s.ch.kind === p.ch.kind && s.ch.root === p.ch.root;
+    if (!same && s.ch.root !== clMod(p.ch.root + 3, 7)) c += 3;
+    if (!same && p.ch.kind === 'org' && s.inv) c += 3;
+    if (p.ch.kind === '7' && !p.ch.minor) VO.forEach(v => { if (clMod(pv[v].s, 12) === p.ch.pcs[1] && ![0, 1].includes(cv[v].s - pv[v].s)) c += 1; });
+  }
   // Quartvorhalt löst sich in den Dreiklang über demselben Grundton auf
   if (p.ch.kind === 'sus' && (s.ch.kind || s.ch.root !== p.ch.root || s.inv)) c += 12;
   if (s.ch.dis != null) VO.forEach(v => {
@@ -19287,6 +19303,7 @@ function clGabcToAbc(gabcList, opts) {
           currentName: sg.chord ? clChordName(sg.chord) + (sg.inv ? ' (Sextakkord)' : '') : '',
           inv: sg.inv || 0,
           fStep: tgt.step, fPc: finalisPc,
+          curX: sg.chord ? { d: clMod(sg.chord.root - tgt.step, 7), s: clMod(sg.chord.pcs[0] - finalisPc, 12), m: !!sg.chord.minor, k: sg.chord.kind || '' } : null,
           curPcs: sg.chord ? sg.chord.pcs.slice() : null, curFree: !!(sg.chord && sg.chord.free),
           ov: clOvParse(clOvLookup(opts.chordOverrides, sg)),
           legacyKeys: sg.legacyKeys || [],
@@ -23834,13 +23851,30 @@ function clChordClick(absChar, ev, absEnd) {
     more.appendChild(grid);
     m.appendChild(more);
   }
+  // Art des Akkords (Build 502): gilt für den angezeigten Akkord, auch wenn er automatisch gewählt ist
+  if (inf.curX && inf.fPc != null) {
+    const cx = inf.curX, box = document.createElement('div');
+    const t = document.createElement('div'); t.textContent = 'Art'; t.style.cssText = 'font-weight:bold;margin:6px 0 2px;color:#e0d4b0;border-top:1px solid #3a4a30;padding-top:4px';
+    box.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:3px';
+    const TIP = { '': 'Dreiklang', '7': 'mit kleiner Septime; löst sich in der Regel eine Quarte höher auf (C⁷ → F-Dur)', sus: 'Quarte statt Terz; löst sich im gleichen Akkord auf', org: 'Septakkord ohne Terz über dem schon liegenden Basston des nächsten Akkords – weicher, wie in der Nova Organi Harmonia' };
+    ['', '7', 'sus', 'org'].forEach(k => {
+      if (k === 'org' && cx.m) return;
+      const ch = clMakeChord(inf.fStep + cx.d, inf.fPc + cx.s, cx.m, k), on = (cx.k || '') === k;
+      const bt = document.createElement('button'); bt.className = 'b'; bt.dataset.art = k || '3'; bt.title = TIP[k];
+      bt.textContent = k === '' ? 'Dreiklang' : k === 'sus' ? 'Quartvorhalt' : clChordName(ch);
+      bt.style.cssText = 'font-size:12px;padding:3px 4px' + (on ? ';background:#3d6b35;color:#fff' : '');
+      bt.onclick = () => { if (Date.now() - m._t0 < 350) return; clCloseChordMenu(); const x = { d: cx.d, s: cx.s, m: cx.m }; if (k) x.k = k; setOv(cx.d, k === 'sus' || k === 'org' ? null : cur.i, x); };
+      box.appendChild(bt);
+    });
+    m.appendChild(t); m.appendChild(box);
+  }
   mk('Akkord automatisch', () => setOv(null, cur.i), cur.d == null && !cur.x);
   const sep = document.createElement('div');
   sep.textContent = 'Lage';
   sep.style.cssText = 'font-weight:bold;margin:6px 0 2px;color:#e0d4b0;border-top:1px solid #3a4a30;padding-top:4px';
   m.appendChild(sep);
   mk('Grundstellung', () => setOv(cur.d, 0, cur.x), cur.i === 0);
-  mk('Sextakkord', () => setOv(cur.d, 1, cur.x), cur.i === 1);
+  if (!cur.x || !['sus', 'org'].includes(cur.x.k)) mk('Sextakkord', () => setOv(cur.d, 1, cur.x), cur.i === 1);
   mk('Lage automatisch' + (cur.i == null ? ' (' + (inf.inv ? 'Sextakkord' : 'Grundstellung') + ')' : ''), () => setOv(cur.d, null, cur.x), cur.i == null);
   mk('↺ Alles automatisch', () => setOv(null, null), !inf.overridden);
   // Akkordwechsel an der angetippten Melodienote setzen/entfernen
