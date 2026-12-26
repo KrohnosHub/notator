@@ -40,13 +40,13 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
   }
 
   // echter Ablauf: Markierung im Text, Reihenfolge, Pause, Ende
-  await p.evaluate(() => { localStorage.setItem('notatorPlay', JSON.stringify({ tempo: 900, instr: 19 })); window._l = []; const M = ntPlayMark; ntPlayMark = (e, r) => { M(e, r); _l.push([...document.querySelectorAll('#cl-score tspan.nt-playing')].map(x => x.textContent.replace(/[\s\u00a0]/g, '')).join('+')); };
+  await p.evaluate(() => { localStorage.setItem('notatorPlay', JSON.stringify({ tempo: 450, instr: 19 })); window._l = []; const M = ntPlayMark; ntPlayMark = (e, r) => { M(e, r); const x = [...document.querySelectorAll('#cl-score tspan.nt-playing')], id = r + '|' + e.map(q => q.getAttribute('data-index')).join(); if (id !== window._id) _l.push(x.map(q => q.textContent.replace(/[\s\u00a0]/g, '')).join('+')); window._id = id; };   // nach der Pause wird die laufende Note nochmals markiert: zählt einmal
     window._m = null; const R = window.ntSynthMake; ntSynthMake = o => { window._m = o; window._s = R(o); return window._s; }; ntPlayToggle('cl'); });
-  await p.waitForTimeout(2500); await p.evaluate(() => ntPlayToggle('cl')); const z1 = await p.evaluate(() => _s.zeit()); await p.waitForTimeout(400); const z2 = await p.evaluate(() => _s.zeit()); ok('Pause hält an', z1 === z2 && z1 > 0.5, [z1, z2]);
+  await p.waitForTimeout(3500); await p.evaluate(() => ntPlayToggle('cl')); const z1 = await p.evaluate(() => _s.zeit()); await p.waitForTimeout(400); const z2 = await p.evaluate(() => _s.zeit()); ok('Pause hält an', z1 === z2 && z1 > 0.5, [z1, z2]);
   await p.evaluate(() => ntPlayToggle('cl')); await p.waitForTimeout(1000);
   const farbe = await p.evaluate(() => { const t = document.querySelector('#cl-score text tspan.nt-playing'); if (!t) return null; const a = [...t.parentNode.querySelectorAll('tspan')].filter(x => x !== t && x.textContent.trim()); return [getComputedStyle(t).fill, a.map(x => getComputedStyle(x).fill)]; });
   ok('nur eine Textzeile rot', farbe && /192, 57, 43/.test(farbe[0]) && farbe[1].every(x => !/192, 57, 43/.test(x)), farbe);
-  await p.waitForFunction(() => ntPlay.state === 'stop', null, { timeout: 20000 }).catch(() => {});
+  await p.waitForFunction(() => ntPlay.state === 'stop', null, { timeout: 40000 }).catch(() => {});
   const l = await p.evaluate(() => _l.map(x => x.replace(/-/g, '')).join(' ')), K = 'cor dis jú bi lo ad o ré mus.';
   ok('Text je Strophe, Kehrvers immer aus der ersten Zeile', new RegExp('^1\\.Pu er na tus, al le lú ia\\. ℟\\.In ' + K + ' 2\\.Hic ja cet hic, al le lú ia\\. ℟\\.In ' + K + ' 3\\.Lau dé tur nunc, al le lú ia\\. ℟\\.In ' + K + '$').test(l.replace(/(^| )\d\.(?=al|℟)/g, '$1')), l);
   ok('Markierung am Schluss weg', await p.evaluate(() => ntPlay.state === 'stop' && !document.querySelector('.nt-playing,.nt-zeile')));
