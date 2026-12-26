@@ -97,7 +97,7 @@ function klNormEvent(e) {
   if (!e || typeof e !== 'object') return null;
   const o = { d: KL_BASE[e.d] ? +e.d : 4 };
   if (klInt(e.dt, 1, 2, 0)) o.dt = +e.dt;
-  if (e.tu) o.tu = 1;
+  if (e.tu) o.tu = 1; if (e.lb) o.lb = +e.lb === 2 ? 2 : 1;   // lb: fester Umbruch vor dieser Note mitten im Takt (2 = neue Seite)
   const p = Array.isArray(e.p) ? e.p.slice(0, 6).map(x => x && { s: klInt(x.s, 7, 55, null), a: klInt(x.a, -2, 2, 0) }).filter(x => x && x.s != null) : [];
   if (e.r || !p.length) { o.r = 1; if (e.hid) o.hid = 1; } else o.p = p;
   if (!o.r) ['tie', 'sl', 'nb'].forEach(k => { if (e[k]) o[k] = 1; });
@@ -132,7 +132,7 @@ function klNorm(x) {
       m = m || {}; const o = klMeasure(nv);
       for (let i = 0; i < nv; i++) o.v[i] = (m.v && Array.isArray(m.v[i]) ? m.v[i].slice(0, 400) : []).map(klNormEvent).filter(Boolean);
       if (KL_BARS[m.bar]) o.bar = m.bar;
-      if (m.br) o.br = 1; if (m.rs) o.rs = 1;
+      if (m.br) o.br = +m.br === 2 ? 2 : 1; if (m.rs) o.rs = 1;   // br: 1 = neue Zeile, 2 = neue Seite nach diesem Takt
       return o;
     });
     if (!q.mt) q.ms.forEach(klRestReste);

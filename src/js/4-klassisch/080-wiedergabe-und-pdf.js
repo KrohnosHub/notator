@@ -50,12 +50,11 @@ function klPdfPairs(sc) {
   try {
     const r = klDraw(host, sc, { width: sc.size, edit: false });
     return r.geo.map(g => {
-      const svg = g.svg, vb = svg.viewBox && svg.viewBox.baseVal, y0 = (vb && vb.y) || 0, zones = {};
-      svg.querySelectorAll('[class*="abcjs-l"]').forEach(n => { const m = /abcjs-l(\d+)/.exec(n.getAttribute('class') || ''); if (!m) return; try { const b = n.getBBox(); if (!b.width && !b.height) return; const z = zones[m[1]] || (zones[m[1]] = { top: Infinity, bottom: -Infinity }); z.top = Math.min(z.top, b.y - y0); z.bottom = Math.max(z.bottom, b.y + b.height - y0); } catch (e) {} });
+      const svg = g.svg, vb = svg.viewBox && svg.viewBox.baseVal, y0 = (vb && vb.y) || 0, zn = klLineZones(sc, g);
       const c = svg.cloneNode(true), w = parseFloat(svg.getAttribute('width')), h = parseFloat(svg.getAttribute('height')), bg = document.createElementNS(CL_SVGNS, 'rect');
       Object.entries({ x: (vb && vb.x) || 0, y: y0, width: w, height: h, fill: '#ffffff', stroke: 'none' }).forEach(([k, v]) => bg.setAttribute(k, v)); c.insertBefore(bg, c.firstChild);
       c.setAttribute('width', w); c.setAttribute('height', h); c.setAttribute('color', '#000000'); c.setAttribute('style', 'color:#000;background:#fff'); c.setAttribute('xmlns', CL_SVGNS);
-      return { svg: new XMLSerializer().serializeToString(c), lineBoxes: Object.values(zones).filter(z => isFinite(z.top)), pageBreakBefore: g.pi > 0 && !!sc.parts[g.pi].pb, breakLines: [] };
+      return { svg: new XMLSerializer().serializeToString(c), lineBoxes: zn.boxes, pageBreakBefore: g.pi > 0 && !!sc.parts[g.pi].pb, breakLines: zn.brk };
     });
   } finally { host.remove(); }
 }

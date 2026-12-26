@@ -51,7 +51,7 @@ const klInBlk = (evs, x) => { let a = 0; return evs.filter(e => { const s = a; a
 function klBlkCopy(b) {
   const o = klBlkMs(b).map(x => {
     const f = { v: x.ms.v.map(evs => { let a = 0, first = null; const l = evs.filter(e => { const s = a, on = s > x.ta - 0.01 && s < x.tb - 0.01; a += klLen(e); if (on && first == null) first = s; return on; }).map(e => { const c = JSON.parse(JSON.stringify(e)); delete c.xp; return c; }); return first > x.ta + 0.01 ? klSplitLen(first - x.ta).map(q => Object.assign({ r: 1, hid: 1 }, q)).concat(l) : l; }), l: x.tb - x.ta, bar: x.tb > klMLen(x.ms) - 0.01 ? x.ms.bar : null, anf: x.ta < 0.01 };
-    if (f.bar && x.ms.br) f.br = 1; if (f.anf && x.ms.rs) f.rs = 1; return f;
+    if (f.bar && x.ms.br) f.br = x.ms.br; if (f.anf && x.ms.rs) f.rs = 1; return f;
   });
   const z = o[o.length - 1]; if (z) z.v.forEach(l => { const e = l[l.length - 1]; if (e) { delete e.tie; delete e.sl; } });   // kein Bogen ins Leere
   return o;
@@ -65,7 +65,7 @@ function klJoin(a, b, la) {
 function klBlkInsert(frag, at) {
   const P = kl.sc.parts[at.p], nv = kl.sc.voices.length, F = frag.map(f => Object.assign(JSON.parse(JSON.stringify(f)), {})), cur = P.ms[at.m], L = cur ? klMLen(cur) : 0;
   F.forEach(f => { f.v = Array.from({ length: nv }, (_, i) => f.v[i] || []); f.v.forEach(l => l.forEach(e => { e._n = 1; })); });
-  const mk = f => { const m = klMeasure(nv); m.v = f.v; m.bar = f.bar || '|'; if (f.br) m.br = 1; if (f.rs) m.rs = 1; return m; };
+  const mk = f => { const m = klMeasure(nv); m.v = f.v; m.bar = f.bar || '|'; if (f.br) m.br = f.br; if (f.rs) m.rs = 1; return m; };
   const leer = P.ms.length === 1 && klEmptyM(P.ms[0]); const neu = F.map(mk), z = F[F.length - 1]; let ab;
   // Bögen, die über die Einfügestelle führten, enden davor
   kl.sc.voices.forEach((_, v) => { if (!cur) return; let e = null, s = 0; if (at.t < 0.01) { const w = at.m ? P.ms[at.m - 1].v[v] : []; e = w[w.length - 1]; } else cur.v[v].forEach(x => { if (s < at.t - 0.01) e = x; s += klLen(x); }); if (e) { delete e.tie; delete e.sl; } });
@@ -73,12 +73,12 @@ function klBlkInsert(frag, at) {
   else if (!cur || at.t < 0.01 || at.t > L - 0.01) {        // zwischen zwei Takten
     ab = !cur ? P.ms.length : at.t < 0.01 ? at.m : at.m + 1; P.ms.splice(ab, 0, ...neu);
   } else {                                                  // mitten im Takt: teilen
-    const l = klMeasure(nv), r = klMeasure(nv); r.bar = cur.bar; if (cur.br) r.br = 1; if (cur.rs) l.rs = 1;
+    const l = klMeasure(nv), r = klMeasure(nv); r.bar = cur.bar; if (cur.br) r.br = cur.br; if (cur.rs) l.rs = 1;
     cur.v.forEach((evs, v) => { let s = 0; evs.forEach(e => { (s < at.t - 0.01 ? l : r).v[v].push(e); s += klLen(e); }); });
     ab = at.m; const own = F[0].anf && F[0].bar, out = [];
     if (own) out.push(l); else { neu[0].v = klJoin(l, neu[0], at.t); if (l.rs) neu[0].rs = 1; }
     out.push(...neu); const e = out[out.length - 1];
-    if (!z.bar) { e.v = klJoin(e, r, (neu.length === 1 && !own ? at.t : 0) + z.l); e.bar = r.bar; if (r.br) e.br = 1; } else out.push(r);
+    if (!z.bar) { e.v = klJoin(e, r, (neu.length === 1 && !own ? at.t : 0) + z.l); e.bar = r.bar; if (r.br) e.br = r.br; } else out.push(r);
     P.ms.splice(at.m, 1, ...out);
   }
   // mit Taktart: geht die Einteilung nicht mehr auf, ab hier neu verteilen
@@ -106,7 +106,7 @@ function klBlkStart() { if (kl.pick === 'a' || kl.pick === 'b') { klBlkOff(); re
 function klBlkOff() { kl.pick = null; kl.blk = null; kl._pa = null; klOverlay(); klBlkBar(); }
 function klBlkDelete() { const b = kl.blk; if (!b) return; if (klBlkMs(b).length > 1 && !confirm(klBlkName(b) + ' in allen Stimmen löschen?')) return; klPush(); klBlkMark(b); klBlkSweep(); klBlkDone(null, 'Bereich gelöscht (↩ = rückgängig).'); }
 function klBlkDup() { const b = kl.blk; if (!b) return; klPush(); klBlkInsert(klBlkCopy(b), b.b); klBlkDone(klBlkFound(), 'Bereich dupliziert – die Kopie ist markiert (↩ = rückgängig).'); }
-function klBlkClip() { const b = kl.blk; if (!b) return; kl.clip = { blk: klBlkCopy(b), nv: kl.sc.voices.length }; klToolbar(); }
+function klBlkClip() { const b = kl.blk; if (!b) return; kl.clip = { blk: klBlkCopy(b), nv: kl.sc.voices.length }; kl.clip.blk.forEach(f => f.v && f.v.forEach(l => l.forEach(e => { delete e.lb; }))); klToolbar(); }
 function klBlkPick(mode) { if (mode === 'paste') { if (kl.blk) klBlkClip(); if (!kl.clip || !kl.clip.blk) return; } kl.pick = mode; kl.sel = null; klPopClose(); klOverlay(); klBlkBar(); }
 // Ziel gewählt: Kopie einsetzen oder verschieben
 function klBlkTo(at) {

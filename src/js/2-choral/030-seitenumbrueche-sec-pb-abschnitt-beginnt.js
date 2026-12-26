@@ -41,7 +41,9 @@ function gregPageMarksRedraw() {
   if (!gregPagePreviewOn()) return;
   const items = [];
   const organ = !!window._ntTab && window._ntTab !== 'greg';
-  if (organ) {
+  if (window._ntTab === 'klassisch') {
+    (kl.geo || []).forEach(g => { if (!g.svg.isConnected) return; const z = klLineZones(kl.sc, g), r = g.svg.getBoundingClientRect(), vb = g.svg.viewBox.baseVal, k = r.height / ((vb && vb.height) || r.height || 1); items.push({ svg: g.svg, host: g.svg.parentElement, abs: z.boxes.map(b => ({ top: r.top + b.top * k, bottom: r.top + b.bottom * k })), brk: z.brk, pb: g.pi > 0 && !!kl.sc.parts[g.pi].pb }); });
+  } else if (organ) {
     Array.from(document.querySelectorAll('#cl-score .cl-tune')).forEach((d, ti) => {
       const svg = d.querySelector('svg'); if (!svg) return;
       const groups = {};
@@ -123,6 +125,7 @@ function gregPageMarksRedraw() {
     const obs = mkObs(); obs.observe(w, { childList: true, subtree: true });
     w._pgObs = obs;
     const cs = document.getElementById('cl-score'); if (cs) mkObs().observe(cs, { childList: true, subtree: true });
+    const ks = document.getElementById('kl-score'); if (ks) mkObs().observe(ks, { childList: true, subtree: true });
     window.addEventListener('resize', kick);
     gregPageMarksUi(); if (gregPagePreviewOn()) kick();
   };

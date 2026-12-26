@@ -30,10 +30,11 @@
 .kl-tr textarea{width:100%;font:15px var(--fh);padding:5px 6px;border:1px solid var(--parch3);border-radius:3px;background:#fff;color:var(--ink);resize:vertical;display:block}
 #kl-score .nt-playing,#kl-score .nt-playing path{fill:#c0392b !important}
 #kl-score .nt-playing text{fill:currentColor !important;stroke:none}
+#kl-score .kl-brk{cursor:pointer}
 #kl-check{background:#5a3a10;color:#ffd890;border-color:#8a6020}
 @media (min-width:701px){
   #kl-score-wrap{background:#2b3524}
-  #kl-score{background:#fff;padding:14px 12px 40px;min-height:900px;box-shadow:0 2px 10px rgba(0,0,0,.55);margin-bottom:24px}
+  #kl-score{background:#fff;padding:14px 12px 40px;min-height:calc(var(--kl-paper-w,784px) * 1.414);box-shadow:0 2px 10px rgba(0,0,0,.55);margin-bottom:24px}
 }
 .kl-menu{position:fixed;z-index:2600;background:#1a2414;border:1px solid #5a8a40;border-radius:4px;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.5);font:13px system-ui,sans-serif;display:flex;flex-direction:column;gap:3px;min-width:230px;max-width:94vw;max-height:88vh;overflow-y:auto;color:#c0d890}
 .kl-menu>.b{text-align:left;font-size:13px;padding:6px 10px}

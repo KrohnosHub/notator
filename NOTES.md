@@ -1,4 +1,4 @@
-# Notator – Stand Build 517 (27.12.2026)
+# Notator – Stand Build 518 (27.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,12 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 518 (27.12.2026)
+- «Klassisch» zeigt beim Bearbeiten an jedem Zeilenende, warum die Zeile dort endet: grau = automatisch, blau = fester Umbruch, rot = neue Seite, orange = Abschnittsende. Klick auf das Zeichen: festhalten, entfernen, neue Seite, Abschnitte verbinden.
+- «Klassisch»: «⏎» im Notenfenster setzt den Umbruch direkt vor die gewählte Note, auch mitten im Takt.
+- «Klassisch»: Seitenvorschau «▤ Seiten» wie in Choral und Orgel; neue Seite an jeder Zeile möglich (Vorschau und PDF). Blatt in A4-Höhe.
+- Orgel: Breitenregler im 🔍-Feld wie in Choral und «Klassisch».
 
 ## Build 517 (27.12.2026)
 - «Klassisch»: Klick auf einen Taktstrich öffnet sein Menü; «Strich entfernen» lässt den Takt in den nächsten hineinlaufen.

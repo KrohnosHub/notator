@@ -151,9 +151,9 @@ function klBreakLines(sc, pi, width, nM, ghost) {
   // Ohne Taktart darf jeder Takt geteilt werden, damit keine halbleeren Zeilen entstehen – am liebsten nach einem Satzzeichen, ungern mitten im Wort oder kurz vor/nach dem Strich
   const room = Math.max(120, width - W.head), U = [];
   for (let m = 0; m < nM; m++) {
-    const w = Math.max(20, W.w[m] || 120), cut = w > room || !p.mt ? klCuts(p.ms[m]) : []; if (!cut.length) { U.push({ m, w, end: true, t0: 0 }); continue; }
+    const w = Math.max(20, W.w[m] || 120), cut = (p.ms[m] ? klCuts(p.ms[m]) : []).filter(c => c.lb || w > room || !p.mt); if (!cut.length) { U.push({ m, w, end: true, t0: 0 }); continue; }
     const x0 = m ? W.ends[m - 1] : W.first, x1 = W.ends[m]; let px = x0, pt = 0;
-    cut.forEach(c => { const x = Math.min(...c.at.map(([v, i]) => W.xs[v + '|' + m + '|' + i]).filter(q => q != null)) - 12; if (!isFinite(x) || x <= px) return; U.push({ m, w: x - px, t0: pt, t1: c.t, mal: c.wort ? (w > room ? 0.35 : 1.2) : w > room ? 0.08 : (c.satz ? 0.05 : 0.12) + (c.rand ? 0.15 : 0) }); px = x; pt = c.t; });
+    cut.forEach(c => { const x = Math.min(...c.at.map(([v, i]) => W.xs[v + '|' + m + '|' + i]).filter(q => q != null)) - 12; if (!isFinite(x) || x <= px) return; U.push({ m, w: x - px, t0: pt, t1: c.t, mal: c.wort ? (w > room ? 0.35 : 1.2) : w > room ? 0.08 : (c.satz ? 0.05 : 0.12) + (c.rand ? 0.15 : 0), fz: c.lb }); px = x; pt = c.t; });
     U.push({ m, w: Math.max(10, x1 - px), end: true, t0: pt });
   }
   // bester Umbruch: kleinste Summe der quadrierten Lücken; feste Umbrüche (br) werden eingehalten
@@ -163,8 +163,8 @@ function klBreakLines(sc, pi, width, nM, ghost) {
     let s = 0;
     for (let j = i; j < n; j++) {
       s += U[j].w; if (s > room && j > i) break;
-      const end = j === n - 1, forced = U[j].end && p.ms[U[j].m] && p.ms[U[j].m].br, gap = Math.max(0, room - s) / room;
-      const cost = best[i] + ((forced ? 0 : end ? gap * gap * 0.35 : gap * gap) + 0.02) + (U[j].mal || 0);
+      const end = j === n - 1, forced = U[j].fz || (U[j].end && p.ms[U[j].m] && p.ms[U[j].m].br), gap = Math.max(0, room - s) / room;
+      const cost = best[i] + ((forced ? 0 : end ? gap * gap * 0.35 : gap * gap) + 0.02) + (forced ? 0 : U[j].mal || 0);
       if (cost < best[j + 1]) { best[j + 1] = cost; from[j + 1] = i; }
       if (forced) break;
     }
@@ -180,9 +180,21 @@ function klCuts(ms) {
     if (at.some(([k, i]) => i < 1 && t < klSum(ms.v[k]) - 0.01)) return; const da = at.filter(([, i]) => i > 0);
     if (da.some(([k, i]) => { const a = ms.v[k][i - 1], b = ms.v[k][i]; return a.tie || a.sl || (a.tu && b.tu) || (!a.r && !b.r && !b.nb && klNominal(a) < KL_Q && klNominal(b) < KL_Q); })) return;
     const li = Math.max(...da.map(([k, i]) => { let j = i - 1; while (j > 0 && !ms.v[k][j].ly) j--; return (ms.v[k][j].ly || []).some(s => /[.,;:!?…][»”"')]*$/.test(s)) ? 1 : 0; }), 0), nr = Math.min(...da.map(([k, i]) => Math.min(i, ms.v[k].length - i)));
-    out.push({ t, at: da, satz: !!li, rand: nr < 2, wort: da.some(([k, i]) => { let j = i - 1; while (j > 0 && !ms.v[k][j].ly) j--; return (ms.v[k][j].ly || []).some(s => /[-‐–]$/.test(s)); }) });
+    out.push({ t, at: da, lb: da.some(([k, i]) => ms.v[k][i].lb), satz: !!li, rand: nr < 2, wort: da.some(([k, i]) => { let j = i - 1; while (j > 0 && !ms.v[k][j].ly) j--; return (ms.v[k][j].ly || []).some(s => /[-‐–]$/.test(s)); }) });
   });
   return out;
+}
+// Wie endet Zeile li? 'seite' | 'fest' | 'auto' | 'teil' (nächster Abschnitt) | '' (Schluss)
+function klLineEnd(sc, g, li) {
+  const L = g.lines[li], p = sc.parts[g.pi], ms = p.ms[L.b]; if (!ms) return ''; if (li === g.lines.length - 1) return g.pi < sc.parts.length - 1 ? 'teil' : '';
+  let k = L.t1 == null ? ms.br || 0 : 0; if (L.t1 != null) ms.v.forEach(l => { let t = 0; l.forEach(e => { if (Math.abs(t - L.t1) < 0.01 && e.lb) k = Math.max(k, e.lb); t += klLen(e); }); });
+  return k === 2 ? 'seite' : k ? 'fest' : 'auto';
+}
+// Höhenbereiche der Zeilen (System samt Text) in Bildkoordinaten: für PDF und Seitenvorschau. brk = Zeilen, die eine neue Seite beginnen
+function klLineZones(sc, g) {
+  const svg = g.svg, vb = svg.viewBox && svg.viewBox.baseVal, y0 = (vb && vb.y) || 0, Z = {};
+  svg.querySelectorAll('[class*="abcjs-l"]').forEach(n => { const m = /abcjs-l(\d+)/.exec(n.getAttribute('class') || ''); if (!m) return; try { const b = n.getBBox(); if (!b.width && !b.height) return; const z = Z[m[1]] || (Z[m[1]] = { top: Infinity, bottom: -Infinity }); z.top = Math.min(z.top, b.y - y0); z.bottom = Math.max(z.bottom, b.y + b.height - y0); } catch (e) {} });
+  const k = Object.keys(Z).filter(x => isFinite(Z[x].top)); return { boxes: k.map(x => Z[x]), brk: g.lines.map((L, li) => li && klLineEnd(sc, g, li - 1) === 'seite' ? k.indexOf(String(L.num)) : -1).filter(i => i >= 0) };
 }
 // Zeile, in der die Stelle (Takt m, Zeit t) steht
 const klLineAt = (g, m, t) => g.lines.find(L => m >= L.a && m <= L.b && (m > L.a || t >= (L.t0 || 0) - 0.01) && (m < L.b || L.t1 == null || t < L.t1 - 0.01));
@@ -202,7 +214,7 @@ function klDraw(host, sc, o) {
     for (let n = 0; n < 6; n++) {
       const r = klPartAbc(sc, pi, lines, { ghost: real, lay });
       const ti = (pi ? [sc.parts[pi].t] : [sc.title, sc.sub, sc.parts[0].t]).map(x => klAbcText(x)).filter(Boolean);
-      t = ABCJS.renderAbc(div, r.abc, klAbcOpts(o.width, ti[0], ti.slice(1).sort((a, b) => b.length - a.length)[0]))[0]; div.style.height = 'auto';
+      t = ABCJS.renderAbc(div, r.abc, klAbcOpts(o.width, ti[0], ti.slice(1).sort((a, b) => b.length - a.length)[0]))[0]; div.style.height = 'auto'; div.style.overflow = 'visible';
       const svg = div.querySelector('svg'); if (!svg) return;
       svg.querySelectorAll('.abcjs-lyric').forEach(x => x.remove()); svg.querySelectorAll('.abcjs-annotation').forEach(x => { if (x.textContent.indexOf(KL_WCH) >= 0) x.remove(); });
       g = klGeometry(sc, pi, t, r, svg, lines); klTidy(sc, g); tr = klTextTracks(sc, g); plan = klTextPlan(sc, g, tr, lay);

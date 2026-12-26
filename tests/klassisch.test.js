@@ -340,6 +340,25 @@ const ok = (n, c, info) => { if (!c) bad++; console.log((c ? '  ✓ ' : '  ✗ '
     eq('keine Seitenfehler', t.errs, []); await t.context().close();
   }
 
+  console.log('Umbrüche und Seiten');
+  {
+    const u = await open(1300, 950), E = f => u.evaluate(f), W = () => u.waitForTimeout(350);
+    await E(() => { localStorage.setItem('ntPagePrev', '0'); klLoadScore(klNorm({ size: 740, voices: [{ st: 0 }, { st: 0 }], parts: [{ key: 0, ms: Array.from({ length: 6 }, () => ({ bar: '|', v: [0, 1].map(v => Array.from({ length: 8 }, (_, i) => ({ d: 4, p: [{ s: 34 - v * 3, a: 0 }], ly: v ? undefined : ['la'] }))) })) }] }), {}); klSetMode('edit'); }); await u.waitForTimeout(700);
+    const enden = () => E(() => kl.geo[0].lines.map((L, i) => klLineEnd(kl.sc, kl.geo[0], i))), zeichen = async i => { const b = await u.locator('.kl-brk').nth(i).boundingBox(); await u.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await u.waitForTimeout(150); }, wahl = async t => { await u.click('#kl-brk-menu button:has-text("' + t + '")'); await u.waitForTimeout(450); };
+    const a = await enden(); ok('ohne feste Umbrüche: alle automatisch', a.length > 1 && a.slice(0, -1).every(x => x === 'auto')); eq('ein Zeichen je Zeilenende', await u.locator('.kl-brk').count(), a.length - 1);
+    await E(() => klSelect(0, 0, 0, 3)); await W(); await u.click('#kl-pop .kl-nbrk'); await W();
+    eq('⏎ im Notenfenster: Umbruch vor der Note, mitten im Takt', await E(() => [klLineEnd(kl.sc, kl.geo[0], 0), kl.geo[0].lines[0].b, kl.geo[0].lines[0].t1]), ['fest', 0, 144]);
+    await E(() => klBar('|')); await E(() => { klSetCursor(0, 0, 3); klBar('|'); }); await W(); eq('Strich an dieser Stelle: Umbruch bleibt', await E(() => [kl.sc.parts[0].ms[0].br, JSON.stringify(kl.sc).includes('"lb"')]), [1, false]);
+    await E(() => { klDeselect(); kl._bm = { p: 0, m: 0 }; klBarRemove(); kl._bm = null; }); await W(); eq('Strich wieder weg: Umbruch bleibt vor der Note', await E(() => klLineEnd(kl.sc, kl.geo[0], 0) + kl.geo[0].lines[0].t1), 'fest144');
+    await zeichen(0); await wahl('Neue Seite'); eq('Zeichen anklicken: neue Seite', [(await enden())[0], await E(() => klPdfPairs(kl.sc)[0].breakLines)], ['seite', [1]]);
+    await u.click('.nt-pgprev-btn:visible'); await u.waitForTimeout(600); ok('Seitenvorschau zeigt sie', /Seite 2 · manuell/.test(await E(() => (document.querySelector('#kl-score .greg-pgmark') || {}).textContent)));
+    eq('Speichern und Öffnen erhält den Umbruch', await E(() => JSON.stringify(klNorm(JSON.parse(JSON.stringify(kl.sc)))).match(/"lb":2/g).length), 1);
+    await zeichen(0); await wahl('Festen Umbruch entfernen'); eq('entfernt', (await enden())[0], 'auto'); ok('Rückgängig', await E(() => { klUndo(); return JSON.stringify(kl.sc).includes('"lb":2'); }));
+    for (const v of [0.7, 1.6]) { const z = await E(() => kl.geo[0].lines.length); await u.evaluate(v => ntSetViewScale('kl', v), v); await u.waitForTimeout(600); eq('Anzeigegrösse ' + v + ': gleiche Umbrüche, Blatt skaliert, A4-Höhe', await u.evaluate(v => { const h = document.getElementById('kl-score').getBoundingClientRect(); return [kl.geo[0].lines.length, Math.round(h.width), h.height / h.width > 1.41]; }, v), [z, Math.round(760 * v + 24), true]); }
+    await E(() => ntSetViewScale('kl', 1)); await u.waitForTimeout(400); await E(() => klSetMode('view')); await W(); eq('Ansehen: keine Zeichen', await u.locator('.kl-brk').count(), 0);
+    eq('keine Seitenfehler', u.errs, []); await u.context().close();
+  }
+
   console.log('Handy');
   for (const w of [360, 412]) {
     const q = await open(w, 880, { isMobile: true, hasTouch: true });

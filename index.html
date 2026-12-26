@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-InhcLzJC0j2lpAti3Hzzr/ahRQGEXfWztYuldrKDbwo=' 'sha256-+TCBJzKwGroiHoJfNGc8B/wyvkXeMio6oaP9UG9of5k=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-7prM1w9KFRU7vE5uLa9hyDgHj5/UZQtXHAW+oSP1tt8=' 'sha256-HUy20xcfZIIMCJMOzPx/IG1NWyhRo9wxlHtacjPdXOw='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-InhcLzJC0j2lpAti3Hzzr/ahRQGEXfWztYuldrKDbwo=' 'sha256-vdMN3JACxyoB6eG27o5sCBPv4pmDlUp9FiLHkpXCVZQ=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-Nqj83qtYsv0lX5NZNvx/RLbLZ0+QEQQZKSEUCkk0chs=' 'sha256-aPmFVrhE50sQMLP5TK/BZ23SvOTFAwPPAQoGwoZz7HM='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -419,10 +419,11 @@ body.nt-paper #greg-sections-container > [id^="greg-secbox-"]{width:calc(100% + 
 .kl-tr textarea{width:100%;font:15px var(--fh);padding:5px 6px;border:1px solid var(--parch3);border-radius:3px;background:#fff;color:var(--ink);resize:vertical;display:block}
 #kl-score .nt-playing,#kl-score .nt-playing path{fill:#c0392b !important}
 #kl-score .nt-playing text{fill:currentColor !important;stroke:none}
+#kl-score .kl-brk{cursor:pointer}
 #kl-check{background:#5a3a10;color:#ffd890;border-color:#8a6020}
 @media (min-width:701px){
   #kl-score-wrap{background:#2b3524}
-  #kl-score{background:#fff;padding:14px 12px 40px;min-height:900px;box-shadow:0 2px 10px rgba(0,0,0,.55);margin-bottom:24px}
+  #kl-score{background:#fff;padding:14px 12px 40px;min-height:calc(var(--kl-paper-w,784px) * 1.414);box-shadow:0 2px 10px rgba(0,0,0,.55);margin-bottom:24px}
 }
 .kl-menu{position:fixed;z-index:2600;background:#1a2414;border:1px solid #5a8a40;border-radius:4px;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.5);font:13px system-ui,sans-serif;display:flex;flex-direction:column;gap:3px;min-width:230px;max-width:94vw;max-height:88vh;overflow-y:auto;color:#c0d890}
 .kl-menu>.b{text-align:left;font-size:13px;padding:6px 10px}
@@ -779,7 +780,7 @@ body.nt-paper #greg-sections-container > [id^="greg-secbox-"]{width:calc(100% + 
     <span class="nt-bgrp nt-o-file" data-l="Datei"><button class="b nt-o-file" data-onclick="klFileMenu(this)" style="font-size:11px;padding:3px 8px" title="Datei: Neu, Öffnen, Speichern unter, PDF lesen, MusicXML, Mappe">&#128193;<span class="nt-lbl"> Datei ▾</span></button><button class="b nt-o-file" data-onclick="klSave()" style="font-size:11px;padding:3px 8px;background:#2a4a6a;color:#fff;border-color:#2a4a6a" title="In die Bibliothek speichern (Strg+S)">&#128190;<span class="nt-lbl"> Speichern</span></button><button class="b nt-o-file" data-onclick="ntPdfSave('kl')" style="font-size:11px;padding:3px 8px" title="Als PDF speichern (Gerät oder Google Drive)">&#8595; PDF</button><button class="b nt-o-file" data-onclick="ntShareShow('kl')" style="font-size:11px;padding:3px 8px" title="Teilen: Link zu Notator oder nur PDF">&#128279;<span class="nt-lbl"> Teilen</span></button></span>
     <span class="nt-o-title" id="kl-vb-title" style="flex:0 1 auto;min-width:40px;font-size:11px;color:#c0d890;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button class="b nt-o-title" id="kl-check" data-onclick="klCheckNext()" style="display:none;font-size:11px;padding:3px 8px" title="Unsicher gelesene Noten und Takte, die nicht aufgehen – antippen springt zur nächsten Stelle"></button>
     <span class="nt-bar-spacer nt-o-spacer" style="flex:1 1 0;min-width:0"></span>
-    <span class="nt-bgrp nt-o-view" data-l="Ansicht"><span class="nt-o-view nt-mode" id="kl-mode"><button class="b" data-mode="view" data-onclick="klSetMode('view')" title="Ansehen: nur Noten (zum Singen)">&#128065;<span class="nt-lbl"> Ansehen</span></button><button class="b" data-mode="edit" data-onclick="klSetMode('edit')" title="Bearbeiten: Noten setzen und anpassen">&#9998;<span class="nt-lbl"> Bearbeiten</span></button></span><button class="b nt-zoom-btn nt-o-view" data-src="kl" data-onclick="ntViewScalePop(this)" style="font-size:11px;padding:3px 6px;white-space:nowrap" title="Anzeigegrösse (nur Bildschirm, nicht PDF)">&#128269; 100%</button><button class="b nt-o-full" data-onclick="ntToggleFullscreen('kl-score-wrap')" style="font-size:11px;padding:3px 8px" title="Vollbild (nur Noten)">&#x26F6;</button><button class="b nt-o-view nt-gear-btn" data-src="kl" data-onclick="ntSettingsMenu(this)" style="font-size:11px;padding:3px 7px" title="Einstellungen (Bildschirm wach halten)">&#9881;&#xFE0E;</button></span>
+    <span class="nt-bgrp nt-o-view" data-l="Ansicht"><span class="nt-o-view nt-mode" id="kl-mode"><button class="b" data-mode="view" data-onclick="klSetMode('view')" title="Ansehen: nur Noten (zum Singen)">&#128065;<span class="nt-lbl"> Ansehen</span></button><button class="b" data-mode="edit" data-onclick="klSetMode('edit')" title="Bearbeiten: Noten setzen und anpassen">&#9998;<span class="nt-lbl"> Bearbeiten</span></button></span><button class="b nt-pgprev-btn nt-o-view" data-onclick="gregPagePreviewToggle()" style="font-size:11px;padding:3px 6px" title="Seitenumbruch-Vorschau: zeigt im Notenbild, wo das PDF eine neue Seite beginnt (Umbruch setzen: Zeichen am Zeilenende anklicken)">&#9636;<span class="nt-lbl"> Seiten</span></button><button class="b nt-zoom-btn nt-o-view" data-src="kl" data-onclick="ntViewScalePop(this)" style="font-size:11px;padding:3px 6px;white-space:nowrap" title="Anzeigegrösse (nur Bildschirm, nicht PDF)">&#128269; 100%</button><button class="b nt-o-full" data-onclick="ntToggleFullscreen('kl-score-wrap')" style="font-size:11px;padding:3px 8px" title="Vollbild (nur Noten)">&#x26F6;</button><button class="b nt-o-view nt-gear-btn" data-src="kl" data-onclick="ntSettingsMenu(this)" style="font-size:11px;padding:3px 7px" title="Einstellungen (Bildschirm wach halten)">&#9881;&#xFE0E;</button></span>
     <span class="nt-bgrp nt-o-play" data-l="Wiedergabe"><button class="b nt-play-btn nt-o-play" data-src="kl" data-onclick="ntPlayToggle('kl')" style="font-size:11px;padding:3px 8px;min-width:30px" title="Abspielen">&#9654;</button><button class="b nt-pick-btn nt-o-play" data-src="kl" data-onclick="ntPlayPick('kl')" style="font-size:11px;padding:3px 6px" title="Ab einer Stelle abspielen: danach die Note anklicken, ab der gespielt werden soll">&#9654;&#8739;</button><button class="b nt-tone-btn nt-o-play" data-src="kl" data-onclick="ntPlayStartTone('kl')" style="font-size:11px;padding:3px 7px" title="Anfangstöne aller Stimmen zum Anstimmen spielen">&#9833;<span class="nt-lbl"> Ton</span></button><button class="b nt-o-play" data-onclick="ntPlayStop()" style="font-size:11px;padding:3px 8px" title="Stopp">&#9632;</button><button class="b nt-o-play" data-onclick="klPlaySettings(this)" style="font-size:11px;padding:3px 8px" title="Tempo, Klang, einzelne Stimmen stumm schalten">&#9834;<span class="nt-lbl"> Stimmen, Tempo</span></button></span>
     <span class="nt-o-break"></span>
   </div>
@@ -2536,7 +2537,9 @@ function gregPageMarksRedraw() {
   if (!gregPagePreviewOn()) return;
   const items = [];
   const organ = !!window._ntTab && window._ntTab !== 'greg';
-  if (organ) {
+  if (window._ntTab === 'klassisch') {
+    (kl.geo || []).forEach(g => { if (!g.svg.isConnected) return; const z = klLineZones(kl.sc, g), r = g.svg.getBoundingClientRect(), vb = g.svg.viewBox.baseVal, k = r.height / ((vb && vb.height) || r.height || 1); items.push({ svg: g.svg, host: g.svg.parentElement, abs: z.boxes.map(b => ({ top: r.top + b.top * k, bottom: r.top + b.bottom * k })), brk: z.brk, pb: g.pi > 0 && !!kl.sc.parts[g.pi].pb }); });
+  } else if (organ) {
     Array.from(document.querySelectorAll('#cl-score .cl-tune')).forEach((d, ti) => {
       const svg = d.querySelector('svg'); if (!svg) return;
       const groups = {};
@@ -2618,6 +2621,7 @@ function gregPageMarksRedraw() {
     const obs = mkObs(); obs.observe(w, { childList: true, subtree: true });
     w._pgObs = obs;
     const cs = document.getElementById('cl-score'); if (cs) mkObs().observe(cs, { childList: true, subtree: true });
+    const ks = document.getElementById('kl-score'); if (ks) mkObs().observe(ks, { childList: true, subtree: true });
     window.addEventListener('resize', kick);
     gregPageMarksUi(); if (gregPagePreviewOn()) kick();
   };
@@ -10084,7 +10088,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '517';
+const NOTATOR_BUILD_ID = '518';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -24162,9 +24166,9 @@ function ntViewScalePop(btn) {
   const cur = Math.round(ntViewScale(src) / base * 100);
   d.innerHTML = '<span>Grösse</span><input type="range" min="40" max="' + (gregIsMobileViewport() ? 300 : 160) + '" step="5" value="' + cur + '" style="flex:1;min-width:0;accent-color:#5a8a40;height:28px">' +
     '<span class="v" style="min-width:36px;text-align:right">' + cur + '%</span><button class="b" style="font-size:11px;padding:3px 6px" title="Zurück auf 100 %">100%</button>';
-  if (ntPaperOn() && src !== 'cl') {
-    const K = src === 'kl', A4 = K ? KL_PAPER_A4 : GREG_PAPER_A4, jetzt = K ? klPaperW : gregPaperW;
-    // Choral: Breitenregler in px wie bei der Orgel (−/Regler/+/A4); Breite = logische Blattbreite, bestimmt Zeilenumbruch und Druckgrösse
+  if (ntPaperOn()) {
+    const K = src === 'kl', O = src === 'cl', A4 = K ? KL_PAPER_A4 : O ? CL_PAPER_A4 : GREG_PAPER_A4, jetzt = K ? klPaperW : O ? clScoreWidth : gregPaperW;
+    // Alle drei Bereiche: Breitenregler in px (−/Regler/+/A4); Breite = logische Blattbreite, bestimmt Zeilenumbruch und Druckgrösse
     const row = document.createElement('div');
     row.style.cssText = 'flex-basis:100%;display:flex;align-items:center;gap:6px';
     row.title = 'Seitenbreite: bestimmt Zeilenumbruch und Notengrösse im PDF (breiter = kleinere Noten, mehr pro Zeile). A4 = Standard.';
@@ -24175,22 +24179,13 @@ function ntViewScalePop(btn) {
     const ri = row.querySelector('input'), rv = row.querySelector('.wv');
     const show = w => { ri.value = w; rv.textContent = Math.round(w) + ' px'; };
     show(jetzt());
-    const live = K ? klPaperLive : w => document.documentElement.style.setProperty('--greg-paper-w', Math.round(w * gregVS()) + 'px');
-    const commit = K ? w => { klPaperSet(w); show(jetzt()); } : w => { w = Math.max(NT_PAPER_MIN, Math.min(NT_PAPER_MAX, Math.round(w))); window._gregPageW = Math.abs(w - GREG_PAPER_A4) < 4 ? null : w; show(gregPaperW()); gregRender(); };
+    const live = K ? klPaperLive : O ? w => { const el = document.getElementById('cl-score'); if (el) el.style.width = Math.round(w * ntViewScale('cl') + 40) + 'px'; } : w => document.documentElement.style.setProperty('--greg-paper-w', Math.round(w * gregVS()) + 'px');
+    const commit = K ? w => { klPaperSet(w); show(jetzt()); } : O ? w => { if (w === A4) clWidthAuto(); else clSetWidth(w); show(jetzt()); } : w => { w = Math.max(NT_PAPER_MIN, Math.min(NT_PAPER_MAX, Math.round(w))); window._gregPageW = Math.abs(w - GREG_PAPER_A4) < 4 ? null : w; show(gregPaperW()); gregRender(); };
     ri.oninput = () => { rv.textContent = ri.value + ' px'; live(+ri.value); };
     ri.onchange = () => commit(+ri.value);
     row.querySelectorAll('button').forEach(b => b.onclick = () => { const dv = +b.dataset.w; commit(dv ? jetzt() + dv : A4); if (!dv) gregGst('Seitenbreite: A4'); });
     d.style.flexWrap = 'wrap';
     d.appendChild(row);
-  } else if (ntPaperOn()) {
-    const pb = document.createElement('button'); pb.className = 'b';
-    pb.style.cssText = 'font-size:11px;padding:3px 6px;flex-basis:100%';
-    const isA4 = src === 'cl' ? !clState.width : !window._gregPageW;
-    pb.textContent = isA4 ? '▭ Seitenbreite: A4 (am Blattrand ziehen zum Ändern)' : '▭ Seitenbreite auf A4 zurücksetzen';
-    pb.title = 'Die Seitenbreite bestimmt Zeilenumbruch und Notengrösse im PDF. Ändern: Griff links/rechts am Notenblatt ziehen; Doppelklick auf den Griff = A4.';
-    pb.onclick = () => { if (src === 'cl') clWidthAuto(); else { window._gregPageW = null; gregRender(); } d.remove(); gregGst('Seitenbreite: A4'); };
-    d.style.flexWrap = 'wrap';
-    d.appendChild(pb);
   }
   if (src === 'cl' && !ntPaperOn()) { // Seitenansicht (PC): kein Einpassen, wie im Choral
     const fl = document.createElement('label');
@@ -25166,7 +25161,7 @@ function klNormEvent(e) {
   if (!e || typeof e !== 'object') return null;
   const o = { d: KL_BASE[e.d] ? +e.d : 4 };
   if (klInt(e.dt, 1, 2, 0)) o.dt = +e.dt;
-  if (e.tu) o.tu = 1;
+  if (e.tu) o.tu = 1; if (e.lb) o.lb = +e.lb === 2 ? 2 : 1;   // lb: fester Umbruch vor dieser Note mitten im Takt (2 = neue Seite)
   const p = Array.isArray(e.p) ? e.p.slice(0, 6).map(x => x && { s: klInt(x.s, 7, 55, null), a: klInt(x.a, -2, 2, 0) }).filter(x => x && x.s != null) : [];
   if (e.r || !p.length) { o.r = 1; if (e.hid) o.hid = 1; } else o.p = p;
   if (!o.r) ['tie', 'sl', 'nb'].forEach(k => { if (e[k]) o[k] = 1; });
@@ -25201,7 +25196,7 @@ function klNorm(x) {
       m = m || {}; const o = klMeasure(nv);
       for (let i = 0; i < nv; i++) o.v[i] = (m.v && Array.isArray(m.v[i]) ? m.v[i].slice(0, 400) : []).map(klNormEvent).filter(Boolean);
       if (KL_BARS[m.bar]) o.bar = m.bar;
-      if (m.br) o.br = 1; if (m.rs) o.rs = 1;
+      if (m.br) o.br = +m.br === 2 ? 2 : 1; if (m.rs) o.rs = 1;   // br: 1 = neue Zeile, 2 = neue Seite nach diesem Takt
       return o;
     });
     if (!q.mt) q.ms.forEach(klRestReste);
@@ -25459,9 +25454,9 @@ function klBreakLines(sc, pi, width, nM, ghost) {
   // Ohne Taktart darf jeder Takt geteilt werden, damit keine halbleeren Zeilen entstehen – am liebsten nach einem Satzzeichen, ungern mitten im Wort oder kurz vor/nach dem Strich
   const room = Math.max(120, width - W.head), U = [];
   for (let m = 0; m < nM; m++) {
-    const w = Math.max(20, W.w[m] || 120), cut = w > room || !p.mt ? klCuts(p.ms[m]) : []; if (!cut.length) { U.push({ m, w, end: true, t0: 0 }); continue; }
+    const w = Math.max(20, W.w[m] || 120), cut = (p.ms[m] ? klCuts(p.ms[m]) : []).filter(c => c.lb || w > room || !p.mt); if (!cut.length) { U.push({ m, w, end: true, t0: 0 }); continue; }
     const x0 = m ? W.ends[m - 1] : W.first, x1 = W.ends[m]; let px = x0, pt = 0;
-    cut.forEach(c => { const x = Math.min(...c.at.map(([v, i]) => W.xs[v + '|' + m + '|' + i]).filter(q => q != null)) - 12; if (!isFinite(x) || x <= px) return; U.push({ m, w: x - px, t0: pt, t1: c.t, mal: c.wort ? (w > room ? 0.35 : 1.2) : w > room ? 0.08 : (c.satz ? 0.05 : 0.12) + (c.rand ? 0.15 : 0) }); px = x; pt = c.t; });
+    cut.forEach(c => { const x = Math.min(...c.at.map(([v, i]) => W.xs[v + '|' + m + '|' + i]).filter(q => q != null)) - 12; if (!isFinite(x) || x <= px) return; U.push({ m, w: x - px, t0: pt, t1: c.t, mal: c.wort ? (w > room ? 0.35 : 1.2) : w > room ? 0.08 : (c.satz ? 0.05 : 0.12) + (c.rand ? 0.15 : 0), fz: c.lb }); px = x; pt = c.t; });
     U.push({ m, w: Math.max(10, x1 - px), end: true, t0: pt });
   }
   // bester Umbruch: kleinste Summe der quadrierten Lücken; feste Umbrüche (br) werden eingehalten
@@ -25471,8 +25466,8 @@ function klBreakLines(sc, pi, width, nM, ghost) {
     let s = 0;
     for (let j = i; j < n; j++) {
       s += U[j].w; if (s > room && j > i) break;
-      const end = j === n - 1, forced = U[j].end && p.ms[U[j].m] && p.ms[U[j].m].br, gap = Math.max(0, room - s) / room;
-      const cost = best[i] + ((forced ? 0 : end ? gap * gap * 0.35 : gap * gap) + 0.02) + (U[j].mal || 0);
+      const end = j === n - 1, forced = U[j].fz || (U[j].end && p.ms[U[j].m] && p.ms[U[j].m].br), gap = Math.max(0, room - s) / room;
+      const cost = best[i] + ((forced ? 0 : end ? gap * gap * 0.35 : gap * gap) + 0.02) + (forced ? 0 : U[j].mal || 0);
       if (cost < best[j + 1]) { best[j + 1] = cost; from[j + 1] = i; }
       if (forced) break;
     }
@@ -25488,9 +25483,21 @@ function klCuts(ms) {
     if (at.some(([k, i]) => i < 1 && t < klSum(ms.v[k]) - 0.01)) return; const da = at.filter(([, i]) => i > 0);
     if (da.some(([k, i]) => { const a = ms.v[k][i - 1], b = ms.v[k][i]; return a.tie || a.sl || (a.tu && b.tu) || (!a.r && !b.r && !b.nb && klNominal(a) < KL_Q && klNominal(b) < KL_Q); })) return;
     const li = Math.max(...da.map(([k, i]) => { let j = i - 1; while (j > 0 && !ms.v[k][j].ly) j--; return (ms.v[k][j].ly || []).some(s => /[.,;:!?…][»”"')]*$/.test(s)) ? 1 : 0; }), 0), nr = Math.min(...da.map(([k, i]) => Math.min(i, ms.v[k].length - i)));
-    out.push({ t, at: da, satz: !!li, rand: nr < 2, wort: da.some(([k, i]) => { let j = i - 1; while (j > 0 && !ms.v[k][j].ly) j--; return (ms.v[k][j].ly || []).some(s => /[-‐–]$/.test(s)); }) });
+    out.push({ t, at: da, lb: da.some(([k, i]) => ms.v[k][i].lb), satz: !!li, rand: nr < 2, wort: da.some(([k, i]) => { let j = i - 1; while (j > 0 && !ms.v[k][j].ly) j--; return (ms.v[k][j].ly || []).some(s => /[-‐–]$/.test(s)); }) });
   });
   return out;
+}
+// Wie endet Zeile li? 'seite' | 'fest' | 'auto' | 'teil' (nächster Abschnitt) | '' (Schluss)
+function klLineEnd(sc, g, li) {
+  const L = g.lines[li], p = sc.parts[g.pi], ms = p.ms[L.b]; if (!ms) return ''; if (li === g.lines.length - 1) return g.pi < sc.parts.length - 1 ? 'teil' : '';
+  let k = L.t1 == null ? ms.br || 0 : 0; if (L.t1 != null) ms.v.forEach(l => { let t = 0; l.forEach(e => { if (Math.abs(t - L.t1) < 0.01 && e.lb) k = Math.max(k, e.lb); t += klLen(e); }); });
+  return k === 2 ? 'seite' : k ? 'fest' : 'auto';
+}
+// Höhenbereiche der Zeilen (System samt Text) in Bildkoordinaten: für PDF und Seitenvorschau. brk = Zeilen, die eine neue Seite beginnen
+function klLineZones(sc, g) {
+  const svg = g.svg, vb = svg.viewBox && svg.viewBox.baseVal, y0 = (vb && vb.y) || 0, Z = {};
+  svg.querySelectorAll('[class*="abcjs-l"]').forEach(n => { const m = /abcjs-l(\d+)/.exec(n.getAttribute('class') || ''); if (!m) return; try { const b = n.getBBox(); if (!b.width && !b.height) return; const z = Z[m[1]] || (Z[m[1]] = { top: Infinity, bottom: -Infinity }); z.top = Math.min(z.top, b.y - y0); z.bottom = Math.max(z.bottom, b.y + b.height - y0); } catch (e) {} });
+  const k = Object.keys(Z).filter(x => isFinite(Z[x].top)); return { boxes: k.map(x => Z[x]), brk: g.lines.map((L, li) => li && klLineEnd(sc, g, li - 1) === 'seite' ? k.indexOf(String(L.num)) : -1).filter(i => i >= 0) };
 }
 // Zeile, in der die Stelle (Takt m, Zeit t) steht
 const klLineAt = (g, m, t) => g.lines.find(L => m >= L.a && m <= L.b && (m > L.a || t >= (L.t0 || 0) - 0.01) && (m < L.b || L.t1 == null || t < L.t1 - 0.01));
@@ -25510,7 +25517,7 @@ function klDraw(host, sc, o) {
     for (let n = 0; n < 6; n++) {
       const r = klPartAbc(sc, pi, lines, { ghost: real, lay });
       const ti = (pi ? [sc.parts[pi].t] : [sc.title, sc.sub, sc.parts[0].t]).map(x => klAbcText(x)).filter(Boolean);
-      t = ABCJS.renderAbc(div, r.abc, klAbcOpts(o.width, ti[0], ti.slice(1).sort((a, b) => b.length - a.length)[0]))[0]; div.style.height = 'auto';
+      t = ABCJS.renderAbc(div, r.abc, klAbcOpts(o.width, ti[0], ti.slice(1).sort((a, b) => b.length - a.length)[0]))[0]; div.style.height = 'auto'; div.style.overflow = 'visible';
       const svg = div.querySelector('svg'); if (!svg) return;
       svg.querySelectorAll('.abcjs-lyric').forEach(x => x.remove()); svg.querySelectorAll('.abcjs-annotation').forEach(x => { if (x.textContent.indexOf(KL_WCH) >= 0) x.remove(); });
       g = klGeometry(sc, pi, t, r, svg, lines); klTidy(sc, g); tr = klTextTracks(sc, g); plan = klTextPlan(sc, g, tr, lay);
@@ -25796,7 +25803,9 @@ function klGst(t) { gregGst(t); }
 
 // ── Rückgängig ──
 function klPush() { kl.hist.push(JSON.stringify(kl.sc)); if (kl.hist.length > 120) kl.hist.shift(); kl.redo = []; }
-function klChanged() { klRender(); klScheduleAutosave(); }
+// Fester Umbruch, dessen Note durch einen neuen Strich an den Taktanfang rückt, gilt am Ende des vorigen Takts weiter
+function klLbNorm() { kl.sc.parts.forEach(p => p.ms.forEach((ms, m) => ms.v.forEach(l => { if (l[0] && l[0].lb) { if (m) p.ms[m - 1].br = Math.max(p.ms[m - 1].br || 0, l[0].lb); delete l[0].lb; } }))); }
+function klChanged() { klLbNorm(); klRender(); klScheduleAutosave(); }
 function klStep(from, to) {
   if (!from.length) { klGst(from === kl.hist ? 'Nichts rückgängig zu machen.' : 'Nichts zu wiederholen.'); return; }
   to.push(JSON.stringify(kl.sc)); kl.sc = JSON.parse(from.pop());
@@ -25944,7 +25953,7 @@ function klDelete() {
   if (!x) { klGst('Vor der Einfügestelle ist nichts zu löschen.'); return; }
   klPush(); klPart().ms[x.m].v[kl.v].splice(x.i, 1); if (kl.cur) kl.cur = { m: x.m, i: x.i }; kl.last = null; klChanged();
 }
-function klCopy() { const l = klSelList(); if (!l.length) { klGst('Zuerst Noten wählen (Klick, dann Shift+Klick für einen Bereich).'); return; } kl.clip = l.map(x => { const e = JSON.parse(JSON.stringify(x.e)); delete e.xp; return e; }); kl.clip.mo = l.map(x => x.m - l[0].m); klGst(l.length + ' Einträge kopiert – einfügen an der Einfügestelle, auch in einer anderen Stimme.'); klToolbar(); }
+function klCopy() { const l = klSelList(); if (!l.length) { klGst('Zuerst Noten wählen (Klick, dann Shift+Klick für einen Bereich).'); return; } kl.clip = l.map(x => { const e = JSON.parse(JSON.stringify(x.e)); delete e.xp; delete e.lb; return e; }); kl.clip.mo = l.map(x => x.m - l[0].m); klGst(l.length + ' Einträge kopiert – einfügen an der Einfügestelle, auch in einer anderen Stimme.'); klToolbar(); }
 function klPaste() {
   if (kl.clip && kl.clip.blk) {
     // kopierter Bereich: hinter die gewählte Note bzw. an die Einfügemarke, sonst Stelle wählen
@@ -25989,7 +25998,7 @@ function klBar(bar) {
   const { p, m } = klCurM(); klPush();
   if (!p.mt && !kl._bm && !kl.sel && kl.cur && kl.cur.i > 0 && kl.cur.i < p.ms[m].v[kl.v].length) {
     // ohne Taktart: an der Einfügemarke teilen (alle Stimmen zur gleichen Zeit)
-    const at = klSum(p.ms[m].v[kl.v].slice(0, kl.cur.i)), n = klMeasure(kl.sc.voices.length); n.bar = p.ms[m].bar; if (p.ms[m].br) { n.br = 1; delete p.ms[m].br; }
+    const at = klSum(p.ms[m].v[kl.v].slice(0, kl.cur.i)), n = klMeasure(kl.sc.voices.length); n.bar = p.ms[m].bar; if (p.ms[m].br) { n.br = p.ms[m].br; delete p.ms[m].br; }
     p.ms[m].v = p.ms[m].v.map((evs, v) => { let s = 0, k = 0; while (k < evs.length && s < at - 0.01) { s += klLen(evs[k]); k++; } n.v[v] = evs.slice(k); return evs.slice(0, k); });
     p.ms[m].bar = bar; p.ms.splice(m + 1, 0, n); kl.cur = { m: m + 1, i: 0 };
   } else {
@@ -26001,7 +26010,7 @@ function klBar(bar) {
 // Strich weg: der Takt läuft in den nächsten hinein (nur ohne Taktart; mit Taktart ginge die Zählung nicht mehr auf)
 function klBarRemove() {
   const { p, m } = klCurM(), a = p.ms[m], b = p.ms[m + 1]; if (!b) { klGst('Danach folgt kein weiterer Takt in diesem Abschnitt.'); return; }
-  klPush(); a.v = klJoin(a, b); a.bar = b.bar; if (b.br) a.br = 1; else delete a.br; p.ms.splice(m + 1, 1);
+  klPush(); if (a.br) { const e = b.v.map(l => l[0]).find(Boolean); if (e) e.lb = a.br; } a.v = klJoin(a, b); a.bar = b.bar; if (b.br) a.br = b.br; else delete a.br; p.ms.splice(m + 1, 1);
   kl.sel = null; kl.cur = null; kl.last = null; klPopClose(); klChanged(); klToolbar(); klGst('Strich nach Takt ' + (m + 1) + ' entfernt (↩ = rückgängig).');
 }
 // Abschnitte verbinden: gleiche Tonart und Taktart, kein Auftakt. Ohne Taktart bleibt an der Nahtstelle nur eine unsichtbare Umbruchstelle – das Seitenende eines Blatts ist kein Taktstrich
@@ -26018,6 +26027,29 @@ function klPartJoin(i, alle) {
   klGst(n - P.length > 0 ? (n - P.length > 1 ? n + ' Abschnitte verbunden' : 'Abschnitte verbunden') + ' (↩ = rückgängig).' : 'Keine Abschnitte mit gleicher Tonart und Taktart hintereinander.');
 }
 function klRepeatStart() { const { p, m } = klCurM(); klPush(); if (p.ms[m].rs) delete p.ms[m].rs; else p.ms[m].rs = 1; klChanged(); klGst('Wiederholung ' + (p.ms[m].rs ? 'beginnt' : 'beginnt nicht mehr') + ' bei Takt ' + (m + 1) + '.'); }
+const KL_BRK = { fest: ['#1f5fa8', 'Fester Zeilenumbruch – anklicken zum Ändern'], seite: ['#c0392b', 'Hier beginnt eine neue Seite – anklicken zum Ändern'], auto: ['#9aa58c', 'Automatischer Umbruch: Die Zeile ist voll – anklicken zum Festhalten'], teil: ['#c07a10', 'Ende des Abschnitts – anklicken zum Verbinden'] };
+// Umbruch an einer Stelle setzen: t = null nach Takt m, sonst mitten im Takt vor den Noten zur Zeit t. val: 0 kein, 1 Zeile, 2 Seite
+function klBrkSet(pi, m, t, val) {
+  const ms = kl.sc.parts[pi].ms[m]; klPush(); if (t == null) { if (val) ms.br = val; else delete ms.br; }
+  else { let da = false; ms.v.forEach(l => { let a = 0; l.forEach(e => { if (Math.abs(a - t) < 0.01) { delete e.lb; if (val && !da) { e.lb = val; da = true; } } a += klLen(e); }); }); }
+  klChanged(); klPopRefresh(); klGst(val === 2 ? 'Neue Seite ab hier (im PDF; Vorschau mit «▤ Seiten»).' : val ? 'Fester Zeilenumbruch gesetzt.' : 'Fester Umbruch entfernt – die Zeilen füllen sich wieder automatisch.');
+}
+function klBrkMenu(ev, pi, li) {
+  const g = kl.geo.find(x => x.pi === pi), L = g && g.lines[li]; if (!L) return; const k = klLineEnd(kl.sc, g, li), set = v => () => klBrkSet(pi, L.b, L.t1 == null ? null : L.t1, v), x = ev.clientX, y = ev.clientY, q = kl.sc.parts[pi + 1];
+  const I = k === 'teil' ? [['⇥ Mit Abschnitt ' + (pi + 2) + ' verbinden', 'Kein neuer Zeilenanfang mehr; gleiche Tonart und Taktart nötig', () => klPartJoin(pi)]].concat(kl.sc.parts.length > 2 ? [['⇥ Alle Abschnitte verbinden', 'Das Stück läuft durch', () => klPartJoin(0, true)]] : [], [[(q.pb ? '✓ ' : '') + '⤓ Neue Seite ab Abschnitt ' + (pi + 2), '', () => { klPush(); if (q.pb) delete q.pb; else q.pb = 1; klChanged(); }]])
+    : (k === 'auto' ? [['⏎ Umbruch hier festhalten', 'Die Zeile endet hier, auch wenn sich Breite oder Text ändern', set(1)]] : [['✕ Festen Umbruch entfernen', '', set(0)]]).concat(k === 'seite' ? [['⏎ Nur neue Zeile, keine neue Seite', '', set(1)]] : [['⤓ Neue Seite ab hier', 'Im PDF beginnt hier eine neue Seite', set(2)]]);
+  if (k === 'auto') klGst('Automatischer Umbruch: Die Zeile ist voll. Mehr oder weniger pro Zeile: Blattrand ziehen.');
+  klMenu({ getBoundingClientRect: () => ({ left: x + 4, bottom: y + 4 }), contains: () => false }, 'kl-brk-menu', I);
+}
+// Notenfenster: neue Zeile ab der gewählten Note
+function klNoteBrk() {
+  const s = kl.sel, ms = kl.sc.parts[s.p].ms[s.m], t = klAb(ms.v[s.v], s.i); if (t < 0.01) return s.m ? { m: s.m - 1, t: null, on: kl.sc.parts[s.p].ms[s.m - 1].br || 0 } : null;
+  let on = 0; ms.v.forEach(l => { let a = 0; l.forEach(e => { if (Math.abs(a - t) < 0.01 && e.lb) on = Math.max(on, e.lb); a += klLen(e); }); }); return { m: s.m, t, on, geht: klCuts(ms).some(c => Math.abs(c.t - t) < 0.01) };
+}
+function klNoteBrkToggle() {
+  const s = kl.sel, b = klNoteBrk(); if (!b) { klGst('Hier beginnt der Abschnitt schon auf einer neuen Zeile.'); return; }
+  if (b.t != null && !b.geht && !b.on) { klGst('Hier geht kein Umbruch: Eine andere Stimme klingt noch weiter, oder ein Bogen oder Balken führt darüber.'); return; } klBrkSet(s.p, b.m, b.t, b.on ? 0 : 1);
+}
 function klLineBreak() { const { p, m } = klCurM(); klPush(); if (p.ms[m].br) delete p.ms[m].br; else p.ms[m].br = 1; klChanged(); klGst('Zeilenumbruch nach Takt ' + (m + 1) + (p.ms[m].br ? ' gesetzt.' : ' entfernt.')); }
 function klMeasureIns(after) { const { p, m } = klCurM(); klPush(); p.ms.splice(m + (after ? 1 : 0), 0, klMeasure(kl.sc.voices.length)); kl.sel = null; klPopClose(); kl.cur = { m: m + (after ? 1 : 0), i: 0 }; klChanged(); klToolbar(); }
 function klMeasureDel() { const { p, m } = klCurM(); klPush(); p.ms.splice(m, 1); if (!p.ms.length) p.ms.push(klMeasure(kl.sc.voices.length)); kl.sel = null; kl.cur = null; kl.last = null; klPopClose(); klChanged(); klToolbar(); klGst('Takt ' + (m + 1) + ' gelöscht (alle Stimmen).'); }
@@ -26056,9 +26088,9 @@ function klRender() {
       const w = parseFloat(sv.getAttribute('width')) || W + 20, h = parseFloat(sv.getAttribute('height')) || 100;
       if (!sv.getAttribute('viewBox')) sv.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
       const f = vs * Math.min(1, (W + 20) / w);   // ist eine Zeile trotz allem breiter als das Blatt, wird sie verkleinert statt abgeschnitten
-      sv.style.width = Math.round(w * f) + 'px'; sv.style.height = Math.round(h * f) + 'px'; sv.style.display = 'block';
+      sv.style.width = Math.round(w * f) + 'px'; sv.style.height = Math.round(h * f) + 'px'; sv.style.display = 'block'; sv.style.overflow = 'visible';
     });
-    host.style.width = klMob() ? '' : Math.round((W + 20) * vs + 24) + 'px'; document.body.classList.toggle('nt-paper', ntPaperOn()); if (ntPaperOn()) ntPaperHandles(host, klPapier());
+    host.style.width = klMob() ? '' : Math.round((W + 20) * vs + 24) + 'px'; host.style.setProperty('--kl-paper-w', host.style.width || '0px'); document.body.classList.toggle('nt-paper', ntPaperOn()); if (ntPaperOn()) ntPaperHandles(host, klPapier());
     wrap.scrollTop = st; wrap.scrollLeft = sl;
     klOverlay(); klStatus();
   });
@@ -26108,7 +26140,12 @@ function klOverlay() {
       const r = klSvg('rect', { x: q.left + 2, y: S.top - 3, width: Math.max(8, q.right - q.left - 4), height: S.bot - S.top + 6, fill: '#e0702022', stroke: '#e07020', 'stroke-width': 1, 'stroke-dasharray': '4 3' }); g.svg.insertBefore(r, g.svg.firstChild);
       klSvg('title', {}, r).textContent = klVName(c.v) + ', Takt ' + (c.m + 1) + ': ' + klFrac(c.sum) + ' statt ' + klFrac(c.cap);
     });
-    g.lines.forEach(L => { const ms = p.ms[L.b]; if (ms && ms.br && L.t1 == null && L.staffs[0]) { const t = klSvg('text', { x: L.x1 - 2, y: L.staffs[0].top - 6, 'text-anchor': 'end', 'font-size': 11, fill: '#7a8a6a' }, g.svg); t.textContent = '⏎'; } });
+    // Zeilenenden: fester Umbruch, neue Seite, automatisch, Abschnittsende – anklickbar
+    g.lines.forEach((L, li) => {
+      const k = klLineEnd(kl.sc, g, li), S = L.staffs.filter(Boolean)[0]; if (!k || !S) return; const c = KL_BRK[k], x = L.x1 + 1, y = (S.top + S.bot) / 2, G = klSvg('g', { class: 'kl-brk', 'data-li': li, 'data-k': k }, g.svg);
+      klSvg('title', {}, G).textContent = c[1]; klSvg('rect', { x: x - 2, y: y - 14, width: 14, height: 28, fill: 'transparent', stroke: 'none' }, G);
+      klSvg('path', { d: 'M' + (x + 8) + ' ' + (y - 6) + 'v7h-7m3.200-3.200l-3.200 3.200 3.200 3.200' + (k === 'seite' ? 'M' + (x + 1) + ' ' + (y + 8) + 'h7' : k === 'teil' ? 'M' + (x + 1) + ' ' + (y - 9) + 'h7' : ''), fill: 'none', stroke: c[0], 'stroke-width': k === 'auto' ? 1 : 1.8, 'stroke-linecap': 'round' }, G);
+    });
   });
 }
 function klStatus() {
@@ -26193,6 +26230,7 @@ function klClick(ev) {
     ntPlay.pick = null; ntPlayPickUi(); if (e) ntPlayToggle('kl', { part: h.pi, el: e.el }); return;
   }
   if (kl.mode !== 'edit') return;
+  const bk = ev.target.closest && ev.target.closest('.kl-brk'); if (bk && !kl.pick) { const sv = bk.closest('svg'), bg = kl.geo.find(g => g.svg === sv), li = +bk.dataset.li; klDeselect(); if (bg) klBrkMenu(ev, bg.pi, li); return; }
   if (klBlkClick(h)) return; if (kl.blk) { klBlkOff(); return; }
   const sy = klSylHit(ev); if (sy) { const g = kl.geo.find(x => x.svg === sy.closest('svg')), d = sy.dataset; if (g) { klSelect(g.pi, +d.v, +d.m, +d.i); const f = document.querySelector('#kl-pop [data-k="ly' + d.k + '"]'); if (f && !klMob()) { f.focus(); f.select(); } } return; }
   const bm = klBarHit(h); if (bm >= 0) { if (kl.sel) klDeselect(); const x = ev.clientX, y = ev.clientY; klMeasureMenu({ getBoundingClientRect: () => ({ left: x + 4, bottom: y + 4 }), contains: () => false }, { p: h.pi, m: bm }); return; }
@@ -26236,7 +26274,7 @@ function klGhost(ev) {
   const host = document.getElementById('kl-score'); if (!host) return;
   if (kl.mode !== 'edit' || !ev || ev.pointerType === 'touch') { host.style.cursor = ''; return; }
   if (!kl._drag && klSylHit(ev)) { host.style.cursor = 'text'; return; }
-  const D = kl._drag, h = klHit(ev); if (kl.pick || kl.blk) { host.style.cursor = h && h.note ? 'pointer' : ''; return; } if (!D && klBarHit(h) >= 0) { klGhost(null); host.style.cursor = 'pointer'; return; } const a = D ? null : klPlan(h, ev.shiftKey);
+  const D = kl._drag, h = klHit(ev); if (kl.pick || kl.blk) { host.style.cursor = h && h.note ? 'pointer' : ''; return; } if (!D && (klBarHit(h) >= 0 || (ev.target.closest && ev.target.closest('.kl-brk')))) { klGhost(null); host.style.cursor = 'pointer'; return; } const a = D ? null : klPlan(h, ev.shiftKey);
   host.style.cursor = D ? 'ns-resize' : a && a.note ? 'pointer' : a ? 'crosshair' : '';
   let g, L, S, st, x, s, v;
   if (D && D.moved) { ({ g, L } = D); st = kl.sc.voices[D.e.v].st; S = L.staffs[st]; x = D.e.cx; s = D.step; v = D.e.v; }
@@ -26394,7 +26432,7 @@ const klInBlk = (evs, x) => { let a = 0; return evs.filter(e => { const s = a; a
 function klBlkCopy(b) {
   const o = klBlkMs(b).map(x => {
     const f = { v: x.ms.v.map(evs => { let a = 0, first = null; const l = evs.filter(e => { const s = a, on = s > x.ta - 0.01 && s < x.tb - 0.01; a += klLen(e); if (on && first == null) first = s; return on; }).map(e => { const c = JSON.parse(JSON.stringify(e)); delete c.xp; return c; }); return first > x.ta + 0.01 ? klSplitLen(first - x.ta).map(q => Object.assign({ r: 1, hid: 1 }, q)).concat(l) : l; }), l: x.tb - x.ta, bar: x.tb > klMLen(x.ms) - 0.01 ? x.ms.bar : null, anf: x.ta < 0.01 };
-    if (f.bar && x.ms.br) f.br = 1; if (f.anf && x.ms.rs) f.rs = 1; return f;
+    if (f.bar && x.ms.br) f.br = x.ms.br; if (f.anf && x.ms.rs) f.rs = 1; return f;
   });
   const z = o[o.length - 1]; if (z) z.v.forEach(l => { const e = l[l.length - 1]; if (e) { delete e.tie; delete e.sl; } });   // kein Bogen ins Leere
   return o;
@@ -26408,7 +26446,7 @@ function klJoin(a, b, la) {
 function klBlkInsert(frag, at) {
   const P = kl.sc.parts[at.p], nv = kl.sc.voices.length, F = frag.map(f => Object.assign(JSON.parse(JSON.stringify(f)), {})), cur = P.ms[at.m], L = cur ? klMLen(cur) : 0;
   F.forEach(f => { f.v = Array.from({ length: nv }, (_, i) => f.v[i] || []); f.v.forEach(l => l.forEach(e => { e._n = 1; })); });
-  const mk = f => { const m = klMeasure(nv); m.v = f.v; m.bar = f.bar || '|'; if (f.br) m.br = 1; if (f.rs) m.rs = 1; return m; };
+  const mk = f => { const m = klMeasure(nv); m.v = f.v; m.bar = f.bar || '|'; if (f.br) m.br = f.br; if (f.rs) m.rs = 1; return m; };
   const leer = P.ms.length === 1 && klEmptyM(P.ms[0]); const neu = F.map(mk), z = F[F.length - 1]; let ab;
   // Bögen, die über die Einfügestelle führten, enden davor
   kl.sc.voices.forEach((_, v) => { if (!cur) return; let e = null, s = 0; if (at.t < 0.01) { const w = at.m ? P.ms[at.m - 1].v[v] : []; e = w[w.length - 1]; } else cur.v[v].forEach(x => { if (s < at.t - 0.01) e = x; s += klLen(x); }); if (e) { delete e.tie; delete e.sl; } });
@@ -26416,12 +26454,12 @@ function klBlkInsert(frag, at) {
   else if (!cur || at.t < 0.01 || at.t > L - 0.01) {        // zwischen zwei Takten
     ab = !cur ? P.ms.length : at.t < 0.01 ? at.m : at.m + 1; P.ms.splice(ab, 0, ...neu);
   } else {                                                  // mitten im Takt: teilen
-    const l = klMeasure(nv), r = klMeasure(nv); r.bar = cur.bar; if (cur.br) r.br = 1; if (cur.rs) l.rs = 1;
+    const l = klMeasure(nv), r = klMeasure(nv); r.bar = cur.bar; if (cur.br) r.br = cur.br; if (cur.rs) l.rs = 1;
     cur.v.forEach((evs, v) => { let s = 0; evs.forEach(e => { (s < at.t - 0.01 ? l : r).v[v].push(e); s += klLen(e); }); });
     ab = at.m; const own = F[0].anf && F[0].bar, out = [];
     if (own) out.push(l); else { neu[0].v = klJoin(l, neu[0], at.t); if (l.rs) neu[0].rs = 1; }
     out.push(...neu); const e = out[out.length - 1];
-    if (!z.bar) { e.v = klJoin(e, r, (neu.length === 1 && !own ? at.t : 0) + z.l); e.bar = r.bar; if (r.br) e.br = 1; } else out.push(r);
+    if (!z.bar) { e.v = klJoin(e, r, (neu.length === 1 && !own ? at.t : 0) + z.l); e.bar = r.bar; if (r.br) e.br = r.br; } else out.push(r);
     P.ms.splice(at.m, 1, ...out);
   }
   // mit Taktart: geht die Einteilung nicht mehr auf, ab hier neu verteilen
@@ -26449,7 +26487,7 @@ function klBlkStart() { if (kl.pick === 'a' || kl.pick === 'b') { klBlkOff(); re
 function klBlkOff() { kl.pick = null; kl.blk = null; kl._pa = null; klOverlay(); klBlkBar(); }
 function klBlkDelete() { const b = kl.blk; if (!b) return; if (klBlkMs(b).length > 1 && !confirm(klBlkName(b) + ' in allen Stimmen löschen?')) return; klPush(); klBlkMark(b); klBlkSweep(); klBlkDone(null, 'Bereich gelöscht (↩ = rückgängig).'); }
 function klBlkDup() { const b = kl.blk; if (!b) return; klPush(); klBlkInsert(klBlkCopy(b), b.b); klBlkDone(klBlkFound(), 'Bereich dupliziert – die Kopie ist markiert (↩ = rückgängig).'); }
-function klBlkClip() { const b = kl.blk; if (!b) return; kl.clip = { blk: klBlkCopy(b), nv: kl.sc.voices.length }; klToolbar(); }
+function klBlkClip() { const b = kl.blk; if (!b) return; kl.clip = { blk: klBlkCopy(b), nv: kl.sc.voices.length }; kl.clip.blk.forEach(f => f.v && f.v.forEach(l => l.forEach(e => { delete e.lb; }))); klToolbar(); }
 function klBlkPick(mode) { if (mode === 'paste') { if (kl.blk) klBlkClip(); if (!kl.clip || !kl.clip.blk) return; } kl.pick = mode; kl.sel = null; klPopClose(); klOverlay(); klBlkBar(); }
 // Ziel gewählt: Kopie einsetzen oder verschieben
 function klBlkTo(at) {
@@ -26647,7 +26685,7 @@ function klPopOpen(keep) {
   r = row(''); r.classList.add('greg-pop-ins');
   if (!many) r.append(klBtn('⇤ davor', 'Neue Noten vor dieser Note einfügen', () => klSetCursor(s.p, s.m, s.i)), klBtn('danach ⇥', 'Neue Noten nach dieser Note einfügen', () => klSetCursor(s.p, s.m, s.i + 1)));
   r.append(klBtn('Kopieren', 'Kopieren (Strg+C) – einfügen auch in einer anderen Stimme', klCopy)); if (many) r.append(klBtn('▭ alle Stimmen', 'Diesen Bereich in allen Stimmen markieren – kopieren, verschieben, duplizieren, löschen', klBlkFromSel)); if (kl.clip) r.append(klBtn('Einfügen', 'Kopierte Noten nach dieser Stelle einfügen (Strg+V)', klPaste));
-  if (!many) r.append(klBtn('Takt ▾', 'Striche, Umbruch, Takte', ev => klMeasureMenu(ev.currentTarget)));
+  if (!many) { const nb = klNoteBrk(); r.append(klBtn('Takt ▾', 'Striche, Umbruch, Takte', ev => klMeasureMenu(ev.currentTarget)), klBtn('⏎', nb && nb.on ? 'Festen Umbruch vor dieser Note entfernen' : 'Neue Zeile ab dieser Note', klNoteBrkToggle, 'kl-ic kl-nbrk' + (nb && nb.on ? ' sel' : ''))); }
   if (mob && !many) r.append(klBtn('bis …', 'Bereich wählen: danach die letzte Note antippen', () => { kl._range = true; klGst('Letzte Note antippen (gleiche Stimme).'); }));
   const bar = document.createElement('div'); bar.className = 'greg-pop-row greg-pop-btns';
   const sp = document.createElement('span'); sp.style.flex = '1';
@@ -27407,12 +27445,11 @@ function klPdfPairs(sc) {
   try {
     const r = klDraw(host, sc, { width: sc.size, edit: false });
     return r.geo.map(g => {
-      const svg = g.svg, vb = svg.viewBox && svg.viewBox.baseVal, y0 = (vb && vb.y) || 0, zones = {};
-      svg.querySelectorAll('[class*="abcjs-l"]').forEach(n => { const m = /abcjs-l(\d+)/.exec(n.getAttribute('class') || ''); if (!m) return; try { const b = n.getBBox(); if (!b.width && !b.height) return; const z = zones[m[1]] || (zones[m[1]] = { top: Infinity, bottom: -Infinity }); z.top = Math.min(z.top, b.y - y0); z.bottom = Math.max(z.bottom, b.y + b.height - y0); } catch (e) {} });
+      const svg = g.svg, vb = svg.viewBox && svg.viewBox.baseVal, y0 = (vb && vb.y) || 0, zn = klLineZones(sc, g);
       const c = svg.cloneNode(true), w = parseFloat(svg.getAttribute('width')), h = parseFloat(svg.getAttribute('height')), bg = document.createElementNS(CL_SVGNS, 'rect');
       Object.entries({ x: (vb && vb.x) || 0, y: y0, width: w, height: h, fill: '#ffffff', stroke: 'none' }).forEach(([k, v]) => bg.setAttribute(k, v)); c.insertBefore(bg, c.firstChild);
       c.setAttribute('width', w); c.setAttribute('height', h); c.setAttribute('color', '#000000'); c.setAttribute('style', 'color:#000;background:#fff'); c.setAttribute('xmlns', CL_SVGNS);
-      return { svg: new XMLSerializer().serializeToString(c), lineBoxes: Object.values(zones).filter(z => isFinite(z.top)), pageBreakBefore: g.pi > 0 && !!sc.parts[g.pi].pb, breakLines: [] };
+      return { svg: new XMLSerializer().serializeToString(c), lineBoxes: zn.boxes, pageBreakBefore: g.pi > 0 && !!sc.parts[g.pi].pb, breakLines: zn.brk };
     });
   } finally { host.remove(); }
 }

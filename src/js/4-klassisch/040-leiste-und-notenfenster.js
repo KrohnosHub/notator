@@ -137,7 +137,7 @@ function klPopOpen(keep) {
   r = row(''); r.classList.add('greg-pop-ins');
   if (!many) r.append(klBtn('⇤ davor', 'Neue Noten vor dieser Note einfügen', () => klSetCursor(s.p, s.m, s.i)), klBtn('danach ⇥', 'Neue Noten nach dieser Note einfügen', () => klSetCursor(s.p, s.m, s.i + 1)));
   r.append(klBtn('Kopieren', 'Kopieren (Strg+C) – einfügen auch in einer anderen Stimme', klCopy)); if (many) r.append(klBtn('▭ alle Stimmen', 'Diesen Bereich in allen Stimmen markieren – kopieren, verschieben, duplizieren, löschen', klBlkFromSel)); if (kl.clip) r.append(klBtn('Einfügen', 'Kopierte Noten nach dieser Stelle einfügen (Strg+V)', klPaste));
-  if (!many) r.append(klBtn('Takt ▾', 'Striche, Umbruch, Takte', ev => klMeasureMenu(ev.currentTarget)));
+  if (!many) { const nb = klNoteBrk(); r.append(klBtn('Takt ▾', 'Striche, Umbruch, Takte', ev => klMeasureMenu(ev.currentTarget)), klBtn('⏎', nb && nb.on ? 'Festen Umbruch vor dieser Note entfernen' : 'Neue Zeile ab dieser Note', klNoteBrkToggle, 'kl-ic kl-nbrk' + (nb && nb.on ? ' sel' : ''))); }
   if (mob && !many) r.append(klBtn('bis …', 'Bereich wählen: danach die letzte Note antippen', () => { kl._range = true; klGst('Letzte Note antippen (gleiche Stimme).'); }));
   const bar = document.createElement('div'); bar.className = 'greg-pop-row greg-pop-btns';
   const sp = document.createElement('span'); sp.style.flex = '1';
