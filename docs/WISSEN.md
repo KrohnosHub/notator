@@ -605,6 +605,10 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 
 - **Psalmton-Assistent und Kopffelder (Build 503, 26.12.2026, Entscheid Matthias):** Von Hand Gesetztes nie überschreiben (`ntPtKeepHeader`). Ob eine Annotation vom Assistenten stammt, zeigt die «mode:»-Zeile (`gregHdrExtra`), die nur ein Import setzt; Schlüssel und Drop Cap haben Vorgabewerte, dort merkt sich `window._ntHdrUser` die Änderung von Hand (nicht über ein Neuladen hinweg).
 
+- **Akkordvorgaben sind unabhängig (Build 504, 26.12.2026, Entscheid Matthias, Tui sunt caeli):** Die Optimierung läuft über das ganze Stück; eine Vorgabe verschob deshalb auch weit entfernte Akkorde («or-» auf d-Moll → «Tu-» ebenfalls). Jetzt zwei Durchgänge: zuerst ohne Vorgaben und ohne eigene
+  Akkordwechsel (`teile({})`), dann mit – jeder Abschnitt ohne eigene Akkordwahl ist auf seinen Akkord aus dem ersten Durchgang festgelegt (`seg.pin`). Ausweichen dürfen nur Lage (+5), Stimmen (+1.5/2.5) und ein Vorhalt/Septakkord zum Dreiklang auf demselben Grundton (+2). Der Satz ohne Vorgaben ist unverändert.
+  Neue Regeln für die Automatik wirken damit weiterhin auch in Stücken mit Vorgaben. Test: jede mögliche Einzelvorgabe in allen Testfällen (`tests/begleitsatz.test.js`).
+
 - **Schutz fremder Stücke (Build 488, 23.12.2026):** `src/js/2-choral/232-eigene-ablage.js`. Massgebend ist der Eigentümer (`ownedByMe`), nicht die
   Schreibberechtigung – ein Mitleser mit Schreibfreigabe hätte sonst Originale ersetzt. Fehlt `ownedByMe` (z. B. geteilte Ablagen), gilt die Datei als
   fremd. Das Konto kommt je Token aus `about`, nicht aus dem Hinweis im localStorage (der kann noch das vorige Konto nennen). Uploads desselben

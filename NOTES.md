@@ -1,4 +1,4 @@
-# Notator – Stand Build 503 (26.12.2026)
+# Notator – Stand Build 504 (26.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 504 (26.12.2026)
+- Orgel: Eine Akkordänderung von Hand wirkt nur noch an ihrer Stelle; alle anderen Akkorde bleiben, wie sie der Satz ohne Vorgaben ergibt. Direkt daneben kann höchstens die Lage oder ein Vorhalt ausweichen. In Stücken mit eigenen Akkorden gehen früher mitgeänderte Akkorde auf die Automatik zurück.
 
 ## Build 503 (26.12.2026)
 - Psalmton-Assistent: von Hand gesetzte Kopffelder (Titel, Untertitel, Annotation, Kommentar, Drop Cap, Schlüssel) bleiben beim Übernehmen; nur leere oder vom Assistenten selbst gesetzte Felder werden gefüllt. Der Titel steht schon im Dialog; wer ihn dort ändert, ändert ihn auch im Stück. «Noten ersetzen» behält die Kopffelder ebenfalls.

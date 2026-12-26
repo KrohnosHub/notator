@@ -51,8 +51,10 @@ function harmonize(env, gabc, opts) {
   let res;
   try { res = env.cl.clGabcToAbc([{ gabc }], Object.assign({ accomp: true }, opts || {})); }
   finally { env.ctx.clHarmonize = orig; }
-  if (captured.length !== 1) throw new Error('clHarmonize ' + captured.length + '× aufgerufen (erwartet 1×)');
-  return { segs: captured[0].segs, hctx: captured[0].hctx, res };
+  // mit Vorgaben zweimal: zuerst der Satz ohne Vorgaben als Grundlage (Build 504)
+  if (captured.length < 1 || captured.length > 2) throw new Error('clHarmonize ' + captured.length + '× aufgerufen (erwartet 1–2×)');
+  const last = captured[captured.length - 1];
+  return { segs: last.segs, hctx: last.hctx, res };
 }
 
 // ── Hilfen ──────────────────────────────────────────────────────
@@ -216,6 +218,28 @@ function unitTests(env) {
       if (v && a.voicing[v].s - n.voicing[v].s !== 1) return 'B löst sich nicht nach A auf';
     }
     return true;
+  }));
+  // Vorgaben wirken nur an ihrer Stelle (Build 504, Meldung Matthias, Tui sunt caeli: «or-» geändert, «Tu-» änderte sich mit)
+  const PRUEF = [['Tui sunt caeli', 'mode: 1;\n%%\n(c4) Tu(f)i(gh) sunt(h) cae(h)li,(h) et(h) tu(h)a(h) est(h) ter(h)ra:(g.) (,) or(h)bem(h) ter(h)rà(h)rum,(h) et(h) ple(h)ni(h)tú(h)di(h)nem(h) e(h)jus(h) tu(ixi) fun(h)dà(g)sti:(h.) *(:) ju(h)stí(h)ti(h)a(h) et(h) ju(h)dí(h)ci(h)um(h_) (,) prae(h)pa(h)rà(h)ti(h)o(h) se(g)dis(f) tu(gh)ae.(g.) (::)']]
+    .concat(require('./begleitsatz-fixtures.js').map(f => [f.id, f.gabc, f.opts]));
+  PRUEF.forEach(([id, g, o]) => t('eine Vorgabe ändert keinen anderen Akkord: ' + id, () => {
+    const nm = s => s.chord ? cl.clGermanNote(s.chord.steps[0], s.chord.alts[0]) + '-' + s.chord.pcs[0] + (s.chord.kind ? '' : '/' + s.inv) : '-', base = harmonize(env, g, o), bad = []; let n = 0, lage = 0, alle = 0;
+    base.segs.forEach((sg, i) => {
+      const alt = (sg.candidates || []).find(c => sg.chord && c.root !== sg.chord.root); if (!alt || (base.segs.length > 40 && i % 5)) return;
+      const ov = {}; ov[sg.key] = { d: cl.clMod(alt.root - base.hctx.finalisStep, 7), i: null };
+      const r2 = harmonize(env, g, Object.assign({}, o, { chordOverrides: ov })).segs; n++;
+      if (r2.length !== base.segs.length) { bad.push(i + ': andere Einteilung'); return; }
+      r2.forEach((s, k) => { if (k === i) return; alle++; const a = nm(base.segs[k]).split('/'), b = nm(s).split('/'); if (a[0] !== b[0]) bad.push(i + '→' + k + ': ' + a[0] + ' wird ' + b[0]); else if (a[1] && b[1] && a[1] !== b[1]) { lage++; if (Math.abs(k - i) > 1) bad.push(i + '→' + k + ': Lage weit weg geändert'); } });
+    });
+    if (process.argv.includes('--verbose')) console.log('    ' + id + ': ' + n + ' Vorgaben, Lage geändert ' + lage + '/' + alle);
+    // von Hand gesetzter bzw. entfernter Akkordwechsel: übrige Akkorde bleiben ebenfalls
+    base.segs.forEach((sg, i) => {
+      if (!sg.notes[0]._mergeable || i % 3) return;
+      const brk = {}; brk[sg.key] = false;
+      const r3 = harmonize(env, g, Object.assign({}, o, { chordBreaks: brk })).segs, by = {}; r3.forEach(x => { by[x.key] = x; });
+      base.segs.forEach((x, k) => { const y = by[x.key]; if (k !== i && y && nm(y).split('/')[0] !== nm(x).split('/')[0]) bad.push('Wechsel ' + i + ' entfernt → ' + k + ': ' + nm(x) + ' wird ' + nm(y)); });
+    });
+    return bad.length ? bad.slice(0, 5).join(' | ') + ' (' + bad.length + ')' : n > 0 || 'keine Vorgabe möglich';
   }));
   // Vorgabe Stufe: erster Abschnitt auf Stufe der Finalis+2 (falls Kandidat)
   t('Vorgabe (Stufe) wird befolgt, Rest bleibt harmonisierbar', () => {

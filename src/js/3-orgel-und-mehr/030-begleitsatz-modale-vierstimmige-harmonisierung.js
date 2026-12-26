@@ -251,6 +251,18 @@ function clHarmonize(segs, ctx) {
       if (f.length) chords = f;
     }
     const forcedInv = ov && ov.i != null ? ov.i : null;
+    // Vorgaben wirken nur an ihrer Stelle (Build 504): überall sonst gilt der Akkord aus dem Satz ohne Vorgaben (seg.pin). Lage und Stimmen bleiben
+    // möglichst gleich; sie weichen nur aus, wo der Anschluss an einen geänderten Nachbarn sonst Parallelen ergäbe.
+    const pin = seg.pin && seg.pin.ch && !(ov && (ov.d != null || ov.x)) ? seg.pin : null;
+    if (pin) {
+      const triad = pin.ch.kind ? chords.filter(c => !c.kind && c.root === pin.ch.root && c.pcs[0] === pin.ch.pcs[0] && c.minor === pin.ch.minor) : [], ps = [];
+      [pin.ch].concat(triad).forEach(ch => (ch.kind ? [0] : forcedInv != null ? [forcedInv] : [0, 1]).forEach(inv => clVoicings(seg, ch, inv, ctx).forEach(v => {
+        let c = (ch === pin.ch ? 0 : 2) + (inv === pin.inv || forcedInv != null ? 0 : 5) + 0.2 * v.c;
+        if (seg.pinSame && pin.v.A) c += (v.A.s !== pin.v.A.s ? 1.5 : 0) + (v.T.s !== pin.v.T.s ? 1.5 : 0) + (v.B.s !== pin.v.B.s ? 2.5 : 0);
+        ps.push({ ch, inv, v, cost: c });
+      })));
+      if (ps.length) return ps;
+    }
     // Schlussformel (nur ohne Vorgabe, innerhalb der Schlussphrase): Quartvorhalt
     // direkt vor dem Schlussakkord, Moll-Septakkord der 5. Stufe davor
     const add = (c, bonus) => { if (c && !chords.some(x => x.kind === c.kind && x.root === c.root)) { c.bonus = bonus; chords = chords.concat([c]); } };
@@ -592,9 +604,8 @@ function clGabcToAbc(gabcList, opts) {
     // auf die neue Zeile (Entscheid Matthias 26.12.2026, Build 499). Bis Build 498 blieben ij./iij. am Ende der vorigen Zeile (Wunsch 23.10.2026).
 
     // Begleitsatz: Abschnitte (Akkordwechsel an Schwerpunkten) bilden + harmonisieren
-    const segs = [];
+    let segs = [];
     if (opts.accomp) {
-      let cur = null, prevHyphen = false;
       // Schlusston einer Phrase (vor Divisio minor/maior/finalis oder am Ende)
       // bekommt einen eigenen Akkord, wenn er lang ist oder das Stück beendet
       // -- nur so kann der Schluss auf dem Finalis-Akkord stehen.
@@ -602,7 +613,7 @@ function clGabcToAbc(gabcList, opts) {
       // alte Vorgaben mit laufender Nummer («0:12», vor Build 299) hängen an der Zählung der Abschnitte: dort nichts umstellen
       const oldKeys = Object.keys(opts.chordOverrides || {}).some(k => /^\d+:\d+$/.test(k));
       const recTones = oldKeys ? [] : clMarkRecitation(flat);
-      const hasOv = nt => opts.chordOverrides && (opts.chordOverrides[nt._anchor] != null || opts.chordOverrides[nt._anchorOld] != null);
+      let hasOv = nt => opts.chordOverrides && (opts.chordOverrides[nt._anchor] != null || opts.chordOverrides[nt._anchorOld] != null);
       for (let q = 0; q < flat.length; q++) {
         const u = flat[q];
         if (u.kind !== 'syl') continue;
@@ -616,9 +627,9 @@ function clGabcToAbc(gabcList, opts) {
       // Akkordwahl bleibt beim Einfügen/Löschen anderer Silben erhalten.
       const sylUnits = flat.filter(x => x.kind === 'syl');
       const sylTxt = x => x ? String(x.text == null ? '~' : x.text).replace(/℟\./g, 'R/.').replace(/℣\./g, 'V/.').replace(/[|#:]/g, '') : '^';
-      const anchorSeen = {}, noteSeen = {};
-      const brk = opts.chordBreaks || {};
-      let lastNt = null;
+      const teile = brk => {
+      const segs = [], anchorSeen = {}, noteSeen = {};
+      let cur = null, prevHyphen = false, lastNt = null;
       lines.forEach((ln, li) => {
         let lineStart = true;
         ln.forEach(u => {
@@ -671,12 +682,27 @@ function clGabcToAbc(gabcList, opts) {
           if (u.text) prevHyphen = !!u.hyphen;
         });
       });
+      return segs;
+      };
       const finalisPc = clPcOf(tgt.step, keyAlt[clMod(tgt.step, 7)]);
       // Psalmton erkannt: Modus angegeben und mindestens zwei Phrasen (Halbverse) rezitieren auf seinem Rezitationston
       const mode = clModeNumber(parsed), ton = CL_TONUS[mode];
       const tonus = ton && recTones.filter(D => clMod(D, 7) === ton[1]).length >= 2
         ? { mode, shift: d, finStep: clMod(ton[0] + d, 7), phryg: ton[0] === 2 } : null;
-      clHarmonize(segs, { tonus, f56: clIsF56(parsed), keyAlt, finalisStep: tgt.step, finalisPc, bVar, pedal: !!opts.pedal, overrides: opts.chordOverrides || {} });
+      const hctx = overrides => ({ tonus, f56: clIsF56(parsed), keyAlt, finalisStep: tgt.step, finalisPc, bVar, pedal: !!opts.pedal, overrides });
+      const ovs = opts.chordOverrides || {}, brk = opts.chordBreaks || {}, pins = new Map();
+      if (Object.keys(ovs).length || Object.keys(brk).length) {
+        // Satz ohne Vorgaben als Grundlage: eine Änderung an einer Stelle lässt alle anderen Akkorde stehen (Build 504, Meldung Matthias, Tui sunt caeli)
+        const ovAlt = hasOv; hasOv = () => false;
+        const basis = teile({}); clHarmonize(basis, hctx({})); hasOv = ovAlt;
+        basis.forEach(sg => sg.notes.forEach((n, i) => pins.set(n, { ch: sg.chord, inv: sg.inv, v: sg.voicing, first: i === 0, n: sg.notes.length })));
+      }
+      segs = teile(brk);
+      segs.forEach(sg => {
+        const p = pins.get(sg.notes[0]); if (!p || (!p.first && brk[sg.key] === true)) return;   // von Hand neu begonnener Akkord: frei wählen
+        sg.pin = p; sg.pinSame = p.first && p.n === sg.notes.length;
+      });
+      clHarmonize(segs, hctx(ovs));
       segs.forEach((sg, i) => {
         const nx = segs[i + 1];
         sg.tieNext = !!(nx && !sg.endBar && nx.line === sg.line);

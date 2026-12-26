@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-55ulxBZLPE1wMXkolT074vx6kFig2cbgJt0ex9Qg7/g=' 'sha256-ngWh+z4e7hQfHepEZOvJQD0reh9dqp17nrZxmXWzdTc=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-ha4WaKZP+UwgxMTdltOyl9QPDffuEIznpT8IgCBFKOY=' 'sha256-XMzbqCu3s9w8gKgNMKVBQKr9KsdDf/ra98EDras4Yng='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-55ulxBZLPE1wMXkolT074vx6kFig2cbgJt0ex9Qg7/g=' 'sha256-0nNVwRQ528j0hQpsdae7w/PksdLiKBtzL4x4YW+/LsA=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-JPFtiQWPhAhV9Iy0wQ2Rgf2tfaDr4StY0i3YGIBJN7A=' 'sha256-XMzbqCu3s9w8gKgNMKVBQKr9KsdDf/ra98EDras4Yng='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -9915,7 +9915,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '503';
+const NOTATOR_BUILD_ID = '504';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -18870,6 +18870,18 @@ function clHarmonize(segs, ctx) {
       if (f.length) chords = f;
     }
     const forcedInv = ov && ov.i != null ? ov.i : null;
+    // Vorgaben wirken nur an ihrer Stelle (Build 504): überall sonst gilt der Akkord aus dem Satz ohne Vorgaben (seg.pin). Lage und Stimmen bleiben
+    // möglichst gleich; sie weichen nur aus, wo der Anschluss an einen geänderten Nachbarn sonst Parallelen ergäbe.
+    const pin = seg.pin && seg.pin.ch && !(ov && (ov.d != null || ov.x)) ? seg.pin : null;
+    if (pin) {
+      const triad = pin.ch.kind ? chords.filter(c => !c.kind && c.root === pin.ch.root && c.pcs[0] === pin.ch.pcs[0] && c.minor === pin.ch.minor) : [], ps = [];
+      [pin.ch].concat(triad).forEach(ch => (ch.kind ? [0] : forcedInv != null ? [forcedInv] : [0, 1]).forEach(inv => clVoicings(seg, ch, inv, ctx).forEach(v => {
+        let c = (ch === pin.ch ? 0 : 2) + (inv === pin.inv || forcedInv != null ? 0 : 5) + 0.2 * v.c;
+        if (seg.pinSame && pin.v.A) c += (v.A.s !== pin.v.A.s ? 1.5 : 0) + (v.T.s !== pin.v.T.s ? 1.5 : 0) + (v.B.s !== pin.v.B.s ? 2.5 : 0);
+        ps.push({ ch, inv, v, cost: c });
+      })));
+      if (ps.length) return ps;
+    }
     // Schlussformel (nur ohne Vorgabe, innerhalb der Schlussphrase): Quartvorhalt
     // direkt vor dem Schlussakkord, Moll-Septakkord der 5. Stufe davor
     const add = (c, bonus) => { if (c && !chords.some(x => x.kind === c.kind && x.root === c.root)) { c.bonus = bonus; chords = chords.concat([c]); } };
@@ -19211,9 +19223,8 @@ function clGabcToAbc(gabcList, opts) {
     // auf die neue Zeile (Entscheid Matthias 26.12.2026, Build 499). Bis Build 498 blieben ij./iij. am Ende der vorigen Zeile (Wunsch 23.10.2026).
 
     // Begleitsatz: Abschnitte (Akkordwechsel an Schwerpunkten) bilden + harmonisieren
-    const segs = [];
+    let segs = [];
     if (opts.accomp) {
-      let cur = null, prevHyphen = false;
       // Schlusston einer Phrase (vor Divisio minor/maior/finalis oder am Ende)
       // bekommt einen eigenen Akkord, wenn er lang ist oder das Stück beendet
       // -- nur so kann der Schluss auf dem Finalis-Akkord stehen.
@@ -19221,7 +19232,7 @@ function clGabcToAbc(gabcList, opts) {
       // alte Vorgaben mit laufender Nummer («0:12», vor Build 299) hängen an der Zählung der Abschnitte: dort nichts umstellen
       const oldKeys = Object.keys(opts.chordOverrides || {}).some(k => /^\d+:\d+$/.test(k));
       const recTones = oldKeys ? [] : clMarkRecitation(flat);
-      const hasOv = nt => opts.chordOverrides && (opts.chordOverrides[nt._anchor] != null || opts.chordOverrides[nt._anchorOld] != null);
+      let hasOv = nt => opts.chordOverrides && (opts.chordOverrides[nt._anchor] != null || opts.chordOverrides[nt._anchorOld] != null);
       for (let q = 0; q < flat.length; q++) {
         const u = flat[q];
         if (u.kind !== 'syl') continue;
@@ -19235,9 +19246,9 @@ function clGabcToAbc(gabcList, opts) {
       // Akkordwahl bleibt beim Einfügen/Löschen anderer Silben erhalten.
       const sylUnits = flat.filter(x => x.kind === 'syl');
       const sylTxt = x => x ? String(x.text == null ? '~' : x.text).replace(/℟\./g, 'R/.').replace(/℣\./g, 'V/.').replace(/[|#:]/g, '') : '^';
-      const anchorSeen = {}, noteSeen = {};
-      const brk = opts.chordBreaks || {};
-      let lastNt = null;
+      const teile = brk => {
+      const segs = [], anchorSeen = {}, noteSeen = {};
+      let cur = null, prevHyphen = false, lastNt = null;
       lines.forEach((ln, li) => {
         let lineStart = true;
         ln.forEach(u => {
@@ -19290,12 +19301,27 @@ function clGabcToAbc(gabcList, opts) {
           if (u.text) prevHyphen = !!u.hyphen;
         });
       });
+      return segs;
+      };
       const finalisPc = clPcOf(tgt.step, keyAlt[clMod(tgt.step, 7)]);
       // Psalmton erkannt: Modus angegeben und mindestens zwei Phrasen (Halbverse) rezitieren auf seinem Rezitationston
       const mode = clModeNumber(parsed), ton = CL_TONUS[mode];
       const tonus = ton && recTones.filter(D => clMod(D, 7) === ton[1]).length >= 2
         ? { mode, shift: d, finStep: clMod(ton[0] + d, 7), phryg: ton[0] === 2 } : null;
-      clHarmonize(segs, { tonus, f56: clIsF56(parsed), keyAlt, finalisStep: tgt.step, finalisPc, bVar, pedal: !!opts.pedal, overrides: opts.chordOverrides || {} });
+      const hctx = overrides => ({ tonus, f56: clIsF56(parsed), keyAlt, finalisStep: tgt.step, finalisPc, bVar, pedal: !!opts.pedal, overrides });
+      const ovs = opts.chordOverrides || {}, brk = opts.chordBreaks || {}, pins = new Map();
+      if (Object.keys(ovs).length || Object.keys(brk).length) {
+        // Satz ohne Vorgaben als Grundlage: eine Änderung an einer Stelle lässt alle anderen Akkorde stehen (Build 504, Meldung Matthias, Tui sunt caeli)
+        const ovAlt = hasOv; hasOv = () => false;
+        const basis = teile({}); clHarmonize(basis, hctx({})); hasOv = ovAlt;
+        basis.forEach(sg => sg.notes.forEach((n, i) => pins.set(n, { ch: sg.chord, inv: sg.inv, v: sg.voicing, first: i === 0, n: sg.notes.length })));
+      }
+      segs = teile(brk);
+      segs.forEach(sg => {
+        const p = pins.get(sg.notes[0]); if (!p || (!p.first && brk[sg.key] === true)) return;   // von Hand neu begonnener Akkord: frei wählen
+        sg.pin = p; sg.pinSame = p.first && p.n === sg.notes.length;
+      });
+      clHarmonize(segs, hctx(ovs));
       segs.forEach((sg, i) => {
         const nx = segs[i + 1];
         sg.tieNext = !!(nx && !sg.endBar && nx.line === sg.line);
