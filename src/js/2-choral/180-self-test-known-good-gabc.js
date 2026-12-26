@@ -1104,7 +1104,7 @@ function gregExportPDF() {
     try {
       const mappings = exsurge.Gabc.createMappingsFromSource(ctxt, body);
       const score = new exsurge.ChantScore(ctxt, mappings, useDropCap);
-      score.initialLines = gregInitialLinesOf(gabcEntry.gabc);
+      score.initialLines = gregInitialLinesOf(gabcEntry.gabc); score.ntVerseNr = gregVsNrOn(gabcEntry.gabc);
       if (annText) {
         const annArr = annText.split('\n').filter(Boolean);
         if (annArr.length > 0) score.annotation = new exsurge.Annotation(ctxt, annArr[annArr.length-1]);

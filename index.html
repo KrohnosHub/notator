@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-55ulxBZLPE1wMXkolT074vx6kFig2cbgJt0ex9Qg7/g=' 'sha256-7/W7d41GSTNx5Cyu9WDYrAhD15UC9nk0ZuyzRbh77S8=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-bvgoxnnhzSonTZU8Lsp+VkDLdadR+B2h2DYff4GZHww=' 'sha256-C8nqzFDn5US4mTePOBbFx8Z3j3PlFsIa16fc0HWNo+4='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-InhcLzJC0j2lpAti3Hzzr/ahRQGEXfWztYuldrKDbwo=' 'sha256-WvRCL12gI9oUEZIfe2cqVrsVoqzABQ3Tp0DbHRIExcw=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-QjH53Af+hqp/Q43RLqhAhLV/k10/auh3XDivNSeWIf4=' 'sha256-C8nqzFDn5US4mTePOBbFx8Z3j3PlFsIa16fc0HWNo+4='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -296,6 +296,15 @@ input[type=file]{display:none}
 #classic-panel.cl-menu-compact #cl-toolbar > .cl-g > :not(.cl-ess){display:none !important}
 #greg-quickbar{position:sticky;top:-20px;margin:-20px -20px 12px;z-index:20;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:6px 10px;background:#1a2414;border-bottom:1px solid #3a4a30;font:12px system-ui,sans-serif;color:#a8d878}
 #greg-panel.greg-view #greg-quickbar{display:none}
+.greg-comment-hit{cursor:move;pointer-events:all;touch-action:none}
+#greg-panel.greg-view .greg-comment-hit{pointer-events:none}
+#cl-score text.cl-text{touch-action:none}
+.nt-note-bar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:8px}
+.nt-note-bar .b{min-width:32px;min-height:32px;padding:3px 7px;font-size:14px;justify-content:center;text-align:center}
+.nt-note-bar .nt-note-col{min-width:26px;width:26px;min-height:26px;height:26px;padding:0;border-radius:50%}
+.nt-note-size{min-width:22px;text-align:center;font-size:14px;color:#2a2018}
+.nt-note-box{background:#fff;border:1px solid var(--parch3);border-radius:4px;padding:10px;min-height:110px;max-height:45vh;overflow:auto;line-height:1.2;white-space:pre-wrap;overflow-wrap:break-word;outline-offset:1px}
+.nt-note-tip{font-size:12px;color:var(--ink2);margin:6px 0 8px}
 #greg-quickbar .qb-mob{display:none}
 #greg-qb-signs{display:none;gap:3px;align-items:center;flex-wrap:wrap}
 #greg-quickbar.signs-open #greg-qb-signs{display:inline-flex}
@@ -1020,7 +1029,9 @@ function showModal(title,body,btns){
   document.getElementById('modal-bg').classList.add('open');
 }
 function closeModal(){document.getElementById('modal-bg').classList.remove('open');}
-document.getElementById('modal-bg').addEventListener('click',function(e){if(e.target===this)closeModal();});
+// Nur schliessen, wenn schon das Drücken auf dem Hintergrund war (Text markieren und ausserhalb loslassen schloss den Dialog, Build 510)
+document.getElementById('modal-bg').addEventListener('pointerdown',function(e){this._unten=e.target===this;});
+document.getElementById('modal-bg').addEventListener('click',function(e){if(e.target===this&&this._unten!==false)closeModal();});
 
 function loadScript(src,cb){
   const s=document.createElement('script');s.src=src;
@@ -2301,7 +2312,7 @@ function gregRenderSectionPreview(sec, container) {
   try {
     const mappings = exsurge.Gabc.createMappingsFromSource(ctxt, body);
     const score = new exsurge.ChantScore(ctxt, mappings, useDropCap);
-    score.initialLines = gregInitialLinesOf(gabc);
+    score.initialLines = gregInitialLinesOf(gabc); score.ntVerseNr = gregVsNrOn(gabc);
     const annArr = annText ? annText.split('\n').filter(Boolean) : [];
     if (annArr.length > 0) {
       score.annotation = new exsurge.Annotation(ctxt, annArr[annArr.length - 1]);
@@ -2705,7 +2716,7 @@ function gregRenderGABCInto(gabc, wrap, cb) {
   try {
     const mappings = exsurge.Gabc.createMappingsFromSource(ctxt, body);
     const score = new exsurge.ChantScore(ctxt, mappings, useDropCap);
-    score.initialLines = gregInitialLinesOf(gabc);
+    score.initialLines = gregInitialLinesOf(gabc); score.ntVerseNr = gregVsNrOn(gabc);
     const annArr = annText ? annText.split('\n').filter(Boolean) : [];
     if (annArr.length > 0) {
       score.annotation = new exsurge.Annotation(ctxt, annArr[annArr.length - 1]);
@@ -3060,7 +3071,7 @@ function gregCancelPendingNeume() {
 // (e.g. the syllable box) or a Select dropdown.
 document.addEventListener('keydown', e => {
   if (!_gregPending) return;
-  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) return;
   if (e.key === 'Enter') {
     if (NEUME_OPEN_ENDED.includes(_gregPending.neume) && _gregPending.pitches.length >= _gregPending._need) {
       e.preventDefault();
@@ -3460,6 +3471,7 @@ function gregRevealEditRow(i) {
   });
 }
 function gregEditEntry(i) {
+  if (gregEntries[i] && gregEntries[i].type === 'comment') { gregEditComment(gregEntries[i]); return; }
   gregEditEntryInner(i);
   gregRevealEditRow(i);
 }
@@ -4252,7 +4264,7 @@ function gregBlockClone(ids) {
   return ids.map(i => gregEntries[i]).filter(e => e && e.type !== 'comment').map(e => {
     const c = JSON.parse(JSON.stringify(e));
     if (typeof c.mappingIdx === 'number') c.mappingIdx += off;
-    delete c.vsCopy; delete c.vsTpl; delete c.vsRef; delete c.vsShort; delete c.vsLb; delete c.vsOwn; delete c.vsNl;
+    delete c.vsCopy; delete c.vsTpl; delete c.vsRef; delete c.vsShort; delete c.vsLb; delete c.vsOwn; delete c.vsNl; delete c.vsShr;
     return c;
   });
 }
@@ -4839,19 +4851,20 @@ function gregAddDirective(text) {
 
 // ── Comments (free text overlay) ────────────────────────────────
 function gregAddComment() {
-  const text = window.prompt('Kommentar-Text eingeben:', '');
-  if (!text) return;
-  gregPush();
-  // Anchor to the last note by default (a reasonable starting spot); the
-  // user can then drag it to sit near whichever note it should label —
-  // dragging re-anchors it to the nearest note automatically.
-  const lastNoteIdx = gregCountNoteEntries(gregEntries) - 1;
-  gregEntries.push({type:'comment', text,
-    anchorNoteIdx: lastNoteIdx >= 0 ? lastNoteIdx : null,
-    dx: 0, dy: -30});
-  _gregPending = null;
-  gregRefreshList();
-  gregGst('Kommentar hinzugefügt — an letzter Note verankert, zum Verschieben ziehen');
+  ntNoteEditor(null, NT_NOTE_GREG, v => {
+    if (!v) return;
+    gregPush();
+    // Anchor to the last note by default (a reasonable starting spot); the
+    // user can then drag it to sit near whichever note it should label —
+    // dragging re-anchors it to the nearest note automatically.
+    const lastNoteIdx = gregCountNoteEntries(gregEntries) - 1;
+    gregEntries.push(ntNoteSet({type:'comment', text: '',
+      anchorNoteIdx: lastNoteIdx >= 0 ? lastNoteIdx : null,
+      dx: 0, dy: -30}, v));
+    _gregPending = null;
+    gregRefreshList();
+    gregGst('Notiz eingefügt (bei der letzten Note) – ziehen verschiebt sie, Doppelklick öffnet das Schreibfeld.');
+  });
 }
 
 
@@ -5278,7 +5291,7 @@ function gregFindNearestNoteOrdinal(score, nativeX, nativeY) {
 // disagree with it.
 function gregEmbedCommentsIntoSvg(svgEl, entries, score, interactive) {
   if (!svgEl) return;
-  svgEl.querySelectorAll('.greg-comment-text').forEach(t => t.remove());
+  svgEl.querySelectorAll('.greg-comment-text, .greg-comment-hit').forEach(t => t.remove());
   const svgNS = 'http://www.w3.org/2000/svg';
   (entries || []).forEach(function(e) {
     if (e.type !== 'comment') return;
@@ -5315,79 +5328,69 @@ function gregEmbedCommentsIntoSvg(svgEl, entries, score, interactive) {
     y = Math.min(Math.max(y, cMinY + 4), cMinY + cH - 4);
     t.setAttribute('x', x.toFixed(2));
     t.setAttribute('y', y.toFixed(2));
-    t.setAttribute('font-family', "'Crimson Text', 'Palatino Linotype', Georgia, serif");
-    t.setAttribute('font-size', '14');
-    t.setAttribute('font-style', 'italic');
-    t.setAttribute('fill', '#8b4513');
     // «⚠ prüfen» aus «PDF lesen» (Build 435): rot und fett – blassbraun wurde es auf dem Handy übersehen (Meldung Matthias)
-    if (e.pgUnsure) { t.setAttribute('fill', '#c0281e'); t.setAttribute('font-weight', 'bold'); t.setAttribute('font-style', 'normal'); t.setAttribute('font-size', '15'); }
-    t.textContent = e.text;
+    ntNoteFill(t, e, e.pgUnsure ? NT_NOTE_PRUEF : NT_NOTE_GREG);
 
-    if (interactive) {
-      t.style.cursor = 'move';
-      t.style.userSelect = 'none';
-      t.addEventListener('click', function(ev) { ev.stopPropagation(); });
-
-      t.addEventListener('dblclick', function(ev) {
-        ev.stopPropagation();
-        const newText = window.prompt('Text bearbeiten:', e.text);
-        if (newText !== null) {
-          gregPush();
-          e.text = newText;
-          t.textContent = newText;
-          gregRefreshList();
-        }
-      });
-
-      // Drag directly in SVG-space: convert mouse events to the svg's own
-      // coordinate system via its screen transform matrix (the standard,
-      // robust way to do this — no CSS box-model math involved at all).
-      // On release, re-anchor to whichever note ends up nearest the drop
-      // point, storing only a small (dx, dy) fine-offset from that note.
-      t.addEventListener('mousedown', function(ev) {
-        if (ev.button !== 0) return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        const ctm = svgEl.getScreenCTM();
-        if (!ctm) return;
-        const inv = ctm.inverse();
-        const pt = svgEl.createSVGPoint();
-        function toSvgCoords(clientX, clientY) {
-          pt.x = clientX; pt.y = clientY;
-          const p = pt.matrixTransform(inv);
-          return {x: p.x, y: p.y};
-        }
-        const startPointer = toSvgCoords(ev.clientX, ev.clientY);
-        const startX = parseFloat(t.getAttribute('x'));
-        const startY = parseFloat(t.getAttribute('y'));
-        function onMove(e2) {
-          const cur = toSvgCoords(e2.clientX, e2.clientY);
-          t.setAttribute('x', (startX + (cur.x - startPointer.x)).toFixed(2));
-          t.setAttribute('y', (startY + (cur.y - startPointer.y)).toFixed(2));
-        }
-        function onUp() {
-          document.removeEventListener('mousemove', onMove);
-          document.removeEventListener('mouseup', onUp);
-          const finalX = parseFloat(t.getAttribute('x'));
-          const finalY = parseFloat(t.getAttribute('y'));
-          const nearest = gregFindNearestNoteOrdinal(score, finalX, finalY);
-          if (nearest != null) {
-            const anchorPos = gregResolveAnchorPosition(score, nearest);
-            e.anchorNoteIdx = nearest;
-            e.dx = anchorPos ? finalX - anchorPos.x : 0;
-            e.dy = anchorPos ? finalY - anchorPos.y : 0;
-            delete e.x; delete e.y; // drop legacy % fields once anchored
-          }
-        }
-        document.addEventListener('mousemove', onMove);
-        document.addEventListener('mouseup', onUp);
-      });
-    } else {
+    if (interactive) gregCommentGrip(svgEl, score, e, t);
+    else {
       t.style.pointerEvents = 'none';
     }
 
     svgEl.appendChild(t);
+    if (t._grip) { t._grip.place(); svgEl.appendChild(t._grip.el); }
   });
+}
+
+// Griff einer Notiz (Build 510, Meldung Matthias): unsichtbare Fläche mit Rand um den Text. Vorher zählte nur der Text selbst – knapp daneben (oder auf dem
+// Tablet immer) setzte der Klick eine Neume. Maus, Finger und Stift: ziehen verschiebt, Doppelklick/-tipp ändert den Text; nie eine Note.
+function gregCommentGrip(svgEl, score, e, t) {
+  t.style.pointerEvents = 'none';
+  const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'), grob = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches), PX = grob ? 14 : 9, PY = grob ? 12 : 7;
+  r.setAttribute('class', 'greg-comment-hit'); r.setAttribute('fill', '#2a6ac0'); r.setAttribute('fill-opacity', '0'); r.setAttribute('rx', '4');
+  const place = () => {
+    let bb = null; try { bb = t.getBBox(); } catch (x) {}
+    const tx = parseFloat(t.getAttribute('x')), ty = parseFloat(t.getAttribute('y'));
+    if (!bb || !bb.width) bb = { x: tx, y: ty - 12, width: 7 * String(e.text || '').length, height: 16 };
+    r.setAttribute('x', bb.x - PX); r.setAttribute('y', bb.y - PY); r.setAttribute('width', bb.width + 2 * PX); r.setAttribute('height', bb.height + 2 * PY);
+  };
+  const stop = ev => { if (ev.touches && ev.touches.length > 1) return; ev.stopPropagation(); if (ev.touches && ev.cancelable) ev.preventDefault(); }, hover = on => r.setAttribute('fill-opacity', on ? '0.12' : '0');
+  ['click', 'dblclick', 'mousedown', 'mousemove', 'touchstart', 'touchmove', 'touchend'].forEach(k => r.addEventListener(k, stop, { passive: false }));
+  r.addEventListener('pointerenter', () => { gregGhostRemove(svgEl); hover(true); });
+  let zug = null, tipp = 0;
+  r.addEventListener('pointerleave', () => { if (!zug) hover(false); });
+  const pos = ev => { const p = svgEl.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svgEl.getScreenCTM().inverse()); };
+  r.addEventListener('pointerdown', ev => {
+    if (ev.button || !ev.isPrimary || !svgEl.getScreenCTM()) return;
+    ev.preventDefault(); ev.stopPropagation(); gregGhostRemove(svgEl);
+    zug = { id: ev.pointerId, p: pos(ev), cx: ev.clientX, cy: ev.clientY, x: parseFloat(t.getAttribute('x')), y: parseFloat(t.getAttribute('y')), weg: false };
+    try { r.setPointerCapture(ev.pointerId); } catch (x) {}
+    hover(true);
+  });
+  r.addEventListener('pointermove', ev => {
+    if (!zug || ev.pointerId !== zug.id) return;
+    if (!zug.weg && Math.hypot(ev.clientX - zug.cx, ev.clientY - zug.cy) < 4) return;   // Zittern beim Tippen ist kein Ziehen
+    zug.weg = true; const q = pos(ev);
+    ntNoteMove(t, zug.x + q.x - zug.p.x, zug.y + q.y - zug.p.y); place();
+  });
+  r.addEventListener('pointercancel', () => { if (!zug) return; ntNoteMove(t, zug.x, zug.y); zug = null; place(); hover(false); });
+  r.addEventListener('pointerup', ev => {
+    if (!zug || ev.pointerId !== zug.id) return;
+    ev.stopPropagation(); const weg = zug.weg; zug = null;
+    if (!weg) {
+      const jetzt = Date.now(), doppelt = jetzt - tipp < 450; tipp = doppelt ? 0 : jetzt;
+      if (!doppelt) gregGst('Notiz: ziehen verschiebt sie, Doppelklick öffnet das Schreibfeld.');
+      else setTimeout(() => gregEditComment(e), 60);   // erst nach dem Klick, sonst trifft er den Dialog
+      return;
+    }
+    const x = parseFloat(t.getAttribute('x')), y = parseFloat(t.getAttribute('y')), n = gregFindNearestNoteOrdinal(score, x, y);
+    if (n == null) return;
+    const a = gregResolveAnchorPosition(score, n);
+    gregPush();   // Verschieben ist eine Änderung: rückgängig machbar und wird gesichert
+    e.anchorNoteIdx = n; e.dx = a ? x - a.x : 0; e.dy = a ? y - (e.pgUnsure ? a.lineTop - 32 : a.y) : 0;
+    delete e.x; delete e.y;
+    gregRefreshList();
+  });
+  t._grip = { el: r, place };
 }
 
 
@@ -5434,6 +5437,158 @@ function gregInsertTextOnly() {
   gregGst('Text ohne Noten eingefügt: «' + t + '»');
 }
 
+// ── Notiz frei gestalten (Build 510, Wunsch Matthias) ───────────────
+// Gilt für Notizen im Choral und in der Orgel. `text` bleibt der reine Text (mit «\n»); die Gestaltung steht in
+// `rich` = Zeilen aus Stücken {t: Text, b/i/u: 1, s: Schriftgrösse, c: '#rrggbb'} und `al` = 'm' | 'r' (sonst links).
+// Ohne `rich` (ältere Notizen, «⚠ prüfen») gilt die Vorgabe d = {s, c, i, b} der jeweiligen Ansicht.
+const NT_NOTE_GREG = { s: 14, c: '#8b4513', i: 1, f: "'Crimson Text', 'Palatino Linotype', Georgia, serif" };
+const NT_NOTE_PRUEF = Object.assign({}, NT_NOTE_GREG, { s: 15, c: '#c0281e', i: 0, b: 1 });
+const NT_NOTE_ORG = { s: 14, c: '#7a3b1e', i: 1, f: '"Palatino Linotype", Palatino, serif' };
+const NT_NOTE_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48];
+const NT_NOTE_COLORS = [['', 'wie Notiz (braun)'], ['#000000', 'schwarz'], ['#c0281e', 'rot'], ['#1f4e9c', 'blau'], ['#2f6b2f', 'grün'], ['#777777', 'grau']];
+
+// Zeilen einer Notiz, bereinigt (Notizen kommen auch aus Links und fremden Dateien)
+function ntNoteLines(o, d) {
+  const size = s => typeof s === 'number' && isFinite(s) ? Math.min(72, Math.max(6, Math.round(s))) : 0;
+  if (Array.isArray(o.rich) && o.rich.length) return o.rich.map(l => (Array.isArray(l) ? l : []).filter(r => r && typeof r === 'object' && r.t != null && r.t !== '').map(r => {
+    const x = { t: String(r.t) }; if (r.b) x.b = 1; if (r.i) x.i = 1; if (r.u) x.u = 1;
+    if (size(r.s)) x.s = size(r.s); if (/^#[0-9a-f]{6}$/i.test(String(r.c || ''))) x.c = String(r.c).toLowerCase(); return x; }));
+  return String(o.text == null ? '' : o.text).split('\n').map(t => { if (!t) return []; const x = { t }; if (d.b) x.b = 1; if (d.i) x.i = 1; if (size(o.size) && size(o.size) !== d.s) x.s = size(o.size); return [x]; });
+}
+const _ntNoteCv = document.createElement('canvas').getContext('2d');
+function ntNoteWidth(line, d) {
+  return line.reduce((w, r) => { _ntNoteCv.font = (r.i ? 'italic ' : '') + (r.b ? 'bold ' : '') + (r.s || d.s) + 'px ' + d.f; return w + _ntNoteCv.measureText(r.t).width; }, 0);
+}
+// füllt ein SVG-<text>; linker Rand und Grundlinie der ersten Zeile = x/y des Elements
+function ntNoteFill(el, o, d) {
+  const NS = 'http://www.w3.org/2000/svg', x = parseFloat(el.getAttribute('x')) || 0, lines = ntNoteLines(o, d), W = lines.map(l => ntNoteWidth(l, d)), max = Math.max(0, ...W);
+  el.textContent = '';
+  el.setAttribute('font-family', d.f); el.setAttribute('font-size', d.s); el.setAttribute('fill', d.c); el.setAttribute('font-style', 'normal'); el.setAttribute('font-weight', 'normal');
+  el.style.whiteSpace = 'pre';
+  let dy = 0;
+  lines.forEach((l, k) => {
+    dy += k ? 1.2 * Math.max(...(l.length ? l.map(r => r.s || d.s) : [d.s])) : 0;
+    if (!l.length) return;   // Leerzeile: nur Abstand
+    const off = o.al === 'm' ? (max - W[k]) / 2 : o.al === 'r' ? max - W[k] : 0;
+    l.forEach((r, j) => {
+      const s = document.createElementNS(NS, 'tspan');
+      if (!j) { s.setAttribute('data-off', off.toFixed(2)); s.setAttribute('x', (x + off).toFixed(2)); if (dy) { s.setAttribute('dy', dy.toFixed(2)); dy = 0; } }
+      if (r.b) s.setAttribute('font-weight', 'bold'); if (r.i) s.setAttribute('font-style', 'italic'); if (r.u) s.setAttribute('text-decoration', 'underline');
+      if (r.s) s.setAttribute('font-size', r.s); if (r.c) s.setAttribute('fill', r.c);
+      s.textContent = r.t; el.appendChild(s);
+    });
+  });
+}
+function ntNoteMove(el, x, y) {
+  el.setAttribute('x', (+x).toFixed(2)); el.setAttribute('y', (+y).toFixed(2));
+  el.querySelectorAll('tspan[data-off]').forEach(s => s.setAttribute('x', (+x + parseFloat(s.getAttribute('data-off'))).toFixed(2)));
+}
+
+// Inhalt des Schreibfelds → Zeilen
+function ntNoteParse(box, d) {
+  const lines = [[]]; let offen = false;
+  const hex = c => { const m = /^rgba?\((\d+), *(\d+), *(\d+)/.exec(c); return m ? '#' + [1, 2, 3].map(k => (+m[k]).toString(16).padStart(2, '0')).join('') : ''; };
+  const text = (t, el, u) => t.replace(/\u00a0/g, ' ').split('\n').forEach((s, k) => {
+    if (k) lines.push([]); if (!s) return;
+    const cs = getComputedStyle(el), r = { t: s };
+    if (parseInt(cs.fontWeight, 10) >= 600) r.b = 1; if (cs.fontStyle === 'italic') r.i = 1; if (u) r.u = 1;
+    const g = Math.round(parseFloat(cs.fontSize)); if (g && g !== d.s) r.s = g;
+    const c = hex(cs.color); if (c && c !== d.c) r.c = c;
+    const l = lines[lines.length - 1], v = l[l.length - 1];
+    if (v && v.b === r.b && v.i === r.i && v.u === r.u && v.s === r.s && v.c === r.c) v.t += s; else l.push(r);
+  });
+  const lauf = (n, u) => n.childNodes.forEach(k => {
+    if (k.nodeType === 3) { if (k.data) { if (offen === 'zu') lines.push([]); text(k.data, n, u); offen = true; } }
+    else if (k.nodeType === 1) {
+      if (k.tagName === 'BR') { if (offen === 'zu') { lines.push([]); offen = true; } let e = k; while (!e.nextSibling && e.parentNode !== box && !/^(DIV|P)$/.test(e.parentNode.tagName)) e = e.parentNode; if (e.nextSibling) { lines.push([]); offen = true; } return; }   // <br> am Ende eines Absatzes ist nur sein Platzhalter
+      const block = /^(DIV|P|LI|UL|OL|H\d|BLOCKQUOTE)$/.test(k.tagName);
+      if (block) { if (offen) lines.push([]); offen = false; }
+      lauf(k, u || /underline/.test(getComputedStyle(k).textDecorationLine));
+      if (block) offen = 'zu';
+    }
+  });
+  lauf(box, false);
+  while (lines.length > 1 && !lines[lines.length - 1].some(r => r.t.trim())) lines.pop();
+  return lines;
+}
+function ntNoteBuild(box, lines, d) {
+  box.replaceChildren(...lines.map(l => {
+    const z = document.createElement('div');
+    l.forEach(r => { const s = document.createElement('span'); s.textContent = r.t; if (r.b) s.style.fontWeight = 'bold'; if (r.i) s.style.fontStyle = 'italic'; if (r.u) s.style.textDecoration = 'underline'; if (r.s) s.style.fontSize = r.s + 'px'; if (r.c) s.style.color = r.c; z.appendChild(s); });
+    if (!l.length) z.appendChild(document.createElement('br'));
+    return z;
+  }));
+}
+
+// Dialog. o = Notiz oder null (neu); fertig(daten | null): {text, rich, al} oder null = löschen
+function ntNoteEditor(o, d, fertig) {
+  const alt = o ? ntNoteLines(o, d) : null; let al = o && /^[mr]$/.test(o.al) ? o.al : 'l'; const al0 = al;
+  const box = document.createElement('div'), bar = document.createElement('div'), tip = document.createElement('p');
+  const lesen = () => ntNoteParse(box, d);
+  const speichern = () => {
+    const rich = lesen(), text = rich.map(l => l.map(r => r.t).join('')).join('\n');
+    if (!text.trim()) { closeModal(); if (o) fertig(null); return; }
+    closeModal();
+    if (alt && al === al0 && JSON.stringify(alt) === JSON.stringify(rich)) return;   // nichts geändert
+    fertig({ text, rich, al: al === 'l' ? undefined : al });
+  };
+  showModal(o ? 'Notiz bearbeiten' : 'Neue Notiz', '', [{ label: '✓ Übernehmen', fn: speichern }].concat(o ? [{ label: '🗑 Löschen', fn: () => { closeModal(); fertig(null); } }] : [], [{ label: 'Abbrechen', fn: closeModal }]));
+  bar.className = 'nt-note-bar'; box.className = 'nt-note-box'; box.id = 'nt-note-box'; box.contentEditable = 'true'; box.setAttribute('role', 'textbox'); box.setAttribute('aria-multiline', 'true'); box.setAttribute('aria-label', 'Text der Notiz');
+  box.style.fontFamily = d.f; box.style.fontSize = d.s + 'px'; box.style.color = d.c;
+  tip.className = 'nt-note-tip'; tip.textContent = 'Enter = neue Zeile. Markierter Text wird einzeln formatiert, ohne Markierung die ganze Notiz.';
+  ntNoteBuild(box, alt && alt.length ? alt : [[]], d);
+  if (!o && d.i) { box.firstChild.style.fontStyle = 'italic'; }
+  const sel = () => { const s = window.getSelection(); return s.rangeCount && box.contains(s.anchorNode) && box.contains(s.focusNode) ? s : null; };
+  // auf Markierung oder ganze Notiz anwenden
+  const auf = fn => {
+    box.focus(); let s = sel(), r0 = null;
+    if (!s || s.isCollapsed) { r0 = s ? [s.anchorNode, s.anchorOffset] : null; s = window.getSelection(); if (box.textContent) s.selectAllChildren(box); }
+    document.execCommand('styleWithCSS', false, true); fn(); zeigen();
+    if (r0) { try { if (box.contains(r0[0])) s.collapse(r0[0], r0[1]); else { s.selectAllChildren(box); s.collapseToEnd(); } } catch (e) {} }
+  };
+  const erster = () => { const s = sel(); if (!s) return box.querySelector('span') || box; let n = s.getRangeAt(0).startContainer; if (n.nodeType === 3 && s.getRangeAt(0).startOffset === n.length && !s.isCollapsed) { const w = document.createTreeWalker(box, 4); w.currentNode = n; n = w.nextNode() || n; } return n.nodeType === 1 ? (n.querySelector && n.querySelector('span,font')) || n : n.parentElement; };
+  const groesse = px => auf(() => {
+    if (!box.textContent) { box.firstChild && box.firstChild.style && (box.firstChild.style.fontSize = px + 'px'); return; }
+    document.execCommand('styleWithCSS', false, false); document.execCommand('fontSize', false, '7');
+    const neu = [...box.querySelectorAll('font[size="7"]')], s = window.getSelection();
+    const sp = neu.map(f => { const x = document.createElement('span'); x.style.fontSize = px + 'px'; while (f.firstChild) x.appendChild(f.firstChild); x.querySelectorAll('[style]').forEach(k => { k.style.fontSize = ''; }); f.replaceWith(x); return x; });
+    if (sp.length) { const r = document.createRange(); r.setStartBefore(sp[0]); r.setEndAfter(sp[sp.length - 1]); s.removeAllRanges(); s.addRange(r); }
+  });
+  const jetzt = () => Math.round(parseFloat(getComputedStyle(erster()).fontSize)) || d.s;
+  const knopf = (txt, titel, fn, stil) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'b'; b.textContent = txt; b.title = titel; b.setAttribute('aria-label', titel); if (stil) b.style.cssText = stil; b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('mousedown', e => e.preventDefault()); b.onclick = fn; bar.appendChild(b); return b; };
+  const naechste = (g, auf) => auf ? NT_NOTE_SIZES.find(x => x > g) || Math.max(g, NT_NOTE_SIZES[NT_NOTE_SIZES.length - 1]) : [...NT_NOTE_SIZES].reverse().find(x => x < g) || Math.min(g, NT_NOTE_SIZES[0]);
+  // ohne Markierung: jedes Stück eine Stufe grösser/kleiner (Grössenverhältnisse bleiben)
+  const stufe = auf => { const s = sel(); if ((s && !s.isCollapsed) || !box.textContent) { groesse(naechste(jetzt(), auf)); return; }
+    ntNoteBuild(box, lesen().map(l => l.map(r => Object.assign(r, { s: naechste(r.s || d.s, auf) }))), d); box.focus(); const q = window.getSelection(); q.selectAllChildren(box); q.collapseToEnd(); zeigen(); };
+  knopf('A−', 'Schrift kleiner', () => stufe(false));
+  const zahl = document.createElement('span'); zahl.className = 'nt-note-size'; zahl.id = 'nt-note-size'; bar.appendChild(zahl);
+  knopf('A+', 'Schrift grösser', () => stufe(true));
+  const bB = knopf('F', 'Fett', () => auf(() => document.execCommand('bold')), 'font-weight:bold'), bI = knopf('K', 'Kursiv', () => auf(() => document.execCommand('italic')), 'font-style:italic'), bU = knopf('U', 'Unterstrichen', () => auf(() => document.execCommand('underline')), 'text-decoration:underline');
+  const alK = [['l', '⇤', 'Linksbündig'], ['m', '↔', 'Zentriert'], ['r', '⇥', 'Rechtsbündig']].map(a => [a[0], knopf(a[1], a[2], () => { al = a[0]; zeigen(); })]);
+  NT_NOTE_COLORS.forEach(c => { const k = knopf('', 'Farbe ' + c[1], () => auf(() => document.execCommand('foreColor', false, c[0] || d.c))); k.classList.add('nt-note-col'); k.style.background = c[0] || d.c; });
+  function zeigen() {
+    const cs = getComputedStyle(erster()); zahl.textContent = jetzt();
+    let u = false; for (let n = erster(); n && n !== box; n = n.parentElement) if (/underline/.test(getComputedStyle(n).textDecorationLine)) u = true;
+    bB.classList.toggle('on', parseInt(cs.fontWeight, 10) >= 600); bI.classList.toggle('on', cs.fontStyle === 'italic'); bU.classList.toggle('on', u);
+    alK.forEach(a => a[1].classList.toggle('on', a[0] === al)); box.style.textAlign = al === 'm' ? 'center' : al === 'r' ? 'right' : 'left';
+  }
+  box.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData && e.clipboardData.getData('text/plain')) || ''); });   // nur Text, keine fremde Formatierung
+  box.addEventListener('drop', e => e.preventDefault());
+  box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); speichern(); } if (e.key === 'Escape') { e.preventDefault(); closeModal(); } });
+  ['keyup', 'pointerup', 'input'].forEach(k => box.addEventListener(k, () => setTimeout(zeigen, 0)));
+  document.getElementById('modal-body').replaceChildren(bar, box, tip);
+  try { document.execCommand('defaultParagraphSeparator', false, 'div'); } catch (e) {}
+  box.focus(); const s = window.getSelection(); s.selectAllChildren(box); s.collapseToEnd(); zeigen();
+}
+// Ergebnis in die Notiz übernehmen
+function ntNoteSet(o, v) { o.text = v.text; o.rich = v.rich; if (v.al) o.al = v.al; else delete o.al; delete o.size; return o; }
+function gregEditComment(e) {
+  ntNoteEditor(e, e.pgUnsure ? NT_NOTE_PRUEF : NT_NOTE_GREG, v => {
+    const i = gregEntries.indexOf(e); if (i < 0) return;
+    gregPush(); if (v) ntNoteSet(e, v); else gregEntries.splice(i, 1);
+    gregRefreshList();
+  });
+}
 // ── Vorschau beim Platzieren (Schatten der Note + Tonbuchstabe) ──
 function gregGhostRemove(svgEl) { const g = (svgEl || document).querySelector('#greg-ghost'); if (g) g.remove(); }
 // Touch (Handy/Tablet): Finger auf der Notenlinie zeigt den Schatten samt
@@ -9523,7 +9678,7 @@ function gregExportPDF() {
     try {
       const mappings = exsurge.Gabc.createMappingsFromSource(ctxt, body);
       const score = new exsurge.ChantScore(ctxt, mappings, useDropCap);
-      score.initialLines = gregInitialLinesOf(gabcEntry.gabc);
+      score.initialLines = gregInitialLinesOf(gabcEntry.gabc); score.ntVerseNr = gregVsNrOn(gabcEntry.gabc);
       if (annText) {
         const annArr = annText.split('\n').filter(Boolean);
         if (annArr.length > 0) score.annotation = new exsurge.Annotation(ctxt, annArr[annArr.length-1]);
@@ -9916,7 +10071,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '509';
+const NOTATOR_BUILD_ID = '510';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -15063,6 +15218,40 @@ var exsurge = (() => {
   };
 
   // exsurge/src/Exsurge.Chant.ChantLine.js
+  // Notator (Build 510): Strophennummern vor der ersten Silbe einer weiteren Notenzeile (Text untereinander)
+  function ntLineNumbers(ctxt2, line, curr) {
+    var score = line.score, at = line.notationsStartIndex;
+    if (!score.ntVerseNr || at === 0 || curr.lyrics.length < 2 || typeof gregVsNrRows !== "function" || ntShortRows(curr)) return null;
+    var raw = function(l) { return l ? String(l.originalText || l.text || "") : ""; };
+    if (gregVsNrRows(curr.lyrics.map(raw))) return null;
+    for (var i2 = at - 1, nr = null; i2 >= 0 && !nr; i2--)
+      if (score.notations[i2].lyrics.length > 1) nr = gregVsNrRows(score.notations[i2].lyrics.map(raw));
+    if (!nr) return null;
+    var res = { at: curr, gap: ctxt2.lyricTextSize * 0.28, w: 0, els: [] };
+    curr.lyrics.forEach(function(l, j) {
+      if (!raw(l).trim() || !nr[j]) return;
+      var t = new Lyric(ctxt2, nr[j] + ".", LyricType.Directive);
+      t.recalculateMetrics(ctxt2);
+      t._row = j;
+      t._ntNr = true;
+      res.w = Math.max(res.w, t.bounds.width + res.gap);
+      res.els.push(t);
+    });
+    return res.els.length ? res : null;
+  }
+  function ntLyricsLeft(n) {
+    return Math.min.apply(null, n.lyrics.map(function(l, j) { return l && l.text ? n.getLyricLeft(j) : Infinity; }));
+  }
+  // Notator (Build 510): Silbe des Kehrverses, darunter in allen weiteren Zeilen die Kurzform («In» / «℟. In cordis.»)?
+  function ntShortRows(n) {
+    if (!n || n.lyrics.length < 2 || typeof gregVsShortRow !== "function") return false;
+    if (n._ntShort === void 0) {
+      var raw = function(l) { return String(l.originalText || l.text || ""); }, nz = function(l) { return gregVsNz(gregVsClean(raw(l))); };
+      var v = n.lyrics.slice(1).filter(function(l) { return l && nz(l); });
+      n._ntShort = gregVsShortRow(nz(n.lyrics[0]), n.lyrics[0].lyricType === LyricType.BeginningSyllable, v.map(nz), v.map(raw));
+    }
+    return n._ntShort;
+  }
   var ChantLine = class extends ChantLayoutElement {
     constructor(score) {
       super();
@@ -15132,6 +15321,8 @@ var exsurge = (() => {
       // (z.B. «Amen» nach den Strophen) steht auf der untersten Textzeile
       var lastMulti = -1;
       for (i2 = this.notationsStartIndex; i2 < lastIndex; i2++) if (notations[i2].lyrics.length > 1 && !notations[i2].lyrics.some(l => l.constructor && /Translation/.test(l.constructor.name))) lastMulti = i2;
+      // Kehrvers mit Kurzform in den weiteren Zeilen: der Rest bleibt in der ersten Zeile (Build 510)
+      if (lastMulti >= 0 && ntShortRows(notations[lastMulti])) lastMulti = -1;
       var rowsN = this.lyricLineHeights.length;
       for (i2 = this.notationsStartIndex; i2 < lastIndex; i2++) {
         notation = notations[i2];
@@ -15145,6 +15336,10 @@ var exsurge = (() => {
           notation.lyrics[j2].bounds.y = offset + this.lyricLineBaselines[j2];
           offset += this.lyricLineHeights[j2];
         }
+      }
+      if (this._ntNr) {
+        var nrX = ntLyricsLeft(this._ntNr.at) - this._ntNr.gap, nrAt = this._ntNr.at;
+        this._ntNr.els.forEach(function(t) { t.bounds.x = nrX - t.bounds.width; t.bounds.y = nrAt.lyrics[t._row].bounds.y; });
       }
       for (i2 = 0; i2 < this.braces.length; i2++)
         this.notationBounds.union(this.braces[i2].bounds);
@@ -15252,6 +15447,8 @@ var exsurge = (() => {
       var lastIndex = this.notationsStartIndex + this.numNotationsOnLine;
       for (i2 = this.notationsStartIndex; i2 < lastIndex; i2++)
         inner += notations[i2].createSvgFragment(ctxt2);
+      if (this._ntNr)
+        for (i2 = 0; i2 < this._ntNr.els.length; i2++) inner += this._ntNr.els[i2].createSvgFragment(ctxt2);
       if (this.custos)
         inner += this.custos.createSvgFragment(ctxt2);
       return QuickSvg.createFragment("g", {
@@ -15294,6 +15491,7 @@ var exsurge = (() => {
       var notations = this.score.notations;
       this.notationsStartIndex = newElementStart;
       this.numNotationsOnLine = 0;
+      this._ntNr = null;
       this.staffLeft = 0;
       if (width > 0)
         this.staffRight = width;
@@ -15331,6 +15529,8 @@ var exsurge = (() => {
         } else {
           actualRightBoundary = rightNotationBoundary;
         }
+        // Notator (Build 510): Text zwischen zwei Trennstrichen («:: ℟. In cordis. ::») – der zweite Strich steht hinter dem Text, nicht darüber
+        curr._ntAfterText = !!(curr.isDivider && prev.constructor === TextOnly && prev.hasLyrics() && i2 >= 2 && notations[i2 - 2].isDivider);
         var fitsOnLine = this.positionNotationElement(ctxt2, prevWithLyrics, prev, curr, actualRightBoundary);
         if (fitsOnLine === false) {
           var braceEndIndex = curr.notes && curr.notes.reduce(function(result, n, i3) {
@@ -15583,6 +15783,8 @@ var exsurge = (() => {
       var i2;
       curr.bounds.x = prev.bounds.right() + prev.trailingSpace + (curr.leadingSpace || 0);
       if (prevWithLyrics === null) {
+        this._ntNr = ntLineNumbers(ctxt2, this, curr);
+        if (this._ntNr) curr.bounds.x += Math.max(0, this.staffLeft + this._ntNr.w - ntLyricsLeft(curr));
         var maxRight = curr.bounds.right() + curr.trailingSpace;
         for (i2 = 0; i2 < curr.lyrics.length; i2++) {
           curr.lyrics[i2].setNeedsConnector(false);
@@ -15595,6 +15797,8 @@ var exsurge = (() => {
         else
           return true;
       }
+      if (curr._ntAfterText)
+        curr.bounds.x = Math.max(curr.bounds.x, prev.getAllLyricsRight() + ctxt2.intraNeumeSpacing * 3);
       if (curr.hasLyrics() === false) {
         for (i2 = 0; i2 < prevWithLyrics.lyrics.length; i2++) {
           if (prevWithLyrics.lyrics[i2] !== null && prevWithLyrics.lyrics[i2].allowsConnector())
@@ -15611,7 +15815,7 @@ var exsurge = (() => {
         var currLyricLeftMin = Number.MAX_VALUE;
         var currLyricRightMax = Number.MIN_VALUE;
         for (i2 = 0; i2 < lyricCount; i2++) {
-          if (i2 < prevWithLyrics.lyrics.length && prevWithLyrics.lyrics[i2] !== null) {
+          if (i2 < prevWithLyrics.lyrics.length && prevWithLyrics.lyrics[i2] !== null && !(i2 > 0 && curr.lyrics.length === 1 && ntShortRows(prevWithLyrics))) {
             var right = prevWithLyrics.getLyricRight(i2);
             if (prevWithLyrics.lyrics[i2].allowsConnector()) {
               prevWithLyrics.lyrics[i2].setNeedsConnector(true);
@@ -18254,6 +18458,26 @@ function clCleanText(t) {
     .trim();
 }
 
+// Strophenzeilen: gemeinsame Hilfen für Choral, Orgel und Assistent (170-strophen-…)
+const NT_VS_NUM = /^\s*(\d+)\.\s*/;
+const gregVsEl = x => String(x || '').replace(/\{?<e>([^<]*)<\/e>\}?/g, '_$1_').replace(/<\/?i>/g, '');
+const NT_VS_RESP = /^\s*(?:℟|R\/)\.?\s*/;
+const gregVsClean = x => gregVsEl(x).replace(/<[^>]*>/g, '').replace(/[{}]/g, '').replace(NT_VS_NUM, '').replace(NT_VS_RESP, '').replace(/\s+([.,;:!?])/g, '$1').replace(/-$|(?<!_\p{L}+)_$/u, '').trim();
+const gregVsNz = x => String(x || '').replace(/<[^>]*>/g, '').toLowerCase().normalize('NFD').replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/j/g, 'i').replace(/[^a-z]/g, '');
+// Strophennummern am Anfang jeder Notenzeile (Build 510, Wunsch Matthias): Kopffeld «notator-verse-numbers: off» schaltet sie ab
+function gregVsNrOn(g) { return !/(^|\n)\s*notator-verse-numbers:\s*off/i.test(String(g || '').split('%%')[0]); }
+// Nummer je Textzeile aus den Silben, die sie tragen («2. As-», «3. Per»); die 1. Strophe trägt oft keine. null = Strophen ohne Nummern
+function gregVsNrRows(rows) {
+  const m = rows.map(t => { const x = /^\s*(\d+)\.(?!\d)/.exec(String(t || '')); return x ? +x[1] : 0; }), k = m.findIndex((n, i) => i > 0 && n > 0);
+  return k < 0 ? null : rows.map((_, i) => m[i] || Math.max(0, m[k] - k + i) || '');
+}
+// Kurzform des Kehrverses unter dessen erster Silbe? base/verses ohne Zeichen: alle gleich, beginnen wie die Silbe und sind länger –
+// mit weiterem Wort («In» / «In cordis.») oder als ganzes Wort über einer Wortsilbe («Sal-» / «Salve.»)
+function gregVsShortRow(base, cont, nz, raw) {
+  return !!base && nz.length > 0 && nz.every(x => x === nz[0]) && nz[0].length > base.length && nz[0].startsWith(base) &&
+    raw.every(x => (/\p{L}[{}]*\s+\S/u.test(String(x).replace(/^\s*(?:℟|R\/)\.?\s*/, '')) || cont) && !/-\s*$/.test(x));
+}
+
 // ── 1. GABC parsen ──────────────────────────────────────────────
 // Ergebnis: { title, annotation, mode, events[] }
 // events: {k:'note', D, alt, dur, ten, liq, quil, sylStart, text, wordEnd, hyphen}
@@ -18338,6 +18562,8 @@ function clParseGabc(gabc, popts) {
         ev.text = txt;
         ev.hyphen = s.wordContinues;
         if (s.verses && textHere) ev.verses = s.verses.map(v => { const t = clCleanText(String(v).replace(/-\s*$/, '')); return { text: t, hyphen: /-\s*$/.test(v) }; });
+        // Kehrvers-Kurzform unter der ersten Silbe des Kehrverses (Build 510): eigene Zeilen, nicht an die Notenbreite gebunden
+        if (ev.verses) { const vv = ev.verses.filter(v => v.text.trim()); if (vv.length && gregVsShortRow(gregVsNz(gregVsClean(textHere)), !!s.wordContinues, vv.map(v => gregVsNz(gregVsClean(v.text))), vv.map(v => v.text + (v.hyphen ? '-' : '')))) { ev.vshort = ev.verses; delete ev.verses; } }
       }
     };
 
@@ -18564,7 +18790,7 @@ function clAbcEscapeLyric(t) {
 }
 
 // Unsichtbare Markerzeichen für die Platzierung notenloser Texte
-const CL_MARK_SYL = '\u2060', CL_MARK_BAR = '\u200B', CL_MARK_VTX = '\u2063';   // VTX: Kehrvers-Kurzform am Ende der Strophenzeilen (Build 501)
+const CL_MARK_SYL = '\u2060', CL_MARK_BAR = '\u200B', CL_MARK_VTX = '\u2063', CL_MARK_VTR = '\u2064';   // VTR: Kurzform unter der ersten Kehrvers-Silbe (Build 510);   // VTX: Kehrvers-Kurzform am Ende der Strophenzeilen (Build 501)
 
 // T:-Zeilen für Titel + (mehrzeiligen) Untertitel. abcjs zeigt die erste
 // T:-Zeile als Titel, jede weitere als Untertitel.
@@ -19138,7 +19364,7 @@ function clGabcToAbc(gabcList, opts) {
         const pitch = { D: tp.D + shift, alt: tp.alt };
         if (e.sylStart || !cur || cur.kind !== 'syl') {
           flush();
-          cur = { kind: 'syl', notes: [], text: e.sylStart ? e.text : null, verses: e.sylStart ? (e.verses || null) : null, hyphen: !!e.hyphen, ann: pendingAnn.concat(pendingFree), chBrk: pendingBrk };
+          cur = { kind: 'syl', notes: [], text: e.sylStart ? e.text : null, verses: e.sylStart ? (e.verses || null) : null, vshort: e.sylStart ? (e.vshort || null) : null, hyphen: !!e.hyphen, ann: pendingAnn.concat(pendingFree), chBrk: pendingBrk };
           pendingAnn = []; pendingFree = []; pendingBrk = false;
         }
         // Wiedergabe (opts.playRests): Episem und Note vor Quilisma gedehnt
@@ -19397,11 +19623,16 @@ function clGabcToAbc(gabcList, opts) {
     head += 'M:none\nL:1/8\n%%stretchlast false\n';   // Build 480: letzte Zeile eines Abschnitts nie strecken (abcjs streckt sonst ab 66 % Füllung)
     if (opts.accomp) head += clAbcScoreHeader(!!opts.pedal);
     head += 'K:' + abcKey + ' clef=treble\n';
-    let body = '';
-    lines.forEach(ln => {
+    let body = '', vNr = null;
+    const vNrOn = gregVsNrOn(sec.gabc);
+    lines.forEach((ln, li) => {
       let music = '';
+      // Strophennummern am Zeilenanfang wiederholen (Build 510): vor der ersten Silbe der Zeile, ausser sie trägt die Nummer schon selbst
+      const vRows = u => [u.text].concat(u.verses.map(v => v.text)), vErst = ln.find(u => u.kind === 'syl' && (u.text || u.verses));
+      const vNrU = vNrOn && li && vNr && vErst && vErst.verses && !gregVsNrRows(vRows(vErst)) ? vErst : null, vNrZ = vNr;
+      ln.forEach(u => { if (u.verses) vNr = gregVsNrRows(vRows(u)) || vNr; });
       // Strophen: lyrs[0] = Haupttext, lyrs[k] = Strophe k+1; Platzhalter gehen an alle Zeilen
-      const nVerse = ln.reduce((mx, u) => Math.max(mx, u.verses ? u.verses.length : 0), 0);
+      const nVerse = ln.reduce((mx, u) => Math.max(mx, u.verses ? u.verses.length : 0, u.vshort ? u.vshort.length : 0), 0), vshortAt = ln.findIndex(u => u.vshort);
       const lyrs = Array.from({ length: nVerse + 1 }, () => []);
       let lastVerseU = -1; ln.forEach((u, ui) => { if (u.verses) lastVerseU = ui; });
       const lyr = { push: x => lyrs.forEach(a => a.push(x)) };
@@ -19461,6 +19692,7 @@ function clGabcToAbc(gabcList, opts) {
         if (u.kind === 'syl') {
           music += ' ';
           if (annTxt) { music += annTxt + ' '; addLow(spacerOnly(annTxt)); lyr.push('*'); } // abcjs vergibt «*» auch an Platzhalter (y)
+          if (u.vshort) music += '"@0,0' + CL_MARK_VTR + u.vshort.map(v => v.text.replace(/"/g, "'")).join(CL_MARK_VTX) + '"';   // clPlaceLyricAnnotations() setzt sie unter die Silbe
           const multi = u.notes.length > 1;
           if (multi) music += '(';
           const sylStartPos = music.length;
@@ -19488,9 +19720,10 @@ function clGabcToAbc(gabcList, opts) {
           lbRanges.push({ s: sylStartPos, e: music.length, lb: { key: u.lbKey, start: !!u.lbStart, want: !!u.lbWant, chBrk: !!u.chBrk, set: lbOpt[u.lbKey], pb: !!u.pbWant } });
           // Lyrics: erste Note = Silbe, weitere Noten = "_" (Silbe gehalten)
           // Text nach den Strophen (z.B. «Amen») auf der untersten Strophenzeile
-          const toLast = nVerse > 0 && !u.verses && ln.indexOf(u) > lastVerseU;
+          const toLast = nVerse > 0 && !u.verses && ln.indexOf(u) > lastVerseU && !(vshortAt >= 0 && ln.indexOf(u) >= vshortAt);
           lyrs.forEach((arr, vi) => {
-            const vt = toLast ? (vi === nVerse ? u.text : '') : vi === 0 ? u.text : (u.verses && u.verses[vi - 1] ? u.verses[vi - 1].text : '');
+            let vt = toLast ? (vi === nVerse ? u.text : '') : vi === 0 ? u.text : (u.verses && u.verses[vi - 1] ? u.verses[vi - 1].text : '');
+            if (vt && u === vNrU && vNrZ[vi]) vt = vNrZ[vi] + '. ' + vt;
             const vh = toLast ? (vi === nVerse && u.hyphen) : vi === 0 ? u.hyphen : !!(u.verses && u.verses[vi - 1] && u.verses[vi - 1].hyphen);
             // Strophennummer vor der Silbe («1. Ne», Wortende): abcjs zentriert den breiten Text unter der Note, rechts fehlte dann
             // die Lücke zur Folgesilbe («1. Nei- ra-») – zwei geschützte Leerzeichen anhängen (zählen bei der Breite mit, Build 465)
@@ -19739,7 +19972,14 @@ function clPlaceLyricAnnotations(svg, grand) {
     a.setAttribute('dominant-baseline', ly.getAttribute('dominant-baseline') || 'auto');
     const txt = a.textContent || '';
     const ab = bbox(a); if (!ab) return;
-    if (txt.indexOf(CL_MARK_VTX) >= 0) {
+    if (txt.indexOf(CL_MARK_VTR) >= 0) {
+      // unter der Silbe, zu der die Anmerkung gehört: linker Rand der ersten Textzeile, Zeilen wie bei abcjs (dy 1.2em)
+      let best = null, bd = Infinity;
+      lys.forEach(t => { const s0 = t.querySelector('tspan') || t, sb = bbox(s0), d = sb && sb.width ? Math.abs(sb.x + sb.width / 2 - ab.x) : Infinity; if (d < bd) { bd = d; best = { x: parseFloat(s0.getAttribute('x')) || sb.x + sb.width / 2, w: s0.getComputedTextLength ? s0.getComputedTextLength() : sb.width }; } });
+      const x = (best ? best.x - best.w / 2 : ab.x).toFixed(2), rows = [''].concat(txt.split(CL_MARK_VTR)[1].split(CL_MARK_VTX));
+      a.textContent = ''; setX(a, x, 'start');
+      rows.forEach((r, i) => { const sp = document.createElementNS('http://www.w3.org/2000/svg', 'tspan'); sp.setAttribute('x', x); if (i) sp.setAttribute('dy', '1.2em'); sp.textContent = r || '\u00a0'; a.appendChild(sp); });
+    } else if (txt.indexOf(CL_MARK_VTX) >= 0) {
       // Zeile je Strophe wie die Silben von abcjs (dy 1.2em); Strophe 1 bleibt leer, dort folgt der ganze Kehrvers
       let right = -Infinity; lys.forEach(t => { const tb = bbox(t); if (tb && tb.x < ab.x) right = Math.max(right, tb.x + tb.width); });
       (barsByLine[l] || []).forEach(bEl => { const bb = bbox(bEl); if (bb && bb.x < ab.x) right = Math.max(right, bb.x + bb.width); });   // steht hinter dem Doppelstrich (Build 509)
@@ -20688,11 +20928,15 @@ function ntPlayMelody(obj) {
 function ntVerseExpandGabc(g, mode) {
   const i = g.indexOf('%%'); const head = i >= 0 ? g.slice(0, i + 2) : ''; const body = i >= 0 ? g.slice(i + 2) : g;
   const re = /([^()]*)\(([^)]*)\)/g; const gs = []; let m;
-  while ((m = re.exec(body))) gs.push({ s: m.index, e: re.lastIndex, t: m[1] });
+  while ((m = re.exec(body))) gs.push({ s: m.index, e: re.lastIndex, t: m[1], n: m[2] });
   const vi = []; gs.forEach((x, k) => { if (x.t.indexOf('|') >= 0) vi.push(k); });
   if (!vi.length) return g;
   const f = vi[0], l = vi[vi.length - 1];
-  let endG = l; for (let k = l + 1; k < gs.length; k++) { if (gs[k].t.trim()) break; endG = k; }
+  let endG = l;
+  // Kurzform unter dem ausgeschriebenen Kehrvers (Build 510): der ganze Kehrvers erklingt nach jeder Strophe
+  { const p = gs[l].t.trim().split('|'), v = p.slice(1).filter(x => x.trim()), nz = x => gregVsNz(gregVsClean(x));
+    if (gregVsShortRow(nz(p[0]), !!gs[l + 1] && !/^\s/.test(gs[l + 1].t), v.map(nz), v)) while (endG + 1 < gs.length && !/^::/.test(gs[endG + 1].n.trim()) && !/\|/.test(gs[endG + 1].t)) endG++; }
+  for (let k = endG + 1; k < gs.length; k++) { if (gs[k].t.trim()) break; endG = k; }
   const a = gs[f].s, b = gs[endG].e;
   if (mode === 'prefix') return head + body.slice(0, a);
   const region = body.slice(a, b);
@@ -22266,7 +22510,6 @@ function gregVerseParse(text, known) {
 }
 const NT_VS_VOK = /[aeiouyáéíóúýàèìòùâêîôûëïäöüæœǽ]/i;
 // Gespeicherte Silbe ↔ Eingabe: «t{<e>e</e>}» (GregoBase) und «t_e_» ↔ «t(e)»
-const gregVsEl = x => String(x || '').replace(/\{?<e>([^<]*)<\/e>\}?/g, '_$1_').replace(/<\/?i>/g, '');
 const gregVsIn = x => String(x || '').replace(/_(\p{L}+)_/gu, '($1)');
 // Note, deren einzige Silbe ein verschluckter Vokal ist (gedruckt mit eigener Note, z.B. Liber Usualis)
 const gregVsElAlone = e => { const t = gregVsEl(e.syllable).replace(/[{}]/g, '').trim(); return /_\p{L}+_[^\p{L}\s]*$/u.test(t) && !/\s/.test(t) && !NT_VS_VOK.test(t.replace(/_\p{L}+_/gu, '')); };
@@ -22303,11 +22546,8 @@ function gregVsElMerge(ents) {
   return weg;
 }
 // ── Kehrvers und 1. Strophe (Build 501, Wunsch Matthias, «Puer natus in Bethlehem») ──
-const NT_VS_RESP = /^\s*(?:℟|R\/)\.?\s*/;
-const gregVsNz = x => String(x || '').replace(/<[^>]*>/g, '').toLowerCase().normalize('NFD').replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/j/g, 'i').replace(/[^a-z]/g, '');
 const gregVsCont = e => e.wordEnd === false || (e.wordEnd === undefined && !!e.hyphen);
 // Silbe der Vorlage als Eingabetext: ohne Strophennummer, ℟., {…} und Markup
-const gregVsClean = x => gregVsEl(x).replace(/<[^>]*>/g, '').replace(/[{}]/g, '').replace(NT_VS_NUM, '').replace(NT_VS_RESP, '').replace(/\s+([.,;:!?])/g, '$1').replace(/-$|(?<!_\p{L}+)_$/u, '').trim();
 const gregVsIsResp = x => !!x && (x.type === 'special' || x.type === 'textonly' || x.type === 'directive') && /^\s*(℟|R\/)\.?\s*$/.test(x.text || '');
 function gregVsKnown(syls) {
   const m = new Map(); let w = [];
@@ -22328,19 +22568,20 @@ function gregVsVerseEnts(ents, ref) {
 function gregVerseRef(ti) {
   const ents = ti.ents, slots = gregVerseSlots(ents), none = { entry: null, after: false, m: 'full', t: '' };
   if (!slots.length) return none;
-  const mk = (entry, after) => { const v = entry.vsRef || {}; return { entry, after, m: v.m === 'short' ? 'short' : 'full', t: typeof v.t === 'string' ? v.t : '' }; };
+  const kurz = e => { const v = (e.verses || []).filter(Boolean), b = gregVsNz(gregVsClean(e.syllable)), w = v.map(x => gregVsNz(gregVsClean(x))); return v.length && gregVsShortRow(b, gregVsCont(e), w, v) ? v[0] : ''; };
+  const mk = (entry, after) => { const v = entry.vsRef || (kurz(entry) ? { m: 'short', t: kurz(entry).replace(/R\/\.?/g, '℟.').replace(/[{}]/g, '') } : {}); return { entry, after, m: v.m === 'short' ? 'short' : 'full', t: typeof v.t === 'string' ? v.t : '' }; };
   const st = slots.findIndex((e, i) => i > 0 && e.vsRef);
   if (st > 0) return mk(slots[st], false);
   if (slots[0].vsRef !== false) {
     // gleicher Wortlaut in allen Strophen (als Ganzes verglichen – die Silbentrennung darf abweichen)
     const nVs = gregVerseCount(ents), all = (i, f) => gregVsNz(slots.slice(i).map(e => gregVsClean(f(e))).join(''));
-    const same = i => { for (let k = 0; k < nVs; k++) { const t = all(i, e => (e.verses || [])[k]); if (t && t !== all(i, e => e.syllable)) return false; } return true; };
+    const same = i => { for (let k = 0; k < nVs; k++) { const t = all(i, e => (e.verses || [])[k]); if (t && t !== all(i, e => e.syllable) && !kurz(slots[i])) return false; } return true; };
     for (let i = 1; i < slots.length; i++) {
       let k = ents.indexOf(slots[i]) - 1; while (k > 0 && (ents[k].type === 'linebreak' || ents[k].type === 'divisio')) k--;
       if ((NT_VS_RESP.test(slots[i].syllable || '') || gregVsIsResp(ents[k])) && same(i)) return mk(slots[i], false);
     }
     let d = -1; ents.forEach((e, i) => { if (e.type === 'divisio' && e.div === '::' && ents.slice(i + 1).some(x => slots.includes(x))) d = i; });
-    if (d > 0) { const i = slots.findIndex(e => ents.indexOf(e) > d); if (i > 0 && slots.slice(i).every(e => Array.isArray(e.verses) && e.verses.some(Boolean)) && same(i)) return mk(slots[i], false); }
+    if (d > 0) { const i = slots.findIndex(e => ents.indexOf(e) > d); if (i > 0 && (kurz(slots[i]) || slots.slice(i).every(e => Array.isArray(e.verses) && e.verses.some(Boolean))) && same(i)) return mk(slots[i], false); }
   }
   const tb = gregEntries.lastIndexOf(ents[ents.length - 1]), re = gregVerseAfterEnd(tb);
   if (re > tb) { const f = gregEntries.slice(tb + 1, re + 1).find(e => e.type === 'note' && gregVsClean(e.syllable)); if (f) return mk(f, true); }
@@ -22417,7 +22658,6 @@ function gregSylsToText(syls) {
 }
 // Vorlage-Strophe bestimmen: 1. aktuelle Markierung, 2. gespeicherte Vorlage (e.vsTpl),
 // 3. erkannter Strophenbeginn «1.», 4. ganzes Stück. Liefert Indexbereich a..b.
-const NT_VS_NUM = /^\s*(\d+)\.\s*/;
 // Ende der Strophe, die bei Index a beginnt: nächster Doppelstrich. Steht die Strophennummer als eigener Eintrag («1.») und gleich danach
 // ein Doppelstrich (Nummer | Strophe), gehört dieser zum Strophenanfang und zählt nicht als Strophenende.
 function gregVerseStanzaEnd(a) {
@@ -22487,6 +22727,7 @@ function gregVerseTplInfo(t) {
   }
   return { ents, numKind: nk, numOwn: own, a: t.a, b: t.b };
 }
+function gregVsNrSet(on) { gregHdrExtra = String(gregHdrExtra || '').split('\n').filter(l => l.trim() && !/^\s*notator-verse-numbers:/i.test(l)).concat(on ? [] : ['notator-verse-numbers: off;']).join('\n'); }
 const gregVsStripNum = s => String(s || '').replace(NT_VS_NUM, '');
 // Index des Strophenbeginns «n.» (Silbe «n. Text» oder eigenes Zeichen «n.») ab Index from
 function gregVerseMarkerIdx(n, from) {
@@ -22558,7 +22799,7 @@ function gregVerseOwnApply(drafts, numKind, ref, known, nl) {
   drafts.forEach((d, k) => {
     const n = k + 2, parsed = gregVerseParse(d, known);
     const off = gregEntries.reduce((m, e) => Math.max(m, typeof e.mappingIdx === 'number' ? e.mappingIdx : -1), -1) + 1;
-    const cp = (e, isRef) => { const c = JSON.parse(JSON.stringify(e)); if (typeof c.mappingIdx === 'number') c.mappingIdx += off; delete c.verses; delete c.vsTpl; delete c.vsRef; delete c.vsLb; delete c.vsOwn; delete c.vsNl; if (!isRef) delete c.vsSkip; c.vsCopy = n; if (isRef) c.vsTail = true; return c; };
+    const cp = (e, isRef) => { const c = JSON.parse(JSON.stringify(e)); if (typeof c.mappingIdx === 'number') c.mappingIdx += off; delete c.verses; delete c.vsTpl; delete c.vsRef; delete c.vsLb; delete c.vsOwn; delete c.vsNl; delete c.vsShr; if (!isRef) delete c.vsSkip; c.vsCopy = n; if (isRef) c.vsTail = true; return c; };
     const copy = base.slice(0, nV).filter(e => e.type !== 'comment' && !e.vsShort).map(e => cp(e, false));
     const slots = gregVerseSlots(copy);
     slots.forEach((e, i) => {
@@ -22574,12 +22815,13 @@ function gregVerseOwnApply(drafts, numKind, ref, known, nl) {
     else base.slice(nV).filter(e => e.type !== 'comment' && !e.vsShort).forEach(e => copy.push(cp(e, true)));
     const ins = [];
     const prev = gregEntries[at - 1];
+    if (!nl && short && prev && prev.type === 'textonly' && prev.vsTail) ins.push({ type: 'divisio', div: '::', vsCopy: prev.vsCopy, vsTail: true });   // «℟. In cordis. ‖ 3. Per …» (Build 510)
     if (nl && prev && prev.type !== 'linebreak') ins.push({ type: 'linebreak', vsCopy: n });
     if (!numKind) ins.push({ type: 'directive', text: n + '.', vsCopy: n });
     ins.push(...copy);
     if (tail.length) {
       const off2 = off + 100000;
-      tail.filter(e => e.type !== 'comment').forEach(e => { const c = JSON.parse(JSON.stringify(e)); if (typeof c.mappingIdx === 'number') c.mappingIdx += off2; delete c.verses; delete c.vsTpl; delete c.vsRef; delete c.vsLb; delete c.vsOwn; delete c.vsNl; c.vsCopy = n; c.vsTail = true; ins.push(c); });
+      tail.filter(e => e.type !== 'comment').forEach(e => { const c = JSON.parse(JSON.stringify(e)); if (typeof c.mappingIdx === 'number') c.mappingIdx += off2; delete c.verses; delete c.vsTpl; delete c.vsRef; delete c.vsLb; delete c.vsOwn; delete c.vsNl; delete c.vsShr; c.vsCopy = n; c.vsTail = true; ins.push(c); });
     }
     gregEntries.splice(at, 0, ...ins);
     at += ins.length;
@@ -22659,7 +22901,8 @@ function gregVersesShow() {
     '<label><input type="radio" name="vs-mode" value="stack"' + (mode === 'stack' ? ' checked' : '') + '> Text untereinander (gleiche Noten)</label>' +
     '<label><input type="radio" name="vs-mode" value="own"' + (mode === 'own' ? ' checked' : '') + '> eigene Noten je Strophe</label>' +
     '<label style="flex-basis:100%"><input type="checkbox" id="vs-num"> Strophen nummerieren (2., 3., …)</label>' +
-    '<label id="vs-nl-l" style="flex-basis:100%" title="Aus: die Strophen folgen fortlaufend aufeinander"><input type="checkbox" id="vs-nl"> Jede Strophe auf neuer Zeile beginnen</label></div>' +
+    '<label id="vs-nl-l" style="flex-basis:100%" title="Aus: die Strophen folgen fortlaufend aufeinander"><input type="checkbox" id="vs-nl"> Jede Strophe auf neuer Zeile beginnen</label>' +
+    '<label id="vs-nr-l" style="flex-basis:100%" title="Bei vielen Strophen findet man die eigene Zeile nach dem Umbruch leichter"><input type="checkbox" id="vs-nr"> Strophennummern am Anfang jeder Notenzeile wiederholen</label></div>' +
     '<div id="vs-intro" style="font-size:12px;line-height:1.45;margin-bottom:6px"></div>' +
     '<div style="font-size:11px;color:var(--ink2);margin-bottom:8px;line-height:1.4"><b>-</b> legt die Silbentrennung fest (Glo-ri-a) · <b>( )</b> verschluckter Vokal ohne eigene Note, kursiv (Patr(e) et) · <b>_</b> legt zwei Silben auf eine Note (tu_in) · <b>~</b> lässt eine Note ohne Silbe (auch im Wort: memori~ále) · Note unten antippen setzt/entfernt ~</div>' +
     '<div id="vs-list"></div>' +
@@ -22668,7 +22911,10 @@ function gregVersesShow() {
   { const cb = document.getElementById('vs-num'); cb.checked = !!ti.numKind; if (!ti.numOwn) { cb.disabled = true; cb.title = 'Die Vorlage trägt selbst eine Strophennummer'; } else cb.onchange = () => { ti.numKind = cb.checked ? 'syl' : ''; }; }
   ti.nl = st && st.nl != null ? st.nl : !!slotsAll[0].vsNl;
   { const cb = document.getElementById('vs-nl'); cb.checked = ti.nl; cb.onchange = () => { ti.nl = cb.checked; intro(); }; }
+  ti.nr = st && st.nr != null ? st.nr : gregVsNrOn(gregHdrExtra);
+  { const cb = document.getElementById('vs-nr'); cb.checked = ti.nr; cb.onchange = () => { ti.nr = cb.checked; }; }
   const intro = () => {
+    document.getElementById('vs-nr-l').style.display = mode === 'own' ? 'none' : '';
     document.getElementById('vs-nl-l').style.display = mode === 'own' ? '' : 'none';
     document.getElementById('vs-intro').innerHTML = mode === 'stack'
       ? 'Weitere Strophen stehen als Textzeilen unter den Noten der Vorlage. Text der Strophe eingeben' + (ref.entry ? ' (ohne Kehrvers)' : '') + ' – Notator verteilt die Silben auf die <b>' + nV() + ' Noten mit Silbe</b>' + (ti.numKind ? ' (Strophennummer wird ergänzt)' : '') + '.'
@@ -22836,9 +23082,24 @@ function gregVsSetFirst(slots, p) {
 // Ältere Stände (Build 501–507) hatten sie davor: beim Laden verschieben.
 function gregVsShortAt(list, i) { while (list[i] && list[i].type === 'divisio') i++; return i; }
 function gregVsShortFix(list) {
-  if (Array.isArray(list)) for (let i = list.length - 2; i >= 0; i--) {
-    const e = list[i]; if (!e || e.type !== 'textonly' || !(e.vsShort || (e.vsCopy && e.vsTail)) || !list[i + 1] || list[i + 1].type !== 'divisio') continue;
-    const j = gregVsShortAt(list, i + 1); list.splice(j, 0, e); list.splice(i, 1);
+  if (!Array.isArray(list)) return list;
+  const kopie = e => e && e.type === 'textonly' && e.vsCopy && e.vsTail;
+  for (let i = list.length - 2; i >= 0; i--) {
+    const e = list[i]; if (!e || !(e.vsShort || kopie(e))) continue;
+    if (list[i + 1] && list[i + 1].type === 'divisio' && !(list[i - 1] && list[i - 1].type === 'divisio')) { const j = gregVsShortAt(list, i + 1); list.splice(j, 0, e); list.splice(i, 1); }
+  }
+  for (let i = list.length - 2; i >= 0; i--) {
+    const e = list[i]; if (!e) continue;
+    // eigene Noten, fortlaufend: Doppelstrich zwischen Kurzform und nächster Strophe (Build 510)
+    if (kopie(e) && list[i + 1] && list[i + 1].type !== 'linebreak' && list[i + 1].type !== 'divisio') list.splice(i + 1, 0, { type: 'divisio', div: '::', vsCopy: e.vsCopy, vsTail: true });
+    // Text untereinander: Kurzform als eigener Eintrag (Build 501–509) → unter die erste Kehrvers-Silbe
+    if (e.type === 'textonly' && e.vsShort) {
+      const j = list.findIndex((x, q) => q > i && x && x.type === 'note'), n = list.slice(0, i).reduce((m, x) => Math.max(m, x && Array.isArray(x.verses) ? x.verses.length : 0), 0);
+      if (j < 0 || !n || !list[j].vsRef || !list.slice(i + 1, j).every(x => x && (x.type === 'linebreak' || gregVsIsResp(x)))) continue;
+      const r = list[j], lb = list.slice(i + 1, j).find(x => x.type === 'linebreak');
+      r.verses = Array.from({ length: n }, () => String(e.text || '')); r.vsShr = true; if (lb) r.vsLb = lb.justify ? 'z' : 'Z';
+      list.splice(i, j - i, ...list.slice(i + 1, j).filter(x => x.type !== 'linebreak'));
+    }
   }
   return list;
 }
@@ -22871,6 +23132,27 @@ function gregVsBreaks(mode, tplEnts, nl) {
   } else { her(() => true); delete first.vsOwn; }
   if (nl) first.vsNl = true; else delete first.vsNl;
 }
+// Umbruch direkt vor dem Kehrvers (auch vor ℟ als eigenem Zeichen): Index oder -1
+function gregVsBreakBefore(entry) {
+  let i = gregEntries.indexOf(entry) - 1; while (i >= 0 && gregVsIsResp(gregEntries[i])) i--;
+  return i >= 0 && gregEntries[i].type === 'linebreak' ? i : -1;
+}
+// «Text untereinander» mit Kurzform: der Kehrvers schliesst direkt an den Doppelstrich an, damit die Kurzformen in den Zeilen ihrer Strophen stehen.
+// Der Umbruch davor fällt beim Umstellen weg (gemerkt in vsLb, vsShr = schon umgestellt); danach von Hand gesetzte bleiben.
+function gregVsRefBreak(entry, short, hand) {
+  if (!entry) return;
+  if (short) {
+    if (!hand) for (let i; (i = gregVsBreakBefore(entry)) >= 0;) { entry.vsLb = gregEntries[i].justify ? 'z' : 'Z'; gregEntries.splice(i, 1); }
+    entry.vsShr = true;
+  } else if (entry.vsShr) {
+    delete entry.vsShr;
+    if (entry.vsLb && !entry.vsTpl) {   // Kehrvers nach der Vorlage (die Umbrüche der Vorlage selbst führt gregVsBreaks)
+      let i = gregEntries.indexOf(entry); while (i > 0 && gregVsIsResp(gregEntries[i - 1])) i--;
+      const lb = { type: 'linebreak' }; if (entry.vsLb === 'z') lb.justify = true;
+      delete entry.vsLb; if (i > 0 && gregEntries[i - 1].type !== 'linebreak') gregEntries.splice(i, 0, lb);
+    }
+  }
+}
 function gregVersesApplyAll(mode, keep, ti, noPush) {
   if (!noPush) gregPush();
   { const weg = gregVsElMerge(ti.ents); if (weg.size) { gregEntries = gregEntries.filter(e => !weg.has(e)); ti.ents = ti.ents.filter(e => !weg.has(e)); } }   // gedruckte Note auf einem verschluckten Vokal
@@ -22879,8 +23161,11 @@ function gregVersesApplyAll(mode, keep, ti, noPush) {
   gregEntries.forEach(e => { if (tplSet.has(e)) e.vsTpl = true; else delete e.vsTpl; });
   gregEntries = gregEntries.filter(e => !e.vsCopy && !e.vsShort);
   gregEntries.forEach(e => { if (e.verses) delete e.verses; if (e.vsRef) delete e.vsRef; });
+  const brkHand = !!(ref.entry && ref.entry.vsShr && gregVsBreakBefore(ref.entry) >= 0);   // nach dem Umstellen von Hand gesetzt: bleibt
+  if (ti.nr != null) gregVsNrSet(ti.nr);
   const nl = ti.nl != null ? !!ti.nl : !!(slots0[0] && slots0[0].vsNl);
   gregVsBreaks(mode === 'own' && keep.length ? 'own' : 'stack', gregEntries.filter(e => e.vsTpl), nl);
+  gregVsRefBreak(ref.entry, mode !== 'own' && keep.length && ref.m === 'short', brkHand);
   const tplEnts = gregEntries.filter(e => e.vsTpl);
   const known = gregVsKnown(gregVsTplSyls(slots0));
   // Wahl merken: an der ersten Kehrvers-Note; «kein Kehrvers» an der ersten Note der Vorlage
@@ -22899,8 +23184,7 @@ function gregVersesApplyAll(mode, keep, ti, noPush) {
   // Kehrvers unter den gleichen Noten: ausgeschrieben in jeder Strophenzeile, oder nur in der ersten und danach als Kurzform am Ende jeder Strophe
   if (mode !== 'own' && keep.length && ref.entry) {
     if (ref.m === 'short') {
-      let last = -1; vEnts.forEach(e => { if (e.type === 'note') last = gregEntries.indexOf(e); });
-      if (last >= 0) gregEntries.splice(gregVsShortAt(gregEntries, last + 1), 0, { type: 'textonly', text: gregVsShortOut(ref.t), vsShort: true });
+      ref.entry.verses = keep.map(() => gregVsShortOut(ref.t));   // 1. Zeile ganzer Kehrvers, darunter je Strophe die Kurzform (Build 510)
     } else {
       const resp = gregVsHasResp(ti, ref);
       gregVsRefSlots(ti, ref).forEach((e, i) => {
@@ -24231,21 +24515,10 @@ function clDrawTexts() {
     el.setAttribute('class', 'cl-text');
     el.setAttribute('data-id', tx.id);
     el.setAttribute('x', tx.x); el.setAttribute('y', tx.y);
-    el.setAttribute('font-family', '"Palatino Linotype", Palatino, serif');
-    el.setAttribute('font-size', tx.size || 14);
-    el.setAttribute('font-style', 'italic');
-    el.setAttribute('font-weight', 'normal');
-    el.setAttribute('fill', '#7a3b1e');
     el.setAttribute('stroke', 'none'); // abcjs-SVG-Wurzel hat stroke=currentColor
     el.style.cursor = 'move';
     el.style.userSelect = 'none';
-    String(tx.text).split('\n').forEach((line, i) => {
-      const sp = document.createElementNS(CL_SVGNS, 'tspan');
-      sp.setAttribute('x', tx.x);
-      if (i > 0) sp.setAttribute('dy', '1.2em');
-      sp.textContent = line;
-      el.appendChild(sp);
-    });
+    ntNoteFill(el, tx, NT_NOTE_ORG);
     el.addEventListener('pointerdown', ev => clTextDragStart(ev, tx, el, svg));
     el.addEventListener('dblclick', ev => { ev.preventDefault(); clEditText(tx.id); });
     el.appendChild(document.createElementNS(CL_SVGNS, 'title')).textContent = 'Ziehen zum Verschieben · Doppelklick zum Bearbeiten/Löschen';
@@ -24266,8 +24539,7 @@ function clTextDragStart(ev, tx, el, svg) {
     const p = clSvgPoint(svg, e.clientX, e.clientY);
     tx.x = Math.round(Math.max(2, Math.min(w - tw - 2, ox + p.x - p0.x)));
     tx.y = Math.round(Math.max(vy + 10, Math.min(vy + h - 4, oy + p.y - p0.y)));
-    el.setAttribute('x', tx.x); el.setAttribute('y', tx.y);
-    el.querySelectorAll('tspan').forEach(sp => sp.setAttribute('x', tx.x));
+    ntNoteMove(el, tx.x, tx.y);
   };
   const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
   el.addEventListener('pointermove', move);
@@ -24275,9 +24547,8 @@ function clTextDragStart(ev, tx, el, svg) {
   el.addEventListener('pointercancel', up);
 }
 
-function clAddText() {
-  const text = window.prompt('Notiz eingeben (\\n für Zeilenumbruch):', '');
-  if (!text || !text.trim()) return;
+function clAddText() { ntNoteEditor(null, NT_NOTE_ORG, v => { if (v) clPlaceText(v); }); }
+function clPlaceText(v) {
   // Mitte des sichtbaren Bereichs im passenden Stück-SVG
   const wrap = document.getElementById('cl-score-wrap');
   const r = wrap.getBoundingClientRect();
@@ -24289,18 +24560,17 @@ function clAddText() {
   });
   if (!svg) return;
   const p = clSvgPoint(svg, cx, cy);
-  clState.texts.push({ id: 'ct' + Date.now(), t, x: Math.round(p.x), y: Math.round(p.y), text: text.replace(/\\n/g, '\n'), size: 14 });
+  clState.texts.push(ntNoteSet({ id: 'ct' + Date.now(), t, x: Math.round(p.x), y: Math.round(p.y) }, v));
   clDrawTexts();
 }
 
 function clEditText(id) {
   const tx = clState.texts.find(x => x.id === id);
   if (!tx) return;
-  const v = window.prompt('Notiz bearbeiten (leer lassen = löschen, \\n = Zeilenumbruch):', tx.text.replace(/\n/g, '\\n'));
-  if (v === null) return;
-  if (!v.trim()) clState.texts = clState.texts.filter(x => x.id !== id);
-  else tx.text = v.replace(/\\n/g, '\n');
-  clDrawTexts();
+  ntNoteEditor(tx, NT_NOTE_ORG, v => {
+    if (v) ntNoteSet(tx, v); else clState.texts = clState.texts.filter(x => x.id !== id);
+    clDrawTexts();
+  });
 }
 
 // ── PDF-Export: identische Pipeline wie beim Choral (gregAssemblePdf) ──

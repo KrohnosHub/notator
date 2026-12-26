@@ -68,7 +68,6 @@ function gregVerseParse(text, known) {
 }
 const NT_VS_VOK = /[aeiouyáéíóúýàèìòùâêîôûëïäöüæœǽ]/i;
 // Gespeicherte Silbe ↔ Eingabe: «t{<e>e</e>}» (GregoBase) und «t_e_» ↔ «t(e)»
-const gregVsEl = x => String(x || '').replace(/\{?<e>([^<]*)<\/e>\}?/g, '_$1_').replace(/<\/?i>/g, '');
 const gregVsIn = x => String(x || '').replace(/_(\p{L}+)_/gu, '($1)');
 // Note, deren einzige Silbe ein verschluckter Vokal ist (gedruckt mit eigener Note, z.B. Liber Usualis)
 const gregVsElAlone = e => { const t = gregVsEl(e.syllable).replace(/[{}]/g, '').trim(); return /_\p{L}+_[^\p{L}\s]*$/u.test(t) && !/\s/.test(t) && !NT_VS_VOK.test(t.replace(/_\p{L}+_/gu, '')); };
@@ -105,11 +104,8 @@ function gregVsElMerge(ents) {
   return weg;
 }
 // ── Kehrvers und 1. Strophe (Build 501, Wunsch Matthias, «Puer natus in Bethlehem») ──
-const NT_VS_RESP = /^\s*(?:℟|R\/)\.?\s*/;
-const gregVsNz = x => String(x || '').replace(/<[^>]*>/g, '').toLowerCase().normalize('NFD').replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/j/g, 'i').replace(/[^a-z]/g, '');
 const gregVsCont = e => e.wordEnd === false || (e.wordEnd === undefined && !!e.hyphen);
 // Silbe der Vorlage als Eingabetext: ohne Strophennummer, ℟., {…} und Markup
-const gregVsClean = x => gregVsEl(x).replace(/<[^>]*>/g, '').replace(/[{}]/g, '').replace(NT_VS_NUM, '').replace(NT_VS_RESP, '').replace(/\s+([.,;:!?])/g, '$1').replace(/-$|(?<!_\p{L}+)_$/u, '').trim();
 const gregVsIsResp = x => !!x && (x.type === 'special' || x.type === 'textonly' || x.type === 'directive') && /^\s*(℟|R\/)\.?\s*$/.test(x.text || '');
 function gregVsKnown(syls) {
   const m = new Map(); let w = [];
@@ -130,19 +126,20 @@ function gregVsVerseEnts(ents, ref) {
 function gregVerseRef(ti) {
   const ents = ti.ents, slots = gregVerseSlots(ents), none = { entry: null, after: false, m: 'full', t: '' };
   if (!slots.length) return none;
-  const mk = (entry, after) => { const v = entry.vsRef || {}; return { entry, after, m: v.m === 'short' ? 'short' : 'full', t: typeof v.t === 'string' ? v.t : '' }; };
+  const kurz = e => { const v = (e.verses || []).filter(Boolean), b = gregVsNz(gregVsClean(e.syllable)), w = v.map(x => gregVsNz(gregVsClean(x))); return v.length && gregVsShortRow(b, gregVsCont(e), w, v) ? v[0] : ''; };
+  const mk = (entry, after) => { const v = entry.vsRef || (kurz(entry) ? { m: 'short', t: kurz(entry).replace(/R\/\.?/g, '℟.').replace(/[{}]/g, '') } : {}); return { entry, after, m: v.m === 'short' ? 'short' : 'full', t: typeof v.t === 'string' ? v.t : '' }; };
   const st = slots.findIndex((e, i) => i > 0 && e.vsRef);
   if (st > 0) return mk(slots[st], false);
   if (slots[0].vsRef !== false) {
     // gleicher Wortlaut in allen Strophen (als Ganzes verglichen – die Silbentrennung darf abweichen)
     const nVs = gregVerseCount(ents), all = (i, f) => gregVsNz(slots.slice(i).map(e => gregVsClean(f(e))).join(''));
-    const same = i => { for (let k = 0; k < nVs; k++) { const t = all(i, e => (e.verses || [])[k]); if (t && t !== all(i, e => e.syllable)) return false; } return true; };
+    const same = i => { for (let k = 0; k < nVs; k++) { const t = all(i, e => (e.verses || [])[k]); if (t && t !== all(i, e => e.syllable) && !kurz(slots[i])) return false; } return true; };
     for (let i = 1; i < slots.length; i++) {
       let k = ents.indexOf(slots[i]) - 1; while (k > 0 && (ents[k].type === 'linebreak' || ents[k].type === 'divisio')) k--;
       if ((NT_VS_RESP.test(slots[i].syllable || '') || gregVsIsResp(ents[k])) && same(i)) return mk(slots[i], false);
     }
     let d = -1; ents.forEach((e, i) => { if (e.type === 'divisio' && e.div === '::' && ents.slice(i + 1).some(x => slots.includes(x))) d = i; });
-    if (d > 0) { const i = slots.findIndex(e => ents.indexOf(e) > d); if (i > 0 && slots.slice(i).every(e => Array.isArray(e.verses) && e.verses.some(Boolean)) && same(i)) return mk(slots[i], false); }
+    if (d > 0) { const i = slots.findIndex(e => ents.indexOf(e) > d); if (i > 0 && (kurz(slots[i]) || slots.slice(i).every(e => Array.isArray(e.verses) && e.verses.some(Boolean))) && same(i)) return mk(slots[i], false); }
   }
   const tb = gregEntries.lastIndexOf(ents[ents.length - 1]), re = gregVerseAfterEnd(tb);
   if (re > tb) { const f = gregEntries.slice(tb + 1, re + 1).find(e => e.type === 'note' && gregVsClean(e.syllable)); if (f) return mk(f, true); }
@@ -219,7 +216,6 @@ function gregSylsToText(syls) {
 }
 // Vorlage-Strophe bestimmen: 1. aktuelle Markierung, 2. gespeicherte Vorlage (e.vsTpl),
 // 3. erkannter Strophenbeginn «1.», 4. ganzes Stück. Liefert Indexbereich a..b.
-const NT_VS_NUM = /^\s*(\d+)\.\s*/;
 // Ende der Strophe, die bei Index a beginnt: nächster Doppelstrich. Steht die Strophennummer als eigener Eintrag («1.») und gleich danach
 // ein Doppelstrich (Nummer | Strophe), gehört dieser zum Strophenanfang und zählt nicht als Strophenende.
 function gregVerseStanzaEnd(a) {
@@ -289,6 +285,7 @@ function gregVerseTplInfo(t) {
   }
   return { ents, numKind: nk, numOwn: own, a: t.a, b: t.b };
 }
+function gregVsNrSet(on) { gregHdrExtra = String(gregHdrExtra || '').split('\n').filter(l => l.trim() && !/^\s*notator-verse-numbers:/i.test(l)).concat(on ? [] : ['notator-verse-numbers: off;']).join('\n'); }
 const gregVsStripNum = s => String(s || '').replace(NT_VS_NUM, '');
 // Index des Strophenbeginns «n.» (Silbe «n. Text» oder eigenes Zeichen «n.») ab Index from
 function gregVerseMarkerIdx(n, from) {
@@ -360,7 +357,7 @@ function gregVerseOwnApply(drafts, numKind, ref, known, nl) {
   drafts.forEach((d, k) => {
     const n = k + 2, parsed = gregVerseParse(d, known);
     const off = gregEntries.reduce((m, e) => Math.max(m, typeof e.mappingIdx === 'number' ? e.mappingIdx : -1), -1) + 1;
-    const cp = (e, isRef) => { const c = JSON.parse(JSON.stringify(e)); if (typeof c.mappingIdx === 'number') c.mappingIdx += off; delete c.verses; delete c.vsTpl; delete c.vsRef; delete c.vsLb; delete c.vsOwn; delete c.vsNl; if (!isRef) delete c.vsSkip; c.vsCopy = n; if (isRef) c.vsTail = true; return c; };
+    const cp = (e, isRef) => { const c = JSON.parse(JSON.stringify(e)); if (typeof c.mappingIdx === 'number') c.mappingIdx += off; delete c.verses; delete c.vsTpl; delete c.vsRef; delete c.vsLb; delete c.vsOwn; delete c.vsNl; delete c.vsShr; if (!isRef) delete c.vsSkip; c.vsCopy = n; if (isRef) c.vsTail = true; return c; };
     const copy = base.slice(0, nV).filter(e => e.type !== 'comment' && !e.vsShort).map(e => cp(e, false));
     const slots = gregVerseSlots(copy);
     slots.forEach((e, i) => {
@@ -376,12 +373,13 @@ function gregVerseOwnApply(drafts, numKind, ref, known, nl) {
     else base.slice(nV).filter(e => e.type !== 'comment' && !e.vsShort).forEach(e => copy.push(cp(e, true)));
     const ins = [];
     const prev = gregEntries[at - 1];
+    if (!nl && short && prev && prev.type === 'textonly' && prev.vsTail) ins.push({ type: 'divisio', div: '::', vsCopy: prev.vsCopy, vsTail: true });   // «℟. In cordis. ‖ 3. Per …» (Build 510)
     if (nl && prev && prev.type !== 'linebreak') ins.push({ type: 'linebreak', vsCopy: n });
     if (!numKind) ins.push({ type: 'directive', text: n + '.', vsCopy: n });
     ins.push(...copy);
     if (tail.length) {
       const off2 = off + 100000;
-      tail.filter(e => e.type !== 'comment').forEach(e => { const c = JSON.parse(JSON.stringify(e)); if (typeof c.mappingIdx === 'number') c.mappingIdx += off2; delete c.verses; delete c.vsTpl; delete c.vsRef; delete c.vsLb; delete c.vsOwn; delete c.vsNl; c.vsCopy = n; c.vsTail = true; ins.push(c); });
+      tail.filter(e => e.type !== 'comment').forEach(e => { const c = JSON.parse(JSON.stringify(e)); if (typeof c.mappingIdx === 'number') c.mappingIdx += off2; delete c.verses; delete c.vsTpl; delete c.vsRef; delete c.vsLb; delete c.vsOwn; delete c.vsNl; delete c.vsShr; c.vsCopy = n; c.vsTail = true; ins.push(c); });
     }
     gregEntries.splice(at, 0, ...ins);
     at += ins.length;
@@ -461,7 +459,8 @@ function gregVersesShow() {
     '<label><input type="radio" name="vs-mode" value="stack"' + (mode === 'stack' ? ' checked' : '') + '> Text untereinander (gleiche Noten)</label>' +
     '<label><input type="radio" name="vs-mode" value="own"' + (mode === 'own' ? ' checked' : '') + '> eigene Noten je Strophe</label>' +
     '<label style="flex-basis:100%"><input type="checkbox" id="vs-num"> Strophen nummerieren (2., 3., …)</label>' +
-    '<label id="vs-nl-l" style="flex-basis:100%" title="Aus: die Strophen folgen fortlaufend aufeinander"><input type="checkbox" id="vs-nl"> Jede Strophe auf neuer Zeile beginnen</label></div>' +
+    '<label id="vs-nl-l" style="flex-basis:100%" title="Aus: die Strophen folgen fortlaufend aufeinander"><input type="checkbox" id="vs-nl"> Jede Strophe auf neuer Zeile beginnen</label>' +
+    '<label id="vs-nr-l" style="flex-basis:100%" title="Bei vielen Strophen findet man die eigene Zeile nach dem Umbruch leichter"><input type="checkbox" id="vs-nr"> Strophennummern am Anfang jeder Notenzeile wiederholen</label></div>' +
     '<div id="vs-intro" style="font-size:12px;line-height:1.45;margin-bottom:6px"></div>' +
     '<div style="font-size:11px;color:var(--ink2);margin-bottom:8px;line-height:1.4"><b>-</b> legt die Silbentrennung fest (Glo-ri-a) · <b>( )</b> verschluckter Vokal ohne eigene Note, kursiv (Patr(e) et) · <b>_</b> legt zwei Silben auf eine Note (tu_in) · <b>~</b> lässt eine Note ohne Silbe (auch im Wort: memori~ále) · Note unten antippen setzt/entfernt ~</div>' +
     '<div id="vs-list"></div>' +
@@ -470,7 +469,10 @@ function gregVersesShow() {
   { const cb = document.getElementById('vs-num'); cb.checked = !!ti.numKind; if (!ti.numOwn) { cb.disabled = true; cb.title = 'Die Vorlage trägt selbst eine Strophennummer'; } else cb.onchange = () => { ti.numKind = cb.checked ? 'syl' : ''; }; }
   ti.nl = st && st.nl != null ? st.nl : !!slotsAll[0].vsNl;
   { const cb = document.getElementById('vs-nl'); cb.checked = ti.nl; cb.onchange = () => { ti.nl = cb.checked; intro(); }; }
+  ti.nr = st && st.nr != null ? st.nr : gregVsNrOn(gregHdrExtra);
+  { const cb = document.getElementById('vs-nr'); cb.checked = ti.nr; cb.onchange = () => { ti.nr = cb.checked; }; }
   const intro = () => {
+    document.getElementById('vs-nr-l').style.display = mode === 'own' ? 'none' : '';
     document.getElementById('vs-nl-l').style.display = mode === 'own' ? '' : 'none';
     document.getElementById('vs-intro').innerHTML = mode === 'stack'
       ? 'Weitere Strophen stehen als Textzeilen unter den Noten der Vorlage. Text der Strophe eingeben' + (ref.entry ? ' (ohne Kehrvers)' : '') + ' – Notator verteilt die Silben auf die <b>' + nV() + ' Noten mit Silbe</b>' + (ti.numKind ? ' (Strophennummer wird ergänzt)' : '') + '.'
@@ -638,9 +640,24 @@ function gregVsSetFirst(slots, p) {
 // Ältere Stände (Build 501–507) hatten sie davor: beim Laden verschieben.
 function gregVsShortAt(list, i) { while (list[i] && list[i].type === 'divisio') i++; return i; }
 function gregVsShortFix(list) {
-  if (Array.isArray(list)) for (let i = list.length - 2; i >= 0; i--) {
-    const e = list[i]; if (!e || e.type !== 'textonly' || !(e.vsShort || (e.vsCopy && e.vsTail)) || !list[i + 1] || list[i + 1].type !== 'divisio') continue;
-    const j = gregVsShortAt(list, i + 1); list.splice(j, 0, e); list.splice(i, 1);
+  if (!Array.isArray(list)) return list;
+  const kopie = e => e && e.type === 'textonly' && e.vsCopy && e.vsTail;
+  for (let i = list.length - 2; i >= 0; i--) {
+    const e = list[i]; if (!e || !(e.vsShort || kopie(e))) continue;
+    if (list[i + 1] && list[i + 1].type === 'divisio' && !(list[i - 1] && list[i - 1].type === 'divisio')) { const j = gregVsShortAt(list, i + 1); list.splice(j, 0, e); list.splice(i, 1); }
+  }
+  for (let i = list.length - 2; i >= 0; i--) {
+    const e = list[i]; if (!e) continue;
+    // eigene Noten, fortlaufend: Doppelstrich zwischen Kurzform und nächster Strophe (Build 510)
+    if (kopie(e) && list[i + 1] && list[i + 1].type !== 'linebreak' && list[i + 1].type !== 'divisio') list.splice(i + 1, 0, { type: 'divisio', div: '::', vsCopy: e.vsCopy, vsTail: true });
+    // Text untereinander: Kurzform als eigener Eintrag (Build 501–509) → unter die erste Kehrvers-Silbe
+    if (e.type === 'textonly' && e.vsShort) {
+      const j = list.findIndex((x, q) => q > i && x && x.type === 'note'), n = list.slice(0, i).reduce((m, x) => Math.max(m, x && Array.isArray(x.verses) ? x.verses.length : 0), 0);
+      if (j < 0 || !n || !list[j].vsRef || !list.slice(i + 1, j).every(x => x && (x.type === 'linebreak' || gregVsIsResp(x)))) continue;
+      const r = list[j], lb = list.slice(i + 1, j).find(x => x.type === 'linebreak');
+      r.verses = Array.from({ length: n }, () => String(e.text || '')); r.vsShr = true; if (lb) r.vsLb = lb.justify ? 'z' : 'Z';
+      list.splice(i, j - i, ...list.slice(i + 1, j).filter(x => x.type !== 'linebreak'));
+    }
   }
   return list;
 }
@@ -673,6 +690,27 @@ function gregVsBreaks(mode, tplEnts, nl) {
   } else { her(() => true); delete first.vsOwn; }
   if (nl) first.vsNl = true; else delete first.vsNl;
 }
+// Umbruch direkt vor dem Kehrvers (auch vor ℟ als eigenem Zeichen): Index oder -1
+function gregVsBreakBefore(entry) {
+  let i = gregEntries.indexOf(entry) - 1; while (i >= 0 && gregVsIsResp(gregEntries[i])) i--;
+  return i >= 0 && gregEntries[i].type === 'linebreak' ? i : -1;
+}
+// «Text untereinander» mit Kurzform: der Kehrvers schliesst direkt an den Doppelstrich an, damit die Kurzformen in den Zeilen ihrer Strophen stehen.
+// Der Umbruch davor fällt beim Umstellen weg (gemerkt in vsLb, vsShr = schon umgestellt); danach von Hand gesetzte bleiben.
+function gregVsRefBreak(entry, short, hand) {
+  if (!entry) return;
+  if (short) {
+    if (!hand) for (let i; (i = gregVsBreakBefore(entry)) >= 0;) { entry.vsLb = gregEntries[i].justify ? 'z' : 'Z'; gregEntries.splice(i, 1); }
+    entry.vsShr = true;
+  } else if (entry.vsShr) {
+    delete entry.vsShr;
+    if (entry.vsLb && !entry.vsTpl) {   // Kehrvers nach der Vorlage (die Umbrüche der Vorlage selbst führt gregVsBreaks)
+      let i = gregEntries.indexOf(entry); while (i > 0 && gregVsIsResp(gregEntries[i - 1])) i--;
+      const lb = { type: 'linebreak' }; if (entry.vsLb === 'z') lb.justify = true;
+      delete entry.vsLb; if (i > 0 && gregEntries[i - 1].type !== 'linebreak') gregEntries.splice(i, 0, lb);
+    }
+  }
+}
 function gregVersesApplyAll(mode, keep, ti, noPush) {
   if (!noPush) gregPush();
   { const weg = gregVsElMerge(ti.ents); if (weg.size) { gregEntries = gregEntries.filter(e => !weg.has(e)); ti.ents = ti.ents.filter(e => !weg.has(e)); } }   // gedruckte Note auf einem verschluckten Vokal
@@ -681,8 +719,11 @@ function gregVersesApplyAll(mode, keep, ti, noPush) {
   gregEntries.forEach(e => { if (tplSet.has(e)) e.vsTpl = true; else delete e.vsTpl; });
   gregEntries = gregEntries.filter(e => !e.vsCopy && !e.vsShort);
   gregEntries.forEach(e => { if (e.verses) delete e.verses; if (e.vsRef) delete e.vsRef; });
+  const brkHand = !!(ref.entry && ref.entry.vsShr && gregVsBreakBefore(ref.entry) >= 0);   // nach dem Umstellen von Hand gesetzt: bleibt
+  if (ti.nr != null) gregVsNrSet(ti.nr);
   const nl = ti.nl != null ? !!ti.nl : !!(slots0[0] && slots0[0].vsNl);
   gregVsBreaks(mode === 'own' && keep.length ? 'own' : 'stack', gregEntries.filter(e => e.vsTpl), nl);
+  gregVsRefBreak(ref.entry, mode !== 'own' && keep.length && ref.m === 'short', brkHand);
   const tplEnts = gregEntries.filter(e => e.vsTpl);
   const known = gregVsKnown(gregVsTplSyls(slots0));
   // Wahl merken: an der ersten Kehrvers-Note; «kein Kehrvers» an der ersten Note der Vorlage
@@ -701,8 +742,7 @@ function gregVersesApplyAll(mode, keep, ti, noPush) {
   // Kehrvers unter den gleichen Noten: ausgeschrieben in jeder Strophenzeile, oder nur in der ersten und danach als Kurzform am Ende jeder Strophe
   if (mode !== 'own' && keep.length && ref.entry) {
     if (ref.m === 'short') {
-      let last = -1; vEnts.forEach(e => { if (e.type === 'note') last = gregEntries.indexOf(e); });
-      if (last >= 0) gregEntries.splice(gregVsShortAt(gregEntries, last + 1), 0, { type: 'textonly', text: gregVsShortOut(ref.t), vsShort: true });
+      ref.entry.verses = keep.map(() => gregVsShortOut(ref.t));   // 1. Zeile ganzer Kehrvers, darunter je Strophe die Kurzform (Build 510)
     } else {
       const resp = gregVsHasResp(ti, ref);
       gregVsRefSlots(ti, ref).forEach((e, i) => {

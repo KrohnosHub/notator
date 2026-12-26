@@ -507,7 +507,7 @@ function clGabcToAbc(gabcList, opts) {
         const pitch = { D: tp.D + shift, alt: tp.alt };
         if (e.sylStart || !cur || cur.kind !== 'syl') {
           flush();
-          cur = { kind: 'syl', notes: [], text: e.sylStart ? e.text : null, verses: e.sylStart ? (e.verses || null) : null, hyphen: !!e.hyphen, ann: pendingAnn.concat(pendingFree), chBrk: pendingBrk };
+          cur = { kind: 'syl', notes: [], text: e.sylStart ? e.text : null, verses: e.sylStart ? (e.verses || null) : null, vshort: e.sylStart ? (e.vshort || null) : null, hyphen: !!e.hyphen, ann: pendingAnn.concat(pendingFree), chBrk: pendingBrk };
           pendingAnn = []; pendingFree = []; pendingBrk = false;
         }
         // Wiedergabe (opts.playRests): Episem und Note vor Quilisma gedehnt
@@ -766,11 +766,16 @@ function clGabcToAbc(gabcList, opts) {
     head += 'M:none\nL:1/8\n%%stretchlast false\n';   // Build 480: letzte Zeile eines Abschnitts nie strecken (abcjs streckt sonst ab 66 % Füllung)
     if (opts.accomp) head += clAbcScoreHeader(!!opts.pedal);
     head += 'K:' + abcKey + ' clef=treble\n';
-    let body = '';
-    lines.forEach(ln => {
+    let body = '', vNr = null;
+    const vNrOn = gregVsNrOn(sec.gabc);
+    lines.forEach((ln, li) => {
       let music = '';
+      // Strophennummern am Zeilenanfang wiederholen (Build 510): vor der ersten Silbe der Zeile, ausser sie trägt die Nummer schon selbst
+      const vRows = u => [u.text].concat(u.verses.map(v => v.text)), vErst = ln.find(u => u.kind === 'syl' && (u.text || u.verses));
+      const vNrU = vNrOn && li && vNr && vErst && vErst.verses && !gregVsNrRows(vRows(vErst)) ? vErst : null, vNrZ = vNr;
+      ln.forEach(u => { if (u.verses) vNr = gregVsNrRows(vRows(u)) || vNr; });
       // Strophen: lyrs[0] = Haupttext, lyrs[k] = Strophe k+1; Platzhalter gehen an alle Zeilen
-      const nVerse = ln.reduce((mx, u) => Math.max(mx, u.verses ? u.verses.length : 0), 0);
+      const nVerse = ln.reduce((mx, u) => Math.max(mx, u.verses ? u.verses.length : 0, u.vshort ? u.vshort.length : 0), 0), vshortAt = ln.findIndex(u => u.vshort);
       const lyrs = Array.from({ length: nVerse + 1 }, () => []);
       let lastVerseU = -1; ln.forEach((u, ui) => { if (u.verses) lastVerseU = ui; });
       const lyr = { push: x => lyrs.forEach(a => a.push(x)) };
@@ -830,6 +835,7 @@ function clGabcToAbc(gabcList, opts) {
         if (u.kind === 'syl') {
           music += ' ';
           if (annTxt) { music += annTxt + ' '; addLow(spacerOnly(annTxt)); lyr.push('*'); } // abcjs vergibt «*» auch an Platzhalter (y)
+          if (u.vshort) music += '"@0,0' + CL_MARK_VTR + u.vshort.map(v => v.text.replace(/"/g, "'")).join(CL_MARK_VTX) + '"';   // clPlaceLyricAnnotations() setzt sie unter die Silbe
           const multi = u.notes.length > 1;
           if (multi) music += '(';
           const sylStartPos = music.length;
@@ -857,9 +863,10 @@ function clGabcToAbc(gabcList, opts) {
           lbRanges.push({ s: sylStartPos, e: music.length, lb: { key: u.lbKey, start: !!u.lbStart, want: !!u.lbWant, chBrk: !!u.chBrk, set: lbOpt[u.lbKey], pb: !!u.pbWant } });
           // Lyrics: erste Note = Silbe, weitere Noten = "_" (Silbe gehalten)
           // Text nach den Strophen (z.B. «Amen») auf der untersten Strophenzeile
-          const toLast = nVerse > 0 && !u.verses && ln.indexOf(u) > lastVerseU;
+          const toLast = nVerse > 0 && !u.verses && ln.indexOf(u) > lastVerseU && !(vshortAt >= 0 && ln.indexOf(u) >= vshortAt);
           lyrs.forEach((arr, vi) => {
-            const vt = toLast ? (vi === nVerse ? u.text : '') : vi === 0 ? u.text : (u.verses && u.verses[vi - 1] ? u.verses[vi - 1].text : '');
+            let vt = toLast ? (vi === nVerse ? u.text : '') : vi === 0 ? u.text : (u.verses && u.verses[vi - 1] ? u.verses[vi - 1].text : '');
+            if (vt && u === vNrU && vNrZ[vi]) vt = vNrZ[vi] + '. ' + vt;
             const vh = toLast ? (vi === nVerse && u.hyphen) : vi === 0 ? u.hyphen : !!(u.verses && u.verses[vi - 1] && u.verses[vi - 1].hyphen);
             // Strophennummer vor der Silbe («1. Ne», Wortende): abcjs zentriert den breiten Text unter der Note, rechts fehlte dann
             // die Lücke zur Folgesilbe («1. Nei- ra-») – zwei geschützte Leerzeichen anhängen (zählen bei der Breite mit, Build 465)

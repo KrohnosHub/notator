@@ -620,6 +620,13 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   Umbrüche der Vorlage gelten nur für «Text untereinander»: beim Wechsel auf eigene Noten merkt sie sich die folgende Note (`vsLb`), beim Zurückwechseln stehen sie wieder da. Danach von Hand gesetzte bleiben (`vsOwn` an der ersten Note). Passt eine Strophe nicht auf eine Zeile, bricht exsurge nach Breite um, auch mitten im Wort.
   `clFinalis` nimmt bei einer Kurzform am Schluss den letzten Ton des Kehrverses – sonst wurde Puer natus als E phrygisch begleitet.
 
+- **Kompakter Kehrvers, Strophennummern, Notizen (Build 510, 26.12.2026, Wünsche Matthias, Puer natus):** Die Kurzform steht bei «Text untereinander» in `verses` der **ersten Kehrvers-Note** («R/. {I}n|R/. {I}n cordis.»); das ersetzt den eigenen Eintrag `vsShort` aus Build 501/509
+  (`gregVsShortFix` stellt um). Erkennungsregel überall gleich, `gregVsShortRow`: alle weiteren Zeilen gleich, beginnen wie die Silbe und sind länger. exsurge: Kurzformen verschieben die Folgenoten nicht, der Rest des Kehrverses bleibt in Zeile 1. Orgel: Anmerkung `CL_MARK_VTR` unter der Silbe, da abcjs sonst die Notenabstände dehnt.
+  Umbruch vor dem Kehrvers fällt beim Umstellen weg (`vsLb`, `vsShr`), von Hand gesetzte bleiben. **Eigene Noten, fortlaufend:** Doppelstrich nach der Kurzform (Entscheid 26.12.2026); exsurge kennt für Text ohne Noten keine Breite – der zweite Strich stand über dem Text (`_ntAfterText`).
+  **Strophennummern je Notenzeile:** entstehen erst beim Zeichnen (`ntLineNumbers` in exsurge, `vNrU` in der Orgel), nie im GABC-Text; nur wenn die Strophen Nummern tragen; Kopffeld `notator-verse-numbers: off` schaltet ab.
+  **Notizen:** unsichtbare Fläche `.greg-comment-hit` fängt alle Zeiger-Ereignisse ab. `touch-action` allein genügt bei einem SVG-Rechteck nicht (schneller Zug mit dem Finger kam nicht an) – `touchstart` muss `preventDefault` aufrufen. Gestaltung in `rich`/`al` (`132-notiz-editor.js`), `text` bleibt reiner Text für ältere Fassungen.
+  Nur mit emuliertem Touch geprüft, nicht auf Matthias' Geräten.
+
 - **Schutz fremder Stücke (Build 488, 23.12.2026):** `src/js/2-choral/232-eigene-ablage.js`. Massgebend ist der Eigentümer (`ownedByMe`), nicht die
   Schreibberechtigung – ein Mitleser mit Schreibfreigabe hätte sonst Originale ersetzt. Fehlt `ownedByMe` (z. B. geteilte Ablagen), gilt die Datei als
   fremd. Das Konto kommt je Token aus `about`, nicht aus dem Hinweis im localStorage (der kann noch das vorige Konto nennen). Uploads desselben

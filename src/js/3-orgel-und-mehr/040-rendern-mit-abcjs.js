@@ -177,7 +177,14 @@ function clPlaceLyricAnnotations(svg, grand) {
     a.setAttribute('dominant-baseline', ly.getAttribute('dominant-baseline') || 'auto');
     const txt = a.textContent || '';
     const ab = bbox(a); if (!ab) return;
-    if (txt.indexOf(CL_MARK_VTX) >= 0) {
+    if (txt.indexOf(CL_MARK_VTR) >= 0) {
+      // unter der Silbe, zu der die Anmerkung gehört: linker Rand der ersten Textzeile, Zeilen wie bei abcjs (dy 1.2em)
+      let best = null, bd = Infinity;
+      lys.forEach(t => { const s0 = t.querySelector('tspan') || t, sb = bbox(s0), d = sb && sb.width ? Math.abs(sb.x + sb.width / 2 - ab.x) : Infinity; if (d < bd) { bd = d; best = { x: parseFloat(s0.getAttribute('x')) || sb.x + sb.width / 2, w: s0.getComputedTextLength ? s0.getComputedTextLength() : sb.width }; } });
+      const x = (best ? best.x - best.w / 2 : ab.x).toFixed(2), rows = [''].concat(txt.split(CL_MARK_VTR)[1].split(CL_MARK_VTX));
+      a.textContent = ''; setX(a, x, 'start');
+      rows.forEach((r, i) => { const sp = document.createElementNS('http://www.w3.org/2000/svg', 'tspan'); sp.setAttribute('x', x); if (i) sp.setAttribute('dy', '1.2em'); sp.textContent = r || '\u00a0'; a.appendChild(sp); });
+    } else if (txt.indexOf(CL_MARK_VTX) >= 0) {
       // Zeile je Strophe wie die Silben von abcjs (dy 1.2em); Strophe 1 bleibt leer, dort folgt der ganze Kehrvers
       let right = -Infinity; lys.forEach(t => { const tb = bbox(t); if (tb && tb.x < ab.x) right = Math.max(right, tb.x + tb.width); });
       (barsByLine[l] || []).forEach(bEl => { const bb = bbox(bEl); if (bb && bb.x < ab.x) right = Math.max(right, bb.x + bb.width); });   // steht hinter dem Doppelstrich (Build 509)

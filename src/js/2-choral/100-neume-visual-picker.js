@@ -374,19 +374,20 @@ function gregAddDirective(text) {
 
 // ── Comments (free text overlay) ────────────────────────────────
 function gregAddComment() {
-  const text = window.prompt('Kommentar-Text eingeben:', '');
-  if (!text) return;
-  gregPush();
-  // Anchor to the last note by default (a reasonable starting spot); the
-  // user can then drag it to sit near whichever note it should label —
-  // dragging re-anchors it to the nearest note automatically.
-  const lastNoteIdx = gregCountNoteEntries(gregEntries) - 1;
-  gregEntries.push({type:'comment', text,
-    anchorNoteIdx: lastNoteIdx >= 0 ? lastNoteIdx : null,
-    dx: 0, dy: -30});
-  _gregPending = null;
-  gregRefreshList();
-  gregGst('Kommentar hinzugefügt — an letzter Note verankert, zum Verschieben ziehen');
+  ntNoteEditor(null, NT_NOTE_GREG, v => {
+    if (!v) return;
+    gregPush();
+    // Anchor to the last note by default (a reasonable starting spot); the
+    // user can then drag it to sit near whichever note it should label —
+    // dragging re-anchors it to the nearest note automatically.
+    const lastNoteIdx = gregCountNoteEntries(gregEntries) - 1;
+    gregEntries.push(ntNoteSet({type:'comment', text: '',
+      anchorNoteIdx: lastNoteIdx >= 0 ? lastNoteIdx : null,
+      dx: 0, dy: -30}, v));
+    _gregPending = null;
+    gregRefreshList();
+    gregGst('Notiz eingefügt (bei der letzten Note) – ziehen verschiebt sie, Doppelklick öffnet das Schreibfeld.');
+  });
 }
 
 

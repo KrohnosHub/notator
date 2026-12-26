@@ -223,11 +223,15 @@ function ntPlayMelody(obj) {
 function ntVerseExpandGabc(g, mode) {
   const i = g.indexOf('%%'); const head = i >= 0 ? g.slice(0, i + 2) : ''; const body = i >= 0 ? g.slice(i + 2) : g;
   const re = /([^()]*)\(([^)]*)\)/g; const gs = []; let m;
-  while ((m = re.exec(body))) gs.push({ s: m.index, e: re.lastIndex, t: m[1] });
+  while ((m = re.exec(body))) gs.push({ s: m.index, e: re.lastIndex, t: m[1], n: m[2] });
   const vi = []; gs.forEach((x, k) => { if (x.t.indexOf('|') >= 0) vi.push(k); });
   if (!vi.length) return g;
   const f = vi[0], l = vi[vi.length - 1];
-  let endG = l; for (let k = l + 1; k < gs.length; k++) { if (gs[k].t.trim()) break; endG = k; }
+  let endG = l;
+  // Kurzform unter dem ausgeschriebenen Kehrvers (Build 510): der ganze Kehrvers erklingt nach jeder Strophe
+  { const p = gs[l].t.trim().split('|'), v = p.slice(1).filter(x => x.trim()), nz = x => gregVsNz(gregVsClean(x));
+    if (gregVsShortRow(nz(p[0]), !!gs[l + 1] && !/^\s/.test(gs[l + 1].t), v.map(nz), v)) while (endG + 1 < gs.length && !/^::/.test(gs[endG + 1].n.trim()) && !/\|/.test(gs[endG + 1].t)) endG++; }
+  for (let k = endG + 1; k < gs.length; k++) { if (gs[k].t.trim()) break; endG = k; }
   const a = gs[f].s, b = gs[endG].e;
   if (mode === 'prefix') return head + body.slice(0, a);
   const region = body.slice(a, b);

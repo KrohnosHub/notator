@@ -23,7 +23,9 @@ function showModal(title,body,btns){
   document.getElementById('modal-bg').classList.add('open');
 }
 function closeModal(){document.getElementById('modal-bg').classList.remove('open');}
-document.getElementById('modal-bg').addEventListener('click',function(e){if(e.target===this)closeModal();});
+// Nur schliessen, wenn schon das Drücken auf dem Hintergrund war (Text markieren und ausserhalb loslassen schloss den Dialog, Build 510)
+document.getElementById('modal-bg').addEventListener('pointerdown',function(e){this._unten=e.target===this;});
+document.getElementById('modal-bg').addEventListener('click',function(e){if(e.target===this&&this._unten!==false)closeModal();});
 
 function loadScript(src,cb){
   const s=document.createElement('script');s.src=src;

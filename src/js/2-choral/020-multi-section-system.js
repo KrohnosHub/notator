@@ -527,7 +527,7 @@ function gregRenderSectionPreview(sec, container) {
   try {
     const mappings = exsurge.Gabc.createMappingsFromSource(ctxt, body);
     const score = new exsurge.ChantScore(ctxt, mappings, useDropCap);
-    score.initialLines = gregInitialLinesOf(gabc);
+    score.initialLines = gregInitialLinesOf(gabc); score.ntVerseNr = gregVsNrOn(gabc);
     const annArr = annText ? annText.split('\n').filter(Boolean) : [];
     if (annArr.length > 0) {
       score.annotation = new exsurge.Annotation(ctxt, annArr[annArr.length - 1]);

@@ -2835,6 +2835,40 @@ var exsurge = (() => {
   };
 
   // exsurge/src/Exsurge.Chant.ChantLine.js
+  // Notator (Build 510): Strophennummern vor der ersten Silbe einer weiteren Notenzeile (Text untereinander)
+  function ntLineNumbers(ctxt2, line, curr) {
+    var score = line.score, at = line.notationsStartIndex;
+    if (!score.ntVerseNr || at === 0 || curr.lyrics.length < 2 || typeof gregVsNrRows !== "function" || ntShortRows(curr)) return null;
+    var raw = function(l) { return l ? String(l.originalText || l.text || "") : ""; };
+    if (gregVsNrRows(curr.lyrics.map(raw))) return null;
+    for (var i2 = at - 1, nr = null; i2 >= 0 && !nr; i2--)
+      if (score.notations[i2].lyrics.length > 1) nr = gregVsNrRows(score.notations[i2].lyrics.map(raw));
+    if (!nr) return null;
+    var res = { at: curr, gap: ctxt2.lyricTextSize * 0.28, w: 0, els: [] };
+    curr.lyrics.forEach(function(l, j) {
+      if (!raw(l).trim() || !nr[j]) return;
+      var t = new Lyric(ctxt2, nr[j] + ".", LyricType.Directive);
+      t.recalculateMetrics(ctxt2);
+      t._row = j;
+      t._ntNr = true;
+      res.w = Math.max(res.w, t.bounds.width + res.gap);
+      res.els.push(t);
+    });
+    return res.els.length ? res : null;
+  }
+  function ntLyricsLeft(n) {
+    return Math.min.apply(null, n.lyrics.map(function(l, j) { return l && l.text ? n.getLyricLeft(j) : Infinity; }));
+  }
+  // Notator (Build 510): Silbe des Kehrverses, darunter in allen weiteren Zeilen die Kurzform («In» / «℟. In cordis.»)?
+  function ntShortRows(n) {
+    if (!n || n.lyrics.length < 2 || typeof gregVsShortRow !== "function") return false;
+    if (n._ntShort === void 0) {
+      var raw = function(l) { return String(l.originalText || l.text || ""); }, nz = function(l) { return gregVsNz(gregVsClean(raw(l))); };
+      var v = n.lyrics.slice(1).filter(function(l) { return l && nz(l); });
+      n._ntShort = gregVsShortRow(nz(n.lyrics[0]), n.lyrics[0].lyricType === LyricType.BeginningSyllable, v.map(nz), v.map(raw));
+    }
+    return n._ntShort;
+  }
   var ChantLine = class extends ChantLayoutElement {
     constructor(score) {
       super();
@@ -2904,6 +2938,8 @@ var exsurge = (() => {
       // (z.B. «Amen» nach den Strophen) steht auf der untersten Textzeile
       var lastMulti = -1;
       for (i2 = this.notationsStartIndex; i2 < lastIndex; i2++) if (notations[i2].lyrics.length > 1 && !notations[i2].lyrics.some(l => l.constructor && /Translation/.test(l.constructor.name))) lastMulti = i2;
+      // Kehrvers mit Kurzform in den weiteren Zeilen: der Rest bleibt in der ersten Zeile (Build 510)
+      if (lastMulti >= 0 && ntShortRows(notations[lastMulti])) lastMulti = -1;
       var rowsN = this.lyricLineHeights.length;
       for (i2 = this.notationsStartIndex; i2 < lastIndex; i2++) {
         notation = notations[i2];
@@ -2917,6 +2953,10 @@ var exsurge = (() => {
           notation.lyrics[j2].bounds.y = offset + this.lyricLineBaselines[j2];
           offset += this.lyricLineHeights[j2];
         }
+      }
+      if (this._ntNr) {
+        var nrX = ntLyricsLeft(this._ntNr.at) - this._ntNr.gap, nrAt = this._ntNr.at;
+        this._ntNr.els.forEach(function(t) { t.bounds.x = nrX - t.bounds.width; t.bounds.y = nrAt.lyrics[t._row].bounds.y; });
       }
       for (i2 = 0; i2 < this.braces.length; i2++)
         this.notationBounds.union(this.braces[i2].bounds);
@@ -3024,6 +3064,8 @@ var exsurge = (() => {
       var lastIndex = this.notationsStartIndex + this.numNotationsOnLine;
       for (i2 = this.notationsStartIndex; i2 < lastIndex; i2++)
         inner += notations[i2].createSvgFragment(ctxt2);
+      if (this._ntNr)
+        for (i2 = 0; i2 < this._ntNr.els.length; i2++) inner += this._ntNr.els[i2].createSvgFragment(ctxt2);
       if (this.custos)
         inner += this.custos.createSvgFragment(ctxt2);
       return QuickSvg.createFragment("g", {
@@ -3066,6 +3108,7 @@ var exsurge = (() => {
       var notations = this.score.notations;
       this.notationsStartIndex = newElementStart;
       this.numNotationsOnLine = 0;
+      this._ntNr = null;
       this.staffLeft = 0;
       if (width > 0)
         this.staffRight = width;
@@ -3103,6 +3146,8 @@ var exsurge = (() => {
         } else {
           actualRightBoundary = rightNotationBoundary;
         }
+        // Notator (Build 510): Text zwischen zwei Trennstrichen («:: ℟. In cordis. ::») – der zweite Strich steht hinter dem Text, nicht darüber
+        curr._ntAfterText = !!(curr.isDivider && prev.constructor === TextOnly && prev.hasLyrics() && i2 >= 2 && notations[i2 - 2].isDivider);
         var fitsOnLine = this.positionNotationElement(ctxt2, prevWithLyrics, prev, curr, actualRightBoundary);
         if (fitsOnLine === false) {
           var braceEndIndex = curr.notes && curr.notes.reduce(function(result, n, i3) {
@@ -3355,6 +3400,8 @@ var exsurge = (() => {
       var i2;
       curr.bounds.x = prev.bounds.right() + prev.trailingSpace + (curr.leadingSpace || 0);
       if (prevWithLyrics === null) {
+        this._ntNr = ntLineNumbers(ctxt2, this, curr);
+        if (this._ntNr) curr.bounds.x += Math.max(0, this.staffLeft + this._ntNr.w - ntLyricsLeft(curr));
         var maxRight = curr.bounds.right() + curr.trailingSpace;
         for (i2 = 0; i2 < curr.lyrics.length; i2++) {
           curr.lyrics[i2].setNeedsConnector(false);
@@ -3367,6 +3414,8 @@ var exsurge = (() => {
         else
           return true;
       }
+      if (curr._ntAfterText)
+        curr.bounds.x = Math.max(curr.bounds.x, prev.getAllLyricsRight() + ctxt2.intraNeumeSpacing * 3);
       if (curr.hasLyrics() === false) {
         for (i2 = 0; i2 < prevWithLyrics.lyrics.length; i2++) {
           if (prevWithLyrics.lyrics[i2] !== null && prevWithLyrics.lyrics[i2].allowsConnector())
@@ -3383,7 +3432,7 @@ var exsurge = (() => {
         var currLyricLeftMin = Number.MAX_VALUE;
         var currLyricRightMax = Number.MIN_VALUE;
         for (i2 = 0; i2 < lyricCount; i2++) {
-          if (i2 < prevWithLyrics.lyrics.length && prevWithLyrics.lyrics[i2] !== null) {
+          if (i2 < prevWithLyrics.lyrics.length && prevWithLyrics.lyrics[i2] !== null && !(i2 > 0 && curr.lyrics.length === 1 && ntShortRows(prevWithLyrics))) {
             var right = prevWithLyrics.getLyricRight(i2);
             if (prevWithLyrics.lyrics[i2].allowsConnector()) {
               prevWithLyrics.lyrics[i2].setNeedsConnector(true);

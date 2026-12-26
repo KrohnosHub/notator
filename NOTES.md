@@ -1,4 +1,4 @@
-# Notator – Stand Build 509 (26.12.2026)
+# Notator – Stand Build 510 (26.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,13 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 510 (26.12.2026)
+- Strophen, «Text untereinander» mit Kurzform: In der ersten Textzeile steht der ganze Kehrvers mit Noten, darunter je Strophe nur «℟. In cordis.» (Choral, Orgel). Bestehende Stücke werden beim Öffnen umgestellt. Die Wiedergabe spielt den Kehrvers nach jeder Strophe.
+- Strophennummern stehen am Anfang jeder weiteren Notenzeile (Choral, Orgel, PDF); im Assistenten abschaltbar, standardmässig an.
+- «Eigene Noten», fortlaufend: Doppelstrich zwischen «℟. In cordis.» und der nächsten Strophe, auch in bestehenden Stücken.
+- Notizen: überall im Notenbereich greifbar (Maus und Finger), ein Klick darauf setzt nie eine Neume; Verschieben lässt sich rückgängig machen. Neues Schreibfeld (Doppelklick) mit Zeilenumbrüchen, Schriftgrösse, fett/kursiv/unterstrichen, Farbe und Ausrichtung, auch für einzelne Wörter – im Choral und in der Orgel.
+- Dialoge schliessen sich nicht mehr, wenn man beim Markieren von Text ausserhalb loslässt.
 
 ## Build 509 (26.12.2026)
 - Strophen: Die Kurzform des Kehrverses («℟. In cordis.») steht hinter dem Doppelstrich, im Choral und in der Orgelfassung; bestehende Stücke werden beim Öffnen angepasst.

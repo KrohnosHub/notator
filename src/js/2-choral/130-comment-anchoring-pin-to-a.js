@@ -177,7 +177,7 @@ function gregFindNearestNoteOrdinal(score, nativeX, nativeY) {
 // disagree with it.
 function gregEmbedCommentsIntoSvg(svgEl, entries, score, interactive) {
   if (!svgEl) return;
-  svgEl.querySelectorAll('.greg-comment-text').forEach(t => t.remove());
+  svgEl.querySelectorAll('.greg-comment-text, .greg-comment-hit').forEach(t => t.remove());
   const svgNS = 'http://www.w3.org/2000/svg';
   (entries || []).forEach(function(e) {
     if (e.type !== 'comment') return;
@@ -214,79 +214,69 @@ function gregEmbedCommentsIntoSvg(svgEl, entries, score, interactive) {
     y = Math.min(Math.max(y, cMinY + 4), cMinY + cH - 4);
     t.setAttribute('x', x.toFixed(2));
     t.setAttribute('y', y.toFixed(2));
-    t.setAttribute('font-family', "'Crimson Text', 'Palatino Linotype', Georgia, serif");
-    t.setAttribute('font-size', '14');
-    t.setAttribute('font-style', 'italic');
-    t.setAttribute('fill', '#8b4513');
     // «⚠ prüfen» aus «PDF lesen» (Build 435): rot und fett – blassbraun wurde es auf dem Handy übersehen (Meldung Matthias)
-    if (e.pgUnsure) { t.setAttribute('fill', '#c0281e'); t.setAttribute('font-weight', 'bold'); t.setAttribute('font-style', 'normal'); t.setAttribute('font-size', '15'); }
-    t.textContent = e.text;
+    ntNoteFill(t, e, e.pgUnsure ? NT_NOTE_PRUEF : NT_NOTE_GREG);
 
-    if (interactive) {
-      t.style.cursor = 'move';
-      t.style.userSelect = 'none';
-      t.addEventListener('click', function(ev) { ev.stopPropagation(); });
-
-      t.addEventListener('dblclick', function(ev) {
-        ev.stopPropagation();
-        const newText = window.prompt('Text bearbeiten:', e.text);
-        if (newText !== null) {
-          gregPush();
-          e.text = newText;
-          t.textContent = newText;
-          gregRefreshList();
-        }
-      });
-
-      // Drag directly in SVG-space: convert mouse events to the svg's own
-      // coordinate system via its screen transform matrix (the standard,
-      // robust way to do this — no CSS box-model math involved at all).
-      // On release, re-anchor to whichever note ends up nearest the drop
-      // point, storing only a small (dx, dy) fine-offset from that note.
-      t.addEventListener('mousedown', function(ev) {
-        if (ev.button !== 0) return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        const ctm = svgEl.getScreenCTM();
-        if (!ctm) return;
-        const inv = ctm.inverse();
-        const pt = svgEl.createSVGPoint();
-        function toSvgCoords(clientX, clientY) {
-          pt.x = clientX; pt.y = clientY;
-          const p = pt.matrixTransform(inv);
-          return {x: p.x, y: p.y};
-        }
-        const startPointer = toSvgCoords(ev.clientX, ev.clientY);
-        const startX = parseFloat(t.getAttribute('x'));
-        const startY = parseFloat(t.getAttribute('y'));
-        function onMove(e2) {
-          const cur = toSvgCoords(e2.clientX, e2.clientY);
-          t.setAttribute('x', (startX + (cur.x - startPointer.x)).toFixed(2));
-          t.setAttribute('y', (startY + (cur.y - startPointer.y)).toFixed(2));
-        }
-        function onUp() {
-          document.removeEventListener('mousemove', onMove);
-          document.removeEventListener('mouseup', onUp);
-          const finalX = parseFloat(t.getAttribute('x'));
-          const finalY = parseFloat(t.getAttribute('y'));
-          const nearest = gregFindNearestNoteOrdinal(score, finalX, finalY);
-          if (nearest != null) {
-            const anchorPos = gregResolveAnchorPosition(score, nearest);
-            e.anchorNoteIdx = nearest;
-            e.dx = anchorPos ? finalX - anchorPos.x : 0;
-            e.dy = anchorPos ? finalY - anchorPos.y : 0;
-            delete e.x; delete e.y; // drop legacy % fields once anchored
-          }
-        }
-        document.addEventListener('mousemove', onMove);
-        document.addEventListener('mouseup', onUp);
-      });
-    } else {
+    if (interactive) gregCommentGrip(svgEl, score, e, t);
+    else {
       t.style.pointerEvents = 'none';
     }
 
     svgEl.appendChild(t);
+    if (t._grip) { t._grip.place(); svgEl.appendChild(t._grip.el); }
   });
+}
+
+// Griff einer Notiz (Build 510, Meldung Matthias): unsichtbare Fläche mit Rand um den Text. Vorher zählte nur der Text selbst – knapp daneben (oder auf dem
+// Tablet immer) setzte der Klick eine Neume. Maus, Finger und Stift: ziehen verschiebt, Doppelklick/-tipp ändert den Text; nie eine Note.
+function gregCommentGrip(svgEl, score, e, t) {
+  t.style.pointerEvents = 'none';
+  const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'), grob = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches), PX = grob ? 14 : 9, PY = grob ? 12 : 7;
+  r.setAttribute('class', 'greg-comment-hit'); r.setAttribute('fill', '#2a6ac0'); r.setAttribute('fill-opacity', '0'); r.setAttribute('rx', '4');
+  const place = () => {
+    let bb = null; try { bb = t.getBBox(); } catch (x) {}
+    const tx = parseFloat(t.getAttribute('x')), ty = parseFloat(t.getAttribute('y'));
+    if (!bb || !bb.width) bb = { x: tx, y: ty - 12, width: 7 * String(e.text || '').length, height: 16 };
+    r.setAttribute('x', bb.x - PX); r.setAttribute('y', bb.y - PY); r.setAttribute('width', bb.width + 2 * PX); r.setAttribute('height', bb.height + 2 * PY);
+  };
+  const stop = ev => { if (ev.touches && ev.touches.length > 1) return; ev.stopPropagation(); if (ev.touches && ev.cancelable) ev.preventDefault(); }, hover = on => r.setAttribute('fill-opacity', on ? '0.12' : '0');
+  ['click', 'dblclick', 'mousedown', 'mousemove', 'touchstart', 'touchmove', 'touchend'].forEach(k => r.addEventListener(k, stop, { passive: false }));
+  r.addEventListener('pointerenter', () => { gregGhostRemove(svgEl); hover(true); });
+  let zug = null, tipp = 0;
+  r.addEventListener('pointerleave', () => { if (!zug) hover(false); });
+  const pos = ev => { const p = svgEl.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svgEl.getScreenCTM().inverse()); };
+  r.addEventListener('pointerdown', ev => {
+    if (ev.button || !ev.isPrimary || !svgEl.getScreenCTM()) return;
+    ev.preventDefault(); ev.stopPropagation(); gregGhostRemove(svgEl);
+    zug = { id: ev.pointerId, p: pos(ev), cx: ev.clientX, cy: ev.clientY, x: parseFloat(t.getAttribute('x')), y: parseFloat(t.getAttribute('y')), weg: false };
+    try { r.setPointerCapture(ev.pointerId); } catch (x) {}
+    hover(true);
+  });
+  r.addEventListener('pointermove', ev => {
+    if (!zug || ev.pointerId !== zug.id) return;
+    if (!zug.weg && Math.hypot(ev.clientX - zug.cx, ev.clientY - zug.cy) < 4) return;   // Zittern beim Tippen ist kein Ziehen
+    zug.weg = true; const q = pos(ev);
+    ntNoteMove(t, zug.x + q.x - zug.p.x, zug.y + q.y - zug.p.y); place();
+  });
+  r.addEventListener('pointercancel', () => { if (!zug) return; ntNoteMove(t, zug.x, zug.y); zug = null; place(); hover(false); });
+  r.addEventListener('pointerup', ev => {
+    if (!zug || ev.pointerId !== zug.id) return;
+    ev.stopPropagation(); const weg = zug.weg; zug = null;
+    if (!weg) {
+      const jetzt = Date.now(), doppelt = jetzt - tipp < 450; tipp = doppelt ? 0 : jetzt;
+      if (!doppelt) gregGst('Notiz: ziehen verschiebt sie, Doppelklick öffnet das Schreibfeld.');
+      else setTimeout(() => gregEditComment(e), 60);   // erst nach dem Klick, sonst trifft er den Dialog
+      return;
+    }
+    const x = parseFloat(t.getAttribute('x')), y = parseFloat(t.getAttribute('y')), n = gregFindNearestNoteOrdinal(score, x, y);
+    if (n == null) return;
+    const a = gregResolveAnchorPosition(score, n);
+    gregPush();   // Verschieben ist eine Änderung: rückgängig machbar und wird gesichert
+    e.anchorNoteIdx = n; e.dx = a ? x - a.x : 0; e.dy = a ? y - (e.pgUnsure ? a.lineTop - 32 : a.y) : 0;
+    delete e.x; delete e.y;
+    gregRefreshList();
+  });
+  t._grip = { el: r, place };
 }
 
 

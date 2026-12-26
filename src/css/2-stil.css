@@ -43,6 +43,15 @@
 #classic-panel.cl-menu-compact #cl-toolbar > .cl-g > :not(.cl-ess){display:none !important}
 #greg-quickbar{position:sticky;top:-20px;margin:-20px -20px 12px;z-index:20;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:6px 10px;background:#1a2414;border-bottom:1px solid #3a4a30;font:12px system-ui,sans-serif;color:#a8d878}
 #greg-panel.greg-view #greg-quickbar{display:none}
+.greg-comment-hit{cursor:move;pointer-events:all;touch-action:none}
+#greg-panel.greg-view .greg-comment-hit{pointer-events:none}
+#cl-score text.cl-text{touch-action:none}
+.nt-note-bar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:8px}
+.nt-note-bar .b{min-width:32px;min-height:32px;padding:3px 7px;font-size:14px;justify-content:center;text-align:center}
+.nt-note-bar .nt-note-col{min-width:26px;width:26px;min-height:26px;height:26px;padding:0;border-radius:50%}
+.nt-note-size{min-width:22px;text-align:center;font-size:14px;color:#2a2018}
+.nt-note-box{background:#fff;border:1px solid var(--parch3);border-radius:4px;padding:10px;min-height:110px;max-height:45vh;overflow:auto;line-height:1.2;white-space:pre-wrap;overflow-wrap:break-word;outline-offset:1px}
+.nt-note-tip{font-size:12px;color:var(--ink2);margin:6px 0 8px}
 #greg-quickbar .qb-mob{display:none}
 #greg-qb-signs{display:none;gap:3px;align-items:center;flex-wrap:wrap}
 #greg-quickbar.signs-open #greg-qb-signs{display:inline-flex}

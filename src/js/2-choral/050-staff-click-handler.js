@@ -204,7 +204,7 @@ function gregCancelPendingNeume() {
 // (e.g. the syllable box) or a Select dropdown.
 document.addEventListener('keydown', e => {
   if (!_gregPending) return;
-  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) return;
   if (e.key === 'Enter') {
     if (NEUME_OPEN_ENDED.includes(_gregPending.neume) && _gregPending.pitches.length >= _gregPending._need) {
       e.preventDefault();

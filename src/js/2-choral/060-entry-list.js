@@ -251,6 +251,7 @@ function gregRevealEditRow(i) {
   });
 }
 function gregEditEntry(i) {
+  if (gregEntries[i] && gregEntries[i].type === 'comment') { gregEditComment(gregEntries[i]); return; }
   gregEditEntryInner(i);
   gregRevealEditRow(i);
 }

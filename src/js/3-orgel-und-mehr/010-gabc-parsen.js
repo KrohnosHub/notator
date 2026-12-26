@@ -48,6 +48,26 @@ function clCleanText(t) {
     .trim();
 }
 
+// Strophenzeilen: gemeinsame Hilfen für Choral, Orgel und Assistent (170-strophen-…)
+const NT_VS_NUM = /^\s*(\d+)\.\s*/;
+const gregVsEl = x => String(x || '').replace(/\{?<e>([^<]*)<\/e>\}?/g, '_$1_').replace(/<\/?i>/g, '');
+const NT_VS_RESP = /^\s*(?:℟|R\/)\.?\s*/;
+const gregVsClean = x => gregVsEl(x).replace(/<[^>]*>/g, '').replace(/[{}]/g, '').replace(NT_VS_NUM, '').replace(NT_VS_RESP, '').replace(/\s+([.,;:!?])/g, '$1').replace(/-$|(?<!_\p{L}+)_$/u, '').trim();
+const gregVsNz = x => String(x || '').replace(/<[^>]*>/g, '').toLowerCase().normalize('NFD').replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/j/g, 'i').replace(/[^a-z]/g, '');
+// Strophennummern am Anfang jeder Notenzeile (Build 510, Wunsch Matthias): Kopffeld «notator-verse-numbers: off» schaltet sie ab
+function gregVsNrOn(g) { return !/(^|\n)\s*notator-verse-numbers:\s*off/i.test(String(g || '').split('%%')[0]); }
+// Nummer je Textzeile aus den Silben, die sie tragen («2. As-», «3. Per»); die 1. Strophe trägt oft keine. null = Strophen ohne Nummern
+function gregVsNrRows(rows) {
+  const m = rows.map(t => { const x = /^\s*(\d+)\.(?!\d)/.exec(String(t || '')); return x ? +x[1] : 0; }), k = m.findIndex((n, i) => i > 0 && n > 0);
+  return k < 0 ? null : rows.map((_, i) => m[i] || Math.max(0, m[k] - k + i) || '');
+}
+// Kurzform des Kehrverses unter dessen erster Silbe? base/verses ohne Zeichen: alle gleich, beginnen wie die Silbe und sind länger –
+// mit weiterem Wort («In» / «In cordis.») oder als ganzes Wort über einer Wortsilbe («Sal-» / «Salve.»)
+function gregVsShortRow(base, cont, nz, raw) {
+  return !!base && nz.length > 0 && nz.every(x => x === nz[0]) && nz[0].length > base.length && nz[0].startsWith(base) &&
+    raw.every(x => (/\p{L}[{}]*\s+\S/u.test(String(x).replace(/^\s*(?:℟|R\/)\.?\s*/, '')) || cont) && !/-\s*$/.test(x));
+}
+
 // ── 1. GABC parsen ──────────────────────────────────────────────
 // Ergebnis: { title, annotation, mode, events[] }
 // events: {k:'note', D, alt, dur, ten, liq, quil, sylStart, text, wordEnd, hyphen}
@@ -132,6 +152,8 @@ function clParseGabc(gabc, popts) {
         ev.text = txt;
         ev.hyphen = s.wordContinues;
         if (s.verses && textHere) ev.verses = s.verses.map(v => { const t = clCleanText(String(v).replace(/-\s*$/, '')); return { text: t, hyphen: /-\s*$/.test(v) }; });
+        // Kehrvers-Kurzform unter der ersten Silbe des Kehrverses (Build 510): eigene Zeilen, nicht an die Notenbreite gebunden
+        if (ev.verses) { const vv = ev.verses.filter(v => v.text.trim()); if (vv.length && gregVsShortRow(gregVsNz(gregVsClean(textHere)), !!s.wordContinues, vv.map(v => gregVsNz(gregVsClean(v.text))), vv.map(v => v.text + (v.hyphen ? '-' : '')))) { ev.vshort = ev.verses; delete ev.verses; } }
       }
     };
 

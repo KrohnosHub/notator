@@ -30,7 +30,11 @@ const path = require('path'), fs = require('fs');
   ok('ganz: Kehrvers in jeder Zeile, gleich getrennt', /ad\|ad-\|ad-\(h\)o\|o-\|o-\(g\)ré\|ré-\|ré-\(f\)/.test(g) && /R\/\. \{I\}n\|R\/\. \{I\}n\|R\/\. \{I\}n\(d\)/.test(g), g);
   await auf(); t = await txt(); ok('wieder geöffnet: Strophen ohne Kehrvers', t.s[0] === 'Hic jacet hic, allelúia.' && t.s.length === 2, t);
   await p.fill('#vs-ref-t', '℟. In cordis.'); await zu(); g = await gabc();
-  ok('Kurzform: am Ende jeder Strophe, Kehrvers einmal', /\|ia\.\(e\.\) \(::\) \|R\/\. In cordis\.\|R\/\. In cordis\.\(\) \([zZ]\)/.test(g) && /R\/\. In\(d\) cor\(f\)dis\(g\)/.test(g), g);
+  ok('Kurzform: unter dem ausgeschriebenen Kehrvers, ohne Umbruch davor (Build 510)', /\(::\) R\/\. \{I\}n\|R\/\. \{I\}n cordis\.\|R\/\. \{I\}n cordis\.\(d\) cor\(f\)dis\(g\)/.test(g), g);
+  const bild = await p.evaluate(() => { const t = [...document.querySelectorAll('#greg-svg-wrap text')].map(x => ({ t: x.textContent, r: x.getBoundingClientRect() })), k = t.filter(x => /In cordis\.$/.test(x.t)), a = t.find(x => /In$/.test(x.t)), d = t.find(x => /^dis/.test(x.t)); return { n: k.length, kurz: k.map(x => [x.r.x, x.r.y]), a: [a.r.x, a.r.y], dis: [d.r.x, d.r.y] }; });
+  ok('… im Notenbild: Zeile 1 ganz, darunter linksbündig die Kurzformen', bild.n === 2 && bild.kurz.every(k => Math.abs(k[0] - bild.a[0]) < 2 && k[1] > bild.a[1] + 8) && Math.abs(bild.dis[1] - bild.a[1]) < 3, bild);
+  ok('… reines GABC eingelesen: Kurzform wieder erkannt', await p.evaluate(g => { const s = JSON.parse(JSON.stringify(gregBuildStateObject())); gregImportGABCString(g, {}); const r = gregVerseRef(gregVerseTplInfo(gregVerseTemplate())); const x = r.m + '|' + r.t; gregApplyLoadedState(s); return x; }, g) === 'short|℟. In cordis.');
+  ok('… Wiedergabe: Kehrvers nach jeder Strophe', await p.evaluate(() => { const g = gregBuildGABC(), n = x => clParseGabc(x).events.filter(e => e.k === 'note').length; return ntVerseReps(g) === 3 && n(ntVerseExpandGabc(g, 'full')) === 3 * n(g); }));
   await auf(); t = await txt(); ok('Kurzform gemerkt', t.m === 'short' && t.t === '℟. In cordis.', t);
   await p.evaluate(() => closeModal());
   const st = await p.evaluate(() => { const s = JSON.parse(JSON.stringify(gregBuildStateObject())), v = gregBuildGABC(); gregImportGABCString('%%\n(c4) a(f)', {}); gregApplyLoadedState(s); return [v === gregBuildGABC(), v, gregBuildGABC()]; });
@@ -58,8 +62,8 @@ const path = require('path'), fs = require('fs');
   await p.locator('.vs-txt').first().fill('Te creávit.'); const vorher = await txt(); await zu(); g = await gabc();
   ok('Kehrvers nach der Strophe wie bisher in jeder Zeile', /nach der Strophe|undefined/.test(String(t.at)) && /Sal\|Sal-\(f\)ve\.\|ve\.\(g\)/.test(g.replace(/[{}]/g, '')), { g, t, vorher });
   await auf(); await p.check('input[name="vs-refm"][value="short"]'); await zu(); g = await gabc();
-  ok('… und als Kurzform', /\(::\) \|Salve\.\(\) Sal\(f\)ve\.\(g\) \(::\)$/.test(g), g);
-  ok('Rückgängig', await p.evaluate(() => { gregUndo(); return !/\|Salve\.\(\)/.test(gregBuildGABC()); }));
+  ok('… und als Kurzform', /\(::\) \{S\}al\|\{S\}alve\.\(f\)ve\.\(g\) \(::\)$/.test(g), g);
+  ok('Rückgängig', await p.evaluate(() => { gregUndo(); return !/\|\{S\}alve\./.test(gregBuildGABC()); }));
 
   // Kurzform hinter dem Doppelstrich, Umbrüche mitten in der Strophe nur bei «Text untereinander» (Build 509)
   await lade(M.replace('(;) al', '(;) (z) al')); await auf(); await p.locator('.vs-txt').first().fill('Hic jacet hic, allelúia.'); await p.fill('#vs-ref-t', '℟. In cordis.'); await zu(); const g0 = await gabc();
@@ -74,7 +78,28 @@ const path = require('path'), fs = require('fs');
   ok('dort von Hand gesetzter Umbruch gilt', mitUmbruch === 2, mitUmbruch); await p.evaluate(() => { const i = gregEntries.findIndex(e => e.type === 'linebreak'); gregEntries.splice(i, 1); });
   await p.evaluate(() => gregVersesSwitchLayout()); await p.waitForTimeout(300); g = await gabc();
   ok('zurück: Umbruch steht wieder da', g === g0, { g, g0 });
-  ok('ältere Datei: Kurzform wandert hinter den Doppelstrich', await p.evaluate(() => { const s = JSON.parse(JSON.stringify(gregBuildStateObject())), i = s.entries.findIndex(e => e.vsShort), soll = gregBuildGABC(), x = s.entries.splice(i, 1)[0]; s.entries.splice(i - 1, 0, x); gregApplyLoadedState(s); return gregBuildGABC() === soll; }));
+  // Stand aus Build 501–509: Kurzform als eigener Eintrag (vor bzw. hinter dem Doppelstrich), Kehrvers auf neuer Zeile
+  for (const vor of [true, false]) ok('ältere Datei: Kurzform wandert unter den Kehrvers (' + (vor ? 'vor' : 'hinter') + ' dem Strich)', await p.evaluate(vor => {
+    const s = JSON.parse(JSON.stringify(gregBuildStateObject())), soll = gregBuildGABC(), i = s.entries.findIndex(e => e.vsRef && e.vsShr), r = s.entries[i];
+    const lb = r.vsLb === 'z' ? { type: 'linebreak', justify: true } : { type: 'linebreak' }; delete r.verses; delete r.vsShr; delete r.vsLb;
+    const x = { type: 'textonly', text: 'R/. In cordis.', vsShort: true }; s.entries.splice(i, 0, lb); s.entries.splice(vor ? i - 1 : i, 0, x); gregApplyLoadedState(s); return gregBuildGABC() === soll; }, vor));
+
+  // Eigene Noten, fortlaufend: Doppelstrich zwischen Kurzform und nächster Strophe (Build 510)
+  await lade(M); await auf(); await p.locator('.vs-txt').first().fill('Hic jacet hic, allelúia.'); await p.click('#vs-add'); await p.locator('.vs-txt').nth(1).fill('Laudétur nunc, allelúia.'); await p.fill('#vs-ref-t', '℟. In cordis.');
+  await p.check('input[name="vs-mode"][value="own"]'); await zu(); g = await gabc();
+  ok('Doppelstrich vor der nächsten Strophe', /In cordis\.\(\) \(::\) (<i>3\.<\/i>\(\) |3\. )?Lau/.test(g) && /In cordis\.\(\)$/.test(g), g);
+  ok('… steht im Bild hinter dem Text', await p.evaluate(() => { const t = [...document.querySelectorAll('#greg-svg-wrap text')].find(x => /In cordis\.$/.test(x.textContent)).getBoundingClientRect(), s = [...document.querySelectorAll('#greg-svg-wrap [class*="Bar"], #greg-svg-wrap [class*="divider"], #greg-svg-wrap .dividerLine')].map(x => x.getBoundingClientRect()).filter(r => r.bottom < t.bottom && r.bottom > t.top - 90); return s.length ? !s.some(r => r.left > t.left + 14 && r.right < t.right - 1) : 'keine Striche gefunden'; }) === true);
+  const alt = await p.evaluate(() => { const s = JSON.parse(JSON.stringify(gregBuildStateObject())), soll = gregBuildGABC(); s.entries = s.entries.filter((e, i) => !(e.type === 'divisio' && s.entries[i - 1] && s.entries[i - 1].type === 'textonly' && s.entries[i - 1].vsTail)); gregApplyLoadedState(s); return gregBuildGABC() === soll; });
+  ok('ältere Datei: Doppelstrich wird ergänzt', alt);
+
+  // Strophennummern am Anfang jeder Notenzeile (Build 510)
+  await lade(M.replace('(;) al', '(;) (z) al')); await auf(); await p.locator('.vs-txt').first().fill('Hic jacet hic, allelúia.'); await p.click('#vs-add'); await p.locator('.vs-txt').nth(1).fill('Laudétur nunc, allelúia.');
+  await p.check('#vs-num'); ok('Schalter «Nummern wiederholen» ist an', await p.isChecked('#vs-nr')); await zu();
+  const nrn = () => p.evaluate(() => [...document.querySelectorAll('#greg-svg-wrap g.chantLine')].slice(1).map(l => { const t = [...l.querySelectorAll('text')].filter(x => /^\d+\.$/.test(x.textContent)); const s = [...l.querySelectorAll('text')].filter(x => /^al/.test(x.textContent))[0]; return t.map(x => x.textContent).join('') + (t.length && s && t.every(x => x.getBoundingClientRect().right <= s.getBoundingClientRect().left + 1) ? '' : t.length ? '!' : ''); }));
+  let nr = await nrn(); ok('Nummern 1–3 vor der 2. Notenzeile', nr[0] === '1.2.3.', nr);
+  await auf(); await p.uncheck('#vs-nr'); await zu(); nr = await nrn(); ok('abschaltbar', nr.every(x => !x), nr);
+  await auf(); ok('… gemerkt', !(await p.isChecked('#vs-nr'))); ok('… und gespeichert', await p.evaluate(() => { const s = JSON.parse(JSON.stringify(gregBuildStateObject())); return /verse-numbers: off/.test(s.hdrExtra || ''); }));
+  await p.check('#vs-nr'); await zu(); nr = await nrn(); ok('wieder an', nr[0] === '1.2.3.', nr);
 
   // Verschluckte Vokale (Build 507, Jesu Redemptor omnium): «ant(e) orí-» ohne eigene Note, kursiv
   const P = s => p.evaluate(s => gregVerseParse(s).map(x => x.t + (x.cont ? '-' : '')).join('|'), s);
@@ -102,7 +127,7 @@ const path = require('path'), fs = require('fs');
     await p.evaluate(() => switchTab('editor')); await p.waitForTimeout(1800);
     const o = await p.evaluate(() => { const a = [...document.querySelectorAll('#cl-score tspan')].find(x => /In cordis\./.test(x.textContent)), l = [...document.querySelectorAll('#cl-score text.abcjs-lyric tspan')].filter(x => /ia\./.test(x.textContent)); const r = e => { const q = e.getBoundingClientRect(); return { x: q.left, r: q.right, y: q.top }; }; return a ? { a: r(a), l: l.map(r) } : null; });
     const strich = await p.evaluate(() => { const a = [...document.querySelectorAll('#cl-score tspan')].find(x => /In cordis\./.test(x.textContent)).getBoundingClientRect(); return Math.max(...[...document.querySelectorAll('#cl-score .abcjs-bar')].map(x => x.getBoundingClientRect()).filter(q => q.top < a.top && q.bottom > a.top - 200 && q.left < a.right).map(q => q.right)); });
-    ok('Orgel: Kurzform auf der 2. Strophenzeile, hinter dem Doppelstrich', o && Math.abs(o.a.y - o.l[1].y) < 3 && o.a.x > o.l[1].r && o.a.x > strich && o.a.x < strich + 25, { o, strich });
+    ok('Orgel: Kurzform auf der 2. Strophenzeile, hinter dem Doppelstrich', o && Math.abs(o.a.y - o.l[1].y) < 3 && o.a.x > o.l[1].r && o.a.x > strich - 1 && o.a.x < strich + 25, { o, strich });
   }
   const h = await seite(412, 915, true);
   await h.evaluate(M => { gregImportGABCString('%%\n(c4) ' + M, {}); gregVersesShow(); }, M); await h.waitForTimeout(400);

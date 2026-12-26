@@ -23,21 +23,10 @@ function clDrawTexts() {
     el.setAttribute('class', 'cl-text');
     el.setAttribute('data-id', tx.id);
     el.setAttribute('x', tx.x); el.setAttribute('y', tx.y);
-    el.setAttribute('font-family', '"Palatino Linotype", Palatino, serif');
-    el.setAttribute('font-size', tx.size || 14);
-    el.setAttribute('font-style', 'italic');
-    el.setAttribute('font-weight', 'normal');
-    el.setAttribute('fill', '#7a3b1e');
     el.setAttribute('stroke', 'none'); // abcjs-SVG-Wurzel hat stroke=currentColor
     el.style.cursor = 'move';
     el.style.userSelect = 'none';
-    String(tx.text).split('\n').forEach((line, i) => {
-      const sp = document.createElementNS(CL_SVGNS, 'tspan');
-      sp.setAttribute('x', tx.x);
-      if (i > 0) sp.setAttribute('dy', '1.2em');
-      sp.textContent = line;
-      el.appendChild(sp);
-    });
+    ntNoteFill(el, tx, NT_NOTE_ORG);
     el.addEventListener('pointerdown', ev => clTextDragStart(ev, tx, el, svg));
     el.addEventListener('dblclick', ev => { ev.preventDefault(); clEditText(tx.id); });
     el.appendChild(document.createElementNS(CL_SVGNS, 'title')).textContent = 'Ziehen zum Verschieben · Doppelklick zum Bearbeiten/Löschen';
@@ -58,8 +47,7 @@ function clTextDragStart(ev, tx, el, svg) {
     const p = clSvgPoint(svg, e.clientX, e.clientY);
     tx.x = Math.round(Math.max(2, Math.min(w - tw - 2, ox + p.x - p0.x)));
     tx.y = Math.round(Math.max(vy + 10, Math.min(vy + h - 4, oy + p.y - p0.y)));
-    el.setAttribute('x', tx.x); el.setAttribute('y', tx.y);
-    el.querySelectorAll('tspan').forEach(sp => sp.setAttribute('x', tx.x));
+    ntNoteMove(el, tx.x, tx.y);
   };
   const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
   el.addEventListener('pointermove', move);
@@ -67,9 +55,8 @@ function clTextDragStart(ev, tx, el, svg) {
   el.addEventListener('pointercancel', up);
 }
 
-function clAddText() {
-  const text = window.prompt('Notiz eingeben (\\n für Zeilenumbruch):', '');
-  if (!text || !text.trim()) return;
+function clAddText() { ntNoteEditor(null, NT_NOTE_ORG, v => { if (v) clPlaceText(v); }); }
+function clPlaceText(v) {
   // Mitte des sichtbaren Bereichs im passenden Stück-SVG
   const wrap = document.getElementById('cl-score-wrap');
   const r = wrap.getBoundingClientRect();
@@ -81,17 +68,16 @@ function clAddText() {
   });
   if (!svg) return;
   const p = clSvgPoint(svg, cx, cy);
-  clState.texts.push({ id: 'ct' + Date.now(), t, x: Math.round(p.x), y: Math.round(p.y), text: text.replace(/\\n/g, '\n'), size: 14 });
+  clState.texts.push(ntNoteSet({ id: 'ct' + Date.now(), t, x: Math.round(p.x), y: Math.round(p.y) }, v));
   clDrawTexts();
 }
 
 function clEditText(id) {
   const tx = clState.texts.find(x => x.id === id);
   if (!tx) return;
-  const v = window.prompt('Notiz bearbeiten (leer lassen = löschen, \\n = Zeilenumbruch):', tx.text.replace(/\n/g, '\\n'));
-  if (v === null) return;
-  if (!v.trim()) clState.texts = clState.texts.filter(x => x.id !== id);
-  else tx.text = v.replace(/\\n/g, '\n');
-  clDrawTexts();
+  ntNoteEditor(tx, NT_NOTE_ORG, v => {
+    if (v) ntNoteSet(tx, v); else clState.texts = clState.texts.filter(x => x.id !== id);
+    clDrawTexts();
+  });
 }
 
