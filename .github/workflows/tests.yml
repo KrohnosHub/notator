@@ -52,6 +52,8 @@ jobs:
         run: node tests/tablet-start.test.js
       - name: Start und Links bei stockend geladener Seite
         run: node tests/langsam-laden.test.js
+      - name: Sicherung je Tab (offen, schlafend, geschlossen, Update)
+        run: node tests/sicherung-tabs.test.js
       - name: Episema auf mehreren Noten, Climacus nach dem Bearbeiten
         run: node tests/episema.test.js
       - name: Beschriftungen gehen beim Zeilenumbruch mit

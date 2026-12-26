@@ -148,7 +148,8 @@ function klBlattStart() {
 }
 
 // ── Start: nach dem Neuladen dort weiter, wo man war (Sicherungen geschlossener Tabs bietet ntRecLeiste an) ──
-function klRecPut(r) { klLoadScore(r.state.klassisch, { meta: r.state.meta }); kl.base = r.base || null; if (r.libId != null) { kl.libId = r.libId; gregLibGet(r.libId).then(x => { if (kl.libId !== r.libId) return; if (x) kl.file = x.title; else kl.libId = null; klTitle(); }).catch(() => {}); } }
+function klRecPut(r) { const sauber = !!r.base && klSig(r.state.klassisch) === r.base; klLoadScore(r.state.klassisch, { meta: r.state.meta }); kl.base = sauber ? klSig(kl.sc) : r.base || null;   // gespeichert bleibt gespeichert, auch wenn eine neue Fassung Felder ergänzt (Build 515)
+  if (r.libId != null) { kl.libId = r.libId; gregLibGet(r.libId).then(x => { if (kl.libId !== r.libId) return; if (x) kl.file = x.title; else kl.libId = null; klTitle(); }).catch(() => {}); } }
 function klStart() {
   let nav = null; try { nav = performance.getEntriesByType('navigation')[0]; } catch (e) {}
   const read = (s, k) => { try { const r = JSON.parse(s.getItem(k) || 'null'); return r && klIsState(r.state) && klHasNotes(klNorm(r.state.klassisch)) ? r : null; } catch (e) { return null; } };

@@ -1,4 +1,4 @@
-# Notator – Stand Build 514 (26.12.2026)
+# Notator – Stand Build 515 (26.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,11 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 515 (26.12.2026)
+- **Leiste «Nicht gespeicherte Stände» (Meldung Matthias):** nennt je Stück, was anders ist als gespeichert (Seitenbreite, Akkorde/Tonart, Tempo, Noten oder Text …). Ist alles gespeichert, erscheint das Stück nicht.
+- Vom Browser schlafen gelegte Tabs werden nicht mehr als geschlossen gemeldet, sondern als «vielleicht noch offen»; nach «Später» ist dafür 12 Stunden Ruhe.
+- Nach einem Update gilt ein gespeichertes Stück beim Neuladen weiter als gespeichert (vorher in «Klassisch» fälschlich als geändert).
 
 ## Build 514 (26.12.2026)
 - **Credo I, Tonart (Meldung Matthias):** Stücke mit Finalis E bekommen wegen einzelner b in der Melodie keine b-Vorzeichnung mehr: auf Fis 2♯ («phrygisch») statt 1♯ («lokrisch»), das b steht als Auflösungszeichen – wie in der NOH.
