@@ -300,7 +300,9 @@ function gregEditEntryInner(i) {
     });
     const sylI = inp('input',170, e.syllable,'Silbe');
     sylI.className = 'greg-pop-syl'; gregNoAutoCaps(sylI);
-    const pitI = inp('input',80,(e.pitches||[]).join(''),'Töne','GABC a-m; Grossbuchstabe = Punctum inclinatum (Raute), z.B. efED');
+    // Rauten als Grossbuchstaben zeigen, auch bei eingelesenen Stücken (Form steht dort nur in e.notes; Build 499)
+    const pit0 = (e.pitches||[]).map((c,k) => e.notes && e.notes[k] ? (e.notes[k].shape === 2 ? c.toUpperCase() : c) : gregDefaultNoteCase(e.neume, k, c)).join('');
+    const pitI = inp('input',80,pit0,'Töne','GABC a-m; Grossbuchstabe = Punctum inclinatum (Raute), z.B. efED');
     pitI.classList.add('greg-pop-pitches');   // für «Töne per Klick» (Build 448)
     // Accidental
     const accSel = document.createElement('select');
@@ -353,39 +355,36 @@ function gregEditEntryInner(i) {
     // authoritative, already-consolidated source.
     let initMora = [];
     if (e.moraExtra !== undefined) {
-      const noteCount = (e.pitches||[]).length || 1;
+      const noteCount = gregNeumeNoteCount(e.neume, (e.pitches||[]).length);
       if (e.mora) initMora.push(noteCount);
       e.moraExtra.forEach(p => initMora.push(p));
     } else if (e.notes && e.notes.length) {
       e.notes.forEach((n,i) => { if (n.mora) initMora.push(i + 1); });
     }
-    const moraW = document.createElement('span');
-    moraW.style.cssText = 'font-size:9px;color:#a8d878;display:inline-flex;align-items:center;gap:2px';
-    moraW.title = 'Mora (.) auf einer oder mehreren Noten dieses Neumes -- pro Note einzeln wählbar (z.B. beide Noten eines Podatus/einer Clivis)';
-    moraW.appendChild(document.createTextNode('Mora (.):'));
-    const moraCbs = [1,2,3,4].map(p => {
-      const lbl = document.createElement('label');
-      lbl.style.cssText = 'display:inline-flex;align-items:center;gap:1px';
-      const cb = document.createElement('input'); cb.type='checkbox'; cb.checked = initMora.includes(p);
-      lbl.appendChild(cb); lbl.appendChild(document.createTextNode('N'+p));
-      moraW.appendChild(lbl);
-      return cb;
-    });
-    // Enabled range tracks the ACTUAL note count currently shown in the
-    // "Töne" field (not just the neume type's nominal count) so it stays
-    // correct even if the user edits pitches directly before saving.
-    function updateMoraVis(){
-      const noteCount = pitI.value.split('').filter(c=>c.toLowerCase()>='a'&&c.toLowerCase()<='m').length || (NEUME_PITCHES[neuSel.value]||1);
-      moraCbs.forEach((cb,idx) => {
-        const enabled = (idx + 1) <= noteCount;
-        cb.disabled = !enabled;
-        cb.closest('label').style.opacity = enabled ? '1' : '0.35';
-        if (!enabled) cb.checked = false;
-      });
-    }
-    neuSel.addEventListener('change', updateMoraVis);
-    pitI.addEventListener('input', updateMoraVis);
-    updateMoraVis();
+    // Häkchen N1…Nn (mindestens 4, bei längeren Neumen mehr) – gemeinsam für Mora und Episema (Build 499)
+    const noteChecks = (label, init, title, cls) => {
+      const w = document.createElement('span'); w.className = cls;
+      w.style.cssText = 'font-size:9px;color:#a8d878;display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap';
+      w.title = title; w.appendChild(document.createTextNode(label));
+      const cbs = [];
+      const count = () => gregNeumeNoteCount(neuSel.value, pitI.value.split('').filter(c=>/[a-m]/i.test(c)).length || (NEUME_PITCHES[neuSel.value]||1));
+      const upd = () => {
+        const n = count();
+        while (cbs.length < Math.max(4, n)) {
+          const p = cbs.length + 1, lbl = document.createElement('label');
+          lbl.style.cssText = 'display:inline-flex;align-items:center;gap:1px';
+          const cb = document.createElement('input'); cb.type='checkbox'; cb.checked = init.includes(p);
+          lbl.appendChild(cb); lbl.appendChild(document.createTextNode('N'+p)); w.appendChild(lbl); cbs.push(cb);
+        }
+        cbs.forEach((cb,k) => { const on = k < n; cb.disabled = !on; cb.parentNode.style.opacity = on ? '1' : '0.35'; cb.parentNode.style.display = k < Math.max(4, n) ? 'inline-flex' : 'none'; if (!on) cb.checked = false; });
+      };
+      neuSel.addEventListener('change', upd); pitI.addEventListener('input', upd); upd();
+      return { w, get: () => cbs.map((cb,k) => cb.checked ? k + 1 : 0).filter(Boolean) };
+    };
+    // Neumentyp gewechselt: Gross-/Kleinschreibung (Raute oder nicht) im Feld «Töne» an den neuen Typ anpassen
+    neuSel.addEventListener('change', () => { let k = 0; pitI.value = pitI.value.split('').map(c => /[a-m]/i.test(c) ? gregDefaultNoteCase(neuSel.value, k++, c.toLowerCase()) : c).join(''); });
+    const mora = noteChecks('Mora (.):', initMora, 'Mora (.) auf einer oder mehreren Noten dieses Neumes -- pro Note einzeln wählbar (z.B. beide Noten eines Podatus/einer Clivis)', 'greg-pop-mora');
+    const moraW = mora.w;
     const {wrap:iktW,cb:iktI}=chk("Iktus (')",e.iktus,"Iktus (')");
     // Iktus position selector -- pre-filled from e.iktusPos if already
     // set, else from e.notes[0].ictusPos (precise import data). Without
@@ -449,33 +448,9 @@ function gregEditEntryInner(i) {
     weW.title = 'Wortende: nach dieser Silbe folgt ein neues Wort (nur in "Keine Bindest." Modus relevant)';
     const weI = document.createElement('input'); weI.type='checkbox'; weI.checked=!!e.wordEnd;
     weW.appendChild(weI); weW.appendChild(document.createTextNode('Wortende'));
-    const {wrap:epW,cb:epI}=chk('Episema (_)',e.episema,'Episema');
-    // Episema position selector for multi-note neumes
-    const epPosW = document.createElement('span');
-    epPosW.style.cssText = 'font-size:9px;color:#6b8a60;display:inline-flex;align-items:center;gap:2px';
-    const epPosSel = document.createElement('select');
-    epPosSel.title = 'Episema-Position: auf welcher Note';
-    epPosSel.style.cssText = 'font-size:9px;background:#0a1406;color:#a8d878;border:1px solid #3a4a30;outline:none;padding:1px';
-    // Build 451 (Meldung Matthias: Episem auf der 1. Note von «De» nicht setzbar): Position auch bei 2-Ton-Neumen (Podatus, Clivis …),
-    // Auswahl N1…Nn nach Tonzahl; Vorgabe = bisherige Lage im Export (Podatus/Clivis/Torculus/Scandicus: letzte Note, Porrectus: erste)
-    const EP_DEFAULT = {podatus:2, clivis:2, pes_quassus:2, torculus:3, scandicus:3, porrectus:1};
-    const multiNoteNeumeTypes=['podatus','clivis','pes_quassus','torculus','porrectus','scandicus','torculus_resupinus','porrectus_flexus','scandicus_flexus'];
-    function fillEpPos(){
-      const n = Math.max(2, Math.min(4, pitI.value.split('').filter(c=>/[a-m]/i.test(c)).length || (NEUME_PITCHES[neuSel.value]||1)));
-      const cur = parseInt(epPosSel.value) || e.episemaPos || EP_DEFAULT[neuSel.value] || 1;
-      epPosSel.innerHTML = '';
-      for (let k = 1; k <= n; k++) { const o=document.createElement('option'); o.value=String(k); o.textContent='N'+k; if (k === Math.min(cur, n)) o.selected=true; epPosSel.appendChild(o); }
-    }
-    function updateEpPosVis(){
-      const isMulti=multiNoteNeumeTypes.includes(neuSel.value);
-      epPosW.style.display=isMulti?'inline-flex':'none';
-      fillEpPos();
-    }
-    neuSel.addEventListener('change',updateEpPosVis);
-    pitI.addEventListener('input', fillEpPos);
-    epPosW.appendChild(document.createTextNode('auf'));
-    epPosW.appendChild(epPosSel);
-    updateEpPosVis();
+    // Episema auf beliebig vielen Noten (Build 499, Wunsch Matthias: Torculus mit Episem über allen drei Noten)
+    const epis = noteChecks('Episema (_):', gregEpisemaNotes(e), 'Episema (_) auf einer oder mehreren Noten dieses Neumes; benachbarte Noten ergeben einen durchgehenden Strich', 'greg-pop-epis');
+    const epW = epis.w;
     const save=document.createElement('button');
     save.textContent='✓'; save.style.cssText='font-size:9px;padding:0 4px;background:#1e4a1e;color:#6bc06b;border:1px solid #3a6a3a;cursor:pointer;border-radius:2px';
     save.onclick=()=>{
@@ -506,11 +481,12 @@ function gregEditEntryInner(i) {
       // unified N1..N4 checkbox set -- "last" is whichever position equals
       // the just-updated e.pitches.length, so buildSingleNeumeGABC's
       // existing dot/r(i) logic (unchanged) keeps working exactly as before.
-      { const moraOn = [1,2,3,4].filter((p,idx)=>moraCbs[idx].checked);
-        e.mora = moraOn.includes(e.pitches.length);
-        e.moraExtra = moraOn.filter(p => p < e.pitches.length); }
-      e.iktus=iktI.checked; e.iktusPos=iktPosSel.value; e.episema=epI.checked;
-      e.episemaPos=parseInt(epPosSel.value)||EP_DEFAULT[e.neume]||1;
+      { const moraOn = mora.get();
+        const nn = gregNeumeNoteCount(e.neume, e.pitches.length);
+        e.mora = moraOn.includes(nn);
+        e.moraExtra = moraOn.filter(p => p < nn); }
+      e.iktus=iktI.checked; e.iktusPos=iktPosSel.value;
+      e.episemaNotes=epis.get(); e.episema=e.episemaNotes.length>0; delete e.episemaPos;
       e.liquescent=liqI.checked; e.oriscus=orisI.checked;
       e.strophicus=strI.checked; e.pressus=presI.checked;
       e.quilisma=quilI.checked; e.quilismaPos=parseInt(quilPosSel.value)||1;
@@ -552,7 +528,7 @@ function gregEditEntryInner(i) {
     if (typeof gregNeumeSelectWithIcons === 'function') gregNeumeSelectWithIcons(neuSel);   // Auswahl mit Bild (Build 449)
     // Build 473 (Meldung Matthias): kompakter, damit Mora/Iktus/Episem/Vorzeichen/Modifier im Handy-Fenster ohne Scrollen sichtbar sind
     grp('', [moraW, iktW, iktPosSel]);
-    grp('', [epW, epPosW, lbl('Vorzeichen'), accSel, accPosSel]);
+    grp('', [epW, lbl('Vorzeichen'), accSel, accPosSel]);
     grp('', [liqW, orisW, strW, presW, quilW, quilPosW]);
     // Nur Silbe/Wortende geändert -> nur diese übernehmen (genaue Notendaten
     // aus dem Import bleiben erhalten); ohne Änderung nur schliessen.

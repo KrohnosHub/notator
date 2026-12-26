@@ -1,4 +1,4 @@
-# Notator – Stand Build 498 (26.12.2026)
+# Notator – Stand Build 499 (26.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,11 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 499 (26.12.2026)
+- Episema auf beliebig vielen Noten einer Neume (N1, N2 … wie bei Mora), im Notenfenster und in der Werkzeugleiste.
+- Climacus bleibt nach dem Bearbeiten ein Climacus (Virga mit Rauten) statt Virga + Clivis; ebenso Pes subpunctis und Puncta inclinata aus eingelesenen Stücken. Iktus wirkt jetzt bei allen Neumen (fiel u. a. bei Climacus und Scandicus weg).
+- Zeilen- und Seitenumbruch: Beschriftungen vor einer Silbe (ij., iij., Ps., Ant., ℣. …) gehen in der Orgelfassung mit auf die neue Zeile; im Choral setzt «Zeilenumbruch davor» den Umbruch vor die Beschriftung.
 
 ## Build 498 (26.12.2026)
 - Start bei langsamem Laden behoben: Kam die Seite stockend an (Tablet, Link aus dem Terminplan), blieb der leere Editor in der Bearbeitungsansicht stehen und der Link wurde ignoriert (keine Drive-/GregoBase-Suche, geteilte Links ebenso). Die Startroutine wartet jetzt, bis alles geladen ist.

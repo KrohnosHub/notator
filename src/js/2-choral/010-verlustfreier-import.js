@@ -133,6 +133,25 @@ function gregAccPosOf(e) {
   if (e.accidentalPitch) { const k = ps.indexOf(String(e.accidentalPitch).toLowerCase()); return k >= 0 ? k + 1 : 0; }
   return ps.length > 1 && e.neume !== 'clivis' ? 2 : 1;
 }
+// Zahl der gezeichneten Noten: gleichtönige Neumen haben nur einen gesetzten Ton, aber 2 bzw. 3 Noten
+const NEUME_REPEAT = {distropha: 2, bivirga: 2, trivirga: 3};
+function gregNeumeNoteCount(neume, nPitches) { return Math.max(nPitches || 0, NEUME_REPEAT[neume] || 0, 1); }
+// Noten (1-basiert) mit Episem (Build 499: beliebig viele, `episemaNotes`). Ältere Einträge kennen nur `episema` + `episemaPos`:
+// dort gilt die Lage, die der Export bisher gezeichnet hat (Climacus/Salicus immer letzte Note, `episemaPos` war dort ohne Wirkung).
+function gregEpisemaNotes(e) {
+  if (Array.isArray(e.episemaNotes)) return [...new Set(e.episemaNotes.map(Number).filter(n => Number.isInteger(n) && n > 0))].sort((a, b) => a - b);
+  if (e.notes && e.notes.length) return e.notes.map((n, i) => n.episema ? i + 1 : 0).filter(Boolean);
+  if (!e.episema) return [];
+  const pos = parseInt(e.episemaPos) || 0;
+  switch (e.neume) {
+    case 'punctum': case 'virga': return [1];
+    case 'podatus': case 'clivis': case 'pes_quassus': return [pos || 2];
+    case 'torculus': case 'scandicus': return [pos || 3];
+    case 'porrectus': return [pos || 1];
+    case 'climacus': case 'salicus': return [Math.max(3, (e.rawPitches || e.pitches || []).length)];
+  }
+  return [];
+}
 function buildSingleNeumeGABC(e) {
   // ── New path: use precise per-note data if available ──────────
   if (e.notes && e.notes.length) {
@@ -180,7 +199,6 @@ function buildSingleNeumeGABC(e) {
   // per-neume default) -- added 2026-08-10, see convertNote's
   // n.ictusPos capture and gregEditEntry's "oben/unten" dropdown.
   const ik = e.iktus ? ("'" + (e.iktusPos === 'above' ? '1' : e.iktusPos === 'below' ? '0' : '')) : '';
-  const ep = e.episema?'_':'';
   const liq = e.liquescent, oris = e.oriscus, stroph = e.strophicus, pres = e.pressus;
 
   function lastMod(note) {
@@ -210,11 +228,9 @@ function buildSingleNeumeGABC(e) {
   // need: e.g. a 2-note Podatus/Clivis where BOTH notes carry a mora, not
   // just the last one.
   const moraExtra = e.moraExtra || [];
-  const moraExtraHere = (i) => moraExtra.includes(i + 1) && (i + 1) !== rp.length;
   const r = (i) => {
     let p = rp[i] || rp[0] || 'a';
     if (quilismaHere(i)) p += 'w';
-    if (moraExtraHere(i)) p += '.';
     return p;
   };
   // Case-forcing variant of r(i): re-applies gregDefaultNoteCase's shape
@@ -234,20 +250,21 @@ function buildSingleNeumeGABC(e) {
   const rc = (i) => {
     let p = gregDefaultNoteCase(e.neume, i, rp[i] || rp[0] || 'a');
     if (quilismaHere(i)) p += 'w';
-    if (moraExtraHere(i)) p += '.';
     return p;
   };
 
   // Accidentals are NOT emitted inline here — emitParenGroup() always
   // prepends a standalone accidental group ("(ix)(hi)" GABC convention)
   // before calling this function, for every neume type alike.
-  const _neumeStr = (() => { switch(e.neume) {
-    case 'punctum':    return lastMod(r(0)) + ep + ik + dot;
-    case 'virga':      return r(0) + 'v' + ep + ik + dot;
-    case 'quilisma':   return r(0) + 'w' + dot;
-    // Episem-Position (Build 451): ohne Angabe wie bisher auf der 2. Note, mit episemaPos 1 auf der ersten («f_g»)
+  // Build 499: Jeder Fall liefert nur die Noten mit ihrer Form; Episem, Iktus und Mora kommen danach einheitlich dazu
+  // (vorher je Neumentyp einzeln – Climacus und Scandicus verloren so den Iktus, die meisten 4-Ton-Neumen auch das Episem).
+  const each = f => rp.map((_, i) => f(i));
+  const ns = (() => { switch(e.neume) {
+    case 'punctum':    return [lastMod(r(0))];
+    case 'virga':      return [r(0) + 'v'];
+    case 'quilisma':   return [r(0) + 'w'];
     case 'podatus':
-    case 'clivis':     { const epos = e.episemaPos || 2; return r(0) + (epos === 1 ? ep : '') + lastMod(r(1)) + (epos === 2 ? ep : '') + ik + dot; }
+    case 'clivis':     return [r(0), lastMod(r(1))];
     // Salicus is intrinsically a 3-note figure (per exsurge's own Salicus
     // class, which directly indexes notes[0..2] — and per real chant
     // notation): punctum, then an ASCENDING note marked oriscus ('o'
@@ -258,62 +275,41 @@ function buildSingleNeumeGABC(e) {
     // draws as a virga regardless of any suffix on it. A 2-note "salicus"
     // is not a distinct neume at all — 2 ascending notes are always parsed
     // back as a plain Podatus (found+fixed 2026-07-22, see notator_workflow_rules).
-    case 'salicus':    return r(0) + r(1) + 'o' + r(2) + ep + ik + dot;
-    case 'torculus':   {
-      const epos = e.episemaPos || 3;
-      return r(0) + (epos===1?ep:'') + r(1) + (epos===2?ep:'') + lastMod(r(2)) + (epos===3?ep:'') + ik + dot;
-    }
-    case 'porrectus':  {
-      const epos = e.episemaPos || 1;
-      return r(0) + (epos===1?ep:'') + r(1) + lastMod(r(2)) + (epos===3?ep:'') + ik + dot;
-    }
-    case 'scandicus':  {
-      const epos = e.episemaPos || 3;
-      // NOTE (fixed 2026-08-01, Runde 59): no trailing 'v' on the third note.
-      // A 'v' here forces exsurge's Scandicus to render as "podatus + virga"
-      // (see its own performLayout comment) instead of the correct/expected
-      // "punctum + podatus" -- plain ascending notes already classify as a
-      // Scandicus on their own (podatusState -> scandicusState), no 'v' modifier needed.
-      return r(0) + (epos===1?ep:'') + r(1) + (epos===2?ep:'') + lastMod(r(2)) + (epos===3?ep:'') + dot;
-    }
-    case 'climacus':   {
-      // Virga on the first note, then an arbitrary number (>=2) of
-      // trailing puncta-inclinata-shaped notes -- uncapped 2026-08-10,
-      // see NEUME_OPEN_ENDED comment. Falls back to a 2-note tail if
-      // rp has only 3 entries total (unchanged old behaviour).
-      let s = r(0) + 'v';
-      const n = rp.length;
-      for (let i = 1; i < n; i++) s += (i === n - 1) ? lastMod(r(i)) : r(i);
-      return s + ep + dot;
-    }
-    case 'bistropha':  return r(0) + 's' + r(1) + 's' + dot;
-    case 'tristropha': return r(0) + 's' + r(1) + 's' + r(2) + 's' + dot;
+    case 'salicus':    return [r(0), r(1) + 'o', r(2)];
+    // NOTE (fixed 2026-08-01, Runde 59): no trailing 'v' on the third note of a Scandicus.
+    // A 'v' here forces exsurge's Scandicus to render as "podatus + virga"
+    // (see its own performLayout comment) instead of the correct/expected
+    // "punctum + podatus" -- plain ascending notes already classify as a
+    // Scandicus on their own (podatusState -> scandicusState), no 'v' modifier needed.
+    case 'torculus':
+    case 'porrectus':
+    case 'scandicus':  return [r(0), r(1), lastMod(r(2))];
+    // Climacus: Virga, danach beliebig viele (>= 2) Rauten. Rauten sind in GABC Grossbuchstaben – wie bei Puncta inclinata und
+    // Pes subpunctis hier erzwungen (rc), denn eingelesene Stücke tragen in `pitches` nur Kleinbuchstaben: nach dem Bearbeiten
+    // zeichnete exsurge «jvih» als Virga + Clivis (Build 499, Meldung Matthias, Hodie Christus natus est).
+    case 'climacus':   return [r(0) + 'v'].concat(rp.slice(1).map((_, i) => i === rp.length - 2 ? lastMod(rc(i + 1)) : rc(i + 1)));
+    case 'bistropha':  return [r(0) + 's', r(1) + 's'];
+    case 'tristropha': return [r(0) + 's', r(1) + 's', r(2) + 's'];
     // Extended neume types
-    case 'apostropha':         return r(0) + 's' + dot;
-    case 'distropha':          return r(0) + r(0) + dot;
-    case 'bivirga':            return r(0) + 'v' + r(0) + 'v' + dot;
-    case 'trivirga':           return r(0) + 'v' + r(0) + 'v' + r(0) + 'v' + dot;
-    case 'puncta_inclinata':   return rc(0) + rc(1) + rc(2) + dot;
-    // Pes subpunctis = Podatus (r0,r1, normal punctum shape) + subpunctis
-    // (r2,r3, punctum inclinatum shape = capitalized pitch letter, per GABC
-    // convention: "a capitalized pitch letter represents a punctum
-    // inclinatum"). Both subpunctis notes get capitalized, not just the
-    // last one — verified against a real GABC source re-imported from
-    // Source & Summit ("efED": lowercase Podatus e-f, then BOTH trailing
-    // subpunctis notes E-D capitalized). Uses rc() (not r()) so this stays
-    // correct even after an edit-form save, see rc's own comment above.
-    case 'pes_subpunctis':     return r(0) + r(1) + rc(2) + rc(3) + dot;
-    case 'pes_quassus':        { const epos = e.episemaPos || 2; return r(0) + 'o' + (epos === 1 ? ep : '') + r(1) + (epos === 2 ? ep : '') + dot; }
-    case 'torculus_resupinus': return r(0) + r(1) + r(2) + r(3) + dot;
-    case 'porrectus_flexus':   return r(0) + r(1) + r(2) + r(3) + dot;
-    case 'scandicus_flexus':   return r(0) + r(1) + r(2) + r(3) + dot;
-    default:           return lastMod(r(0)) + dot;
+    case 'apostropha':         return [r(0) + 's'];
+    // gleichtönig: ein gesetzter Ton → 2 bzw. 3 Noten; eingelesene Einträge haben schon alle Töne
+    case 'distropha':          return rp.length > 1 ? each(r) : [r(0), r(0)];
+    case 'bivirga':            return (rp.length > 1 ? each(r) : [r(0), r(0)]).map(x => x + 'v');
+    case 'trivirga':           return (rp.length > 1 ? each(r) : [r(0), r(0), r(0)]).map(x => x + 'v');
+    // Rauten (Punctum inclinatum = Grossbuchstabe, per GABC convention): rc() statt r(), damit sie auch nach dem Bearbeiten bleiben
+    case 'puncta_inclinata':   return each(rc);
+    case 'pes_subpunctis':     return each(rc);
+    case 'pes_quassus':        return [r(0) + 'o', r(1)];
+    case 'torculus_resupinus':
+    case 'porrectus_flexus':
+    case 'scandicus_flexus':   return [r(0), r(1), r(2), r(3)];
+    default:           return [lastMod(r(0))];
   } })();
   // Mehr Töne als der Neumentyp verwendet (z. B. im Feld «Töne» ergänzt, Typ nicht angepasst): nicht stillschweigend weglassen,
   // sondern anhängen (Build 448)
-  const used = NEUME_OPEN_ENDED.includes(e.neume) ? rp.length : (NEUME_PITCHES[e.neume] || 1);
-  let extra = ''; for (let i = used; i < rp.length; i++) extra += r(i);
-  return _neumeStr + extra;
+  for (let i = ns.length; i < rp.length; i++) ns.push(r(i));
+  const eps = gregEpisemaNotes(e), last = ns.length - 1;
+  return ns.map((x, i) => x + (eps.includes(i + 1) ? '_' : '') + (i === last ? ik + dot : moraExtra.includes(i + 1) ? '.' : '')).join('');
 }
 
 // Strophentext einer Silbe für GABC: Klammern/Trenner/Markup entfernen, «-» am Ende = Wort geht weiter

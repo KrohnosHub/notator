@@ -159,7 +159,7 @@ function gregQbMirror() {
   }
   qb.querySelectorAll('[data-m]').forEach(el => {
     const src = document.getElementById(el.dataset.m); if (!src || document.activeElement === el) return;
-    if (el.type === 'checkbox') { el.checked = src.checked; el.disabled = src.disabled; }
+    if (el.type === 'checkbox') { el.checked = src.checked; el.disabled = src.disabled; if (src.disabled !== undefined && el.parentElement.tagName === 'LABEL') el.parentElement.style.opacity = src.disabled ? '0.35' : ''; }
     else el.value = src.value;
   });
   qb.querySelectorAll('[data-mshow]').forEach(el => {

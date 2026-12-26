@@ -100,7 +100,7 @@ function gregHandleClick(svgEl, clientX, clientY) {
   const moraExtra = moraChecked.filter(p => p < nPitch);
   const iktus = !!(document.getElementById('greg-iktus')||{}).checked;
   const iktusPos = (document.getElementById('greg-iktus-pos')||{value:''}).value;
-  const episema = !!(document.getElementById('greg-episema')||{}).checked;
+  const episemaNotes = [1,2,3,4].filter(p => !!(document.getElementById('greg-episema-n'+p)||{}).checked), episema = episemaNotes.length > 0;   // beliebig viele Noten (Build 499)
   const liquescent = !!(document.getElementById('greg-liquescent')||{}).checked;
   const oriscus = !!(document.getElementById('greg-oriscus')||{}).checked;
   const strophicus = !!(document.getElementById('greg-strophicus')||{}).checked;
@@ -109,14 +109,13 @@ function gregHandleClick(svgEl, clientX, clientY) {
   const quilismaPos = parseInt((document.getElementById('greg-quilisma-pos')||{value:'1'}).value) || 1;
   const accidental = _gregAccidental || null;
   const wordEnd = !_noSyl && !_tqIns && (!!(document.getElementById('greg-wordend')||{}).checked || (/\s$/.test(_sylRaw) && !!syllable));
-  const episemaPos = parseInt((document.getElementById('greg-episema-pos')||{value:'1'}).value) || 1;   // Vorwahl je Neumentyp: gregUpdateEpisemaUI (Build 451)
 
   const isDescending = ['clivis','porrectus','climacus','puncta_inclinata','porrectus_flexus'].includes(neume);
 
   if (!_gregPending) {
     gregPush();
     if (nPitch === 1) {
-      const ne = {type:'note', syllable, neume, pitches:[gregDefaultNoteCase(neume, 0, gabcLetter)], mora, moraExtra, iktus, iktusPos, episema, episemaPos, liquescent, oriscus, strophicus, pressus, quilisma, quilismaPos, accidental};
+      const ne = {type:'note', syllable, neume, pitches:[gregDefaultNoteCase(neume, 0, gabcLetter)], mora, moraExtra, iktus, iktusPos, episema, episemaNotes, liquescent, oriscus, strophicus, pressus, quilisma, quilismaPos, accidental};
       if (wordEnd) ne.wordEnd = true;
       { const ap = parseInt((document.getElementById('greg-acc-pos')||{}).value); if (accidental && ap) ne.accidentalPos = ap; }
       const ni = gregAddEntries(ne);
@@ -127,7 +126,7 @@ function gregHandleClick(svgEl, clientX, clientY) {
       if (!syllable) gregSylAsk(ni, _tqIns);
       gregRefreshList();
     } else {
-      _gregPending = {type:'note', _tqIns, syllable, neume, pitches:[gregDefaultNoteCase(neume, 0, gabcLetter)], mora, moraExtra, iktus, iktusPos, episema, episemaPos, liquescent, oriscus, strophicus, pressus, quilisma, quilismaPos, _need:nPitch};
+      _gregPending = {type:'note', _tqIns, syllable, neume, pitches:[gregDefaultNoteCase(neume, 0, gabcLetter)], mora, moraExtra, iktus, iktusPos, episema, episemaNotes, liquescent, oriscus, strophicus, pressus, quilisma, quilismaPos, _need:nPitch};
       if (wordEnd) _gregPending.wordEnd = true;
       if (isDescending && nPitch > 1) gregGst(neume + ': höchste Note gewählt (' + gabcLetter + ') — jetzt tiefere Note(n) klicken');
       else gregUpdateStatus();
@@ -176,9 +175,9 @@ function gregInputConsumed() {
   const we = document.getElementById('greg-wordend'); if (we) { we.checked = false; we._auto = false; }
   if (gregTextQueue()) { const le = window._gregLastAdded || gregEntries[gregEntries.length - 1]; setTimeout(() => gregTextQueueAfterPlace(le), 0); }   // eingefügt, nicht unbedingt am Ende (Build 449)
   // Mora gilt nur für die eben gesetzte Neume (Nutzerwunsch 2026-10-22)
-  [1,2,3,4].forEach(p => { const m = document.getElementById('greg-mora-n' + p); if (m) m.checked = false; });
+  [1,2,3,4].forEach(p => ['greg-mora-n', 'greg-episema-n'].forEach(id => { const m = document.getElementById(id + p); if (m) m.checked = false; }));
   // ebenso Iktus, Episema und Modifier (Liqueszenz, Oriscus, Strophicus, Pressus, Quilisma) – Nutzerwunsch 2026-11-04
-  ['greg-iktus', 'greg-episema', 'greg-liquescent', 'greg-oriscus', 'greg-strophicus', 'greg-pressus', 'greg-quilisma'].forEach(id => {
+  ['greg-iktus', 'greg-liquescent', 'greg-oriscus', 'greg-strophicus', 'greg-pressus', 'greg-quilisma'].forEach(id => {
     const c = document.getElementById(id); if (c && c.checked) { c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); }
   });
   const ap = document.getElementById('greg-acc-pos'); if (ap) { ap.value = ''; ap.style.display = 'none'; }

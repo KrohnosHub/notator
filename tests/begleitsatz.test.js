@@ -253,6 +253,18 @@ function unitTests(env) {
     // «Ps.» als Strich-Beschriftung hinter dem Doppelstrich, vor der ersten Note von «Cæ-li» (kein eigener Textblock davor)
     return /\|\|\s*"[^"]*Ps\."/.test(abc) && !/w:[^\n]*Ps\./.test(abc) || abc;
   });
+  // Build 499 (Meldung Matthias, Kyrie VIII): Zeilen- oder Seitenumbruch auf der ersten Note nach dem Doppelstrich nimmt die Beschriftung mit
+  ['<i>ij.</i>(::) ', '<i>iij.</i>(::) ', '(::) <i>ij.</i>() ', '(::) <i>Ps.</i>() ', '(::) <i>Ps. 94.</i>() ', '(::) <i>Ant.</i>() ', '(::) <sp>V/</sp>. () ', '(::) <i>Ps.</i>() (z) ', '<i>ij.</i>(::) (z) '].forEach(m => ['lineBreaks', 'pageBreaks', ''].forEach(art => {
+    if (!art && !/\(z\)/.test(m)) return;
+    t('Umbruch nimmt Beschriftung mit: ' + m.trim() + ' ' + (art || 'Choral ⏎'), () => {
+      const g = '(c4) Ký(f)ri(g)e(h) e(h)lé(g)i(f)son.(f) ' + m + 'Chri(h)ste(g) e(h)lé(g)i(f)son.(f) (::)';
+      const r0 = cl.clGabcToAbc([{ gabc: g }], { accomp: true, charsPerLine: 200 });
+      const key = (r0.sylRanges || []).map(x => x.lb.key).find(k => /\|Chri\|/.test(k));
+      const r = cl.clGabcToAbc([{ gabc: g }], Object.assign({ accomp: true, charsPerLine: 200 }, art ? { [art]: { [key]: true } } : {}));
+      const z = (r.abc || r.abcAll || '').split('\n').filter(l => /^\[V:S\]/.test(l));
+      return (z.length === 2 && !/@0,0/.test(z[0]) && /@0,0/.test(z[1])) || JSON.stringify(z);
+    });
+  }));
   // Build 484 (Meldung Matthias, Credo III): b vor jeder Note statt im Schlüssel → Vorzeichnung aus der Melodie
   t('Tonart: b in der Melodie statt im Schlüssel (Credo III, F → D)', () => {
     const g = '(c3) Cre(h)do(f) in(d) u(gxg)num(f) De(fvED)um,(d) (::) Pa(gxfg)trem(f) om(h)ni(f)po(d)tén(e)tem,(d) (;) fa(d)ctó(f)rem(gxg) cae(h)li(h) et(h) ter(i)ræ,(h) (;) et(h) in(f)vi(d)si(gxg)bí(fde)li(e)um.(d) (::)';

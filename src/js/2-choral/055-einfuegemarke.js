@@ -127,5 +127,9 @@ function gregNeumeFromPitches(ps) {
 }
 function gregNeumeFits(neume, n) {
   if (typeof NEUME_OPEN_ENDED !== 'undefined' && NEUME_OPEN_ENDED.includes(neume)) return n >= (NEUME_PITCHES[neume] || 1);
+  // Rautenfiguren und gleichtönige Neumen können mehr oder weniger Töne haben als beim Setzen per Klick (Build 499)
+  if (neume === 'puncta_inclinata') return n >= 2;
+  if (neume === 'pes_subpunctis') return n >= 3;
+  if (NEUME_REPEAT[neume]) return n === 1 || n === NEUME_REPEAT[neume];
   return (NEUME_PITCHES[neume] || 1) === n;
 }

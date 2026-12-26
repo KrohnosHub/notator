@@ -561,16 +561,8 @@ function clGabcToAbc(gabcList, opts) {
     });
     if (line.length) { line._w = w; lines.push(line); }
     lines.forEach(ln => { const f = ln.find(x => x.kind === 'syl'); if (f) f.lbStart = true; });
-    // iij./ij. gehören zur vorigen Anrufung: beginnt die neue Zeile direkt nach
-    // dem Strich, bleiben sie am Ende der vorigen Zeile vor dem Strich (Nutzerwunsch 2026-10-23)
-    for (let li = 1; li < lines.length; li++) {
-      const first = lines[li][0], prevLn = lines[li - 1], lastU = prevLn[prevLn.length - 1];
-      if (!first || first.kind !== 'syl' || !first.ann || !first.ann.length || !lastU || lastU.kind !== 'bar') continue;
-      const keep = first.ann.filter(t => /^\s*i{1,3}j\.\s*$/.test(t));
-      if (!keep.length) continue;
-      first.ann = first.ann.filter(t => keep.indexOf(t) < 0);
-      lastU.ann = (lastU.ann || []).concat(keep);
-    }
+    // Beschriftungen (ij., iij., Ps., Ant., ℣. …) hängen an der Silbe danach (first.ann) und gehen bei jedem Zeilen- und Seitenumbruch mit ihr
+    // auf die neue Zeile (Entscheid Matthias 26.12.2026, Build 499). Bis Build 498 blieben ij./iij. am Ende der vorigen Zeile (Wunsch 23.10.2026).
 
     // Begleitsatz: Abschnitte (Akkordwechsel an Schwerpunkten) bilden + harmonisieren
     const segs = [];

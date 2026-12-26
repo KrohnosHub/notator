@@ -52,6 +52,10 @@ jobs:
         run: node tests/tablet-start.test.js
       - name: Start und Links bei stockend geladener Seite
         run: node tests/langsam-laden.test.js
+      - name: Episema auf mehreren Noten, Climacus nach dem Bearbeiten
+        run: node tests/episema.test.js
+      - name: Beschriftungen gehen beim Zeilenumbruch mit
+        run: node tests/umbruch.test.js
       - name: KI-Proxy (Zugang, Kostengrenzen, Zusammenspiel mit der App)
         run: node tests/ki-proxy.test.js
       - name: Schutz fremder Stücke, eigener Ordner je Nutzer

@@ -229,7 +229,9 @@ function clParseGabc(gabc, popts) {
       // Ausnahme (Build 478, Meldung Matthias): eine reine Beschriftung wie «<i>Ps.</i>», «Vs.», «℣.» gehört vor die nächste Silbe
       // («Ps. Cæ-li»), nicht als eigener Block vor den Zeilenumbruch – nur ein Wort, mit Punkt, höchstens 5 Buchstaben.
       const lbl = String(textHere).replace(/<[^>]*>/g, '').replace(/_/g, '').trim();
-      const isLabel = !/\s/.test(lbl) && /\.$/.test(lbl) && lbl.replace(/[^\p{L}℣℟]/gu, '').length <= 5;
+      // Dahinter darf noch eine Nummer stehen («Ps. 94.», «Ant. 2», «℣. II.»; Build 499)
+      const lw = lbl.split(/\s+/), l0 = lw[0];
+      const isLabel = /\.$/.test(l0) && l0.replace(/[^\p{L}℣℟]/gu, '').length <= 5 && lw.slice(1).every(x => /^(\d+|[IVXLC]+)[.,]?$/.test(x));
       if (!pendingText && !isLabel && lastEv && (lastEv.k === 'bar' || (lastEv.k === 'text' && lastEv.alone))) {
         out.events.push({ k: 'text', alone: true, text: textHere });
       } else if (!pendingText && isLabel && lastEv && lastEv.k === 'bar') {

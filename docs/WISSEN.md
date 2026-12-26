@@ -583,6 +583,14 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   Erkennungsmerkmal im Screenshot: keiner der Knöpfe «Ansehen/Bearbeiten/Details» ist hervorgehoben. Regel: Startroutinen auf oberster Ebene nie mit blossem `setTimeout`, sondern mit `ntNachLaden(fn, ms)`.
   Test `tests/langsam-laden.test.js` liefert die Seite mit Pausen zwischen den Skriptblöcken aus. Nur emuliert geprüft, nicht auf dem Tablet.
 
+- **Episema und Rauten (Build 499, 26.12.2026, Meldung Matthias, Hodie Christus natus est):** Eingelesene Einträge tragen in `pitches` nur Kleinbuchstaben, die Form steht in `notes`; das Notenfenster
+  löscht `notes` beim Übernehmen. Der Climacus-Export verliess sich auf die Schreibweise → «jvih» = Virga + Clivis. Jetzt erzwingt `buildSingleNeumeGABC` die Rauten (`rc`), und das Feld «Töne» zeigt sie. Jeder Neumentyp liefert dort nur
+  noch die Noten; Episem, Iktus, Mora kommen einheitlich dazu. Neues Feld `episemaNotes` (Notennummern); ältere Dateien mit `episema`/`episemaPos` liest `gregEpisemaNotes` in der bisher **gezeichneten** Lage (beim Climacus war `episemaPos` immer
+  wirkungslos: letzte Note). Alt/neu über 2112 Kombinationen verglichen: Unterschied nur beim Iktus, der vorher bei Climacus, Scandicus, 4-Ton-Neumen usw. still wegfiel. **Offen:** Der Iktus sitzt nach dem Bearbeiten immer auf der letzten Note der Neume.
+- **Beschriftungen beim Umbruch (Build 499, 26.12.2026, Entscheid Matthias, Kyrie VIII):** ij., iij., Ps., Ant., ℣. usw. gehen in der Orgel bei jedem Zeilen- und Seitenumbruch **mit auf die neue Zeile**. Das ersetzt den Wunsch vom 23.10.2026 (ij./iij. am Ende
+  der vorigen Zeile). Kurze Beschriftung mit Nummer («Ps. 94.») zählt mit; Text wie «℟. Roráte.» bleibt ein eigener Block vor dem Umbruch (Build 464). Im Choral stehen ij./iij. **unter** dem Strich weiter dort; steht die Beschriftung nach dem Strich,
+  setzt «Zeilenumbruch davor» den Umbruch vor sie.
+
 - **Schutz fremder Stücke (Build 488, 23.12.2026):** `src/js/2-choral/232-eigene-ablage.js`. Massgebend ist der Eigentümer (`ownedByMe`), nicht die
   Schreibberechtigung – ein Mitleser mit Schreibfreigabe hätte sonst Originale ersetzt. Fehlt `ownedByMe` (z. B. geteilte Ablagen), gilt die Datei als
   fremd. Das Konto kommt je Token aus `about`, nicht aus dem Hinweis im localStorage (der kann noch das vorige Konto nennen). Uploads desselben

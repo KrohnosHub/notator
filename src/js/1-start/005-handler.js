@@ -10,7 +10,6 @@ const NT_INLINE_HANDLERS = {
     "gregLoadPDF(this)": function (event) { gregLoadPDF(this) },
     "gregLoadPiece(this)": function (event) { gregLoadPiece(this) },
     "gregRender()": function (event) { gregRender() },
-    "gregUpdateEpisemaUI()": function (event) { gregUpdateEpisemaUI() },
     "gregUpdateIktusUI()": function (event) { gregUpdateIktusUI() },
     "gregUpdateQuilismaUI()": function (event) { gregUpdateQuilismaUI() },
     "if(this.value){gregAddDiv(this.value);this.value='';}": function (event) { if(this.value){gregAddDiv(this.value);this.value='';} },

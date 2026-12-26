@@ -433,7 +433,7 @@ ntNachLaden(function(){
   // Neume grid (visual picker)
   gregComfortApply();
   gregBuildNeumeGrid();
-  gregUpdateMoraUI();
+  gregUpdateMoraUI(); gregUpdateEpisemaUI();
   ntPinchZoom('greg-canvas-wrap', 'greg-mobile-scale-outer', 'greg');
   ntPinchZoom('cl-score-wrap', 'cl-score', 'cl');
   ntPinchZoom('kl-score-wrap', 'kl-score', 'kl');

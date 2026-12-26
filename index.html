@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-ZPvoKbLQAVruYaQ5skzQhwNiYa4dMwUGsj7LnKlndko=' 'sha256-MT8TfbwUg4ZNSQFDh/IKK+5NtoQpiFJ6+xImptbFh2w=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-hf7emrGdOEItTOt7PZ6FJlc5s2Bsqcc7kGZNTigYcho=' 'sha256-XMzbqCu3s9w8gKgNMKVBQKr9KsdDf/ra98EDras4Yng='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-55ulxBZLPE1wMXkolT074vx6kFig2cbgJt0ex9Qg7/g=' 'sha256-bBQAiBcYx1hI2wpp7x9eI4HrSRZtWc2d37D3jV9Y5uE=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-4Os3KiyVkZxhZA2E2bKYSc/qIeGVBPhThWdQ8I7AWpc=' 'sha256-XMzbqCu3s9w8gKgNMKVBQKr9KsdDf/ra98EDras4Yng='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -286,7 +286,7 @@ input[type=file]{display:none}
 #greg-quickbar.qb-desk-layout > .qb-sep, #greg-quickbar.qb-desk-layout > #greg-qb-more-btn, #greg-quickbar.qb-desk-layout > #greg-qb-extra, #greg-quickbar.qb-desk-layout > #greg-qb-signs-btn{display:none !important}
 #greg-quickbar.qb-desk-layout #greg-qb-signs{display:inline-flex !important}
 #greg-quickbar.qb-desk-layout #greg-qb-signs .qb-sep{display:none}
-#greg-quickbar.qb-desk-layout #greg-qb-mora{display:inline-flex;align-items:center;gap:3px}
+#greg-quickbar.qb-desk-layout #greg-qb-mora,#greg-quickbar.qb-desk-layout #greg-qb-epis{display:inline-flex;align-items:center;gap:3px}
 #greg-quickbar.qb-desk-layout [data-dg="s01"]{display:none}
 /* Orgel-Werkzeugleiste: Gruppen mit Beschriftung (PC) */
 @media (min-width:701px){
@@ -609,8 +609,7 @@ body.nt-paper #greg-sections-container > [id^="greg-secbox-"]{width:calc(100% + 
           <span style="font-size:9px;color:#a8d878;display:flex;align-items:center;gap:2px" title="Mora (.) auf einer oder mehreren Noten dieses Neumes — pro Note einzeln wählbar, z.B. beide Noten eines Podatus/einer Clivis">Mora (.): <label style="display:flex;align-items:center"><input type="checkbox" id="greg-mora-n1">N1</label><label style="display:flex;align-items:center"><input type="checkbox" id="greg-mora-n2">N2</label><label style="display:flex;align-items:center"><input type="checkbox" id="greg-mora-n3">N3</label><label style="display:flex;align-items:center"><input type="checkbox" id="greg-mora-n4">N4</label></span>
           <label style="font-size:9px;color:#a8d878;display:flex;align-items:center;gap:2px"><input type="checkbox" id="greg-iktus" data-onchange="gregUpdateIktusUI()"> Iktus (')</label>
           <span id="greg-iktus-pos-w" style="font-size:9px;color:#6b8a60;display:none;align-items:center;gap:2px"><select id="greg-iktus-pos" style="font-size:9px;background:#0a1406;color:#a8d878;border:1px solid #3a4a30;outline:none;padding:1px"><option value="">Standard</option><option value="above">oben</option><option value="below">unten</option></select></span>
-          <label style="font-size:9px;color:#a8d878;display:flex;align-items:center;gap:2px"><input type="checkbox" id="greg-episema" data-onchange="gregUpdateEpisemaUI()"> Episema (_)</label>
-          <select id="greg-episema-pos" title="Episema-Position: auf welcher Note" style="display:none;font-size:9px;background:#0a1406;color:#a8d878;border:1px solid #3a4a30;outline:none;padding:1px"><option value="1">auf N1</option><option value="2">auf N2</option><option value="3">auf N3</option></select>
+          <span style="font-size:9px;color:#a8d878;display:flex;align-items:center;gap:2px" title="Episema (_) auf einer oder mehreren Noten der nächsten Neume; benachbarte Noten ergeben einen durchgehenden Strich">Episema (_): <label style="display:flex;align-items:center"><input type="checkbox" id="greg-episema-n1">N1</label><label style="display:flex;align-items:center"><input type="checkbox" id="greg-episema-n2">N2</label><label style="display:flex;align-items:center"><input type="checkbox" id="greg-episema-n3">N3</label><label style="display:flex;align-items:center"><input type="checkbox" id="greg-episema-n4">N4</label></span>
           <label style="font-size:9px;color:#c0a060;display:flex;align-items:center;gap:2px;cursor:pointer" title="Wortende: nach dieser Silbe beginnt ein neues Wort (gilt nur für die nächste gesetzte Neume, danach automatisch wieder aus)"><input type="checkbox" id="greg-wordend"> Wortende</label>
         </div>
       </div>
@@ -701,7 +700,7 @@ body.nt-paper #greg-sections-container > [id^="greg-secbox-"]{width:calc(100% + 
         <button class="b" id="greg-qb-more-btn" data-onclick="gregQbExtraToggle()" title="Weitere, seltener gebrauchte Angaben: Iktus, Episema, Modifier, Trennstriche ;1–;6, Linie, Notiz">mehr ▾</button>
         <span id="greg-qb-extra" style="display:none;flex-basis:100%;gap:4px 10px;flex-wrap:wrap;align-items:center;padding-top:3px;border-top:1px solid #2a3820">
           <label data-dg="z05"><input type="checkbox" data-m="greg-iktus"> Iktus (')</label><span data-dg="z06" data-mshow="greg-iktus-pos-w" style="display:none"><select data-m="greg-iktus-pos"><option value="">Standard</option><option value="above">oben</option><option value="below">unten</option></select></span>
-          <label data-dg="z07"><input type="checkbox" data-m="greg-episema"> Episema (_)</label><span data-dg="z08" data-mshow="greg-episema-pos" style="display:none"><select data-m="greg-episema-pos"><option value="1">auf N1</option><option value="2">auf N2</option><option value="3">auf N3</option></select></span>
+          <span id="greg-qb-epis" data-dg="z07" title="Episema (_) auf Note 1–4 der nächsten Neume – wird nach dem Setzen automatisch zurückgesetzt">Episema (_): <label><input type="checkbox" data-m="greg-episema-n1">N1</label><label><input type="checkbox" data-m="greg-episema-n2">N2</label><label><input type="checkbox" data-m="greg-episema-n3">N3</label><label><input type="checkbox" data-m="greg-episema-n4">N4</label></span>
           <span class="qb-sep"></span>
           <span style="opacity:.8">Modifier</span>
           <label data-dg="z09" title="Liqueszenz"><input type="checkbox" data-m="greg-liquescent"> Liq.</label><label data-dg="z10" title="Oriscus"><input type="checkbox" data-m="greg-oriscus"> Orisc.</label><label data-dg="z11" title="Strophicus"><input type="checkbox" data-m="greg-strophicus"> Stroph.</label><label data-dg="z12" title="Pressus"><input type="checkbox" data-m="greg-pressus"> Pres.</label><label data-dg="z13" title="Quilisma"><input type="checkbox" data-m="greg-quilisma"> Quilisma</label><span data-dg="z14" data-mshow="greg-quilisma-pos-w" style="display:none">auf <select data-m="greg-quilisma-pos"><option value="1">Note 1</option><option value="2">Note 2</option><option value="3">Note 3</option><option value="4">Note 4</option></select></span>
@@ -849,7 +848,6 @@ const NT_INLINE_HANDLERS = {
     "gregLoadPDF(this)": function (event) { gregLoadPDF(this) },
     "gregLoadPiece(this)": function (event) { gregLoadPiece(this) },
     "gregRender()": function (event) { gregRender() },
-    "gregUpdateEpisemaUI()": function (event) { gregUpdateEpisemaUI() },
     "gregUpdateIktusUI()": function (event) { gregUpdateIktusUI() },
     "gregUpdateQuilismaUI()": function (event) { gregUpdateQuilismaUI() },
     "if(this.value){gregAddDiv(this.value);this.value='';}": function (event) { if(this.value){gregAddDiv(this.value);this.value='';} },
@@ -1174,6 +1172,25 @@ function gregAccPosOf(e) {
   if (e.accidentalPitch) { const k = ps.indexOf(String(e.accidentalPitch).toLowerCase()); return k >= 0 ? k + 1 : 0; }
   return ps.length > 1 && e.neume !== 'clivis' ? 2 : 1;
 }
+// Zahl der gezeichneten Noten: gleichtönige Neumen haben nur einen gesetzten Ton, aber 2 bzw. 3 Noten
+const NEUME_REPEAT = {distropha: 2, bivirga: 2, trivirga: 3};
+function gregNeumeNoteCount(neume, nPitches) { return Math.max(nPitches || 0, NEUME_REPEAT[neume] || 0, 1); }
+// Noten (1-basiert) mit Episem (Build 499: beliebig viele, `episemaNotes`). Ältere Einträge kennen nur `episema` + `episemaPos`:
+// dort gilt die Lage, die der Export bisher gezeichnet hat (Climacus/Salicus immer letzte Note, `episemaPos` war dort ohne Wirkung).
+function gregEpisemaNotes(e) {
+  if (Array.isArray(e.episemaNotes)) return [...new Set(e.episemaNotes.map(Number).filter(n => Number.isInteger(n) && n > 0))].sort((a, b) => a - b);
+  if (e.notes && e.notes.length) return e.notes.map((n, i) => n.episema ? i + 1 : 0).filter(Boolean);
+  if (!e.episema) return [];
+  const pos = parseInt(e.episemaPos) || 0;
+  switch (e.neume) {
+    case 'punctum': case 'virga': return [1];
+    case 'podatus': case 'clivis': case 'pes_quassus': return [pos || 2];
+    case 'torculus': case 'scandicus': return [pos || 3];
+    case 'porrectus': return [pos || 1];
+    case 'climacus': case 'salicus': return [Math.max(3, (e.rawPitches || e.pitches || []).length)];
+  }
+  return [];
+}
 function buildSingleNeumeGABC(e) {
   // ── New path: use precise per-note data if available ──────────
   if (e.notes && e.notes.length) {
@@ -1221,7 +1238,6 @@ function buildSingleNeumeGABC(e) {
   // per-neume default) -- added 2026-08-10, see convertNote's
   // n.ictusPos capture and gregEditEntry's "oben/unten" dropdown.
   const ik = e.iktus ? ("'" + (e.iktusPos === 'above' ? '1' : e.iktusPos === 'below' ? '0' : '')) : '';
-  const ep = e.episema?'_':'';
   const liq = e.liquescent, oris = e.oriscus, stroph = e.strophicus, pres = e.pressus;
 
   function lastMod(note) {
@@ -1251,11 +1267,9 @@ function buildSingleNeumeGABC(e) {
   // need: e.g. a 2-note Podatus/Clivis where BOTH notes carry a mora, not
   // just the last one.
   const moraExtra = e.moraExtra || [];
-  const moraExtraHere = (i) => moraExtra.includes(i + 1) && (i + 1) !== rp.length;
   const r = (i) => {
     let p = rp[i] || rp[0] || 'a';
     if (quilismaHere(i)) p += 'w';
-    if (moraExtraHere(i)) p += '.';
     return p;
   };
   // Case-forcing variant of r(i): re-applies gregDefaultNoteCase's shape
@@ -1275,20 +1289,21 @@ function buildSingleNeumeGABC(e) {
   const rc = (i) => {
     let p = gregDefaultNoteCase(e.neume, i, rp[i] || rp[0] || 'a');
     if (quilismaHere(i)) p += 'w';
-    if (moraExtraHere(i)) p += '.';
     return p;
   };
 
   // Accidentals are NOT emitted inline here — emitParenGroup() always
   // prepends a standalone accidental group ("(ix)(hi)" GABC convention)
   // before calling this function, for every neume type alike.
-  const _neumeStr = (() => { switch(e.neume) {
-    case 'punctum':    return lastMod(r(0)) + ep + ik + dot;
-    case 'virga':      return r(0) + 'v' + ep + ik + dot;
-    case 'quilisma':   return r(0) + 'w' + dot;
-    // Episem-Position (Build 451): ohne Angabe wie bisher auf der 2. Note, mit episemaPos 1 auf der ersten («f_g»)
+  // Build 499: Jeder Fall liefert nur die Noten mit ihrer Form; Episem, Iktus und Mora kommen danach einheitlich dazu
+  // (vorher je Neumentyp einzeln – Climacus und Scandicus verloren so den Iktus, die meisten 4-Ton-Neumen auch das Episem).
+  const each = f => rp.map((_, i) => f(i));
+  const ns = (() => { switch(e.neume) {
+    case 'punctum':    return [lastMod(r(0))];
+    case 'virga':      return [r(0) + 'v'];
+    case 'quilisma':   return [r(0) + 'w'];
     case 'podatus':
-    case 'clivis':     { const epos = e.episemaPos || 2; return r(0) + (epos === 1 ? ep : '') + lastMod(r(1)) + (epos === 2 ? ep : '') + ik + dot; }
+    case 'clivis':     return [r(0), lastMod(r(1))];
     // Salicus is intrinsically a 3-note figure (per exsurge's own Salicus
     // class, which directly indexes notes[0..2] — and per real chant
     // notation): punctum, then an ASCENDING note marked oriscus ('o'
@@ -1299,62 +1314,41 @@ function buildSingleNeumeGABC(e) {
     // draws as a virga regardless of any suffix on it. A 2-note "salicus"
     // is not a distinct neume at all — 2 ascending notes are always parsed
     // back as a plain Podatus (found+fixed 2026-07-22, see notator_workflow_rules).
-    case 'salicus':    return r(0) + r(1) + 'o' + r(2) + ep + ik + dot;
-    case 'torculus':   {
-      const epos = e.episemaPos || 3;
-      return r(0) + (epos===1?ep:'') + r(1) + (epos===2?ep:'') + lastMod(r(2)) + (epos===3?ep:'') + ik + dot;
-    }
-    case 'porrectus':  {
-      const epos = e.episemaPos || 1;
-      return r(0) + (epos===1?ep:'') + r(1) + lastMod(r(2)) + (epos===3?ep:'') + ik + dot;
-    }
-    case 'scandicus':  {
-      const epos = e.episemaPos || 3;
-      // NOTE (fixed 2026-08-01, Runde 59): no trailing 'v' on the third note.
-      // A 'v' here forces exsurge's Scandicus to render as "podatus + virga"
-      // (see its own performLayout comment) instead of the correct/expected
-      // "punctum + podatus" -- plain ascending notes already classify as a
-      // Scandicus on their own (podatusState -> scandicusState), no 'v' modifier needed.
-      return r(0) + (epos===1?ep:'') + r(1) + (epos===2?ep:'') + lastMod(r(2)) + (epos===3?ep:'') + dot;
-    }
-    case 'climacus':   {
-      // Virga on the first note, then an arbitrary number (>=2) of
-      // trailing puncta-inclinata-shaped notes -- uncapped 2026-08-10,
-      // see NEUME_OPEN_ENDED comment. Falls back to a 2-note tail if
-      // rp has only 3 entries total (unchanged old behaviour).
-      let s = r(0) + 'v';
-      const n = rp.length;
-      for (let i = 1; i < n; i++) s += (i === n - 1) ? lastMod(r(i)) : r(i);
-      return s + ep + dot;
-    }
-    case 'bistropha':  return r(0) + 's' + r(1) + 's' + dot;
-    case 'tristropha': return r(0) + 's' + r(1) + 's' + r(2) + 's' + dot;
+    case 'salicus':    return [r(0), r(1) + 'o', r(2)];
+    // NOTE (fixed 2026-08-01, Runde 59): no trailing 'v' on the third note of a Scandicus.
+    // A 'v' here forces exsurge's Scandicus to render as "podatus + virga"
+    // (see its own performLayout comment) instead of the correct/expected
+    // "punctum + podatus" -- plain ascending notes already classify as a
+    // Scandicus on their own (podatusState -> scandicusState), no 'v' modifier needed.
+    case 'torculus':
+    case 'porrectus':
+    case 'scandicus':  return [r(0), r(1), lastMod(r(2))];
+    // Climacus: Virga, danach beliebig viele (>= 2) Rauten. Rauten sind in GABC Grossbuchstaben – wie bei Puncta inclinata und
+    // Pes subpunctis hier erzwungen (rc), denn eingelesene Stücke tragen in `pitches` nur Kleinbuchstaben: nach dem Bearbeiten
+    // zeichnete exsurge «jvih» als Virga + Clivis (Build 499, Meldung Matthias, Hodie Christus natus est).
+    case 'climacus':   return [r(0) + 'v'].concat(rp.slice(1).map((_, i) => i === rp.length - 2 ? lastMod(rc(i + 1)) : rc(i + 1)));
+    case 'bistropha':  return [r(0) + 's', r(1) + 's'];
+    case 'tristropha': return [r(0) + 's', r(1) + 's', r(2) + 's'];
     // Extended neume types
-    case 'apostropha':         return r(0) + 's' + dot;
-    case 'distropha':          return r(0) + r(0) + dot;
-    case 'bivirga':            return r(0) + 'v' + r(0) + 'v' + dot;
-    case 'trivirga':           return r(0) + 'v' + r(0) + 'v' + r(0) + 'v' + dot;
-    case 'puncta_inclinata':   return rc(0) + rc(1) + rc(2) + dot;
-    // Pes subpunctis = Podatus (r0,r1, normal punctum shape) + subpunctis
-    // (r2,r3, punctum inclinatum shape = capitalized pitch letter, per GABC
-    // convention: "a capitalized pitch letter represents a punctum
-    // inclinatum"). Both subpunctis notes get capitalized, not just the
-    // last one — verified against a real GABC source re-imported from
-    // Source & Summit ("efED": lowercase Podatus e-f, then BOTH trailing
-    // subpunctis notes E-D capitalized). Uses rc() (not r()) so this stays
-    // correct even after an edit-form save, see rc's own comment above.
-    case 'pes_subpunctis':     return r(0) + r(1) + rc(2) + rc(3) + dot;
-    case 'pes_quassus':        { const epos = e.episemaPos || 2; return r(0) + 'o' + (epos === 1 ? ep : '') + r(1) + (epos === 2 ? ep : '') + dot; }
-    case 'torculus_resupinus': return r(0) + r(1) + r(2) + r(3) + dot;
-    case 'porrectus_flexus':   return r(0) + r(1) + r(2) + r(3) + dot;
-    case 'scandicus_flexus':   return r(0) + r(1) + r(2) + r(3) + dot;
-    default:           return lastMod(r(0)) + dot;
+    case 'apostropha':         return [r(0) + 's'];
+    // gleichtönig: ein gesetzter Ton → 2 bzw. 3 Noten; eingelesene Einträge haben schon alle Töne
+    case 'distropha':          return rp.length > 1 ? each(r) : [r(0), r(0)];
+    case 'bivirga':            return (rp.length > 1 ? each(r) : [r(0), r(0)]).map(x => x + 'v');
+    case 'trivirga':           return (rp.length > 1 ? each(r) : [r(0), r(0), r(0)]).map(x => x + 'v');
+    // Rauten (Punctum inclinatum = Grossbuchstabe, per GABC convention): rc() statt r(), damit sie auch nach dem Bearbeiten bleiben
+    case 'puncta_inclinata':   return each(rc);
+    case 'pes_subpunctis':     return each(rc);
+    case 'pes_quassus':        return [r(0) + 'o', r(1)];
+    case 'torculus_resupinus':
+    case 'porrectus_flexus':
+    case 'scandicus_flexus':   return [r(0), r(1), r(2), r(3)];
+    default:           return [lastMod(r(0))];
   } })();
   // Mehr Töne als der Neumentyp verwendet (z. B. im Feld «Töne» ergänzt, Typ nicht angepasst): nicht stillschweigend weglassen,
   // sondern anhängen (Build 448)
-  const used = NEUME_OPEN_ENDED.includes(e.neume) ? rp.length : (NEUME_PITCHES[e.neume] || 1);
-  let extra = ''; for (let i = used; i < rp.length; i++) extra += r(i);
-  return _neumeStr + extra;
+  for (let i = ns.length; i < rp.length; i++) ns.push(r(i));
+  const eps = gregEpisemaNotes(e), last = ns.length - 1;
+  return ns.map((x, i) => x + (eps.includes(i + 1) ? '_' : '') + (i === last ? ik + dot : moraExtra.includes(i + 1) ? '.' : '')).join('');
 }
 
 // Strophentext einer Silbe für GABC: Klammern/Trenner/Markup entfernen, «-» am Ende = Wort geht weiter
@@ -2768,16 +2762,15 @@ function gregRenderGABCInto(gabc, wrap, cb) {
   } catch(err) { gregGst('Fehler: '+err.message); console.error(err); }
 }
 
+// Episema N1…N4 in der Leiste (Build 499): nur Noten anbieten, die der gewählte Neumentyp hat; Climacus ist nach oben offen
 function gregUpdateEpisemaUI() {
-  const epCb = document.getElementById('greg-episema');
-  const epPos = document.getElementById('greg-episema-pos');
-  if (!epCb || !epPos) return;
-  const multiNoteNeumes = ['podatus','clivis','pes_quassus','torculus','porrectus','scandicus','climacus','torculus_resupinus','porrectus_flexus','scandicus_flexus'];
-  const neuSel = document.getElementById('greg-neume-sel');
-  const curNeume = neuSel ? neuSel.value : '';
-  // Build 451: beim Wechsel des Neumentyps die übliche Lage vorwählen (Podatus/Clivis: 2. Note, Torculus/Scandicus: 3., Porrectus: 1.)
-  if (epPos._neume !== curNeume) { epPos._neume = curNeume; const d = {podatus:2, clivis:2, pes_quassus:2, torculus:3, scandicus:3, porrectus:1}[curNeume]; if (d) { epPos.value = String(d); const m = document.querySelector('[data-m="greg-episema-pos"]'); if (m) m.value = String(d); } }
-  epPos.style.display = (epCb.checked && multiNoteNeumes.includes(curNeume)) ? 'inline-block' : 'none';
+  const ne = (document.getElementById('greg-neume-sel')||{value:'punctum'}).value;
+  const n = NEUME_OPEN_ENDED.includes(ne) ? 4 : gregNeumeNoteCount(ne, NEUME_PITCHES[ne] || 1);
+  [1,2,3,4].forEach(p => {
+    const cb = document.getElementById('greg-episema-n' + p); if (!cb) return;
+    cb.disabled = p > n; if (cb.disabled) cb.checked = false;
+    cb.closest('label').style.opacity = cb.disabled ? '0.35' : '1';
+  });
 }
 
 // Shows/hides the "auf Note N" position dropdown for the top-toolbar
@@ -2957,7 +2950,7 @@ function gregHandleClick(svgEl, clientX, clientY) {
   const moraExtra = moraChecked.filter(p => p < nPitch);
   const iktus = !!(document.getElementById('greg-iktus')||{}).checked;
   const iktusPos = (document.getElementById('greg-iktus-pos')||{value:''}).value;
-  const episema = !!(document.getElementById('greg-episema')||{}).checked;
+  const episemaNotes = [1,2,3,4].filter(p => !!(document.getElementById('greg-episema-n'+p)||{}).checked), episema = episemaNotes.length > 0;   // beliebig viele Noten (Build 499)
   const liquescent = !!(document.getElementById('greg-liquescent')||{}).checked;
   const oriscus = !!(document.getElementById('greg-oriscus')||{}).checked;
   const strophicus = !!(document.getElementById('greg-strophicus')||{}).checked;
@@ -2966,14 +2959,13 @@ function gregHandleClick(svgEl, clientX, clientY) {
   const quilismaPos = parseInt((document.getElementById('greg-quilisma-pos')||{value:'1'}).value) || 1;
   const accidental = _gregAccidental || null;
   const wordEnd = !_noSyl && !_tqIns && (!!(document.getElementById('greg-wordend')||{}).checked || (/\s$/.test(_sylRaw) && !!syllable));
-  const episemaPos = parseInt((document.getElementById('greg-episema-pos')||{value:'1'}).value) || 1;   // Vorwahl je Neumentyp: gregUpdateEpisemaUI (Build 451)
 
   const isDescending = ['clivis','porrectus','climacus','puncta_inclinata','porrectus_flexus'].includes(neume);
 
   if (!_gregPending) {
     gregPush();
     if (nPitch === 1) {
-      const ne = {type:'note', syllable, neume, pitches:[gregDefaultNoteCase(neume, 0, gabcLetter)], mora, moraExtra, iktus, iktusPos, episema, episemaPos, liquescent, oriscus, strophicus, pressus, quilisma, quilismaPos, accidental};
+      const ne = {type:'note', syllable, neume, pitches:[gregDefaultNoteCase(neume, 0, gabcLetter)], mora, moraExtra, iktus, iktusPos, episema, episemaNotes, liquescent, oriscus, strophicus, pressus, quilisma, quilismaPos, accidental};
       if (wordEnd) ne.wordEnd = true;
       { const ap = parseInt((document.getElementById('greg-acc-pos')||{}).value); if (accidental && ap) ne.accidentalPos = ap; }
       const ni = gregAddEntries(ne);
@@ -2984,7 +2976,7 @@ function gregHandleClick(svgEl, clientX, clientY) {
       if (!syllable) gregSylAsk(ni, _tqIns);
       gregRefreshList();
     } else {
-      _gregPending = {type:'note', _tqIns, syllable, neume, pitches:[gregDefaultNoteCase(neume, 0, gabcLetter)], mora, moraExtra, iktus, iktusPos, episema, episemaPos, liquescent, oriscus, strophicus, pressus, quilisma, quilismaPos, _need:nPitch};
+      _gregPending = {type:'note', _tqIns, syllable, neume, pitches:[gregDefaultNoteCase(neume, 0, gabcLetter)], mora, moraExtra, iktus, iktusPos, episema, episemaNotes, liquescent, oriscus, strophicus, pressus, quilisma, quilismaPos, _need:nPitch};
       if (wordEnd) _gregPending.wordEnd = true;
       if (isDescending && nPitch > 1) gregGst(neume + ': höchste Note gewählt (' + gabcLetter + ') — jetzt tiefere Note(n) klicken');
       else gregUpdateStatus();
@@ -3033,9 +3025,9 @@ function gregInputConsumed() {
   const we = document.getElementById('greg-wordend'); if (we) { we.checked = false; we._auto = false; }
   if (gregTextQueue()) { const le = window._gregLastAdded || gregEntries[gregEntries.length - 1]; setTimeout(() => gregTextQueueAfterPlace(le), 0); }   // eingefügt, nicht unbedingt am Ende (Build 449)
   // Mora gilt nur für die eben gesetzte Neume (Nutzerwunsch 2026-10-22)
-  [1,2,3,4].forEach(p => { const m = document.getElementById('greg-mora-n' + p); if (m) m.checked = false; });
+  [1,2,3,4].forEach(p => ['greg-mora-n', 'greg-episema-n'].forEach(id => { const m = document.getElementById(id + p); if (m) m.checked = false; }));
   // ebenso Iktus, Episema und Modifier (Liqueszenz, Oriscus, Strophicus, Pressus, Quilisma) – Nutzerwunsch 2026-11-04
-  ['greg-iktus', 'greg-episema', 'greg-liquescent', 'greg-oriscus', 'greg-strophicus', 'greg-pressus', 'greg-quilisma'].forEach(id => {
+  ['greg-iktus', 'greg-liquescent', 'greg-oriscus', 'greg-strophicus', 'greg-pressus', 'greg-quilisma'].forEach(id => {
     const c = document.getElementById(id); if (c && c.checked) { c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); }
   });
   const ap = document.getElementById('greg-acc-pos'); if (ap) { ap.value = ''; ap.style.display = 'none'; }
@@ -3203,6 +3195,10 @@ function gregNeumeFromPitches(ps) {
 }
 function gregNeumeFits(neume, n) {
   if (typeof NEUME_OPEN_ENDED !== 'undefined' && NEUME_OPEN_ENDED.includes(neume)) return n >= (NEUME_PITCHES[neume] || 1);
+  // Rautenfiguren und gleichtönige Neumen können mehr oder weniger Töne haben als beim Setzen per Klick (Build 499)
+  if (neume === 'puncta_inclinata') return n >= 2;
+  if (neume === 'pes_subpunctis') return n >= 3;
+  if (NEUME_REPEAT[neume]) return n === 1 || n === NEUME_REPEAT[neume];
   return (NEUME_PITCHES[neume] || 1) === n;
 }
 // ── Entry list ───────────────────────────────────────────────────
@@ -3507,7 +3503,9 @@ function gregEditEntryInner(i) {
     });
     const sylI = inp('input',170, e.syllable,'Silbe');
     sylI.className = 'greg-pop-syl'; gregNoAutoCaps(sylI);
-    const pitI = inp('input',80,(e.pitches||[]).join(''),'Töne','GABC a-m; Grossbuchstabe = Punctum inclinatum (Raute), z.B. efED');
+    // Rauten als Grossbuchstaben zeigen, auch bei eingelesenen Stücken (Form steht dort nur in e.notes; Build 499)
+    const pit0 = (e.pitches||[]).map((c,k) => e.notes && e.notes[k] ? (e.notes[k].shape === 2 ? c.toUpperCase() : c) : gregDefaultNoteCase(e.neume, k, c)).join('');
+    const pitI = inp('input',80,pit0,'Töne','GABC a-m; Grossbuchstabe = Punctum inclinatum (Raute), z.B. efED');
     pitI.classList.add('greg-pop-pitches');   // für «Töne per Klick» (Build 448)
     // Accidental
     const accSel = document.createElement('select');
@@ -3560,39 +3558,36 @@ function gregEditEntryInner(i) {
     // authoritative, already-consolidated source.
     let initMora = [];
     if (e.moraExtra !== undefined) {
-      const noteCount = (e.pitches||[]).length || 1;
+      const noteCount = gregNeumeNoteCount(e.neume, (e.pitches||[]).length);
       if (e.mora) initMora.push(noteCount);
       e.moraExtra.forEach(p => initMora.push(p));
     } else if (e.notes && e.notes.length) {
       e.notes.forEach((n,i) => { if (n.mora) initMora.push(i + 1); });
     }
-    const moraW = document.createElement('span');
-    moraW.style.cssText = 'font-size:9px;color:#a8d878;display:inline-flex;align-items:center;gap:2px';
-    moraW.title = 'Mora (.) auf einer oder mehreren Noten dieses Neumes -- pro Note einzeln wählbar (z.B. beide Noten eines Podatus/einer Clivis)';
-    moraW.appendChild(document.createTextNode('Mora (.):'));
-    const moraCbs = [1,2,3,4].map(p => {
-      const lbl = document.createElement('label');
-      lbl.style.cssText = 'display:inline-flex;align-items:center;gap:1px';
-      const cb = document.createElement('input'); cb.type='checkbox'; cb.checked = initMora.includes(p);
-      lbl.appendChild(cb); lbl.appendChild(document.createTextNode('N'+p));
-      moraW.appendChild(lbl);
-      return cb;
-    });
-    // Enabled range tracks the ACTUAL note count currently shown in the
-    // "Töne" field (not just the neume type's nominal count) so it stays
-    // correct even if the user edits pitches directly before saving.
-    function updateMoraVis(){
-      const noteCount = pitI.value.split('').filter(c=>c.toLowerCase()>='a'&&c.toLowerCase()<='m').length || (NEUME_PITCHES[neuSel.value]||1);
-      moraCbs.forEach((cb,idx) => {
-        const enabled = (idx + 1) <= noteCount;
-        cb.disabled = !enabled;
-        cb.closest('label').style.opacity = enabled ? '1' : '0.35';
-        if (!enabled) cb.checked = false;
-      });
-    }
-    neuSel.addEventListener('change', updateMoraVis);
-    pitI.addEventListener('input', updateMoraVis);
-    updateMoraVis();
+    // Häkchen N1…Nn (mindestens 4, bei längeren Neumen mehr) – gemeinsam für Mora und Episema (Build 499)
+    const noteChecks = (label, init, title, cls) => {
+      const w = document.createElement('span'); w.className = cls;
+      w.style.cssText = 'font-size:9px;color:#a8d878;display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap';
+      w.title = title; w.appendChild(document.createTextNode(label));
+      const cbs = [];
+      const count = () => gregNeumeNoteCount(neuSel.value, pitI.value.split('').filter(c=>/[a-m]/i.test(c)).length || (NEUME_PITCHES[neuSel.value]||1));
+      const upd = () => {
+        const n = count();
+        while (cbs.length < Math.max(4, n)) {
+          const p = cbs.length + 1, lbl = document.createElement('label');
+          lbl.style.cssText = 'display:inline-flex;align-items:center;gap:1px';
+          const cb = document.createElement('input'); cb.type='checkbox'; cb.checked = init.includes(p);
+          lbl.appendChild(cb); lbl.appendChild(document.createTextNode('N'+p)); w.appendChild(lbl); cbs.push(cb);
+        }
+        cbs.forEach((cb,k) => { const on = k < n; cb.disabled = !on; cb.parentNode.style.opacity = on ? '1' : '0.35'; cb.parentNode.style.display = k < Math.max(4, n) ? 'inline-flex' : 'none'; if (!on) cb.checked = false; });
+      };
+      neuSel.addEventListener('change', upd); pitI.addEventListener('input', upd); upd();
+      return { w, get: () => cbs.map((cb,k) => cb.checked ? k + 1 : 0).filter(Boolean) };
+    };
+    // Neumentyp gewechselt: Gross-/Kleinschreibung (Raute oder nicht) im Feld «Töne» an den neuen Typ anpassen
+    neuSel.addEventListener('change', () => { let k = 0; pitI.value = pitI.value.split('').map(c => /[a-m]/i.test(c) ? gregDefaultNoteCase(neuSel.value, k++, c.toLowerCase()) : c).join(''); });
+    const mora = noteChecks('Mora (.):', initMora, 'Mora (.) auf einer oder mehreren Noten dieses Neumes -- pro Note einzeln wählbar (z.B. beide Noten eines Podatus/einer Clivis)', 'greg-pop-mora');
+    const moraW = mora.w;
     const {wrap:iktW,cb:iktI}=chk("Iktus (')",e.iktus,"Iktus (')");
     // Iktus position selector -- pre-filled from e.iktusPos if already
     // set, else from e.notes[0].ictusPos (precise import data). Without
@@ -3656,33 +3651,9 @@ function gregEditEntryInner(i) {
     weW.title = 'Wortende: nach dieser Silbe folgt ein neues Wort (nur in "Keine Bindest." Modus relevant)';
     const weI = document.createElement('input'); weI.type='checkbox'; weI.checked=!!e.wordEnd;
     weW.appendChild(weI); weW.appendChild(document.createTextNode('Wortende'));
-    const {wrap:epW,cb:epI}=chk('Episema (_)',e.episema,'Episema');
-    // Episema position selector for multi-note neumes
-    const epPosW = document.createElement('span');
-    epPosW.style.cssText = 'font-size:9px;color:#6b8a60;display:inline-flex;align-items:center;gap:2px';
-    const epPosSel = document.createElement('select');
-    epPosSel.title = 'Episema-Position: auf welcher Note';
-    epPosSel.style.cssText = 'font-size:9px;background:#0a1406;color:#a8d878;border:1px solid #3a4a30;outline:none;padding:1px';
-    // Build 451 (Meldung Matthias: Episem auf der 1. Note von «De» nicht setzbar): Position auch bei 2-Ton-Neumen (Podatus, Clivis …),
-    // Auswahl N1…Nn nach Tonzahl; Vorgabe = bisherige Lage im Export (Podatus/Clivis/Torculus/Scandicus: letzte Note, Porrectus: erste)
-    const EP_DEFAULT = {podatus:2, clivis:2, pes_quassus:2, torculus:3, scandicus:3, porrectus:1};
-    const multiNoteNeumeTypes=['podatus','clivis','pes_quassus','torculus','porrectus','scandicus','torculus_resupinus','porrectus_flexus','scandicus_flexus'];
-    function fillEpPos(){
-      const n = Math.max(2, Math.min(4, pitI.value.split('').filter(c=>/[a-m]/i.test(c)).length || (NEUME_PITCHES[neuSel.value]||1)));
-      const cur = parseInt(epPosSel.value) || e.episemaPos || EP_DEFAULT[neuSel.value] || 1;
-      epPosSel.innerHTML = '';
-      for (let k = 1; k <= n; k++) { const o=document.createElement('option'); o.value=String(k); o.textContent='N'+k; if (k === Math.min(cur, n)) o.selected=true; epPosSel.appendChild(o); }
-    }
-    function updateEpPosVis(){
-      const isMulti=multiNoteNeumeTypes.includes(neuSel.value);
-      epPosW.style.display=isMulti?'inline-flex':'none';
-      fillEpPos();
-    }
-    neuSel.addEventListener('change',updateEpPosVis);
-    pitI.addEventListener('input', fillEpPos);
-    epPosW.appendChild(document.createTextNode('auf'));
-    epPosW.appendChild(epPosSel);
-    updateEpPosVis();
+    // Episema auf beliebig vielen Noten (Build 499, Wunsch Matthias: Torculus mit Episem über allen drei Noten)
+    const epis = noteChecks('Episema (_):', gregEpisemaNotes(e), 'Episema (_) auf einer oder mehreren Noten dieses Neumes; benachbarte Noten ergeben einen durchgehenden Strich', 'greg-pop-epis');
+    const epW = epis.w;
     const save=document.createElement('button');
     save.textContent='✓'; save.style.cssText='font-size:9px;padding:0 4px;background:#1e4a1e;color:#6bc06b;border:1px solid #3a6a3a;cursor:pointer;border-radius:2px';
     save.onclick=()=>{
@@ -3713,11 +3684,12 @@ function gregEditEntryInner(i) {
       // unified N1..N4 checkbox set -- "last" is whichever position equals
       // the just-updated e.pitches.length, so buildSingleNeumeGABC's
       // existing dot/r(i) logic (unchanged) keeps working exactly as before.
-      { const moraOn = [1,2,3,4].filter((p,idx)=>moraCbs[idx].checked);
-        e.mora = moraOn.includes(e.pitches.length);
-        e.moraExtra = moraOn.filter(p => p < e.pitches.length); }
-      e.iktus=iktI.checked; e.iktusPos=iktPosSel.value; e.episema=epI.checked;
-      e.episemaPos=parseInt(epPosSel.value)||EP_DEFAULT[e.neume]||1;
+      { const moraOn = mora.get();
+        const nn = gregNeumeNoteCount(e.neume, e.pitches.length);
+        e.mora = moraOn.includes(nn);
+        e.moraExtra = moraOn.filter(p => p < nn); }
+      e.iktus=iktI.checked; e.iktusPos=iktPosSel.value;
+      e.episemaNotes=epis.get(); e.episema=e.episemaNotes.length>0; delete e.episemaPos;
       e.liquescent=liqI.checked; e.oriscus=orisI.checked;
       e.strophicus=strI.checked; e.pressus=presI.checked;
       e.quilisma=quilI.checked; e.quilismaPos=parseInt(quilPosSel.value)||1;
@@ -3759,7 +3731,7 @@ function gregEditEntryInner(i) {
     if (typeof gregNeumeSelectWithIcons === 'function') gregNeumeSelectWithIcons(neuSel);   // Auswahl mit Bild (Build 449)
     // Build 473 (Meldung Matthias): kompakter, damit Mora/Iktus/Episem/Vorzeichen/Modifier im Handy-Fenster ohne Scrollen sichtbar sind
     grp('', [moraW, iktW, iktPosSel]);
-    grp('', [epW, epPosW, lbl('Vorzeichen'), accSel, accPosSel]);
+    grp('', [epW, lbl('Vorzeichen'), accSel, accPosSel]);
     grp('', [liqW, orisW, strW, presW, quilW, quilPosW]);
     // Nur Silbe/Wortende geändert -> nur diese übernehmen (genaue Notendaten
     // aus dem Import bleiben erhalten); ohne Änderung nur schliessen.
@@ -3841,12 +3813,16 @@ function gregEditPopCreate(i) {
     lbRow.title = 'Vor dieser Note beginnt eine neue Notenzeile';
     const lbCb = document.createElement('input'); lbCb.type = 'checkbox';
     const ix = () => gregEntries.indexOf(e);
-    lbCb.checked = ix() > 0 && gregEntries[ix() - 1].type === 'linebreak';
+    // Beschriftung direkt vor der Note («Ps.», «Ant.», «ij.», «℣.») gehört zu ihr: Der Umbruch kommt davor, sonst bliebe sie auf der alten Zeile (Build 499)
+    const isLbl = x => x && ['directive', 'special', 'textonly'].includes(x.type) && /^(?:[VR]\s*\/\.?|[℣℟]\.?|[\p{L}]{1,5}\.)(?:\s+(?:\d+|[IVXLC]+)[.,]?)*$/u.test(String(x.text || '').replace(/<[^>]*>|_/g, '').trim());
+    const lbAt = k => { while (k > 0 && isLbl(gregEntries[k - 1])) k--; return k; };   // Stelle, an der der Umbruch steht bzw. hinkommt
+    const hasLb = k => k > 0 && (gregEntries[k - 1].type === 'linebreak' || (lbAt(k) > 0 && gregEntries[lbAt(k) - 1].type === 'linebreak'));
+    lbCb.checked = hasLb(ix());
     lbCb.onchange = () => {
       const k = ix(); if (k < 0) return;
       gregPush();
-      if (lbCb.checked) { if (!(k > 0 && gregEntries[k - 1].type === 'linebreak')) gregEntries.splice(k, 0, { type: 'linebreak' }); }
-      else { let a = k; while (a > 0 && gregEntries[a - 1].type === 'linebreak') a--; gregEntries.splice(a, k - a); }
+      if (lbCb.checked) { if (!hasLb(k)) gregEntries.splice(lbAt(k), 0, { type: 'linebreak' }); }
+      else { const h = gregEntries[k - 1] && gregEntries[k - 1].type === 'linebreak' ? k : lbAt(k); let a = h; while (a > 0 && gregEntries[a - 1].type === 'linebreak') a--; gregEntries.splice(a, h - a); }
       const n = ix(); pop._idx = n;
       if (typeof _gregEditingEntryIdx !== 'undefined') _gregEditingEntryIdx = n;
       hd.textContent = 'Eintrag ' + (n + 1) + ' · Note ' + gregEntries.slice(0, n + 1).filter(x => x.type === 'note').length + (e.syllable ? ' · «' + e.syllable + '»' : '');
@@ -4641,7 +4617,7 @@ function gregQbMirror() {
   }
   qb.querySelectorAll('[data-m]').forEach(el => {
     const src = document.getElementById(el.dataset.m); if (!src || document.activeElement === el) return;
-    if (el.type === 'checkbox') { el.checked = src.checked; el.disabled = src.disabled; }
+    if (el.type === 'checkbox') { el.checked = src.checked; el.disabled = src.disabled; if (src.disabled !== undefined && el.parentElement.tagName === 'LABEL') el.parentElement.style.opacity = src.disabled ? '0.35' : ''; }
     else el.value = src.value;
   });
   qb.querySelectorAll('[data-mshow]').forEach(el => {
@@ -9932,7 +9908,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '498';
+const NOTATOR_BUILD_ID = '499';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -12193,7 +12169,7 @@ ntNachLaden(function(){
   // Neume grid (visual picker)
   gregComfortApply();
   gregBuildNeumeGrid();
-  gregUpdateMoraUI();
+  gregUpdateMoraUI(); gregUpdateEpisemaUI();
   ntPinchZoom('greg-canvas-wrap', 'greg-mobile-scale-outer', 'greg');
   ntPinchZoom('cl-score-wrap', 'cl-score', 'cl');
   ntPinchZoom('kl-score-wrap', 'kl-score', 'kl');
@@ -18449,7 +18425,9 @@ function clParseGabc(gabc, popts) {
       // Ausnahme (Build 478, Meldung Matthias): eine reine Beschriftung wie «<i>Ps.</i>», «Vs.», «℣.» gehört vor die nächste Silbe
       // («Ps. Cæ-li»), nicht als eigener Block vor den Zeilenumbruch – nur ein Wort, mit Punkt, höchstens 5 Buchstaben.
       const lbl = String(textHere).replace(/<[^>]*>/g, '').replace(/_/g, '').trim();
-      const isLabel = !/\s/.test(lbl) && /\.$/.test(lbl) && lbl.replace(/[^\p{L}℣℟]/gu, '').length <= 5;
+      // Dahinter darf noch eine Nummer stehen («Ps. 94.», «Ant. 2», «℣. II.»; Build 499)
+      const lw = lbl.split(/\s+/), l0 = lw[0];
+      const isLabel = /\.$/.test(l0) && l0.replace(/[^\p{L}℣℟]/gu, '').length <= 5 && lw.slice(1).every(x => /^(\d+|[IVXLC]+)[.,]?$/.test(x));
       if (!pendingText && !isLabel && lastEv && (lastEv.k === 'bar' || (lastEv.k === 'text' && lastEv.alone))) {
         out.events.push({ k: 'text', alone: true, text: textHere });
       } else if (!pendingText && isLabel && lastEv && lastEv.k === 'bar') {
@@ -19182,16 +19160,8 @@ function clGabcToAbc(gabcList, opts) {
     });
     if (line.length) { line._w = w; lines.push(line); }
     lines.forEach(ln => { const f = ln.find(x => x.kind === 'syl'); if (f) f.lbStart = true; });
-    // iij./ij. gehören zur vorigen Anrufung: beginnt die neue Zeile direkt nach
-    // dem Strich, bleiben sie am Ende der vorigen Zeile vor dem Strich (Nutzerwunsch 2026-10-23)
-    for (let li = 1; li < lines.length; li++) {
-      const first = lines[li][0], prevLn = lines[li - 1], lastU = prevLn[prevLn.length - 1];
-      if (!first || first.kind !== 'syl' || !first.ann || !first.ann.length || !lastU || lastU.kind !== 'bar') continue;
-      const keep = first.ann.filter(t => /^\s*i{1,3}j\.\s*$/.test(t));
-      if (!keep.length) continue;
-      first.ann = first.ann.filter(t => keep.indexOf(t) < 0);
-      lastU.ann = (lastU.ann || []).concat(keep);
-    }
+    // Beschriftungen (ij., iij., Ps., Ant., ℣. …) hängen an der Silbe danach (first.ann) und gehen bei jedem Zeilen- und Seitenumbruch mit ihr
+    // auf die neue Zeile (Entscheid Matthias 26.12.2026, Build 499). Bis Build 498 blieben ij./iij. am Ende der vorigen Zeile (Wunsch 23.10.2026).
 
     // Begleitsatz: Abschnitte (Akkordwechsel an Schwerpunkten) bilden + harmonisieren
     const segs = [];

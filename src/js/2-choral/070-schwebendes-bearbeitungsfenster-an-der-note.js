@@ -28,12 +28,16 @@ function gregEditPopCreate(i) {
     lbRow.title = 'Vor dieser Note beginnt eine neue Notenzeile';
     const lbCb = document.createElement('input'); lbCb.type = 'checkbox';
     const ix = () => gregEntries.indexOf(e);
-    lbCb.checked = ix() > 0 && gregEntries[ix() - 1].type === 'linebreak';
+    // Beschriftung direkt vor der Note («Ps.», «Ant.», «ij.», «℣.») gehört zu ihr: Der Umbruch kommt davor, sonst bliebe sie auf der alten Zeile (Build 499)
+    const isLbl = x => x && ['directive', 'special', 'textonly'].includes(x.type) && /^(?:[VR]\s*\/\.?|[℣℟]\.?|[\p{L}]{1,5}\.)(?:\s+(?:\d+|[IVXLC]+)[.,]?)*$/u.test(String(x.text || '').replace(/<[^>]*>|_/g, '').trim());
+    const lbAt = k => { while (k > 0 && isLbl(gregEntries[k - 1])) k--; return k; };   // Stelle, an der der Umbruch steht bzw. hinkommt
+    const hasLb = k => k > 0 && (gregEntries[k - 1].type === 'linebreak' || (lbAt(k) > 0 && gregEntries[lbAt(k) - 1].type === 'linebreak'));
+    lbCb.checked = hasLb(ix());
     lbCb.onchange = () => {
       const k = ix(); if (k < 0) return;
       gregPush();
-      if (lbCb.checked) { if (!(k > 0 && gregEntries[k - 1].type === 'linebreak')) gregEntries.splice(k, 0, { type: 'linebreak' }); }
-      else { let a = k; while (a > 0 && gregEntries[a - 1].type === 'linebreak') a--; gregEntries.splice(a, k - a); }
+      if (lbCb.checked) { if (!hasLb(k)) gregEntries.splice(lbAt(k), 0, { type: 'linebreak' }); }
+      else { const h = gregEntries[k - 1] && gregEntries[k - 1].type === 'linebreak' ? k : lbAt(k); let a = h; while (a > 0 && gregEntries[a - 1].type === 'linebreak') a--; gregEntries.splice(a, h - a); }
       const n = ix(); pop._idx = n;
       if (typeof _gregEditingEntryIdx !== 'undefined') _gregEditingEntryIdx = n;
       hd.textContent = 'Eintrag ' + (n + 1) + ' · Note ' + gregEntries.slice(0, n + 1).filter(x => x.type === 'note').length + (e.syllable ? ' · «' + e.syllable + '»' : '');

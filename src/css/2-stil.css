@@ -33,7 +33,7 @@
 #greg-quickbar.qb-desk-layout > .qb-sep, #greg-quickbar.qb-desk-layout > #greg-qb-more-btn, #greg-quickbar.qb-desk-layout > #greg-qb-extra, #greg-quickbar.qb-desk-layout > #greg-qb-signs-btn{display:none !important}
 #greg-quickbar.qb-desk-layout #greg-qb-signs{display:inline-flex !important}
 #greg-quickbar.qb-desk-layout #greg-qb-signs .qb-sep{display:none}
-#greg-quickbar.qb-desk-layout #greg-qb-mora{display:inline-flex;align-items:center;gap:3px}
+#greg-quickbar.qb-desk-layout #greg-qb-mora,#greg-quickbar.qb-desk-layout #greg-qb-epis{display:inline-flex;align-items:center;gap:3px}
 #greg-quickbar.qb-desk-layout [data-dg="s01"]{display:none}
 /* Orgel-Werkzeugleiste: Gruppen mit Beschriftung (PC) */
 @media (min-width:701px){

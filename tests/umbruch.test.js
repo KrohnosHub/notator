@@ -1,0 +1,47 @@
+// Beschriftungen (ij., Ps., Ant. …) gehen bei einem Zeilenumbruch mit auf die neue Zeile (Build 499, Meldung Matthias, Kyrie VIII).
+// Orgel über das echte Menü an der Silbe, Choral über «Zeilenumbruch davor». Aufruf: node tests/umbruch.test.js (abcjs aus npm oder VISUAL_ABCJS)
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs');
+(async () => {
+  let abcjs = process.env.VISUAL_ABCJS || ''; if (!abcjs) { try { abcjs = path.join(path.dirname(require.resolve('abcjs/package.json')), 'dist', 'abcjs-basic-min.js'); } catch (e) {} }
+  const b = await chromium.launch(); let bad = 0;
+  const ok = (n, c, info) => { if (!c) bad++; console.log((c ? '  ✓ ' : '  ✗ ') + n + (c ? '' : ' – ' + JSON.stringify(info))); };
+  const p = await b.newPage({ viewport: { width: 1300, height: 1000 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.route(/^https?:\/\//, r => /abcjs/.test(r.request().url()) && abcjs ? r.fulfill({ contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: fs.readFileSync(abcjs) }) : r.abort());
+  await p.goto('file://' + path.join(__dirname, '..', 'index.html')); await p.waitForTimeout(2500);
+  await p.evaluate(() => { try { closeModal(); } catch (e) {} });
+  // Choral
+  const ch = await p.evaluate(async () => {
+    const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), body = () => gregBuildGABC().replace(/^[\s\S]*%%\s*/, '').replace(/\s+/g, ' ').trim();
+    gregSetMode('edit');
+    for (const m of ['<i>Ps.</i>()', '<i>Ant.</i>()', '<i>ij.</i>()']) {
+      gregImportGABCString('%%\n(c4) son.(f) (::) ' + m + ' Cae(f)li(g) (::)', {}); await w(300); const vor = body();
+      gregEditEntry(gregEntries.findIndex(e => e.syllable === 'Cae')); await w(100);
+      const cb = [...document.querySelectorAll('#greg-edit-pop label')].find(l => /Zeilenumbruch davor/.test(l.textContent)).querySelector('input');
+      cb.click(); await w(200); const mit = body(), n = cb.checked;
+      gregCloseEditForm(); gregEditEntry(gregEntries.findIndex(e => e.syllable === 'Cae')); await w(100);
+      const cb2 = [...document.querySelectorAll('#greg-edit-pop label')].find(l => /Zeilenumbruch davor/.test(l.textContent)).querySelector('input');
+      const wieder = cb2.checked; cb2.click(); await w(200);
+      o[m] = { mit, n, wieder, zurueck: body() === vor }; gregCloseEditForm();
+    }
+    return o;
+  });
+  for (const [m, r] of Object.entries(ch)) ok('Choral ' + m + ': Umbruch vor der Beschriftung, erkannt und entfernbar', r.mit.search(/\([zZ]\)/) >= 0 && r.mit.search(/\([zZ]\)/) < r.mit.indexOf('<i>') && r.wieder && r.zurueck, r);
+  // Orgel
+  if (!abcjs) { console.log('  – Orgel übersprungen (abcjs fehlt)'); }
+  else {
+    await p.evaluate(() => { gregImportGABCString('name: Kyrie VIII;\n%%\n(c4) KY(f)ri(gh)e(h) e(hvGFE)lé(g)i(g)son.(f.) <i>iij.</i>(::) Chri(h)ste(hvGFE) e(h)lé(g)i(g)son.(f.) <i>ij.</i>(::) Ký(k)ri(j)e(kjh) e(hvGFE)lé(g)i(g)son.(f.) (::)', {}); switchTab('editor'); });
+    await p.waitForTimeout(2500);
+    const lage = () => p.evaluate(() => { const t = [...document.querySelectorAll('#cl-score svg text')].map(x => ({ t: x.textContent.replace(/[^\p{L}.\-* ]/gu, '').trim(), r: x.getBoundingClientRect() })).filter(x => x.t);
+      const f = re => { const x = t.find(y => re.test(y.t)); return x ? { x: Math.round(x.r.left), y: Math.round(x.r.top) } : null; }; return { ij: f(/^ij\./), Ky: f(/^Ký/), Chri: f(/^Chri/) }; });
+    for (const art of ['lineBreaks', 'pageBreaks']) {
+      await p.evaluate(art => { clState.lineBreaks = {}; clState.pageBreaks = {}; const k = clLast.sylRanges.map(r => r.lb.key).find(k => /\|Ký\|/.test(k)); clState[art][k] = true; clRender(); }, art);
+      await p.waitForTimeout(1500);
+      const l = await lage();
+      ok('Orgel ' + (art === 'lineBreaks' ? 'Zeilenumbruch' : 'Seitenumbruch') + ': «ij.» auf der neuen Zeile direkt vor «Ký»', l.ij && l.Ky && l.Ky.y > l.Chri.y + 40 && Math.abs(l.ij.y - l.Ky.y) < 8 && l.ij.x < l.Ky.x && l.Ky.x - l.ij.x < 60, l);
+      if (process.env.SHOT) await (await p.$('#cl-score')).screenshot({ path: process.env.SHOT + '-' + art + '.png' });
+    }
+  }
+  ok('keine Seitenfehler', !errs.length, errs);
+  await b.close(); console.log(bad ? bad + ' fehlgeschlagen' : 'Alles ok.'); process.exit(bad ? 1 : 0);
+})();
