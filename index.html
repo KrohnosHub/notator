@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-55ulxBZLPE1wMXkolT074vx6kFig2cbgJt0ex9Qg7/g=' 'sha256-bBQAiBcYx1hI2wpp7x9eI4HrSRZtWc2d37D3jV9Y5uE=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-4Os3KiyVkZxhZA2E2bKYSc/qIeGVBPhThWdQ8I7AWpc=' 'sha256-XMzbqCu3s9w8gKgNMKVBQKr9KsdDf/ra98EDras4Yng='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-55ulxBZLPE1wMXkolT074vx6kFig2cbgJt0ex9Qg7/g=' 'sha256-Ax0C80y3vgAMNuCKvMLMjOxOc09sZ58o8vTowvoq0W4=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-65X1/ZsCvJG9zr3Y9LFSAcv2g3YKzw5/aTQfa9dC7dU=' 'sha256-XMzbqCu3s9w8gKgNMKVBQKr9KsdDf/ra98EDras4Yng='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -9908,7 +9908,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '499';
+const NOTATOR_BUILD_ID = '500';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -18476,9 +18476,18 @@ function clBaseKeyFifths(gabc, parsed) {
   parsed.events.forEach(e => { if (e.k === 'note' && clMod(e.D, 7) === 6) { if (e.alt === -1) flat++; else if (e.alt === 0) nat++; } });
   if (flat >= 3 && flat > 2 * nat) return -1;
   if (nat >= 3 && nat > 2 * flat) return 0;
+  // Modus V/VI (Finalis F), in dem die b/h-Stufe nicht oder nicht überwiegend als h vorkommt: Der Satz verwendet dort b (4. Stufe als Dur-Akkord,
+  // wie die NOH) – die lydische Vorzeichnung (D: 3♯) wäre überall wieder aufzulösen. Also 1♭ → D-Dur mit 2♯ (Build 500, Gloria VIII)
+  // Ist ein anderer Modus angegeben, endet das Stück nur zufällig auf F (Ausschnitt, Psalmton-Differenz): dann nicht
+  if (clIsF56(parsed) && (nat === 0 || flat > nat)) return -1;
   return clefBase;
 }
 
+// Modus V/VI: Finalis F und kein anderer Modus angegeben
+function clIsF56(parsed) {
+  const m = clModeNumber(parsed);
+  return clMod(clFinalis(parsed).D, 7) === 3 && (!m || m === 5 || m === 6);
+}
 function clModeIndex(finalisStep, baseFifths) {
   // Tonika der Dur-Tonart mit dieser Vorzeichnung
   const tonicStep = baseFifths === -1 ? 3 : 0; // F oder C
@@ -18797,6 +18806,8 @@ function clMakeChord(rootStep, rootPc, minor) {
   const alts = steps.map((st, i) => { let a = clMod(pcs[i] - CL_NAT_PC[st], 12); if (a > 6) a -= 12; return a; });
   return { root: steps[0], steps, alts, pcs, minor: !!minor, free: true };
 }
+// Halbschluss (Modus V/VI): Zusatzkosten für den Moll-Akkord der 3. Stufe, für andere Akkorde und für einen Neubeginn ohne Finalis-Akkord
+const CL_HALB = { terz: 1.5, sonst: 4, danach: 2 };
 function clHarmonize(segs, ctx) {
   if (!segs.length) return;
   // Schlussakkord: Finalis-Akkord; phrygisch (Halbton über der Finalis, Modus
@@ -18814,6 +18825,10 @@ function clHarmonize(segs, ctx) {
   // Modus V/VI (übermässige Quarte über der Finalis): die NOH harmonisiert mit b
   // (4. Stufe als Dur-Akkord), solange die Melodie das h nicht selbst bringt
   const lyd = !!ctx.bVar && clMod(fS + 3, 7) === ctx.bVar.step && clMod(clPcOf(ctx.bVar.step, ctx.keyAlt[ctx.bVar.step]) - clPcOf(fS, ctx.keyAlt[fS]), 12) === 6;
+  // Halbschluss im Modus V/VI (Build 500, Wunsch Matthias, Regelwerk Abschnitt 12): Endet ein Teilabschnitt auf dem 5. Ton über der Finalis (Tenor),
+  // steht dort der Akkord auf diesem Ton (D-Dur: A-Dur), ersatzweise der Moll-Akkord der 3. Stufe – nicht der Finalis-Akkord. Danach wieder Finalis.
+  const f56 = !!ctx.f56 && !ctx.tonus;
+  const halfClose = seg => f56 && !!seg.endBar && seg !== segs[nLast] && clMod(seg.notes[seg.notes.length - 1].pitch.D, 7) === clMod(fS + 4, 7);
   const states = segs.map((seg, si) => {
     seg.anc = si === nLast ? seg.notes.length - 1 : 0;
     let chords = clSegChords(seg, ctx.keyAlt);
@@ -18869,7 +18884,9 @@ function clHarmonize(segs, ctx) {
       const onTen = n => clMod(n.oD, 7) === CL_TONUS[ctx.tonus.mode][1];
       if (ctx.tonus && !ov && onTen(seg.notes[0]) && onTen(seg.notes[1] || {}) && seg.notes.filter(onTen).length >= 0.6 * seg.notes.length) hc += clTonusCost(ctx.tonus, ch) * (seg.pulses >= CL_REC_MIN ? 3 : 1);   // Liegeakkord: deutlich, kurze Stelle: Neigung
       // Phrasenschluss an Doppel-/Schlussstrich: Finalis-Akkord deutlich bevorzugt
-      if (phraseEnd && !isLast && ch.root !== finalRoot) hc += (seg.endBar === 'minor' ? 0.6 : 2.5);
+      if (halfClose(seg)) hc += ch.root === clMod(fS + 4, 7) ? 0 : ch.root === clMod(fS + 2, 7) ? CL_HALB.terz : CL_HALB.sonst;
+      else if (phraseEnd && !isLast && ch.root !== finalRoot) hc += (seg.endBar === 'minor' ? 0.6 : 2.5);
+      if (si > 0 && halfClose(segs[si - 1]) && ch.root !== finalRoot) hc += CL_HALB.danach;
       const invs = ch.kind ? [0] : forcedInv != null ? [forcedInv] : [0, 1];
       invs.forEach(inv => {
         if (inv && phraseEnd && forcedInv == null) return;
@@ -19248,7 +19265,7 @@ function clGabcToAbc(gabcList, opts) {
       const mode = clModeNumber(parsed), ton = CL_TONUS[mode];
       const tonus = ton && recTones.filter(D => clMod(D, 7) === ton[1]).length >= 2
         ? { mode, shift: d, finStep: clMod(ton[0] + d, 7), phryg: ton[0] === 2 } : null;
-      clHarmonize(segs, { tonus, keyAlt, finalisStep: tgt.step, finalisPc, bVar, pedal: !!opts.pedal, overrides: opts.chordOverrides || {} });
+      clHarmonize(segs, { tonus, f56: clIsF56(parsed), keyAlt, finalisStep: tgt.step, finalisPc, bVar, pedal: !!opts.pedal, overrides: opts.chordOverrides || {} });
       segs.forEach((sg, i) => {
         const nx = segs[i + 1];
         sg.tieNext = !!(nx && !sg.endBar && nx.line === sg.line);

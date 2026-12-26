@@ -280,9 +280,18 @@ function clBaseKeyFifths(gabc, parsed) {
   parsed.events.forEach(e => { if (e.k === 'note' && clMod(e.D, 7) === 6) { if (e.alt === -1) flat++; else if (e.alt === 0) nat++; } });
   if (flat >= 3 && flat > 2 * nat) return -1;
   if (nat >= 3 && nat > 2 * flat) return 0;
+  // Modus V/VI (Finalis F), in dem die b/h-Stufe nicht oder nicht überwiegend als h vorkommt: Der Satz verwendet dort b (4. Stufe als Dur-Akkord,
+  // wie die NOH) – die lydische Vorzeichnung (D: 3♯) wäre überall wieder aufzulösen. Also 1♭ → D-Dur mit 2♯ (Build 500, Gloria VIII)
+  // Ist ein anderer Modus angegeben, endet das Stück nur zufällig auf F (Ausschnitt, Psalmton-Differenz): dann nicht
+  if (clIsF56(parsed) && (nat === 0 || flat > nat)) return -1;
   return clefBase;
 }
 
+// Modus V/VI: Finalis F und kein anderer Modus angegeben
+function clIsF56(parsed) {
+  const m = clModeNumber(parsed);
+  return clMod(clFinalis(parsed).D, 7) === 3 && (!m || m === 5 || m === 6);
+}
 function clModeIndex(finalisStep, baseFifths) {
   // Tonika der Dur-Tonart mit dieser Vorzeichnung
   const tonicStep = baseFifths === -1 ? 3 : 0; // F oder C

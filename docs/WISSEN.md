@@ -591,6 +591,10 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   der vorigen Zeile). Kurze Beschriftung mit Nummer («Ps. 94.») zählt mit; Text wie «℟. Roráte.» bleibt ein eigener Block vor dem Umbruch (Build 464). Im Choral stehen ij./iij. **unter** dem Strich weiter dort; steht die Beschriftung nach dem Strich,
   setzt «Zeilenumbruch davor» den Umbruch vor sie.
 
+- **Modus V/VI: Vorzeichnung und Halbschluss (Build 500, 26.12.2026, Meldung Matthias, Gloria VIII):** Kommt die b/h-Stufe in der Melodie gar nicht vor, galt der Schlüssel (kein b) → lydisch, in D 3♯, während der Satz selbst b verwendet und jedes gis
+  auflöste. `clBaseKeyFifths`: Finalis F, kein anderer Modus angegeben, kein h oder mehr b als h → 1♭. Halbschluss (`CL_HALB`, `halfClose` in `clHarmonize`): Regeln und NOH-Auszählung in `docs/begleitsatz-regelwerk.md`, Abschnitt 12. Nur Modus V/VI – für andere Modi fehlt eine Auszählung.
+  Dafür ist die NOH-Messe VIII (Drive, `NOH_1196`–`1199`) eine gute Vorlage: gleiche Tonart D wie Matthias' Orgelfassung von Kyrie und Gloria. An der Orgel noch nicht angehört.
+
 - **Schutz fremder Stücke (Build 488, 23.12.2026):** `src/js/2-choral/232-eigene-ablage.js`. Massgebend ist der Eigentümer (`ownedByMe`), nicht die
   Schreibberechtigung – ein Mitleser mit Schreibfreigabe hätte sonst Originale ersetzt. Fehlt `ownedByMe` (z. B. geteilte Ablagen), gilt die Datei als
   fremd. Das Konto kommt je Token aus `about`, nicht aus dem Hinweis im localStorage (der kann noch das vorige Konto nennen). Uploads desselben

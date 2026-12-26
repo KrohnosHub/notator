@@ -198,6 +198,8 @@ function clMakeChord(rootStep, rootPc, minor) {
   const alts = steps.map((st, i) => { let a = clMod(pcs[i] - CL_NAT_PC[st], 12); if (a > 6) a -= 12; return a; });
   return { root: steps[0], steps, alts, pcs, minor: !!minor, free: true };
 }
+// Halbschluss (Modus V/VI): Zusatzkosten für den Moll-Akkord der 3. Stufe, für andere Akkorde und für einen Neubeginn ohne Finalis-Akkord
+const CL_HALB = { terz: 1.5, sonst: 4, danach: 2 };
 function clHarmonize(segs, ctx) {
   if (!segs.length) return;
   // Schlussakkord: Finalis-Akkord; phrygisch (Halbton über der Finalis, Modus
@@ -215,6 +217,10 @@ function clHarmonize(segs, ctx) {
   // Modus V/VI (übermässige Quarte über der Finalis): die NOH harmonisiert mit b
   // (4. Stufe als Dur-Akkord), solange die Melodie das h nicht selbst bringt
   const lyd = !!ctx.bVar && clMod(fS + 3, 7) === ctx.bVar.step && clMod(clPcOf(ctx.bVar.step, ctx.keyAlt[ctx.bVar.step]) - clPcOf(fS, ctx.keyAlt[fS]), 12) === 6;
+  // Halbschluss im Modus V/VI (Build 500, Wunsch Matthias, Regelwerk Abschnitt 12): Endet ein Teilabschnitt auf dem 5. Ton über der Finalis (Tenor),
+  // steht dort der Akkord auf diesem Ton (D-Dur: A-Dur), ersatzweise der Moll-Akkord der 3. Stufe – nicht der Finalis-Akkord. Danach wieder Finalis.
+  const f56 = !!ctx.f56 && !ctx.tonus;
+  const halfClose = seg => f56 && !!seg.endBar && seg !== segs[nLast] && clMod(seg.notes[seg.notes.length - 1].pitch.D, 7) === clMod(fS + 4, 7);
   const states = segs.map((seg, si) => {
     seg.anc = si === nLast ? seg.notes.length - 1 : 0;
     let chords = clSegChords(seg, ctx.keyAlt);
@@ -270,7 +276,9 @@ function clHarmonize(segs, ctx) {
       const onTen = n => clMod(n.oD, 7) === CL_TONUS[ctx.tonus.mode][1];
       if (ctx.tonus && !ov && onTen(seg.notes[0]) && onTen(seg.notes[1] || {}) && seg.notes.filter(onTen).length >= 0.6 * seg.notes.length) hc += clTonusCost(ctx.tonus, ch) * (seg.pulses >= CL_REC_MIN ? 3 : 1);   // Liegeakkord: deutlich, kurze Stelle: Neigung
       // Phrasenschluss an Doppel-/Schlussstrich: Finalis-Akkord deutlich bevorzugt
-      if (phraseEnd && !isLast && ch.root !== finalRoot) hc += (seg.endBar === 'minor' ? 0.6 : 2.5);
+      if (halfClose(seg)) hc += ch.root === clMod(fS + 4, 7) ? 0 : ch.root === clMod(fS + 2, 7) ? CL_HALB.terz : CL_HALB.sonst;
+      else if (phraseEnd && !isLast && ch.root !== finalRoot) hc += (seg.endBar === 'minor' ? 0.6 : 2.5);
+      if (si > 0 && halfClose(segs[si - 1]) && ch.root !== finalRoot) hc += CL_HALB.danach;
       const invs = ch.kind ? [0] : forcedInv != null ? [forcedInv] : [0, 1];
       invs.forEach(inv => {
         if (inv && phraseEnd && forcedInv == null) return;
@@ -649,7 +657,7 @@ function clGabcToAbc(gabcList, opts) {
       const mode = clModeNumber(parsed), ton = CL_TONUS[mode];
       const tonus = ton && recTones.filter(D => clMod(D, 7) === ton[1]).length >= 2
         ? { mode, shift: d, finStep: clMod(ton[0] + d, 7), phryg: ton[0] === 2 } : null;
-      clHarmonize(segs, { tonus, keyAlt, finalisStep: tgt.step, finalisPc, bVar, pedal: !!opts.pedal, overrides: opts.chordOverrides || {} });
+      clHarmonize(segs, { tonus, f56: clIsF56(parsed), keyAlt, finalisStep: tgt.step, finalisPc, bVar, pedal: !!opts.pedal, overrides: opts.chordOverrides || {} });
       segs.forEach((sg, i) => {
         const nx = segs[i + 1];
         sg.tieNext = !!(nx && !sg.endBar && nx.line === sg.line);

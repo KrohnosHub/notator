@@ -264,3 +264,27 @@ Vorgaben (laufende Nummer, vor Build 299) behalten die alte Einteilung.
 
 **Weiterhin offen:** Modusprofile ausserhalb der Psalmtöne, Durchgänge in Mittelstimmen, Anfangsakkord (NOH-Stichprobe zu klein), Vergleich ganzer Sätze mit
 eigenen Transkriptionen. **Klanglich nicht geprüft – bitte an der Orgel anhören.**
+
+## 12. Halbschluss im Modus V/VI (Build 500, 26.12.2026)
+
+Anlass: Matthias, Gloria VIII (nach D): fast alle Teilabschnitte endeten auf D-Dur, auch wenn die Melodie auf A schliesst. Frage, ob A-Dur mit Neubeginn auf D-Dur sachlich richtig wäre.
+
+**Auszählung NOH 1197** (Gloria VIII, Flor Peeters, in D mit 2♯; aus dem Scan gelesen, Aussenstimmen gut lesbar):
+
+| Schlusston der Melodie | Akkord | Anzahl |
+|---|---|---|
+| A (5. Ton über der Finalis = Tenor) | A-Dur (6× Grundstellung, davon 5× mit Vorhalt 4–3; 3× Sextakkord) | 9 |
+| | fis-Moll | 9 |
+| | D-Dur | **0** |
+| D (Finalis) | D-Dur | alle |
+
+- Schliesst die Melodie auf der Finalis, ist der Akkord des 5. Tons nicht möglich (D gehört nicht zu A-Dur) – dort bleibt der Finalis-Akkord.
+- Der Neubeginn steht in der NOH etwa zur Hälfte auf D-Dur, sonst oft auf A-Dur als Sextakkord. Matthias wünscht D-Dur; das gilt, wo der erste Melodieton passt.
+- Keine Leittonalteration: Cis ist in dieser Lage leitereigen (untransponiert: C-Dur mit E).
+
+**Umsetzung** (`CL_HALB`): Akkord des Schlusstons ohne Zusatzkosten, Moll-Akkord der 3. Stufe +1.5, andere +4; Neubeginn danach ohne Finalis-Akkord +2. Gilt an allen Strichen und Atemzeichen, nicht für den Stückschluss, nicht für Psalmtöne und nicht
+gegen eigene Akkordvorgaben. Im Gloria VIII enden damit alle 18 Teilabschnitte auf A mit A-Dur, 15 davon gehen mit D-Dur weiter.
+
+**Geltung:** Finalis F und kein anderer Modus angegeben (`clIsF56`) – ein Ausschnitt im 1. Ton, der auf F endet, ist ausgenommen.
+
+**Offen:** andere Modi (erst auszählen); Vorhalt 4–3 im Halbschluss; fis-Moll als Abwechslung bei vielen gleichen Schlüssen hintereinander.

@@ -272,6 +272,26 @@ function unitTests(env) {
     const r1 = cl.clGabcToAbc([{ gabc: '(c4) Tes(d)ti(f)mó(h)ni(h)um(hg) (,) mo(h)di(ixi) pri(h)mi(g) (;) de(f)cán(gh)tat(g) cho(f)rus(e) (:) in(d) fi(f)ne(e) re(d)quí(dc)es(d.)cit.(d.) (::)' }], {});
     return (r.info.sigText === '2♯' && r.info.modeName === 'ionisch' && r1.info.modeName === 'dorisch') || (r.info.sigText + ' ' + r.info.modeName + ' / ' + r1.info.modeName);
   });
+  // Build 500 (Meldung Matthias, Gloria VIII): Modus V/VI ohne h in der Melodie → 1♭ (in D: 2♯); Teilschluss auf dem Tenor = Halbschluss, danach Finalis
+  const G5 = (h) => '%%\n(c4) Lau(m)dá(lk)mus(k) te.(j.) (::) Be(m)ne(l)dí(k)ci(j)mus(k) te.(j.) (;) Ad(j)o(j)rá(hgf)mus(gh) te.(f.) (::) Quó(m)ni(l)am(k) tu(j) san(' + h + ')ctus.(j.) (::) A(jhgf)men.(gf.) (::)';
+  t('Modus V ohne h: D-Dur mit 2♯ statt lydisch 3♯', () => {
+    const o = g => { const i = harmonize(env, g, { targetPc: 2 }).res.info; return i.sigText + ' ' + i.modeName; };
+    const nat = '%%\n(c4) A(f)a(h)a(i)a(j)a(i)a(h)a(i)a(g)a(f) (::)';
+    return eq([o(G5('k')), o(nat)], ['2♯ ionisch', '3♯ lydisch']);
+  });
+  t('Modus V: Teilschluss auf dem Tenor = A-Dur, danach D-Dur; Schluss auf der Finalis bleibt D-Dur', () => {
+    const s = harmonize(env, G5('k'), { targetPc: 2 }).segs, nm = x => cl.clChordName(x.chord);
+    const enden = s.map((x, i) => x.endBar && i < s.length - 1 ? [cl.clGermanNote(x.notes[x.notes.length - 1].pitch.D, x.notes[x.notes.length - 1].pitch.alt), nm(x), nm(s[i + 1])] : null).filter(Boolean);
+    return enden.every(([n, a, d]) => n === 'A' ? a === 'A-Dur' && d === 'D-Dur' : a === 'D-Dur') && enden.filter(x => x[0] === 'A').length === 3 && nm(s[s.length - 1]) === 'D-Dur' || JSON.stringify(enden);
+  });
+  t('Anderer Modus angegeben, Schluss zufällig auf F: Regeln für Modus V/VI greifen nicht', () => {
+    const g = '%%\n(c4) A(d)a(f)a(h.) (::) a(j)a(h)a(g)a(f.) (::)', a = harmonize(env, 'mode: 1;\n' + g), b = harmonize(env, 'mode: 5;\n' + g);
+    return eq([a.res.info.sigText, a.hctx.f56, b.res.info.sigText, b.hctx.f56], ['keine Vorzeichen', false, '1♭', true]);
+  });
+  t('Andere Modi: Teilschluss auf der Quinte unverändert (Modus I, VIII)', () => {
+    const a = harmonize(env, '%%\n(c4) A(d)a(f)a(g)a(h.) (::) a(h)a(g)a(f)a(e)a(d.) (::)').segs.find(x => x.endBar), b = harmonize(env, '%%\n(c4) A(g)a(h)a(j)a(k.) (::) a(j)a(i)a(h)a(g.) (::)').segs.find(x => x.endBar);
+    return eq([a, b].map(x => cl.clChordName(x.chord)), ['d-Moll', 'G-Dur']);
+  });
   // Build 490: Rezitation und Psalmtöne (Regelwerk Abschnitt 11); Texte und Noten eigens für die Tests gesetzt
   const chords = r => r.segs.map(x => cl.clChordName(x.chord));
   const first = (r, k) => r.segs[k].notes[0]._anchor.split('|')[1];
