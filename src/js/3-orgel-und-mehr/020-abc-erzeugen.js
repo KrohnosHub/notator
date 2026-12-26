@@ -22,7 +22,7 @@ function clAbcEscapeLyric(t) {
 }
 
 // Unsichtbare Markerzeichen für die Platzierung notenloser Texte
-const CL_MARK_SYL = '\u2060', CL_MARK_BAR = '\u200B';
+const CL_MARK_SYL = '\u2060', CL_MARK_BAR = '\u200B', CL_MARK_VTX = '\u2063';   // VTX: Kehrvers-Kurzform am Ende der Strophenzeilen (Build 501)
 
 // T:-Zeilen für Titel + (mehrzeiligen) Untertitel. abcjs zeigt die erste
 // T:-Zeile als Titel, jede weitere als Untertitel.

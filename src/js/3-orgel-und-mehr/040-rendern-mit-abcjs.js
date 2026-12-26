@@ -177,7 +177,13 @@ function clPlaceLyricAnnotations(svg, grand) {
     a.setAttribute('dominant-baseline', ly.getAttribute('dominant-baseline') || 'auto');
     const txt = a.textContent || '';
     const ab = bbox(a); if (!ab) return;
-    if (txt.indexOf(CL_MARK_SYL) >= 0) {
+    if (txt.indexOf(CL_MARK_VTX) >= 0) {
+      // Zeile je Strophe wie die Silben von abcjs (dy 1.2em); Strophe 1 bleibt leer, dort folgt der ganze Kehrvers
+      let right = -Infinity; lys.forEach(t => { const tb = bbox(t); if (tb && tb.x < ab.x) right = Math.max(right, tb.x + tb.width); });
+      const x = (isFinite(right) ? right + 10 : ab.x).toFixed(2), rows = [''].concat(txt.split(CL_MARK_VTX).slice(1));
+      a.textContent = ''; setX(a, x, 'start');
+      rows.forEach((r, i) => { const sp = document.createElementNS('http://www.w3.org/2000/svg', 'tspan'); sp.setAttribute('x', x); if (i) sp.setAttribute('dy', '1.2em'); sp.textContent = r || '\u00a0'; a.appendChild(sp); });
+    } else if (txt.indexOf(CL_MARK_SYL) >= 0) {
       // direkt vor die nächste Silbe rechts davon
       let best = null;
       lys.forEach(t => { const tb = bbox(t); if (tb && tb.x >= ab.x - 2 && (!best || tb.x < best.x)) best = tb; });

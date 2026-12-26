@@ -595,6 +595,12 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   auflöste. `clBaseKeyFifths`: Finalis F, kein anderer Modus angegeben, kein h oder mehr b als h → 1♭. Halbschluss (`CL_HALB`, `halfClose` in `clHarmonize`): Regeln und NOH-Auszählung in `docs/begleitsatz-regelwerk.md`, Abschnitt 12. Nur Modus V/VI – für andere Modi fehlt eine Auszählung.
   Dafür ist die NOH-Messe VIII (Drive, `NOH_1196`–`1199`) eine gute Vorlage: gleiche Tonart D wie Matthias' Orgelfassung von Kyrie und Gloria. An der Orgel noch nicht angehört.
 
+- **Strophen mit Kehrvers (Build 501, 26.12.2026, Wunsch Matthias, Puer natus in Bethlehem):** Der Kehrvers gehört zur Vorlage; die Strophentexte im Dialog stehen ohne ihn (samt Kehrvers eingefügter Text wird angenommen). Die Wahl steht an der ersten
+  Kehrvers-Note (`vsRef: {m: 'full'|'short', t}`), «kein Kehrvers» als `vsRef: false` an der ersten Note. Kurzform bei «Text untereinander»: eigener Eintrag `textonly` mit `vsShort` nach der letzten Strophennote, Export als `|℟. In cordis.|…()` (erste Zeile leer).
+  abcjs zeichnet keinen Liedtext unter Platzhaltern (`y`) – die Orgel setzt die Kurzform als Anmerkung (`CL_MARK_VTX`) und richtet sie nach dem Zeichnen auf die Strophenzeilen aus. **«a-do-ré-mus»:** Strophe 1 kam aus GregoBase (ad-o-), die weiteren aus der
+  automatischen Trennung (a-do-); jetzt gilt für gleiche Wörter die Trennung der 1. Strophe (`gregVsKnown`), der Kehrvers wird kopiert. Die allgemeine Trennregel für Vorsilben ist unverändert.
+  Automatische Erkennung ohne ℟ nur, wenn der Text nach einem Doppelstrich in allen Strophen gleich ist. Die Orgel-Textzeile zeigt «R/.» jetzt als ℟; die Anker für Akkorde und Umbrüche rechnen weiter mit «R/.».
+
 - **Schutz fremder Stücke (Build 488, 23.12.2026):** `src/js/2-choral/232-eigene-ablage.js`. Massgebend ist der Eigentümer (`ownedByMe`), nicht die
   Schreibberechtigung – ein Mitleser mit Schreibfreigabe hätte sonst Originale ersetzt. Fehlt `ownedByMe` (z. B. geteilte Ablagen), gilt die Datei als
   fremd. Das Konto kommt je Token aus `about`, nicht aus dem Hinweis im localStorage (der kann noch das vorige Konto nennen). Uploads desselben

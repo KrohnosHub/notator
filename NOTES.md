@@ -1,4 +1,4 @@
-# Notator – Stand Build 500 (26.12.2026)
+# Notator – Stand Build 501 (26.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,10 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 501 (26.12.2026)
+- Strophen-Assistent: Kehrvers wählbar (Beginn aus der Vorlage, am ℟ automatisch erkannt) – bei jeder Strophe ganz ausgeschrieben oder nur einmal ganz und danach als Kurzform am Ende jeder Strophe («℟. In cordis.»); gilt für «Text untereinander», «eigene Noten» und die Orgelfassung.
+- Die 1. Strophe steht vollständig im Dialog und lässt sich dort ändern. Wörter, die auch in der 1. Strophe vorkommen, werden in allen Strophen gleich getrennt («ad-o-ré-mus»).
 
 ## Build 500 (26.12.2026)
 - Orgel, Modus V/VI (Finalis F) ohne h in der Melodie: Vorzeichnung mit b, also nach D transponiert 2♯ (D-Dur) statt 3♯ mit überall aufgelöstem gis (Gloria VIII).

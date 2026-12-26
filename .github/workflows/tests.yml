@@ -56,6 +56,8 @@ jobs:
         run: node tests/episema.test.js
       - name: Beschriftungen gehen beim Zeilenumbruch mit
         run: node tests/umbruch.test.js
+      - name: Strophen-Assistent (Kehrvers, 1. Strophe, Silbentrennung)
+        run: node tests/strophen.test.js
       - name: KI-Proxy (Zugang, Kostengrenzen, Zusammenspiel mit der App)
         run: node tests/ki-proxy.test.js
       - name: Schutz fremder Stücke, eigener Ordner je Nutzer

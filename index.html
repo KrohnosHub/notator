@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-55ulxBZLPE1wMXkolT074vx6kFig2cbgJt0ex9Qg7/g=' 'sha256-Ax0C80y3vgAMNuCKvMLMjOxOc09sZ58o8vTowvoq0W4=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-65X1/ZsCvJG9zr3Y9LFSAcv2g3YKzw5/aTQfa9dC7dU=' 'sha256-XMzbqCu3s9w8gKgNMKVBQKr9KsdDf/ra98EDras4Yng='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-55ulxBZLPE1wMXkolT074vx6kFig2cbgJt0ex9Qg7/g=' 'sha256-fI+89w9MXtAspDbFUnsVhJNJ7f0Mfg9HsMjX1LQ15/o=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-N6c8jwsP0pz5hyUG50wv5h6/vTMcxUdKQvQdPFMElVc=' 'sha256-XMzbqCu3s9w8gKgNMKVBQKr9KsdDf/ra98EDras4Yng='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -1611,6 +1611,10 @@ function gregEntriesToBody(entries, clefGabc, clefRaw) {
     // «V/.», «R/.», «A/.» ohne <sp> ausgeben: nur so zeichnet exsurge das ℣-Zeichen, «<sp>V/</sp>» erschien wörtlich im Notenbild
     // (GregoBase-Volltest, Build 453; Build 444 hatte <sp> für den Rundlauf gesetzt – der Import liest den Schrägstrich jetzt aus originalText)
     if (e.type === 'special')        { frags.push({text: String(e.text), glue:false, special: true}); }
+    else if (e.type === 'textonly' && e.vsShort) {   // Kehrvers-Kurzform: Text am Ende jeder Strophenzeile ab der 2. (erste Zeile leer, Build 501)
+      if (verseN) frags.push({ text: ('|' + gregVerseEsc(e.text)).repeat(verseN) + '()', glue: false });
+      lastWasLinebreak = false; continue;
+    }
     else if (e.type === 'textonly')  {
       // Text vor «V/.»/«R/.» in derselben Gruppe («* Deus. R/. Ne.()», GregoBase) zeichnet exsurge nicht – als eigene Gruppe davor (Build 454)
       const vSplit = /^(.*\S)\s+([VRA]\/[\s\S]*)$/.exec(e.text || '');
@@ -4246,7 +4250,7 @@ function gregBlockClone(ids) {
   return ids.map(i => gregEntries[i]).filter(e => e && e.type !== 'comment').map(e => {
     const c = JSON.parse(JSON.stringify(e));
     if (typeof c.mappingIdx === 'number') c.mappingIdx += off;
-    delete c.vsCopy; delete c.vsTpl;
+    delete c.vsCopy; delete c.vsTpl; delete c.vsRef; delete c.vsShort;
     return c;
   });
 }
@@ -9908,7 +9912,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '500';
+const NOTATOR_BUILD_ID = '501';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -18238,6 +18242,7 @@ function clCleanText(t) {
     .replace(/<sp>([^<]*)<\/sp>/gi, '$1')
     .replace(/<[^>]+>/g, '')
     .replace(/[{}]/g, '')
+    .replace(/(^|\s)R\/\.?(?=\s|$)/g, '$1℟.').replace(/(^|\s)V\/\.?(?=\s|$)/g, '$1℣.')   // wie im Choral (Build 501)
     .replace(/_/g, '') // gabc-Kursivzeichen («_é_», «m_i_nus») gehört nicht in die Orgel-Textzeile (Build 463)
     .replace(/\s+/g, ' ')
     .trim();
@@ -18439,6 +18444,8 @@ function clParseGabc(gabc, popts) {
         pendingTextHyphen = s.wordContinues;
       }
     }
+    // Kehrvers-Kurzform am Ende der Strophenzeilen («|℟. In cordis.()», Build 501)
+    if (!hadNote && !textHere && s.verses && s.verses.some(v => String(v).trim())) out.events.push({ k: 'vtext', verses: s.verses.map(v => ({ text: clCleanText(String(v)), hyphen: false })) });
     if (!s.wordContinues && hadNote && !flatToBar) accReset();
   });
   if (pendingText) out.events.push({ k: 'text', text: pendingText }); // notenloser Text ganz am Schluss
@@ -18541,7 +18548,7 @@ function clAbcEscapeLyric(t) {
 }
 
 // Unsichtbare Markerzeichen für die Platzierung notenloser Texte
-const CL_MARK_SYL = '\u2060', CL_MARK_BAR = '\u200B';
+const CL_MARK_SYL = '\u2060', CL_MARK_BAR = '\u200B', CL_MARK_VTX = '\u2063';   // VTX: Kehrvers-Kurzform am Ende der Strophenzeilen (Build 501)
 
 // T:-Zeilen für Titel + (mehrzeiligen) Untertitel. abcjs zeigt die erste
 // T:-Zeile als Titel, jede weitere als Untertitel.
@@ -19117,6 +19124,8 @@ function clGabcToAbc(gabcList, opts) {
         const bu = { kind: 'bar', t: e.t, ann: [] };
         units.push(bu);
         if (pendingAnn.length) { pendingAnn._bar = bu; }
+      } else if (e.k === 'vtext') {
+        flush(); units.push({ kind: 'ann', vtext: true, ann: [], verses: e.verses });
       } else if (e.k === 'text') {
         if (e.alone) { flush(); const u = units[units.length - 1]; if (u && u.kind === 'ann' && u.alone) u.ann.push(e.text); else units.push({ kind: 'ann', free: true, alone: true, ann: [e.text] }); }
         else if (e.bar) pendingAnn.push(e.text); else pendingFree.push(e.text);
@@ -19151,7 +19160,7 @@ function clGabcToAbc(gabcList, opts) {
     const lbOpt = opts.lineBreaks || {};
     const pbOpt = opts.pageBreaks || {};   // Seitenumbruch ab dieser Silbe (erzwingt auch eine neue Zeile)
     const sylU = units.filter(x => x.kind === 'syl');
-    const lbT = x => x ? String(x.text == null ? '~' : x.text).replace(/[|#:]/g, '') : '^';
+    const lbT = x => x ? String(x.text == null ? '~' : x.text).replace(/℟\./g, 'R/.').replace(/℣\./g, 'V/.').replace(/[|#:]/g, '') : '^';   // ℟ wie vor Build 501, damit gespeicherte Umbrüche und Akkorde ihre Silbe finden
     const lbSeen = {};
     sylU.forEach((u, k) => {
       const a = lbT(sylU[k - 1]) + '|' + lbT(u) + '|' + lbT(sylU[k + 1]);
@@ -19167,6 +19176,7 @@ function clGabcToAbc(gabcList, opts) {
     units.forEach((u, k) => {
       let uw = 0;
       if (u.kind === 'syl') uw = Math.max(u.notes.reduce((a, n) => a + (n.dur >= 2 ? 2.2 : 1.8), 0), Math.max((u.text || '').length, ...(u.verses || []).map(v => (v.text || '').length + 1)) * 0.9) + 1;
+      else if (u.vtext) uw = Math.max(...u.verses.map(v => v.text.length)) * 0.9 + 1;
       else if (u.kind === 'ann') uw = (u.ann || []).join(' ').length * 0.9 + 1;
       else uw = u.t === 'minima' ? 1 : 2;
       if (u.kind === 'syl' && line.some(x => x.kind === 'syl') && (u.lbWant || w + uw > cap)) {
@@ -19204,7 +19214,7 @@ function clGabcToAbc(gabcList, opts) {
       // Notenposition in der Silbe, Tonhöhe) statt laufender Nummer -> eine
       // Akkordwahl bleibt beim Einfügen/Löschen anderer Silben erhalten.
       const sylUnits = flat.filter(x => x.kind === 'syl');
-      const sylTxt = x => x ? String(x.text == null ? '~' : x.text).replace(/[|#:]/g, '') : '^';
+      const sylTxt = x => x ? String(x.text == null ? '~' : x.text).replace(/℟\./g, 'R/.').replace(/℣\./g, 'V/.').replace(/[|#:]/g, '') : '^';
       const anchorSeen = {}, noteSeen = {};
       const brk = opts.chordBreaks || {};
       let lastNt = null;
@@ -19450,6 +19460,11 @@ function clGabcToAbc(gabcList, opts) {
             lowAcc.A = {}; lowAcc.T = {}; lowAcc.B = {};
           }
           if (annAfter && !u.final && !barAtLineEnd) { music += annAfter; addLow(annAfter); lyr.push('*'); }
+        } else if (u.vtext) {
+          // Platzhalter mit allen Zeilen als Anmerkung; clPlaceLyricAnnotations() setzt sie hinter die letzte Silbe auf die Strophenzeilen
+          const tx = u.verses.map(v => v.text.replace(/"/g, "'"));
+          const sp = 'y' + Math.max(1, Math.round((Math.max(...tx.map(t => t.length)) * 7.5 + 14) / 8));
+          music += ' "@0,0' + CL_MARK_VTX + tx.join(CL_MARK_VTX) + '"' + sp; addLow(' ' + sp); lyr.push('*');
         } else if (u.kind === 'ann') {
           music += ' ' + annTxt; addLow(spacerOnly(annTxt)); lyr.push('*');
         }
@@ -19665,7 +19680,13 @@ function clPlaceLyricAnnotations(svg, grand) {
     a.setAttribute('dominant-baseline', ly.getAttribute('dominant-baseline') || 'auto');
     const txt = a.textContent || '';
     const ab = bbox(a); if (!ab) return;
-    if (txt.indexOf(CL_MARK_SYL) >= 0) {
+    if (txt.indexOf(CL_MARK_VTX) >= 0) {
+      // Zeile je Strophe wie die Silben von abcjs (dy 1.2em); Strophe 1 bleibt leer, dort folgt der ganze Kehrvers
+      let right = -Infinity; lys.forEach(t => { const tb = bbox(t); if (tb && tb.x < ab.x) right = Math.max(right, tb.x + tb.width); });
+      const x = (isFinite(right) ? right + 10 : ab.x).toFixed(2), rows = [''].concat(txt.split(CL_MARK_VTX).slice(1));
+      a.textContent = ''; setX(a, x, 'start');
+      rows.forEach((r, i) => { const sp = document.createElementNS('http://www.w3.org/2000/svg', 'tspan'); sp.setAttribute('x', x); if (i) sp.setAttribute('dy', '1.2em'); sp.textContent = r || '\u00a0'; a.appendChild(sp); });
+    } else if (txt.indexOf(CL_MARK_SYL) >= 0) {
       // direkt vor die nächste Silbe rechts davon
       let best = null;
       lys.forEach(t => { const tb = bbox(t); if (tb && tb.x >= ab.x - 2 && (!best || tb.x < best.x)) best = tb; });
@@ -22049,9 +22070,16 @@ function gregVerseCount(entries) {
 }
 // Strophentext (Eingabe) -> Silben je Platz. «-» trennt Silben selbst,
 // «_» legt zwei Silben auf eine Note (Elision), «~» = Note ohne Silbe.
-function gregVerseParse(text) {
+// known (Build 501): Trennung der Wörter in der 1. Strophe (gregVsKnown) – gleiche Wörter werden gleich getrennt («ad-o-ré-mus»)
+function gregVerseParse(text, known) {
   const out = [];
   const LET = /[A-Za-zÀ-ÿǽǼæœÆŒ]/;
+  const split = w => {
+    const auto = ntPtSyllabify(w), k = known && w.indexOf('-') < 0 ? known.get(gregVsNz(w)) : null;
+    const core = w.replace(/[^\p{L}]+$/u, '');
+    if (!k || k.length !== auto.length || k.reduce((a, b) => a + b, 0) !== core.length) return auto;
+    let p = 0; return k.map((n, i) => { const x = i === k.length - 1 ? w.slice(p) : w.slice(p, p + n); p += n; return x; });
+  };
   String(text || '').replace(/[\r\n]+/g, ' ').trim().split(/\s+/).filter(Boolean).forEach(w => {
     if (w === '~') { out.push({ t: '', cont: false, skip: true }); return; }
     if (!LET.test(w)) { // reines Satzzeichen (z.B. «–») an die vorige Silbe hängen
@@ -22064,7 +22092,7 @@ function gregVerseParse(text) {
       segs.forEach((sg, si) => {
         if (si > 0) out.push({ t: '', cont: si < lastTxt, skip: true });
         if (!sg) return;
-        const parts = LET.test(sg) ? ntPtSyllabify(sg) : [sg];
+        const parts = LET.test(sg) ? split(sg) : [sg];
         parts.forEach((p, pi) => {
           if (wi > 0 && si === 0 && pi === 0 && out.length) { const l = out[out.length - 1]; l.t += ' ' + p; l.cont = parts.length > 1; l.elided = true; return; }
           out.push({ t: p, cont: pi < parts.length - 1 || si < lastTxt });
@@ -22074,6 +22102,77 @@ function gregVerseParse(text) {
   });
   return out;
 }
+// ── Kehrvers und 1. Strophe (Build 501, Wunsch Matthias, «Puer natus in Bethlehem») ──
+const NT_VS_RESP = /^\s*(?:℟|R\/)\.?\s*/;
+const gregVsNz = x => String(x || '').replace(/<[^>]*>/g, '').toLowerCase().normalize('NFD').replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/j/g, 'i').replace(/[^a-z]/g, '');
+const gregVsCont = e => e.wordEnd === false || (e.wordEnd === undefined && !!e.hyphen);
+// Silbe der Vorlage als Eingabetext: ohne Strophennummer, ℟., {…} und Markup
+const gregVsClean = x => String(x || '').replace(/<[^>]*>/g, '').replace(/[{}]/g, '').replace(NT_VS_NUM, '').replace(NT_VS_RESP, '').replace(/\s+([.,;:!?])/g, '$1').replace(/[-_]$/, '').trim();
+const gregVsIsResp = x => !!x && (x.type === 'special' || x.type === 'textonly' || x.type === 'directive') && /^\s*(℟|R\/)\.?\s*$/.test(x.text || '');
+function gregVsKnown(syls) {
+  const m = new Map(); let w = [];
+  syls.forEach(x => { const t = String(x.t || '').replace(/[^\p{L}]/gu, ''); if (t) w.push(t); if (!x.cont) { if (w.length > 1) m.set(gregVsNz(w.join('')), w.map(y => y.length)); w = []; } });
+  return m;
+}
+const gregVsTplSyls = slots => slots.map(e => ({ t: gregVsClean(e.syllable), cont: gregVsCont(e), skip: !gregVsClean(e.syllable) }));
+// Teil der Vorlage vor dem Kehrvers (ref.entry = erste Kehrvers-Note), ohne ℟ und Zeilenumbruch direkt davor
+function gregVsVerseEnts(ents, ref) {
+  const i = ref && ref.entry && !ref.after ? ents.indexOf(ref.entry) : -1;
+  if (i < 0) return ents;
+  let k = i; while (k > 0 && (ents[k - 1].type === 'linebreak' || gregVsIsResp(ents[k - 1]))) k--;
+  return ents.slice(0, k);
+}
+// Kehrvers bestimmen: gewählt (vsRef an der ersten Kehrvers-Note), sonst erkannt am ℟ oder am gleichen Text aller Strophen nach einem Doppelstrich;
+// ausserdem wie bisher ein Kehrvers nach der Vorlage (after). Liefert {entry, after, m: 'full'|'short', t} oder {entry: null}.
+function gregVerseRef(ti) {
+  const ents = ti.ents, slots = gregVerseSlots(ents), none = { entry: null, after: false, m: 'full', t: '' };
+  if (!slots.length) return none;
+  const mk = (entry, after) => { const v = entry.vsRef || {}; return { entry, after, m: v.m === 'short' ? 'short' : 'full', t: typeof v.t === 'string' ? v.t : '' }; };
+  const st = slots.findIndex((e, i) => i > 0 && e.vsRef);
+  if (st > 0) return mk(slots[st], false);
+  if (slots[0].vsRef !== false) {
+    // gleicher Wortlaut in allen Strophen (als Ganzes verglichen – die Silbentrennung darf abweichen)
+    const nVs = gregVerseCount(ents), all = (i, f) => gregVsNz(slots.slice(i).map(e => gregVsClean(f(e))).join(''));
+    const same = i => { for (let k = 0; k < nVs; k++) { const t = all(i, e => (e.verses || [])[k]); if (t && t !== all(i, e => e.syllable)) return false; } return true; };
+    for (let i = 1; i < slots.length; i++) {
+      let k = ents.indexOf(slots[i]) - 1; while (k > 0 && (ents[k].type === 'linebreak' || ents[k].type === 'divisio')) k--;
+      if ((NT_VS_RESP.test(slots[i].syllable || '') || gregVsIsResp(ents[k])) && same(i)) return mk(slots[i], false);
+    }
+    let d = -1; ents.forEach((e, i) => { if (e.type === 'divisio' && e.div === '::' && ents.slice(i + 1).some(x => slots.includes(x))) d = i; });
+    if (d > 0) { const i = slots.findIndex(e => ents.indexOf(e) > d); if (i > 0 && slots.slice(i).every(e => Array.isArray(e.verses) && e.verses.some(Boolean)) && same(i)) return mk(slots[i], false); }
+  }
+  const tb = gregEntries.lastIndexOf(ents[ents.length - 1]), re = gregVerseAfterEnd(tb);
+  if (re > tb) { const f = gregEntries.slice(tb + 1, re + 1).find(e => e.type === 'note' && gregVsClean(e.syllable)); if (f) return mk(f, true); }
+  return none;
+}
+// Ende des Kehrverses nach der Vorlage (Index), sonst -1: wie der Stückanfang («Sal-ve.») oder mit ℟ eingeleitet
+function gregVerseAfterEnd(tb) {
+  let re = gregVerseRefrainEnd(tb);
+  if (re < 0) { const f = gregEntries[tb + 1], tx = f && !f.vsCopy ? (f.type === 'note' ? f.syllable : f.text) : ''; if (f && /^\s*(℟|R\/\.?|<sp>R\/<\/sp>)/.test(tx || '')) { let j = tb + 1; while (j < gregEntries.length && !gregEntries[j].vsCopy) { if (gregEntries[j].type === 'divisio' && gregEntries[j].div === '::') break; re = j; j++; } } }
+  return re;
+}
+// Noten des Kehrverses (mit Silbe)
+function gregVsRefSlots(ti, ref) {
+  if (!ref || !ref.entry) return [];
+  if (!ref.after) { const sl = gregVerseSlots(ti.ents); return sl.slice(sl.indexOf(ref.entry)); }
+  const tb = gregEntries.lastIndexOf(ti.ents[ti.ents.length - 1]);
+  return gregVerseSlots(gregEntries.slice(tb + 1, gregVerseAfterEnd(tb) + 1));
+}
+// Kurzform-Vorschlag: die ersten zwei Wörter («℟. In cordis.»)
+function gregVsShortText(syls, resp) {
+  const w = []; let cur = '';
+  syls.forEach(x => { cur += x.t || ''; if (!x.cont) { if (cur) w.push(cur); cur = ''; } }); if (cur) w.push(cur);
+  const t = w.slice(0, 2).join(' ').replace(/[^\p{L}]+$/u, '');
+  return t ? (resp ? '℟. ' : '') + t + '.' : '';
+}
+// Strophentext, der den Kehrvers am Ende mitbringt (eingefügt oder ältere Datei): Kehrvers abschneiden
+function gregVsStripRef(text, nVerse, refSyls, known) {
+  if (!refSyls.length) return text;
+  const p = gregVerseParse(text, known);
+  if (p.length !== nVerse + refSyls.length || !refSyls.every((x, i) => gregVsNz(gregVsClean(p[nVerse + i].t)) === gregVsNz(x.t))) return text;
+  return gregSylsToText(p.slice(0, nVerse));
+}
+
 // Gespeicherte Strophe k -> Eingabetext (Silbentrennung nur, wo die automatische abweicht)
 const gregVsJoin = p => p.reduce((o, x, i) => i ? o + (x === '~' || p[i - 1] === '~' ? '' : '-') + x : x, '');
 function gregVerseText(entries, k) {
@@ -22186,7 +22285,7 @@ function gregVerseTemplate() {
   return { a: 0, b: lastNon(), src: 'ganzes Stück' };
 }
 function gregVerseTplInfo(t) {
-  const ents = gregEntries.slice(t.a, t.b + 1).filter(e => !e.vsCopy);
+  const ents = gregEntries.slice(t.a, t.b + 1).filter(e => !e.vsCopy && !e.vsShort);
   const first = ents[0];
   const numKind = first && first.type !== 'note' && /^\s*\d+\.?\s*$/.test(first.text || '') ? 'dir'
     : (gregVerseSlots(ents)[0] && NT_VS_NUM.test(gregVerseSlots(ents)[0].syllable) ? 'syl' : '');
@@ -22200,7 +22299,7 @@ function gregVerseTplInfo(t) {
     // sonst: Nummern stehen schon in den Strophen (Text untereinander: e.verses; eigene Noten: «2.»-Einträge) – beibehalten
     else if ((s0.verses || []).some(v => NT_VS_NUM.test(v || '')) || gregEntries.some(e => e.vsCopy && e.type !== 'note' && /^\s*\d+\.\s*$/.test(e.text || ''))) nk = 'syl';
   }
-  return { ents, numKind: nk, numOwn: own };
+  return { ents, numKind: nk, numOwn: own, a: t.a, b: t.b };
 }
 const gregVsStripNum = s => String(s || '').replace(NT_VS_NUM, '');
 // Index des Strophenbeginns «n.» (Silbe «n. Text» oder eigenes Zeichen «n.») ab Index from
@@ -22247,10 +22346,11 @@ function gregVerseOwnTexts(entries) {
   return Object.keys(by).map(Number).sort((a, b) => a - b).map(n => gregSylsToText(gregVerseSlots(by[n]).map((e, i) => ({ t: (i === 0 ? gregVsStripNum(e.syllable) : String(e.syllable || '')).replace(/-$/, ''), cont: e.wordEnd === false || (e.wordEnd === undefined && !!e.hyphen) }))));
 }
 // Kopien der Vorlage-Strophe direkt nach der Vorlage einfügen (Vorlage = e.vsTpl)
-function gregVerseOwnApply(drafts, numKind) {
+function gregVerseOwnApply(drafts, numKind, ref, known) {
   let a = -1, b = -1; gregEntries.forEach((e, i) => { if (e.vsTpl) { if (a < 0) a = i; b = i; } });
   if (a < 0) { a = 0; b = gregEntries.length - 1; }
   const base = gregEntries.slice(a, b + 1);
+  const short = !!(ref && ref.entry && ref.m === 'short'), nV = gregVsVerseEnts(base, ref).length;   // Kehrvers in der Vorlage: Kopie ab nV
   // Kehrvers-Hinweis direkt nach der Vorlage (z.B. «℟. Roráte.»): kommt nach jeder Strophe wieder
   const RESP = /^\s*(℟|R\/\.?|<sp>R\/<\/sp>)/;
   let tail = [], tEnd = b;
@@ -22267,11 +22367,13 @@ function gregVerseOwnApply(drafts, numKind) {
     const re = gregVerseRefrainEnd(b);
     if (re > b) { tEnd = re; tail = gregEntries.slice(b + 1, re + 1); }
   }
+  if (short) tail = [];
   let at = tEnd + 1;
   drafts.forEach((d, k) => {
-    const n = k + 2, parsed = gregVerseParse(d);
+    const n = k + 2, parsed = gregVerseParse(d, known);
     const off = gregEntries.reduce((m, e) => Math.max(m, typeof e.mappingIdx === 'number' ? e.mappingIdx : -1), -1) + 1;
-    const copy = base.filter(e => e.type !== 'comment').map(e => { const c = JSON.parse(JSON.stringify(e)); if (typeof c.mappingIdx === 'number') c.mappingIdx += off; delete c.verses; delete c.vsTpl; delete c.vsSkip; c.vsCopy = n; return c; });
+    const cp = (e, isRef) => { const c = JSON.parse(JSON.stringify(e)); if (typeof c.mappingIdx === 'number') c.mappingIdx += off; delete c.verses; delete c.vsTpl; delete c.vsRef; if (!isRef) delete c.vsSkip; c.vsCopy = n; if (isRef) c.vsTail = true; return c; };
+    const copy = base.slice(0, nV).filter(e => e.type !== 'comment' && !e.vsShort).map(e => cp(e, false));
     const slots = gregVerseSlots(copy);
     slots.forEach((e, i) => {
       const v = (i === slots.length - 1 && parsed.length > slots.length) ? { t: parsed.slice(i).map(x => x.t).join(' '), cont: false } : parsed[i];
@@ -22282,6 +22384,8 @@ function gregVerseOwnApply(drafts, numKind) {
       for (let j = copy.indexOf(e) + 1; j < copy.length && copy[j].type === 'note' && !String(copy[j].syllable || '').trim(); j++) copy[j].wordEnd = false;
     });
     if (numKind === 'dir') copy[0].text = n + '.';
+    if (short) copy.splice(copy.map(e => e.type).lastIndexOf('note') + 1, 0, { type: 'textonly', text: gregVsShortOut(ref.t), vsCopy: n, vsTail: true });
+    else base.slice(nV).filter(e => e.type !== 'comment' && !e.vsShort).forEach(e => copy.push(cp(e, true)));
     const ins = [];
     const prev = gregEntries[at - 1];
     if (prev && prev.type !== 'linebreak') ins.push({ type: 'linebreak', vsCopy: n });
@@ -22289,12 +22393,13 @@ function gregVerseOwnApply(drafts, numKind) {
     ins.push(...copy);
     if (tail.length) {
       const off2 = off + 100000;
-      tail.filter(e => e.type !== 'comment').forEach(e => { const c = JSON.parse(JSON.stringify(e)); if (typeof c.mappingIdx === 'number') c.mappingIdx += off2; delete c.verses; delete c.vsTpl; c.vsCopy = n; c.vsTail = true; ins.push(c); });
+      tail.filter(e => e.type !== 'comment').forEach(e => { const c = JSON.parse(JSON.stringify(e)); if (typeof c.mappingIdx === 'number') c.mappingIdx += off2; delete c.verses; delete c.vsTpl; delete c.vsRef; c.vsCopy = n; c.vsTail = true; ins.push(c); });
     }
     gregEntries.splice(at, 0, ...ins);
     at += ins.length;
   });
 }
+const gregVsShortOut = t => gregVerseEsc(t).replace(/℟\.?/g, 'R/.').replace(/℣\.?/g, 'V/.');
 function gregVerseTplPick() {
   if (window._gregVsSave) window._gregVsSave();
   closeModal();
@@ -22324,35 +22429,42 @@ function gregVersesShow() {
   const slots = gregVerseSlots(ti.ents);
   if (!slots.length) { gregGst('Zuerst die Melodie mit dem Text der 1. Strophe erfassen.'); return; }
   const own0 = gregEntries.some(e => e.vsCopy);
+  const ref = (st && st.ref && (!st.ref.entry || gregEntries.includes(st.ref.entry))) ? st.ref : gregVerseRef(ti);   // Kehrvers (Build 501)
+  let syl1 = gregVsTplSyls(slots), known = gregVsKnown(syl1);   // Silben der 1. Strophe samt Kehrvers
+  const nV = () => ref.entry && !ref.after ? slots.indexOf(ref.entry) : slots.length;   // Noten der Strophe ohne Kehrvers
+  const strip = t => gregVsStripRef(t, nV(), syl1.slice(nV()), known);
+  let draft1 = gregSylsToText(syl1);
+  const draft1Orig = draft1;
   let mode = own0 ? 'own' : 'stack';
-  let drafts = own0 ? gregVerseOwnTexts(gregEntries) : [];
+  let drafts = own0 ? gregVerseOwnTexts(gregEntries).map(strip) : [];
   let manual = {}; // k -> [a, b]: Strophe k steht schon als eigene Noten im Stück
   if (!own0) {
-    const n0 = gregVerseCount(ti.ents); for (let k = 0; k < n0; k++) drafts.push(gregVsStripNum(gregVerseText(ti.ents, k)));
+    const vE = gregVsVerseEnts(ti.ents, ref), n0 = gregVerseCount(vE); for (let k = 0; k < n0; k++) drafts.push(gregVsStripNum(gregVerseText(vE, k)));
     if (!n0) {
       const mf = gregVerseManualFind(tpl.b);
-      if (mf.length) { mode = 'own'; drafts = mf.map(m => gregVerseRangeText(m.a, m.b)); mf.forEach(m => { manual[m.k] = [m.a, m.b, m.ra]; }); }
+      if (mf.length) { mode = 'own'; drafts = mf.map(m => strip(gregVerseRangeText(m.a, m.b))); mf.forEach(m => { manual[m.k] = [m.a, m.b, m.ra]; }); }
     }
   }
-  if (st) { drafts = st.drafts; mode = st.mode; manual = st.manual || {}; }
+  if (st) { drafts = st.drafts; mode = st.mode; manual = st.manual || {}; if (pickK != null && st.draft1 != null) draft1 = st.draft1; }
   if (pickK != null && pickRange) {
     while (drafts.length <= pickK) drafts.push('');
-    drafts[pickK] = gregVerseRangeText(pickRange[0], pickRange[1]);
+    drafts[pickK] = strip(gregVerseRangeText(pickRange[0], pickRange[1]));
     manual[pickK] = pickRange;
   }
   if (!ti.numKind && Object.keys(manual).some(k => gregVerseSlots(gregEntries.slice(manual[k][0], manual[k][1] + 1)).some((e, i) => i === 0 && NT_VS_NUM.test(e.syllable)))) ti.numKind = 'syl';
   if (!drafts.length) drafts.push('');
-  window._gregVsSave = () => { window._gregVsState = { drafts: drafts.slice(), mode, manual, tpl }; };
+  window._gregVsSave = () => { window._gregVsState = { drafts: drafts.slice(), mode, manual, tpl, ref, draft1 }; };
   const multi = window._gregMultiSection && gregSections.length > 1;
   showModal('📜 Strophen' + (multi ? ' – Abschnitt ' + (gregActiveIdx + 1) : ''), '', []);
   const body = document.getElementById('modal-body');
-  const mel = slots.map((e, i) => (i === 0 ? gregVsStripNum(e.syllable) : String(e.syllable)).replace(/[-_]$/, ''));
-  const tplTxt = gregSylsToText(slots.map((e, i) => ({ t: (i === 0 ? gregVsStripNum(e.syllable) : String(e.syllable)).replace(/-$/, ''), cont: e.wordEnd === false || (e.wordEnd === undefined && !!e.hyphen) })));
+  const card = 'border:1px solid #c8bfa0;border-radius:4px;padding:6px;margin-bottom:8px';
   body.innerHTML =
-    '<div style="font-size:12px;margin-bottom:6px;padding:5px 7px;border:1px solid #c8bfa0;border-radius:4px;background:#fffdf6;display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap">' +
-    '<div style="flex:1;min-width:180px"><b>Vorlage (1. Strophe)</b> <span style="color:var(--ink2)">– ' + ntEscAttr(tpl.src) + ', ' + slots.length + ' Noten mit Silbe</span><br>' +
-    '<span style="font-style:italic">«' + ntEscAttr(tplTxt.length > 90 ? tplTxt.slice(0, 60) + ' … ' + tplTxt.slice(-25) : tplTxt) + '»</span></div>' +
+    '<div style="' + card + ';background:#fffdf6"><div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap"><b style="font-size:13px">Strophe 1</b>' +
+    '<span id="vs1-stat" style="font-size:11px;flex:1;min-width:150px"></span>' +
     '<button class="b" id="vs-tpl" style="font-size:11px;padding:2px 7px" title="Im Notenbild erste und letzte Note der Vorlage-Strophe antippen">▭ Vorlage wählen …</button></div>' +
+    '<textarea id="vs1-txt" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%;box-sizing:border-box;font-size:14px;font-family:inherit;overflow:hidden;resize:none"></textarea>' +
+    '<div style="font-size:11px;color:var(--ink2)">Vorlage für alle Strophen (' + ntEscAttr(tpl.src) + ', ' + slots.length + ' Noten mit Silbe). Text und Silbentrennung lassen sich hier ändern.</div></div>' +
+    '<div id="vs-ref" style="font-size:12px;margin-bottom:6px;padding:5px 7px;background:#f3eedd;border-radius:4px"></div>' +
     '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-bottom:6px;padding:4px 6px;background:#f3eedd;border-radius:4px">' +
     '<label><input type="radio" name="vs-mode" value="stack"' + (mode === 'stack' ? ' checked' : '') + '> Text untereinander (gleiche Noten)</label>' +
     '<label><input type="radio" name="vs-mode" value="own"' + (mode === 'own' ? ' checked' : '') + '> eigene Noten je Strophe</label>' +
@@ -22365,12 +22477,53 @@ function gregVersesShow() {
   { const cb = document.getElementById('vs-num'); cb.checked = !!ti.numKind; if (!ti.numOwn) { cb.disabled = true; cb.title = 'Die Vorlage trägt selbst eine Strophennummer'; } else cb.onchange = () => { ti.numKind = cb.checked ? 'syl' : ''; }; }
   const intro = () => {
     document.getElementById('vs-intro').innerHTML = mode === 'stack'
-      ? 'Weitere Strophen stehen als Textzeilen unter den Noten der Vorlage. Ganzen Text der Strophe eingeben – Notator verteilt die Silben auf die <b>' + slots.length + ' Noten mit Silbe</b>' + (ti.numKind ? ' (Strophennummer wird ergänzt)' : '') + '.'
-      : 'Jede Strophe bekommt eine eigene Kopie der Vorlage-Melodie (neue Zeile, mit Strophennummer) nach der Vorlage – folgt auf die Vorlage ein Kehrvers-Hinweis (℟. …), wird er nach jeder Strophe wiederholt. Der Text wird auf die <b>' + slots.length + ' Noten mit Silbe</b> verteilt; die Noten lassen sich danach einzeln anpassen.';
+      ? 'Weitere Strophen stehen als Textzeilen unter den Noten der Vorlage. Text der Strophe eingeben' + (ref.entry ? ' (ohne Kehrvers)' : '') + ' – Notator verteilt die Silben auf die <b>' + nV() + ' Noten mit Silbe</b>' + (ti.numKind ? ' (Strophennummer wird ergänzt)' : '') + '.'
+      : 'Jede Strophe bekommt eine eigene Kopie der Vorlage-Melodie (neue Zeile, mit Strophennummer) nach der Vorlage. Der Text' + (ref.entry ? ' (ohne Kehrvers)' : '') + ' wird auf die <b>' + nV() + ' Noten mit Silbe</b> verteilt; die Noten lassen sich danach einzeln anpassen.';
   };
   document.querySelectorAll('input[name="vs-mode"]').forEach(r => r.onchange = () => { mode = r.value; intro(); });
   intro();
   const list = document.getElementById('vs-list');
+  // Strophe 1: ganzer Text, änderbar; Zeichen passen auf die Noten der Vorlage
+  const ta1 = document.getElementById('vs1-txt');
+  const grow = t => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 4) + 'px'; };
+  const mel = () => syl1.map(x => x.t || '~');
+  const read1 = () => {
+    const p = gregVerseParse(ta1.value), st1 = document.getElementById('vs1-stat'); draft1 = ta1.value;
+    const okN = p.length === slots.length;
+    st1.style.color = okN ? '#3d6b35' : '#c0392b';
+    st1.textContent = okN ? '✓ ' + p.length + ' Silben passen' : '⚠ ' + p.length + ' Silben für ' + slots.length + ' Noten – bitte anpassen';
+    if (okN) { syl1 = p; known = gregVsKnown(p); }
+    return okN;
+  };
+  // Kehrvers: Beginn wählen (Satzteile der Vorlage), ausschreiben oder Kurzform
+  const phraseStarts = () => slots.map((e, i) => i).filter(i => {
+    if (!i) return false;
+    let k = ti.ents.indexOf(slots[i]) - 1; while (k > 0 && gregVsIsResp(ti.ents[k])) k--;
+    return slots[i] === ref.entry || ['divisio', 'linebreak'].includes((ti.ents[k] || {}).type) || NT_VS_RESP.test(slots[i].syllable || '');
+  });
+  const words = (from, n) => { const w = []; let c = ''; for (let i = from; i < syl1.length && w.length < n; i++) { c += syl1[i].t; if (!syl1[i].cont) { if (c) w.push(c); c = ''; } } return w.join(' ') + (w.length === n ? ' …' : ''); };
+  const refSyls = () => ref.after ? gregVsTplSyls(gregVsRefSlots(ti, ref)) : syl1.slice(nV());
+  const autoShort = () => gregVsShortText(refSyls(), gregVsHasResp(ti, ref));
+  const drawRef = () => {
+    const box = document.getElementById('vs-ref'), cur = ref.entry && !ref.after ? slots.indexOf(ref.entry) : -1;
+    const rTxt = ref.after ? gregSylsToText(refSyls()) : '';
+    box.innerHTML = '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>Kehrvers</b> ' + (ref.after ? '<span>nach der Strophe: <i>«' + ntEscAttr(rTxt) + '»</i></span>'
+      : '<label style="display:flex;gap:4px;align-items:center;flex:1;min-width:200px">beginnt bei <select id="vs-ref-at" style="flex:1;min-width:0;font-size:12px"><option value="-1">– kein Kehrvers –</option>' +
+        phraseStarts().map(i => '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + ntEscAttr(words(i, 4)) + '</option>').join('') + '</select></label>') + '</div>' +
+      (ref.entry ? '<div style="margin-top:5px;line-height:1.7"><label><input type="radio" name="vs-refm" value="full"' + (ref.m === 'full' ? ' checked' : '') + '> bei jeder Strophe ganz ausschreiben</label><br>' +
+        '<label><input type="radio" name="vs-refm" value="short"' + (ref.m === 'short' ? ' checked' : '') + '> nur einmal ganz, danach Kurzform:</label> <input id="vs-ref-t" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:13px;width:150px;font-family:inherit"></div>' : '');
+    const at = document.getElementById('vs-ref-at');
+    if (at) at.onchange = () => {
+      const o = nV(), refO = syl1.slice(o), i = +at.value, tx = drafts.map(d => gregVerseParse(d, known));
+      ref.entry = i > 0 ? slots[i] : null; ref.off = i <= 0; ref.t = '';
+      const n = nV();   // Strophentexte an den neuen Beginn anpassen: kürzen bzw. um den bisherigen Kehrversteil ergänzen
+      drafts = tx.map((p, k) => !drafts[k].trim() ? drafts[k] : gregSylsToText(n <= o ? p.slice(0, n) : p.concat(refO.slice(0, n - o))));
+      drawRef(); intro(); draw();
+    };
+    box.querySelectorAll('input[name="vs-refm"]').forEach(x => x.onchange = () => { ref.m = x.value; });
+    const ti0 = document.getElementById('vs-ref-t');
+    if (ti0) { ti0.value = ref.t || autoShort(); ti0.oninput = () => { ref.t = ti0.value; }; ti0.onfocus = () => { if (ref.m !== 'short') { ref.m = 'short'; box.querySelector('input[value="short"]').checked = true; } }; }
+  };
   const esc = s => ntEscAttr(s);
   const draw = () => {
     list.innerHTML = drafts.map((d, k) =>
@@ -22379,9 +22532,9 @@ function gregVersesShow() {
       '<button class="b vs-pick" data-k="' + k + '" style="font-size:11px;padding:1px 6px" title="Diese Strophe steht schon mit eigenen Noten im Stück: erste und letzte Note antippen – der Text wird übernommen, die Noten werden bei der Umwandlung ersetzt">▭ aus Noten …</button>' +
       '<button class="b vs-del" data-k="' + k + '" style="font-size:11px;padding:1px 6px" title="Strophe entfernen">🗑</button></div>' +
       (manual[k] ? '<div style="font-size:11px;color:#2a5a8a;margin-bottom:3px">aus vorhandenen Noten (Einträge ' + (manual[k][0] + 1) + '–' + (manual[k][1] + 1) + ') – diese werden beim Übernehmen ersetzt</div>' : '') +
-      '<textarea class="vs-txt" data-k="' + k + '" rows="3" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%;box-sizing:border-box;font-size:14px;font-family:inherit" placeholder="Ganzer Text der Strophe ' + (k + 2) + '">' + esc(d) + '</textarea>' +
+      '<textarea class="vs-txt" data-k="' + k + '" rows="3" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%;box-sizing:border-box;font-size:14px;font-family:inherit" placeholder="Text der Strophe ' + (k + 2) + (ref.entry ? ' (ohne Kehrvers)' : '') + '">' + esc(d) + '</textarea>' +
       '<div class="vs-prev" data-k="' + k + '" style="display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;max-height:150px;overflow:auto"></div></div>').join('');
-    list.querySelectorAll('.vs-txt').forEach(t => { t.oninput = () => { drafts[+t.dataset.k] = t.value; prev(+t.dataset.k); }; prev(+t.dataset.k); });
+    list.querySelectorAll('.vs-txt').forEach(t => { t.oninput = () => { drafts[+t.dataset.k] = t.value; grow(t); prev(+t.dataset.k); }; grow(t); prev(+t.dataset.k); });
     list.querySelectorAll('.vs-del').forEach(b => b.onclick = () => {
       const k = +b.dataset.k; drafts.splice(k, 1);
       const m2 = {}; Object.keys(manual).forEach(x => { x = +x; if (x < k) m2[x] = manual[x]; else if (x > k) m2[x - 1] = manual[x]; }); manual = m2;
@@ -22390,39 +22543,41 @@ function gregVersesShow() {
     list.querySelectorAll('.vs-pick').forEach(b => b.onclick = () => gregVerseStrophePick(+b.dataset.k));
   };
   const prev = k => {
-    const p = gregVerseParse(drafts[k]);
+    const p = gregVerseParse(strip(drafts[k]), known), M = nV(), ml = mel();   // eingefügter Text mit Kehrvers am Ende: gilt ohne ihn
     const box = list.querySelector('.vs-prev[data-k="' + k + '"]'), st = list.querySelector('.vs-stat[data-k="' + k + '"]');
     if (!box) return;
-    const n = Math.max(mel.length, p.length);
+    const n = Math.max(M, p.length);
     let h = '';
     for (let i = 0; i < n; i++) {
-      const over = i >= mel.length, miss = i >= p.length;
+      const over = i >= M, miss = i >= p.length;
       const t = miss ? '' : p[i].t + (p[i].cont && p[i].t ? '-' : '');
       h += '<span class="vs-chip" data-i="' + i + '" style="cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;border:1px solid ' + (over || miss ? '#c0392b' : '#d8d0b8') + ';border-radius:3px;padding:0 3px;min-width:18px;background:' + (over ? '#fbe3df' : '#fffdf6') + '">' +
-        '<span style="font-size:10px;color:#8a8270">' + (over ? '–' : esc(mel[i])) + '</span><span style="font-size:12px;color:' + (miss ? '#c0392b' : '#1a1a0a') + '">' + (miss ? '·' : esc(t || '~')) + '</span></span>';
+        '<span style="font-size:10px;color:#8a8270">' + (over ? '–' : esc(ml[i])) + '</span><span style="font-size:12px;color:' + (miss ? '#c0392b' : '#1a1a0a') + '">' + (miss ? '·' : esc(t || '~')) + '</span></span>';
     }
     box.innerHTML = p.length ? h : '';
     // Note antippen: ohne Silbe setzen (~) bzw. wieder entfernen; der Text wird entsprechend umgeschrieben
     box.querySelectorAll('.vs-chip').forEach(c => c.onclick = () => {
-      const i = +c.dataset.i, q = gregVerseParse(drafts[k]);
+      const i = +c.dataset.i, q = gregVerseParse(strip(drafts[k]), known);
       if (i < q.length && q[i].skip) q.splice(i, 1);
       else if (i < q.length && !q[i].t) return;
       else q.splice(i, 0, { t: '', cont: false, skip: true });
       drafts[k] = gregSylsToText(q);
-      const ta = list.querySelector('.vs-txt[data-k="' + k + '"]'); if (ta) ta.value = drafts[k];
+      const ta = list.querySelector('.vs-txt[data-k="' + k + '"]'); if (ta) { ta.value = drafts[k]; grow(ta); }
       prev(k);
     });
     if (!drafts[k].trim()) { st.textContent = ''; return; }
-    if (p.length === mel.length) { st.style.color = '#3d6b35'; st.textContent = '✓ ' + p.length + ' Silben passen'; }
-    else if (p.length > mel.length) { st.style.color = '#c0392b'; st.textContent = '⚠ ' + p.length + ' Silben für ' + mel.length + ' Noten – Überzählige kommen auf die letzte Note'; }
-    else { st.style.color = '#c0392b'; st.textContent = '⚠ ' + p.length + ' Silben für ' + mel.length + ' Noten – ' + (mel.length - p.length) + ' Noten ohne Silbe'; }
+    if (p.length === M) { st.style.color = '#3d6b35'; st.textContent = '✓ ' + p.length + ' Silben passen'; }
+    else if (p.length > M) { st.style.color = '#c0392b'; st.textContent = '⚠ ' + p.length + ' Silben für ' + M + ' Noten – Überzählige kommen auf die letzte Note'; }
+    else { st.style.color = '#c0392b'; st.textContent = '⚠ ' + p.length + ' Silben für ' + M + ' Noten – ' + (M - p.length) + ' Noten ohne Silbe'; }
   };
   document.getElementById('vs-add').onclick = () => { drafts.push(''); draw(); const ts = list.querySelectorAll('.vs-txt'); if (ts.length) ts[ts.length - 1].focus(); };
-  draw();
+  ta1.value = draft1; read1(); drawRef(); draw(); grow(ta1);
+  ta1.oninput = () => { grow(ta1); if (read1()) { if (document.activeElement !== document.getElementById('vs-ref-t')) drawRef(); drafts.forEach((d, k) => prev(k)); } };
   const bEl = document.getElementById('modal-btns');
   const mk = (label, fn, css) => { const b = document.createElement('button'); b.className = 'b'; b.textContent = label; if (css) b.style.cssText = css; b.onclick = fn; bEl.appendChild(b); };
   mk('Abbrechen', () => { window._gregVsState = null; closeModal(); });
   mk('✓ Übernehmen', () => {
+    if (draft1 !== draft1Orig && !read1()) { ta1.focus(); ta1.scrollIntoView({ block: 'center' }); return; }   // Strophe 1 geändert, aber Silben passen nicht auf die Noten
     // von Hand angelegte Strophen (aus Noten) werden zu Strophen-Kopien und dann ersetzt
     const tplSet0 = new Set(ti.ents);
     const marks = [];
@@ -22435,7 +22590,7 @@ function gregVersesShow() {
       return;
     }
     window._gregVsState = null;
-    const keep = drafts.map(d => d.trim()).filter(Boolean);
+    const keep = drafts.map(d => strip(d).trim()).filter(Boolean);
     // Undo-Schnappschuss ohne die temporären Markierungen (vsCopy/vsTail der erkannten Strophen) aufnehmen
     const curVs = new Map(); hadVs.forEach((v, e) => curVs.set(e, [e.vsCopy, e.vsTail]));
     hadVs.forEach((v, e) => { if (v) e.vsCopy = v; else delete e.vsCopy; });
@@ -22443,51 +22598,80 @@ function gregVersesShow() {
     gregPush();
     curVs.forEach(([c, t], e) => { e.vsCopy = c; if (t) e.vsTail = t; });
     if (ti.numOwn) { const s0 = gregVerseSlots(ti.ents)[0]; if (s0) s0.vsNum = ti.numKind === 'syl'; } // Wahl «nummerieren» merken
+    if (draft1 !== draft1Orig) gregVsSetFirst(slots, gregVerseParse(draft1));
+    ti.ref = ref;
     gregVersesApplyAll(mode, keep, ti, true);
     closeModal();
     gregGst(keep.length ? (keep.length + 1) + ' Strophen ' + (mode === 'own' ? 'mit eigenen Noten' : 'unter der Melodie') + ' – bitte im Notenbild prüfen.' : 'Weitere Strophen entfernt.');
   }, 'background:#3d6b35;color:#fff;border-color:#3d6b35');
 }
 
-// Strophen neu anordnen: mode 'stack' (Text untereinander) oder 'own' (eigene Noten)
+// Geänderten Text der 1. Strophe in die Vorlage übernehmen: nur Silben, die sich wirklich ändern (Zentrierung {…}, Markup und ℟ bleiben sonst erhalten)
+function gregVsSetFirst(slots, p) {
+  const old = gregVsTplSyls(slots);
+  slots.forEach((e, i) => {
+    const x = p[i]; if (!x) return;
+    if (x.t !== old[i].t) {
+      const pre = (/^\s*\d+\.\s*/.exec(e.syllable || '') || [''])[0], rest = String(e.syllable || '').slice(pre.length);
+      e.syllable = pre + (NT_VS_RESP.exec(rest) || [''])[0] + x.t; e.italic = false;
+      if (x.skip && !e.syllable.trim()) e.vsSkip = true; else delete e.vsSkip;
+    }
+    if (!!x.cont !== old[i].cont) { e.wordEnd = !x.cont; e.hyphen = !!x.cont; }
+  });
+}
+// Strophen neu anordnen: mode 'stack' (Text untereinander) oder 'own' (eigene Noten); ti.ref = Kehrvers (gregVerseRef)
 function gregVersesApplyAll(mode, keep, ti, noPush) {
   if (!noPush) gregPush();
+  const ref = ti.ref || gregVerseRef(ti), slots0 = gregVerseSlots(ti.ents);
   const tplSet = new Set(ti.ents);
   gregEntries.forEach(e => { if (tplSet.has(e)) e.vsTpl = true; else delete e.vsTpl; });
-  gregEntries = gregEntries.filter(e => !e.vsCopy);
-  gregEntries.forEach(e => { if (e.verses) delete e.verses; });
+  gregEntries = gregEntries.filter(e => !e.vsCopy && !e.vsShort);
+  gregEntries.forEach(e => { if (e.verses) delete e.verses; if (e.vsRef) delete e.vsRef; });
   const tplEnts = gregEntries.filter(e => e.vsTpl);
-  if (mode === 'own') gregVerseOwnApply(keep, ti.numKind);
+  const known = gregVsKnown(gregVsTplSyls(slots0));
+  // Wahl merken: an der ersten Kehrvers-Note; «kein Kehrvers» an der ersten Note der Vorlage
+  if (slots0[0]) delete slots0[0].vsRef;
+  if (ref.entry) {
+    if (!ref.t) ref.t = gregVsShortText(gregVsTplSyls(gregVsRefSlots(ti, ref)), gregVsHasResp(ti, ref));
+    ref.entry.vsRef = { m: ref.m, t: ref.t };
+  } else if (slots0[0] && ref.off) slots0[0].vsRef = false;
+  const vEnts = gregVsVerseEnts(tplEnts, ref);
+  if (mode === 'own') gregVerseOwnApply(keep, ti.numKind, ref, known);
   else keep.forEach((d, k) => {
-    const p = gregVerseParse(d);
+    const p = gregVerseParse(d, known);
     if (ti.numKind && p.length) p[0].t = (k + 2) + '. ' + p[0].t;
-    gregVerseApply(tplEnts, k, p);
+    gregVerseApply(vEnts, k, p);
   });
-  // Kehrvers nach der Vorlage (z.B. «Sal-ve.»): erscheint nach jeder Strophe → in jeder Strophenzeile denselben Text unter den Noten setzen
-  if (mode !== 'own' && keep.length && tplEnts.length) {
-    const tb = gregEntries.lastIndexOf(tplEnts[tplEnts.length - 1]);
-    let re = gregVerseRefrainEnd(tb);
-    if (re < 0) { const f = gregEntries[tb + 1], tx = f ? (f.type === 'note' ? f.syllable : f.text) : ''; if (f && /^\s*(℟|R\/\.?|<sp>R\/<\/sp>)/.test(tx || '')) { let j = tb + 1; while (j < gregEntries.length) { if (gregEntries[j].type === 'divisio' && gregEntries[j].div === '::') break; re = j; j++; } } }
-    // «℟.» vor dem Kehrvers (Vorsänger/Antwort): in Strophe 1 steht es als eigener Eintrag, in den anderen Zeilen wird es dem Text vorangestellt
-    let hasResp = false;
-    for (let q = tb; q >= 0 && q > tb - 4; q--) { const x = gregEntries[q]; if (x.type === 'divisio') continue; hasResp = (x.type === 'special' || x.type === 'textonly' || x.type === 'directive') && /^\s*(℟|R\/\.?)/.test(x.text || ''); break; }
-    let firstRef = true;
-    for (let i = tb + 1; i <= re; i++) {
-      const e = gregEntries[i]; if (e.type !== 'note' || !String(e.syllable || '').trim()) continue;
-      const v = String(e.syllable).replace(/-$/, '') + ((e.hyphen && e.wordEnd !== true) ? '-' : '');
-      e.verses = keep.map(() => (hasResp && firstRef ? 'R/. ' : '') + v); firstRef = false;
+  // Kehrvers unter den gleichen Noten: ausgeschrieben in jeder Strophenzeile, oder nur in der ersten und danach als Kurzform am Ende jeder Strophe
+  if (mode !== 'own' && keep.length && ref.entry) {
+    if (ref.m === 'short') {
+      let last = -1; vEnts.forEach(e => { if (e.type === 'note') last = gregEntries.indexOf(e); });
+      if (last >= 0) gregEntries.splice(last + 1, 0, { type: 'textonly', text: gregVsShortOut(ref.t), vsShort: true });
+    } else {
+      const resp = gregVsHasResp(ti, ref);
+      gregVsRefSlots(ti, ref).forEach((e, i) => {
+        const v = String(e.syllable || '').replace(NT_VS_RESP, '').replace(/-$/, '') + (gregVsCont(e) && String(e.syllable || '').trim() ? '-' : '');
+        e.verses = keep.map(() => (resp && i === 0 ? 'R/. ' : '') + v);
+      });
     }
   }
   gregSelectedIndices.clear();
   gregRefreshList(); gregBlockSync();
 }
+// Steht vor dem Kehrvers ein ℟ (in der Silbe oder als eigener Eintrag)?
+function gregVsHasResp(ti, ref) {
+  if (!ref.entry) return false;
+  if (NT_VS_RESP.test(ref.entry.syllable || '')) return true;
+  for (let q = gregEntries.indexOf(ref.entry) - 1, n = 0; q >= 0 && n < 4; q--, n++) { const x = gregEntries[q]; if (x.vsShort || x.type === 'divisio' || x.type === 'linebreak') continue; return gregVsIsResp(x); }
+  return false;
+}
 // Wurden Noten in den Strophen-Kopien von Hand geändert?
 function gregVerseCopiesEdited() {
   const sig = arr => arr.filter(e => e.type === 'note').map(e => (e.pitches || []).join('') + (e.neume || '')).join('|');
-  const tpl = sig(gregEntries.filter(e => e.vsTpl && !e.vsCopy));
+  const te = gregEntries.filter(e => e.vsTpl && !e.vsCopy), tpl = sig(te), re = te.find(e => e.vsRef), tplV = re ? sig(gregVsVerseEnts(te, { entry: re })) : tpl;
   const by = {};
   gregEntries.forEach(e => { if (e.vsCopy && !e.vsTail) (by[e.vsCopy] = by[e.vsCopy] || []).push(e); });
-  return Object.keys(by).some(n => sig(by[n]) !== tpl);
+  return Object.keys(by).some(n => { const x = sig(by[n]); return x !== tpl && x !== tplV; });
 }
 // Schnellwechsel zwischen «Text untereinander» und «eigene Noten» (Texte bleiben erhalten)
 function gregVersesSwitchLayout() {
@@ -22495,9 +22679,11 @@ function gregVersesSwitchLayout() {
   gregVerseSanitize();
   const own = gregEntries.some(e => e.vsCopy);
   const ti = gregVerseTplInfo(gregVerseTemplate());
+  ti.ref = gregVerseRef(ti);
+  const vE = gregVsVerseEnts(ti.ents, ti.ref), sy = gregVsTplSyls(gregVerseSlots(ti.ents)), nV = gregVerseSlots(vE).length;
   let texts;
-  if (own) texts = gregVerseOwnTexts(gregEntries);
-  else { texts = []; const n = gregVerseCount(ti.ents); for (let k = 0; k < n; k++) texts.push(gregVsStripNum(gregVerseText(ti.ents, k))); }
+  if (own) texts = gregVerseOwnTexts(gregEntries).map(t => gregVsStripRef(t, nV, sy.slice(nV), gregVsKnown(sy)));
+  else { texts = []; const n = gregVerseCount(vE); for (let k = 0; k < n; k++) texts.push(gregVsStripNum(gregVerseText(vE, k))); }
   texts = texts.map(t => t.trim()).filter(t => t && t.replace(/[~\s]/g, ''));
   if (!texts.length) { gregGst('Noch keine weiteren Strophen – zuerst unter «📜 Strophen …» erfassen.'); return; }
   if (own && gregVerseCopiesEdited() && !confirm('Die Noten der Strophen 2+ wurden von Hand geändert – beim Wechsel auf «Text untereinander» gehen diese Änderungen verloren. Fortfahren?')) return;

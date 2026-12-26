@@ -42,6 +42,7 @@ function clCleanText(t) {
     .replace(/<sp>([^<]*)<\/sp>/gi, '$1')
     .replace(/<[^>]+>/g, '')
     .replace(/[{}]/g, '')
+    .replace(/(^|\s)R\/\.?(?=\s|$)/g, '$1℟.').replace(/(^|\s)V\/\.?(?=\s|$)/g, '$1℣.')   // wie im Choral (Build 501)
     .replace(/_/g, '') // gabc-Kursivzeichen («_é_», «m_i_nus») gehört nicht in die Orgel-Textzeile (Build 463)
     .replace(/\s+/g, ' ')
     .trim();
@@ -243,6 +244,8 @@ function clParseGabc(gabc, popts) {
         pendingTextHyphen = s.wordContinues;
       }
     }
+    // Kehrvers-Kurzform am Ende der Strophenzeilen («|℟. In cordis.()», Build 501)
+    if (!hadNote && !textHere && s.verses && s.verses.some(v => String(v).trim())) out.events.push({ k: 'vtext', verses: s.verses.map(v => ({ text: clCleanText(String(v)), hyphen: false })) });
     if (!s.wordContinues && hadNote && !flatToBar) accReset();
   });
   if (pendingText) out.events.push({ k: 'text', text: pendingText }); // notenloser Text ganz am Schluss

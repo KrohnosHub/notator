@@ -572,6 +572,10 @@ function gregEntriesToBody(entries, clefGabc, clefRaw) {
     // «V/.», «R/.», «A/.» ohne <sp> ausgeben: nur so zeichnet exsurge das ℣-Zeichen, «<sp>V/</sp>» erschien wörtlich im Notenbild
     // (GregoBase-Volltest, Build 453; Build 444 hatte <sp> für den Rundlauf gesetzt – der Import liest den Schrägstrich jetzt aus originalText)
     if (e.type === 'special')        { frags.push({text: String(e.text), glue:false, special: true}); }
+    else if (e.type === 'textonly' && e.vsShort) {   // Kehrvers-Kurzform: Text am Ende jeder Strophenzeile ab der 2. (erste Zeile leer, Build 501)
+      if (verseN) frags.push({ text: ('|' + gregVerseEsc(e.text)).repeat(verseN) + '()', glue: false });
+      lastWasLinebreak = false; continue;
+    }
     else if (e.type === 'textonly')  {
       // Text vor «V/.»/«R/.» in derselben Gruppe («* Deus. R/. Ne.()», GregoBase) zeichnet exsurge nicht – als eigene Gruppe davor (Build 454)
       const vSplit = /^(.*\S)\s+([VRA]\/[\s\S]*)$/.exec(e.text || '');

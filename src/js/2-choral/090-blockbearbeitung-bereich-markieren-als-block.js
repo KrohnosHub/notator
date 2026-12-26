@@ -12,7 +12,7 @@ function gregBlockClone(ids) {
   return ids.map(i => gregEntries[i]).filter(e => e && e.type !== 'comment').map(e => {
     const c = JSON.parse(JSON.stringify(e));
     if (typeof c.mappingIdx === 'number') c.mappingIdx += off;
-    delete c.vsCopy; delete c.vsTpl;
+    delete c.vsCopy; delete c.vsTpl; delete c.vsRef; delete c.vsShort;
     return c;
   });
 }

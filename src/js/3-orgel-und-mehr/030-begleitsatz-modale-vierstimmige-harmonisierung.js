@@ -509,6 +509,8 @@ function clGabcToAbc(gabcList, opts) {
         const bu = { kind: 'bar', t: e.t, ann: [] };
         units.push(bu);
         if (pendingAnn.length) { pendingAnn._bar = bu; }
+      } else if (e.k === 'vtext') {
+        flush(); units.push({ kind: 'ann', vtext: true, ann: [], verses: e.verses });
       } else if (e.k === 'text') {
         if (e.alone) { flush(); const u = units[units.length - 1]; if (u && u.kind === 'ann' && u.alone) u.ann.push(e.text); else units.push({ kind: 'ann', free: true, alone: true, ann: [e.text] }); }
         else if (e.bar) pendingAnn.push(e.text); else pendingFree.push(e.text);
@@ -543,7 +545,7 @@ function clGabcToAbc(gabcList, opts) {
     const lbOpt = opts.lineBreaks || {};
     const pbOpt = opts.pageBreaks || {};   // Seitenumbruch ab dieser Silbe (erzwingt auch eine neue Zeile)
     const sylU = units.filter(x => x.kind === 'syl');
-    const lbT = x => x ? String(x.text == null ? '~' : x.text).replace(/[|#:]/g, '') : '^';
+    const lbT = x => x ? String(x.text == null ? '~' : x.text).replace(/℟\./g, 'R/.').replace(/℣\./g, 'V/.').replace(/[|#:]/g, '') : '^';   // ℟ wie vor Build 501, damit gespeicherte Umbrüche und Akkorde ihre Silbe finden
     const lbSeen = {};
     sylU.forEach((u, k) => {
       const a = lbT(sylU[k - 1]) + '|' + lbT(u) + '|' + lbT(sylU[k + 1]);
@@ -559,6 +561,7 @@ function clGabcToAbc(gabcList, opts) {
     units.forEach((u, k) => {
       let uw = 0;
       if (u.kind === 'syl') uw = Math.max(u.notes.reduce((a, n) => a + (n.dur >= 2 ? 2.2 : 1.8), 0), Math.max((u.text || '').length, ...(u.verses || []).map(v => (v.text || '').length + 1)) * 0.9) + 1;
+      else if (u.vtext) uw = Math.max(...u.verses.map(v => v.text.length)) * 0.9 + 1;
       else if (u.kind === 'ann') uw = (u.ann || []).join(' ').length * 0.9 + 1;
       else uw = u.t === 'minima' ? 1 : 2;
       if (u.kind === 'syl' && line.some(x => x.kind === 'syl') && (u.lbWant || w + uw > cap)) {
@@ -596,7 +599,7 @@ function clGabcToAbc(gabcList, opts) {
       // Notenposition in der Silbe, Tonhöhe) statt laufender Nummer -> eine
       // Akkordwahl bleibt beim Einfügen/Löschen anderer Silben erhalten.
       const sylUnits = flat.filter(x => x.kind === 'syl');
-      const sylTxt = x => x ? String(x.text == null ? '~' : x.text).replace(/[|#:]/g, '') : '^';
+      const sylTxt = x => x ? String(x.text == null ? '~' : x.text).replace(/℟\./g, 'R/.').replace(/℣\./g, 'V/.').replace(/[|#:]/g, '') : '^';
       const anchorSeen = {}, noteSeen = {};
       const brk = opts.chordBreaks || {};
       let lastNt = null;
@@ -842,6 +845,11 @@ function clGabcToAbc(gabcList, opts) {
             lowAcc.A = {}; lowAcc.T = {}; lowAcc.B = {};
           }
           if (annAfter && !u.final && !barAtLineEnd) { music += annAfter; addLow(annAfter); lyr.push('*'); }
+        } else if (u.vtext) {
+          // Platzhalter mit allen Zeilen als Anmerkung; clPlaceLyricAnnotations() setzt sie hinter die letzte Silbe auf die Strophenzeilen
+          const tx = u.verses.map(v => v.text.replace(/"/g, "'"));
+          const sp = 'y' + Math.max(1, Math.round((Math.max(...tx.map(t => t.length)) * 7.5 + 14) / 8));
+          music += ' "@0,0' + CL_MARK_VTX + tx.join(CL_MARK_VTX) + '"' + sp; addLow(' ' + sp); lyr.push('*');
         } else if (u.kind === 'ann') {
           music += ' ' + annTxt; addLow(spacerOnly(annTxt)); lyr.push('*');
         }
