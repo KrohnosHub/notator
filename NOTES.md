@@ -1,4 +1,4 @@
-# Notator – Stand Build 506 (26.12.2026)
+# Notator – Stand Build 507 (26.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 507 (26.12.2026)
+- Strophen-Assistent: verschluckte Vokale (Elision, z.B. «ante oríginem», «Patre et»). Schreibweise «ant(e)»: der Vokal steht kursiv unter der nächsten Note und braucht keine eigene. Mit eigener Note gedruckte (Liber Usualis, GregoBase) erkennt der Assistent, die Note entfällt beim Übernehmen. Bei überzähligen Silben schlägt er passende Stellen zum Antippen vor.
 
 ## Build 506 (26.12.2026)
 - Bivirga, Trivirga, Bi- und Tristropha in der Schreibweise «jvv», «jsss» (GregoBase) klingen jetzt doppelt bzw. dreimal so lang; die Orgelfassung zeigt entsprechend Viertel bzw. punktierte Viertel (bisher nur eine Achtel).

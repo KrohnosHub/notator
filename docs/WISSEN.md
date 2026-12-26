@@ -612,6 +612,10 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 - **«jvv» und Mitlesen im Choral (Build 506, 26.12.2026, Meldung Matthias, Dies sanctificatus):** exsurge liest «jvv»/«jsss» als zwei/drei Noten, `clParseGabc` las nur eine – falsche Dauer in Orgelfassung und Wiedergabe; «jvjv» war richtig, deshalb fiel es im Nachbau nicht auf (immer die GregoBase-Schreibweise prüfen).
   Mitlesen: `ev.src/srcN` = Nummer der gedruckten Note(n); im Bild zeichnet exsurge je Note genau ein `<use>` (`ntChoralNoteEls`; beim Porrectus ist das zweite `#None`). An allen 64 Stücken des Testsets stimmt die Anzahl; weicht sie ab, wird nichts markiert. Der Klang selbst ist nur mit Attrappen geprüft.
 
+- **Überzählige Silben in Hymnen (Build 507, 26.12.2026, Meldung Matthias, Jesu Redemptor omnium):** Ambrosianische Hymnen haben 4 × 8 Silben; Vokal (oder Vokal + m) am Wortende vor Vokal oder h zählt im Versmass nicht (Elision, «hypermetrische Silbe»). Die Drucke setzen ihn kursiv **mit** eigener Note.
+  Laut Liber Usualis («Hypermetric Syllables in the Hymns», Dekret der Ritenkongregation vom 14.5.1915; zitiert nach Forum MusicaSacra, nicht im Buch nachgesehen) ist beides erlaubt: auf eigener Note singen oder verschlucken. Matthias verschluckt (Noten im Druck eingekreist).
+  Eingabe «(e)», gespeichert «_e_» in der Silbe der nächsten Note («t_e_ o»), GregoBase «t{<e>e</e>}(g)». Mit eigener Note singen: Klammern in Strophe 1 entfernen bzw. Layout «eigene Noten» und die Note von Hand ergänzen. In der Orgel-Textzeile steht der Vokal nicht kursiv (abcjs kennt keine Auszeichnung im Liedtext).
+
 - **Schutz fremder Stücke (Build 488, 23.12.2026):** `src/js/2-choral/232-eigene-ablage.js`. Massgebend ist der Eigentümer (`ownedByMe`), nicht die
   Schreibberechtigung – ein Mitleser mit Schreibfreigabe hätte sonst Originale ersetzt. Fehlt `ownedByMe` (z. B. geteilte Ablagen), gilt die Datei als
   fremd. Das Konto kommt je Token aus `about`, nicht aus dem Hinweis im localStorage (der kann noch das vorige Konto nennen). Uploads desselben

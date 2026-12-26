@@ -314,7 +314,8 @@ function buildSingleNeumeGABC(e) {
 
 // Strophentext einer Silbe für GABC: Klammern/Trenner/Markup entfernen, «-» am Ende = Wort geht weiter
 function gregVerseEsc(v) {
-  return String(v || '').replace(/[()|{}\[\]*_^%<>]/g, '').replace(/\s+/g, ' ').trim();
+  // «_e_» = verschluckter Vokal (kursiv, Build 507) bleibt erhalten
+  return String(v || '').replace(/[()|{}\[\]*^%<>\u0001]/g, '').replace(/_(\p{L}{1,4})_/gu, '\u0001$1\u0001').replace(/_/g, '').replace(/\u0001/g, '_').replace(/\s+/g, ' ').trim();
 }
 function gregEntriesToBody(entries, clefGabc, clefRaw) {
   // Strophennummer + Doppelstrich + (Zeilenumbruch) + Noten: Der Doppelstrich gehört ans Ende der vorhergehenden Zeile, die Nummer

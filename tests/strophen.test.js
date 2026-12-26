@@ -61,6 +61,27 @@ const path = require('path'), fs = require('fs');
   ok('… und als Kurzform', /\|Salve\.\(\) \(::\)/.test(g) && /\(::\) Sal\(f\)ve\.\(g\) \(::\)$/.test(g), g);
   ok('Rückgängig', await p.evaluate(() => { gregUndo(); return !/\|Salve\.\(\)/.test(gregBuildGABC()); }));
 
+  // Verschluckte Vokale (Build 507, Jesu Redemptor omnium): «ant(e) orí-» ohne eigene Note, kursiv
+  const P = s => p.evaluate(s => gregVerseParse(s).map(x => x.t + (x.cont ? '-' : '')).join('|'), s);
+  for (const [e, soll] of [['Cum Patr(e) et almo', 'Cum|Pa-|tr_e_ et|al-|mo'], ['lucis ant(e) oríginem,', 'lu-|cis|an-|t_e_ o-|rí-|gi-|nem,'], ['tu(a) ad', 'tu-|_a_ ad'], ['nostr(um) in', 'no-|str_um_ in'], ['natus (e)st.', 'na-|tus _e_st.'], ['m(i)nus', 'm_i_nus'], ['Sac-rá-t(a) ab', 'Sac-|rá-|t_a_ ab'], ['tu_in', 'tu in'], ['alm(o)', 'al- m_o_']])
+    { const ist = await P(e); ok('Elision «' + e + '»', ist.replace(/- /g, '') === soll.replace(/- /g, ''), ist); }
+  const J = '1. Lu(f)cis(g) an(h)t{<e>e</e>}(g) o(g)rí(h)gi(ivHG)nem.(h.) (::)';
+  await lade(J + ' 2. Spes(f) per(g)én(h)nis(g) ó(h)mni(ivHG)um.(h.) (::) 3. Rá(f)t{<e>a</e>}(g) ab(g) al(h)vo(g) Vír(h)gi(ivHG)nis.(h.) (::)'); await auf(); t = await txt();
+  ok('gedruckte Note auf verschlucktem Vokal: zählt nicht', t.s1 === 'Lucis ant(e) oríginem.' && /✓ 7 Silben.*«te»/.test(t.st1) && t.stat.every(x => /✓ 7/.test(x)) && /Rá-?t\(a\) ab/.test(t.s[1]), t);
+  await p.check('input[name="vs-mode"][value="stack"]'); await zu(); g = await gabc();
+  ok('… Note entfällt, Vokal kursiv in jeder Strophe', /an\|én-\(h\)t_e_ o\|nis\|al-\(g\)rí/.test(g.replace(/[{}]/g, '')) || /t_e_ o\|/.test(g) && !/<e>/.test(g), g);
+  const kurs = await p.evaluate(() => [...document.querySelectorAll('#greg-svg-wrap text tspan')].filter(x => /italic/.test(x.getAttribute('style') || '')).map(x => x.textContent).join());
+  ok('… im Notenbild kursiv', /e/.test(kurs), kurs);
+  await auf(); t = await txt(); ok('… wieder geöffnet: gleich, passt', t.s1 === 'Lucis ant(e) oríginem.' && /✓ 7 Silben passen$/.test(t.st1) && t.stat.every(x => /✓ 7/.test(x)), t); await p.evaluate(() => closeModal());
+  ok('… Speichern/Laden stabil', await p.evaluate(() => { const g = gregBuildGABC(); gregImportGABCString(g); return g === gregBuildGABC(); }));
+  await lade(J); await auf(); await p.fill('#vs1-txt', 'Lucis ante oríginem.'); await zu(); g = await gabc();
+  ok('Klammern entfernt: eigene Note bleibt', /an\(h\)te\(g\) o\(g\)/.test(g), g);
+  await lade('A(f)gnus(g) nó(h)ster(g.) (::)'); await auf(); await p.locator('.vs-txt').first().fill('Patre et almo.'); await p.click('.vs-el >> text=Patr(e) et'); t = await txt();
+  ok('überzählige Silbe: Vorschlag antippen', t.s[0] === 'Patr(e) et almo.' && /✓ 4/.test(t.stat[0]), t); await p.evaluate(() => closeModal());
+  await lade('Pa(f)tre(g) et(g) al(h)mo.(g.) (::)'); await auf(); await p.locator('.vs-txt').first().fill('Agnus noster.'); await p.click('#vs1-stat .vs-el'); t = await txt();
+  ok('1. Strophe hat eine Silbe mehr: Vorschlag dort', t.s1 === 'Patr(e) et almo.' && /✓ 4/.test(t.stat[0]), t); await zu(); g = await gabc();
+  ok('… Note auf «tre» entfernt', /tr_e_ et\|/.test(g.replace(/[{}]/g, '')) && (g.match(/\([fgh]\.?\)/g) || []).length === 4, g);
+
   if (abcjs) {
     await lade(M); await auf(); await p.locator('.vs-txt').first().fill('Hic jacet hic, allelúia.'); await p.fill('#vs-ref-t', '℟. In cordis.'); await zu();
     await p.evaluate(() => switchTab('editor')); await p.waitForTimeout(1800);
