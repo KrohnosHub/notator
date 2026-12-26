@@ -55,7 +55,7 @@ function flaeche(w, h) { const c = document.createElement('canvas'); c.width = w
 async function pdfSeite(doc, n) {
   const p = await doc.getPage(n), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: BREITE / v0.width });
   const [c, x] = flaeche(BREITE, Math.min(6800, Math.round(v.height)));
-  await p.render({ canvasContext: x, viewport: v }).promise; p.cleanup();
+  await p.render({ canvasContext: x, viewport: v, intent: 'print' }).promise; p.cleanup();   // «print»: läuft auch weiter, wenn der Tab im Hintergrund ist (sonst wartet pdf.js auf das Neuzeichnen)
   return c;
 }
 async function bildSeite(f) {
@@ -99,7 +99,7 @@ function fortschritt() {
   stand('Seite ' + Math.min(n, Math.floor(da) + 1) + ' von ' + n + (jetzt.length ? ' – ' + (jetzt[0].text || 'wird vorbereitet') : '') + (rest == null ? '' : ' · noch etwa ' + (rest < 90 ? Math.max(5, Math.round(rest / 5) * 5) + ' s' : Math.round(rest / 60) + ' min')), da / n);
 }
 async function seiteLesen(s, liste) {
-  s.stand = 'liest …'; s.anteil = 0; listeZeigen(); const t = Date.now();
+  s.stand = 'liest …'; s.anteil = 0; listeZeigen(); const t = Date.now(); s.verdeckt = document.hidden;
   try {
     const c = await s.holen(); s.bild = await vorschau(c); s.holen = null;
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, g = new Uint8Array(c.width * c.height);
@@ -110,7 +110,7 @@ async function seiteLesen(s, liste) {
     await new Promise((ok, no) => { warte.set(s.id, { ok, no }); workerHolen().postMessage(auftrag, [g.buffer]); });
     s.stand = 'gelesen';
   } catch (e) { s.stand = 'abgebrochen'; s.fehler = e.message; fehler('«' + s.name + '»: ' + e.message); }
-  s.sekunden = (Date.now() - t) / 1000; listeZeigen(); fortschritt();
+  s.sekunden = (Date.now() - t) / 1000; s.verdeckt = s.verdeckt || document.hidden; listeZeigen(); fortschritt();
 }
 async function abarbeiten() {
   if (laeuft) return; laeuft = true; knoepfe(); t0Lauf = worker ? Date.now() : 0; const t = Date.now(); seiten.forEach(s => { s.alt = s.stand === 'gelesen' || s.stand === 'abgebrochen'; });
@@ -201,9 +201,11 @@ function systemeOrdnen(doc) {
   const teil = teile[0], takte = []; let gilt = '', nr = 0;
   paare.forEach(([o, u]) => {
     let A, B = null;
-    if (u && o.t.length === u.t.length) { A = o.t.map(t => [t.e]); B = u.t.map(t => [t.e]); }
+    // gleich viele Taktstriche heisst nicht gleiche Stellen: ein Bleistiftstrich nur in einem System verschiebt sonst alles danach
+    const go = u && grenzen(o), gu = u && grenzen(u), passt = u && (go.length !== gu.length || go.length < o.t.length - 1 || go.every((g, i) => g.a < gu[i].b + 30 && gu[i].a < g.b + 30));
+    if (u && o.t.length === u.t.length && passt) { A = o.t.map(t => [t.e]); B = u.t.map(t => [t.e]); }
     else if (u) {
-      const ga = grenzen(o), gb = grenzen(u), ka = [], kb = []; let j = 0;
+      const ga = go, gb = gu, ka = [], kb = []; let j = 0;
       ga.forEach(g => { for (let k = j; k < gb.length; k++) if (g.a < gb[k].b + 30 && gb[k].a < g.b + 30) { ka.push(g.i); kb.push(gb[k].i); j = k + 1; break; } });
       A = buendeln(o, ka); B = buendeln(u, kb);
     } else A = o.t.map(t => [t.e]);
@@ -334,7 +336,7 @@ function bericht() {
   $('bericht').textContent = t.filter((x, i) => x || i > 4).join('\n'); $('bericht-box').hidden = false;
 }
 function protokollAblegen(sekunden) {
-  const e = { at: Date.now(), art: 'lesen', geraet: geraet(), info, sekunden, seiten: seiten.filter(s => !s.alt).map(s => { const m = s.e || {}; return { name: s.name, stand: s.stand, fehler: s.fehler || m.fehler, fassung: m.fassung, sekunden: s.sekunden, zeiten: m.zeiten, mess: m.mess, systeme: m.systeme, guete: m.guete, noten: zahl(m), unsicher: m.versch && m.versch.size, xml: m.roh, sicher: m.sicher, lage: m.lage, ergaenzt: m.luecken }; }) };
+  const e = { at: Date.now(), art: 'lesen', geraet: geraet(), info, sekunden, seiten: seiten.filter(s => !s.alt).map(s => { const m = s.e || {}; return { name: s.name, stand: s.stand, fehler: s.fehler || m.fehler, fassung: m.fassung, sekunden: s.sekunden, zeiten: m.zeiten, mess: m.mess, systeme: m.systeme, guete: m.guete, noten: zahl(m), unsicher: m.versch && m.versch.size, xml: m.roh, sicher: m.sicher, lage: m.lage, ergaenzt: m.luecken, zeichen: m.zeichen, rechnen: m.sekunden, verdeckt: s.verdeckt }; }) };
   const r = indexedDB.open('notator-klassisch-blatt', 1); r.onupgradeneeded = () => r.result.createObjectStore('blatt');
   r.onsuccess = () => { const d = r.result, o = d.transaction('blatt', 'readwrite').objectStore('blatt'), q = o.get('leser-log'); q.onsuccess = () => { const l = ((q.result || {}).l || []).slice(-2); l.push(e); o.put({ at: Date.now(), l }, 'leser-log'); }; o.transaction.oncomplete = () => { d.close(); try { localStorage.setItem('notatorKlLeserLog', String(e.at)); } catch (x) {} }; };
 }

@@ -12,6 +12,7 @@ const KL_TEXT_PROMPT = 'The image shows numbered strips cut from a scanned page 
   'Rules for lyrics:\n' +
   '- Copy exactly what is printed: spelling, capitals, accents (é, á, ǽ, ß, ä), punctuation. Do not correct, translate or complete anything.\n' +
   '- Syllables are printed apart and joined by hyphens, often with wide gaps ("Chris  -  tus"). Write them with a plain hyphen and no spaces: "Chris-tus".\n' +
+  '- Copy every letter on both sides of a hyphen, also doubled consonants: printed "al  -  le" is "al-le", not "a-le"; "Him - mel" is "Him-mel".\n' +
   '- Write a hyphen ONLY where one is printed. Never divide words yourself: printed "frohlocken die Engel" stays "frohlocken die Engel".\n' +
   '- If the strip ends with a hyphen, keep it ("ver-"). If a strip starts in the middle of a word, just start there.\n' +
   '- A dash between words (with spaces, not joining syllables) is written " – ".\n' +

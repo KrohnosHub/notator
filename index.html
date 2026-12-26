@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-55ulxBZLPE1wMXkolT074vx6kFig2cbgJt0ex9Qg7/g=' 'sha256-0nNVwRQ528j0hQpsdae7w/PksdLiKBtzL4x4YW+/LsA=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-JPFtiQWPhAhV9Iy0wQ2Rgf2tfaDr4StY0i3YGIBJN7A=' 'sha256-XMzbqCu3s9w8gKgNMKVBQKr9KsdDf/ra98EDras4Yng='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-55ulxBZLPE1wMXkolT074vx6kFig2cbgJt0ex9Qg7/g=' 'sha256-n1rswrWtwSYKENF7dKYekF4zhRB2s/SV0mE0CJH71U8=' 'sha256-y/3eC6TaCJyQJLIBIDQ0noBeIs+rJLvuovBbbdfKldU=' 'sha256-JPFtiQWPhAhV9Iy0wQ2Rgf2tfaDr4StY0i3YGIBJN7A=' 'sha256-LvAFnK3bN4YehNOA6MQ8YI7huvvS5Qbc43NxfP6EdeQ='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -7941,7 +7941,7 @@ async function pgRenderPageGray(pdfDoc, pageNo) {
   cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
   const ctx = cv.getContext('2d', {willReadFrequently: true});
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-  await page.render({canvasContext: ctx, viewport: vp}).promise;
+  await page.render({canvasContext: ctx, viewport: vp, intent: 'print'}).promise;
   const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
   const g = new Uint8Array(cv.width * cv.height);
   for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
@@ -9915,7 +9915,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '504';
+const NOTATOR_BUILD_ID = '505';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -26524,6 +26524,7 @@ const KL_TEXT_PROMPT = 'The image shows numbered strips cut from a scanned page 
   'Rules for lyrics:\n' +
   '- Copy exactly what is printed: spelling, capitals, accents (é, á, ǽ, ß, ä), punctuation. Do not correct, translate or complete anything.\n' +
   '- Syllables are printed apart and joined by hyphens, often with wide gaps ("Chris  -  tus"). Write them with a plain hyphen and no spaces: "Chris-tus".\n' +
+  '- Copy every letter on both sides of a hyphen, also doubled consonants: printed "al  -  le" is "al-le", not "a-le"; "Him - mel" is "Him-mel".\n' +
   '- Write a hyphen ONLY where one is printed. Never divide words yourself: printed "frohlocken die Engel" stays "frohlocken die Engel".\n' +
   '- If the strip ends with a hyphen, keep it ("ver-"). If a strip starts in the middle of a word, just start there.\n' +
   '- A dash between words (with spaces, not joining syllables) is written " – ".\n' +

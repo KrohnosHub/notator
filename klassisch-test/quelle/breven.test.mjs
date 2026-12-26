@@ -28,4 +28,20 @@ eq('Ergänztes gilt als unsicher', aus.filter((q) => q.sicher < 0.6).length, 2)
 sym('note_1', 'B4', 845); eq('erfundene ganze Note in leerer Strecke fällt weg', zeig(B.ergaenzen(z, L, [])).includes('1B4'), false)
 B.bogenPaare(aus); eq('Bogen ohne Ende entfernt', aus.filter((q) => (q.s.slur || '').includes('slur')).length, 0)
 const o = ['clef_G2', 'clef_G2', 'clef_G2_8vb'].map((c) => [{ s: { rhythm: c }, sicher: 1 }]); eq('einzelner Oktavschlüssel berichtigt', [B.oktavschluessel(o), o[2][0].s.rhythm], [1, 'clef_G2'])
+// berichtigen: zwei Systeme einer Akkolade, Köpfe ohne Hals
+{
+  const Z = [], n = (l, sl = '_') => l.forEach(([t, x, r], i) => { if (i) Z.push({ s: { rhythm: 'chord' }, sicher: 1 }); Z.push({ s: { rhythm: r || 'note_4', pitch: t, lift: '_', articulation: '_', slur: sl, position: 'upper', coordinates: new Float32Array([x, 128]), imageCoordinates: [x, T + 40] }, sicher: 0.9 }) })
+  Z.push({ s: { rhythm: 'clef_G2' }, sicher: 1 }, { s: { rhythm: 'keySignature_2' }, sicher: 1 })
+  // gedruckt (Köpfe): 150 A4/F4, 600 A4/F4, 680 B4/G4, 760 A4/F4 – die Lesung: 150 als Achtel, 600 mit falschem Unterton, 680 mit falscher Lage, 760 doppelt
+  n([['A4', 148, 'note_8'], ['F4', 152, 'note_8']], 'beamStart'); n([['A4', 598], ['C4', 603]]); n([['B4', 640], ['G4', 636]]); n([['A4', 758], ['F4', 762]]); n([['A4', 770], ['F4', 771]])
+  const m = { doppelt: 0, ton: 0, wert: 0, einzeln: 0, zeichen: 0, hand: 0 }, a = B.berichtigen(Z, bild, { ...L, koepfe: K }, [], K, m)
+  eq('Achtel ohne Hals → Viertel, falscher Ton nach dem Kopf, Doppeltes weg, Vorzeichnung gilt', zeig(a), '4A4_ 4F4# 4A4_ 4F4# 4B4_ 4G4_ 4A4_ 4F4#')
+  eq('Zählung fürs Protokoll', m, { doppelt: 1, ton: 1, wert: 1, einzeln: 0, zeichen: 2, hand: 0 }); eq('x-Lage vom Kopf übernommen', Math.abs(a.find((q) => q.s.pitch === 'B4').s.coordinates[0] - 680) < 25, true)
+}
+{
+  // nur der Unterton gelesen, wo wie überall ein Doppelgriff steht; und ein erfundener Einzelton, wo keiner der Köpfe passt
+  const Z = [], n = (l) => l.forEach(([t, x], i) => { if (i) Z.push({ s: { rhythm: 'chord' }, sicher: 1 }); Z.push({ s: { rhythm: 'note_4', pitch: t, lift: t[0] === 'F' ? '#' : '_', articulation: '_', slur: '_', position: 'upper', coordinates: new Float32Array([x, 128]), imageCoordinates: [x, T + 40] }, sicher: 0.9 }) })
+  Z.push({ s: { rhythm: 'clef_G2' }, sicher: 1 }, { s: { rhythm: 'keySignature_2' }, sicher: 1 }); n([['A4', 150], ['F4', 150]]); n([['F4', 600]]); n([['B4', 680], ['G4', 680]]); n([['A4', 760], ['F4', 760]])
+  eq('fehlender Oberton aus dem Bild ergänzt', zeig(B.berichtigen(Z, bild, { ...L, koepfe: K }, [], K, { doppelt: 0, ton: 0, wert: 0, einzeln: 0, zeichen: 0, hand: 0 })), '4A4_ 4F4# 4F4# 4A4_ 4B4_ 4G4_ 4A4_ 4F4#')
+}
 process.exit(fehler ? 1 : 0)

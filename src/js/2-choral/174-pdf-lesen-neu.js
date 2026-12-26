@@ -61,7 +61,7 @@ async function pgRenderPageGray(pdfDoc, pageNo) {
   cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
   const ctx = cv.getContext('2d', {willReadFrequently: true});
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-  await page.render({canvasContext: ctx, viewport: vp}).promise;
+  await page.render({canvasContext: ctx, viewport: vp, intent: 'print'}).promise;
   const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
   const g = new Uint8Array(cv.width * cv.height);
   for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;

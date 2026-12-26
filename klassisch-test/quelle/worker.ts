@@ -9,7 +9,7 @@ import type { Staff } from './homrly/src/model.js'
 import { EncodedSymbol } from './homrly/src/vocabulary.js'
 import { articulationTokens, liftTokens, pitchTokens, positionTokens, rhythmTokens, slurTokens } from './homrly/src/vocabulary-data.js'
 import { einsetzen, sammeln } from './zeichenleser.js'
-import { abgleichen, bogenPaare, brevenFinden, ergaenzen, ohneSchatten, oktavschluessel, type Brevis, type Lage, type Zeichen } from './breven.js'
+import { abgleichen, berichtigen, bogenPaare, brevenFinden, ergaenzen, ohneSchatten, oktavschluessel, spalten, type Brevis, type Lage, type Zeichen } from './breven.js'
 import { probe, pruefEnc, pruefSeg } from './probe.js'
 import { dateiHolen, dbAufraeumen, type Liste as Dateiliste } from './laden.js'
 
@@ -204,7 +204,7 @@ async function systemLesen(rang: number, d: Uint8Array, mess: Mess): Promise<Les
   const e = await auftrag('enc', rang, d); mess.enc += e.ms!
   const r = await auftrag('dec', rang, e.a); mess.dec += r.ms!; return r.a
 }
-type Mess = { kacheln: number; leer: number; seg: number; enc: number; dec: number; zweite: number; zweiteBesser: number; verworfen: number; breven: number; nochmals: number; nochmalsBesser: number; ohneNote: number }
+type Mess = { kacheln: number; leer: number; seg: number; enc: number; dec: number; zweite: number; zweiteBesser: number; verworfen: number; breven: number; nochmals: number; nochmalsBesser: number; ohneNote: number; doppelt: number; ton: number; wert: number; einzeln: number; zeichen: number; hand: number }
 type Schalter = { schwelle: number }
 
 /** Kacheln ohne Tinte braucht das Netz nicht zu sehen. */
@@ -227,7 +227,7 @@ async function klassen(rang: number, g: GrayImage, mess: Mess, schritt: (n: numb
 }
 
 async function lesen(rang: number, bild: Grau, sch: Schalter, schritt: (t: string, anteil: number) => void) {
-  const zeiten: Record<string, number> = {}, mess: Mess = { kacheln: 0, leer: 0, seg: 0, enc: 0, dec: 0, zweite: 0, zweiteBesser: 0, verworfen: 0, breven: 0, nochmals: 0, nochmalsBesser: 0, ohneNote: 0 }
+  const zeiten: Record<string, number> = {}, mess: Mess = { kacheln: 0, leer: 0, seg: 0, enc: 0, dec: 0, zweite: 0, zweiteBesser: 0, verworfen: 0, breven: 0, nochmals: 0, nochmalsBesser: 0, ohneNote: 0, doppelt: 0, ton: 0, wert: 0, einzeln: 0, zeichen: 0, hand: 0 }
   let t = performance.now()
   const uhr = (n: string) => { const j = performance.now(); zeiten[n] = (j - t) / 1000; t = j }
   const cv = await loadCv()
@@ -250,6 +250,8 @@ async function lesen(rang: number, bild: Grau, sch: Schalter, schritt: (t: strin
   }))
   const parsen = () => { einsetzen(gelesen.map((q) => q.z.map((x) => x.s))); return parseStaffs(models!, systeme, p.preprocessed, opt) }
   let stimmen = await parsen()
+  // Rohlesung je System fürs Protokoll: Wert, Ton, Vorzeichen, Bogen, x, y, Wahrscheinlichkeit
+  const zeichen = gelesen.map((q) => q.z.map((x) => [x.s.rhythm, x.s.pitch, x.s.lift, x.s.slur, ...(x.s.imageCoordinates ? [Math.round(x.s.imageCoordinates[0]), Math.round(x.s.imageCoordinates[1])] : [null, null]), Math.round(x.sicher * 100) / 100]))
   const lage = lageVon(systeme, toInputImage)
   // Systeme einer Seite sind fast immer gleich gross: kleine Messfehler des Linienabstands ausgleichen
   const u = lage.map((l) => l.einheit).sort((a, b) => a - b)[lage.length >> 1] || 1, eben = lage.map((l) => (Math.abs(l.einheit - u) < 0.15 * u ? { ...l, einheit: u } : l))
@@ -275,6 +277,10 @@ async function lesen(rang: number, bild: Grau, sch: Schalter, schritt: (t: strin
     schlecht.forEach((x, j) => { x.q.z = neu[j]! }); await parsen(); oktavschluessel(gelesen.map((q) => q.z))
     schlecht.forEach((x, j) => { const m = x.q.z.length ? maengel(x.q.z, x.i) : Infinity; if (m < x.m) { x.m = m; mess.nochmalsBesser++ } else x.q.z = alt[j]! })
   }
+  pruefen.forEach((x) => { x.q.z = berichtigen(x.q.z, bild, klar[x.i]!, kaesten[x.i]!, eben[x.i]!.koepfe, mess, lage.flatMap((l, k) => (k !== x.i && l.system === lage[x.i]!.system ? spalten(klar[k]!, kaesten[k]!) : []))) })
+  // Wiederholungszeichen gelten für beide Systeme einer Akkolade: steht eines nur oben oder nur unten, ist es verlesen (Leuchtstift, dicker Strich)
+  const wdh = (z: Zeichen[]) => z.some((q) => q.s.rhythm.startsWith('repeat'))
+  pruefen.forEach((x) => { const p = pruefen.filter((y) => y !== x && lage[y.i]!.system === lage[x.i]!.system); if (p.length && !p.some((y) => wdh(y.q.z))) x.q.z.forEach((q) => { if (q.s.rhythm.startsWith('repeat')) q.s.rhythm = 'barline' }) })
   const luecken: number[][] = []   // ergänzte Stellen: [System, x]
   pruefen.forEach((x) => { const a = abgleichen(x.q.z, klar[x.i]!, kaesten[x.i]!); a.luecken.forEach((j) => luecken.push([x.i, Math.round(a.O[j]!.x)])); mess.breven += kaesten[x.i]!.length; x.q.z = ergaenzen(x.q.z, klar[x.i]!, kaesten[x.i]!, lage[x.i]!.koepfe) })
   mess.ohneNote = luecken.length; gelesen.forEach((q) => bogenPaare(q.z))
@@ -284,7 +290,7 @@ async function lesen(rang: number, bild: Grau, sch: Schalter, schritt: (t: strin
   const sicher: [number, number, number][] = []
   gelesen.forEach((q) => q.z.forEach((x) => { const o = x.s.imageCoordinates; if (o && x.s.rhythm.startsWith('note')) sicher.push([o[0], o[1], Math.round(x.sicher * 1000) / 1000]) }))
   uhr('noten')
-  return { xml, systeme: n, zeiten, mess, sicher, guete: gelesen.map((q) => (q.z.length ? [q.g, q.g2] : [0, 0]).map((x) => Math.round(x * 1000) / 1000)), lage, luecken }
+  return { xml, systeme: n, zeiten, mess, sicher, guete: gelesen.map((q) => (q.z.length ? [q.g, q.g2] : [0, 0]).map((x) => Math.round(x * 1000) / 1000)), lage, luecken, zeichen }
 }
 
 self.onmessage = async (ev: MessageEvent) => {

@@ -1,4 +1,4 @@
-# Notator – Stand Build 504 (26.12.2026)
+# Notator – Stand Build 505 (26.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,11 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 505 (26.12.2026)
+- Notenleser, zweites Protokoll ausgewertet: doppelt gelesene Akkorde, falsche Notenwerte (Achtel, Halbe) im Satz ohne Hälse, einzelne falsche Töne und Vorzeichen, erfundene Wiederholungszeichen und von Hand dazugeschriebene Einzelnoten werden am Bild berichtigt; Taktstriche an verschiedenen Stellen verschieben den Bass nicht mehr; überschriebene Rezitationstöne werden erkannt.
+- Notenleser und «PDF lesen»: Lesen läuft weiter, wenn der Tab im Hintergrund ist. Protokoll enthält neu die Rohlesung vor den Korrekturen.
+
 
 ## Build 504 (26.12.2026)
 - Orgel: Eine Akkordänderung von Hand wirkt nur noch an ihrer Stelle; alle anderen Akkorde bleiben, wie sie der Satz ohne Vorgaben ergibt. Direkt daneben kann höchstens die Lage oder ein Vorhalt ausweichen. In Stücken mit eigenen Akkorden gehen früher mitgeänderte Akkorde auf die Automatik zurück.

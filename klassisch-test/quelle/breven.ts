@@ -19,6 +19,10 @@ const oben = (L: Lage, x: number) => {
 const DUNKLER = 1.25
 /** Kästen der Rezitationstöne: zwei gleich hohe senkrechte Striche, dazwischen dicke Querbalken. Ein Kasten = ein Ton oder zwei im Terzabstand. */
 export function brevenFinden(b: Bild, L: Lage): Brevis[] {
+  // zweiter Durchgang für überschriebene Kästen: Gekritzel zwischen den Strichen darf sie nicht zu einem Fleck verbinden
+  const A = suchen(b, L, false); return A.concat(suchen(b, L, true).filter((q) => !A.some((p) => Math.abs(p.x - q.x) < 2.2 * L.einheit))).sort((p, q) => p.x - q.x)
+}
+function suchen(b: Bild, L: Lage, streng: boolean): Brevis[] {
   const u = L.einheit, x0 = Math.max(0, Math.round(L.linien[0]![0]! + 3 * u)), x1 = Math.min(b.w, Math.round(L.linien[L.linien.length - 1]![0]! + u)), t0 = Math.round(-5 * u), h = Math.round(14 * u), w = x1 - x0
   if (w < 5 * u || u < 7) return []
   const a = new Uint8Array(w * h)
@@ -32,7 +36,7 @@ export function brevenFinden(b: Bild, L: Lage): Brevis[] {
       if (v < 0 || (++luecke < 2 && y < h)) continue
       const e = y - luecke, n = e - v + 1
       if (n >= 1.3 * u && n <= 6.6 * u) {
-        const s = S.find((q) => x - q.x1 <= 1 && Math.min(q.e, e) - Math.max(q.a, v) > 0.7 * Math.min(q.e - q.a, e - v))
+        const s = S.find((q) => x - q.x1 <= 1 && Math.min(q.e, e) - Math.max(q.a, v) > 0.7 * (streng ? Math.max : Math.min)(q.e - q.a, e - v))
         if (s) { s.x1 = x; s.a = Math.min(s.a, v); s.e = Math.max(s.e, e) } else S.push({ x0: x, x1: x, a: v, e })
       }
       v = -1; luecke = 0
@@ -57,10 +61,20 @@ export function brevenFinden(b: Bild, L: Lage): Brevis[] {
       return innen > DUNKLER * aussen ? (o + t) / 2 : null
     }
     const melde = (ms: number[], guete: number) => F.push({ x, hoehen: ms.map((m) => (m + t0) / u), guete })
+    if (streng && (hh < 2.4 || hh > 3.2)) continue
     if (hh > 1.5 && hh < 2.35) { const m = einzeln((an + en) / 2); if (m !== null) melde([m], Math.abs(hh - 1.9)) }
     else if (hh > 2.4 && hh < 3.2) {
       // Terz: gemeinsamer dicker Balken in der Mitte; eine Hälfte darf überschrieben sein
-      const m = balken((an + en) / 2, 0.5, 0.25); if (m >= 0 && balken(m - 0.9 * u, 0.35, 0.1) >= 0 && balken(m + 0.9 * u, 0.35, 0.1) >= 0 && (hohl(m - 0.5 * u) || hohl(m + 0.5 * u))) melde([m - 0.5 * u, m + 0.5 * u], Math.abs(hh - 2.75))
+      const m = balken((an + en) / 2, 0.5, 0.25)
+      if (m >= 0 && balken(m - 0.9 * u, 0.35, 0.1) >= 0 && balken(m + 0.9 * u, 0.35, 0.1) >= 0 && (hohl(m - 0.5 * u) || hohl(m + 0.5 * u))) melde([m - 0.5 * u, m + 0.5 * u], Math.abs(hh - 2.75))
+      else {
+        // überschrieben: eine Hälfte sauber, die andere fast schwarz → Mitte aus dem äusseren Balken der sauberen Hälfte
+        for (const r of [-1, 1]) {
+          const c = (an + en) / 2, au = balken(c + 0.9 * r * u, 0.35, 0.1); if (au < 0 || !hohl(c + 0.5 * r * u)) continue
+          const M = au - 0.9 * r * u; let d = 0, n = 0; for (let y = Math.round(M - (r < 0 ? 0 : 0.8 * u)); y <= M + (r < 0 ? 0.8 * u : 0); y++) { d += Z[y] || 0; n++ }
+          if (d > 0.6 * n && Math.abs(M - c) < 0.35 * u && balken(M, 0.5, 0.25) >= 0) melde([M - 0.5 * u, M + 0.5 * u], 1)
+        }
+      }
     } else if (hh > 3.4 && hh < 6.5) {
       // Quinte bis Oktave mit durchgehenden Strichen: je ein Kasten an den Enden
       const o = einzeln(an + 0.95 * u), t = einzeln(en - 0.95 * u); if (o !== null && t !== null) melde([o, t], 0)
@@ -101,14 +115,19 @@ function gruppen(z: Zeichen[]): Gruppe[] {
   return G
 }
 type Paar = { g: number; o: number }
-/** Gelesene Akkorde und Gedrucktes (Köpfe, Kästen) der Reihe nach zuordnen. */
-function zuordnen(G: Gruppe[], O: { x: number; b: boolean }[], u: number): Paar[] {
+/** Gelesene Akkorde und Gedrucktes (Köpfe, Kästen) der Reihe nach zuordnen. Die x-Angaben des Lesemodells streuen stark; gleiche Tonhöhe wiegt deshalb mehr als kleiner Abstand. */
+function zuordnen(G: Gruppe[], O: { x: number; b: boolean; hoehen: number[] }[], u: number, H: number[][]): Paar[] {
   const n = G.length, m = O.length, D = Array.from({ length: n + 1 }, () => new Float64Array(m + 1).fill(Infinity)), W = Array.from({ length: n + 1 }, () => new Int8Array(m + 1)); D[0]![0] = 0
+  const kosten = (i: number, j: number) => {
+    const g = G[i]!, o = O[j]!, d = Math.abs(g.x - o.x) / u, h = H[i]!; if (d > (h.join() === o.hoehen.join() ? 25 : 14)) return Infinity
+    const ton = !h.length ? 0.3 : h.join() === o.hoehen.join() ? 0 : Math.min(1, 0.2 + 0.4 * h.reduce((a, y) => a + Math.min(...o.hoehen.map((z) => Math.abs(z - y))), 0) / h.length)
+    return Math.min(d * d * 0.12, 0.6 + (ton ? 0.12 : 0.04) * d) + (g.lang === o.b ? 0 : 0.7) + (o.b ? 0 : ton)
+  }
   for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
     const v = D[i]![j]!; if (v === Infinity) continue
     if (i < n && v + 1.6 < D[i + 1]![j]!) { D[i + 1]![j] = v + 1.6; W[i + 1]![j] = 1 }
     if (j < m && v + 1.3 < D[i]![j + 1]!) { D[i]![j + 1] = v + 1.3; W[i]![j + 1] = 2 }
-    if (i < n && j < m) { const d = Math.abs(G[i]!.x - O[j]!.x) / u, c = v + Math.min(d * d * 0.12, 0.6 + 0.12 * d) + (G[i]!.lang === O[j]!.b ? 0 : 0.7); if (d < 12 && c < D[i + 1]![j + 1]!) { D[i + 1]![j + 1] = c; W[i + 1]![j + 1] = 3 } }
+    if (i < n && j < m) { const c = v + kosten(i, j); if (c < D[i + 1]![j + 1]!) { D[i + 1]![j + 1] = c; W[i + 1]![j + 1] = 3 } }
   }
   const P: Paar[] = []; for (let i = n, j = m; i || j;) { const w = W[i]![j]; if (w === 3) { P.unshift({ g: --i, o: --j }) } else if (w === 1) i--; else j-- }
   return P
@@ -119,6 +138,11 @@ function ton(schluessel: string, tonart: number, hoehe: number): [string, string
   const m = /^clef_([GFC])([1-5])/.exec(schluessel); if (!m) return null
   const s = LINIE[m[1]!]! + 2 * (5 - +m[2]!) - Math.round(hoehe * 2), n = 'CDEFGAB'[((s % 7) + 7) % 7]!, o = Math.floor(s / 7); if (o < 0 || o > 9) return null
   return [n + o, tonart > 0 && KREUZ.indexOf(n) < tonart ? '#' : tonart < 0 && KREUZ.indexOf(n) >= 7 + tonart ? 'b' : '_']
+}
+const vorne = (z: Zeichen[], t: string) => z.find((q) => q.s.rhythm.startsWith(t))?.s.rhythm || ''
+/** Umkehrung von ton: Höhe eines gelesenen Tons in diesem System (NaN ohne Schlüssel). */
+function hoeheVon(schluessel: string, p: string): number {
+  const m = /^clef_([GFC])([1-5])/.exec(schluessel), t = /^([A-G])(\d)$/.exec(p); return m && t ? (LINIE[m[1]!]! + 2 * (5 - +m[2]!) - 'CDEFGAB'.indexOf(t[1]!) - 7 * +t[2]!) / 2 : NaN
 }
 /** Eine kleine 8 am Schlüssel, die nur einzelne Systeme der Seite haben sollen, ist verlesen (Leuchtstift, Schmutz). Die Zeichen nennen den geschriebenen Ton, die Oktave macht allein der Schlüssel. */
 export function oktavschluessel(alle: Zeichen[][]): number {
@@ -148,18 +172,97 @@ function gerade(P: [number, number][]): ((v: number) => number) | null {
   const mx = P.reduce((a, p) => a + p[0], 0) / n, my = P.reduce((a, p) => a + p[1], 0) / n, xx = P.reduce((a, p) => a + (p[0] - mx) ** 2, 0); if (xx < 1) return null
   const k = P.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / xx; return (v) => my + k * (v - mx)
 }
-type Platz = { x: number; b: boolean; i: number; hoehen: number[] }
+type Platz = { x: number; b: boolean; i: number; hoehen: number[]; k: number[][] }   // k = Köpfe [x, y], unterster zuerst
 /** Notenköpfe ohne gelesene Note (luecken) und gelesene Akkorde ohne Gedrucktes (zuviel). */
-export function abgleichen(z: Zeichen[], L: Lage, B: Brevis[]): { G: Gruppe[]; O: Platz[]; P: Paar[]; luecken: number[]; zuviel: number } {
+export const spalten = (L: Lage, B: Brevis[]): number[] => abgleichen([], L, B).O.map((o) => o.x)
+export function abgleichen(z: Zeichen[], L: Lage, B: Brevis[]): { G: Gruppe[]; O: Platz[]; P: Paar[]; H: number[][]; luecken: number[]; zuviel: number } {
   const u = L.einheit, X: { s: number; x: number; k: number[][] }[] = []
-  L.koepfe.filter((k) => !B.some((b) => Math.abs(b.x - k[0]!) < 1.5 * u)).sort((a, b) => a[0]! - b[0]!).forEach((k) => { const l = X[X.length - 1]; if (l && k[0]! - l.s < 0.9 * u) { l.k.push(k); l.x = l.k.reduce((a, q) => a + q[0]!, 0) / l.k.length } else X.push({ s: k[0]!, x: k[0]!, k: [k] }) })
-  const O: Platz[] = X.map((q) => ({ x: q.x, b: false, i: -1, hoehen: q.k.map((k) => Math.round(((k[1]! - oben(L, k[0]!)) / u) * 2) / 2).sort((a, b) => b - a).filter((h, i, l) => !i || h !== l[i - 1]) }))
-    .concat(B.map((b, i) => ({ x: b.x, b: true, i, hoehen: b.hoehen }))).sort((a, b) => a.x - b.x)
-  const G = gruppen(z), P = zuordnen(G, O, u), da = new Set(P.map((p) => p.o))
+  L.koepfe.filter((k) => !B.some((b) => Math.abs(b.x - k[0]!) < 1.5 * u)).sort((a, b) => a[0]! - b[0]!).forEach((k) => { const l = X[X.length - 1]; if (l && k[0]! - l.s < 1.35 * u) { l.k.push(k); l.x = l.k.reduce((a, q) => a + q[0]!, 0) / l.k.length } else X.push({ s: k[0]!, x: k[0]!, k: [k] }) })
+  const O: Platz[] = X.map((q) => ({ x: q.x, b: false, i: -1, k: q.k.sort((a, b) => b[1]! - a[1]!), hoehen: q.k.map((k) => Math.round(((k[1]! - oben(L, k[0]!)) / u) * 2) / 2).sort((a, b) => b - a).filter((h, i, l) => !i || h !== l[i - 1]) }))
+    .concat(B.map((b, i) => ({ x: b.x, b: true, i, k: [], hoehen: b.hoehen }))).sort((a, b) => a.x - b.x)
+  const clef = vorne(z, 'clef'), G = gruppen(z), H = G.map((g) => z.slice(g.von, g.bis + 1).filter(istNote).map((q) => hoeheVon(clef, q.s.pitch)).filter((h) => !isNaN(h)).sort((a, b) => b - a).filter((h, i, l) => !i || h !== l[i - 1])), P = zuordnen(G, O, u, H), da = new Set(P.map((p) => p.o))
   // Echte Lücke: so viele Köpfe übereinander wie auf dem System üblich, nicht dicht neben einer gelesenen Note, nicht am Rand
   const zahl = O.filter((o, i) => !o.b && da.has(i)).map((o) => o.hoehen.length).sort((a, b) => a - b), ueblich = zahl.length ? zahl[zahl.length >> 1]! : 1, x0 = L.linien[0]![0]!, x1 = L.linien[L.linien.length - 1]![0]!
   const luecken = O.map((_, i) => i).filter((i) => { const o = O[i]!; return !o.b && !da.has(i) && o.hoehen.length >= Math.max(ueblich, zahl.length > 3 ? 1 : 2) && o.x > x0 + 4 * u && o.x < x1 - 1.5 * u && !O.some((q, j) => da.has(j) && Math.abs(q.x - o.x) < 1.7 * u) && o.hoehen.every((h) => h > -3.6 && h < 7.6) })
-  return { G, O, P, luecken, zuviel: G.length - P.length }
+  return { G, O, P, H, luecken, zuviel: G.length - P.length }
+}
+// homrly merkt sich die Dauer eines Zeichens: mit dem Wert zurücksetzen
+const viertel = (q: Zeichen) => { q.s.rhythm = 'note_4'; (q.s as unknown as { duration: unknown }).duration = undefined }
+/** Gefüllter Kopf ohne Hals: das kann nur eine Viertel (Choralsatz ohne Hälse) sein. */
+function halslos(b: Bild, u: number, K: number[][], nurGefuellt = false): boolean {
+  const dunkel = (x: number, y: number) => x >= 0 && y >= 0 && x < b.w && y < b.h && b.d[Math.round(y) * b.w + Math.round(x)]! < 150
+  const bei = (x: number, y: number) => (x >= 0 && y >= 0 && x < b.w && y < b.h ? b.d[Math.round(y) * b.w + Math.round(x)]! : 255)
+  for (const k of K) { let n = 0, g = 0; for (let y = -0.25 * u; y <= 0.25 * u; y++) for (let x = -0.3 * u; x <= 0.3 * u; x++) { n++; if (dunkel(k[0]! + x, k[1]! + y)) g++ } if (g < 0.8 * n) return false }
+  if (nurGefuellt) return true
+  const y0 = K[K.length - 1]![1]!, y1 = K[0]![1]!, mx = K.reduce((a, k) => a + k[0]!, 0) / K.length
+  // Hals: durchgehender Strich, der mindestens 2.2 Linienabstände ab Kopfmitte reicht (Bogenenden sind kürzer)
+  for (let x = Math.round(mx - 0.9 * u); x <= mx + 0.9 * u; x++) {
+    const grau = (y: number) => bei(x, y) < 190 || bei(x + 1, y) < 190
+    const lauf = (y: number, r: number) => { let l = 0; while (l < 4 * u && (grau(y) || grau(y + r) || grau(y + 2 * r))) { y += r; l++ } return l }   // dünne Hälse sind im Scan oft gestrichelt
+    if (lauf(y0, -1) > 2.2 * u || lauf(y1, 1) > 2.2 * u) return false
+  }
+  return true
+}
+/** Steht links vom Kopf ein Vorzeichen? Alle drei Zeichen haben einen senkrechten Strich von mindestens 1.5 Linienabständen. */
+function zeichenLinks(b: Bild, u: number, k: number[]): boolean {
+  for (let x = Math.round(k[0]! - 2.4 * u); x < k[0]! - 0.65 * u; x++) {
+    let l = 0; for (let y = Math.round(k[1]! - 2 * u); y <= k[1]! + 2 * u; y++) { if (x >= 0 && y >= 0 && y < b.h && (b.d[y * b.w + x]! < 150 || b.d[y * b.w + x + 1]! < 150)) { if (++l >= 1.5 * u) return true } else l = 0 }
+  }
+  return false
+}
+/** Zahl der Berichtigungen fürs Protokoll. */
+export type Berichtigt = { doppelt: number; ton: number; wert: number; einzeln: number; zeichen: number; hand: number }
+/** Gelesenes nach dem Bild berichtigen, wo die Köpfe verlässlich gefunden sind: doppelt Gelesenes weg, falsche Tonhöhen, falsche Notenwerte halsloser Köpfe, x-Lage. Ändert die Zeichen. */
+export function berichtigen(z: Zeichen[], bild: Bild, L: Lage, B: Brevis[], alle: number[][], zahl: Berichtigt, neben: number[] = []): Zeichen[] {
+  const { G, O, P, H } = abgleichen(z, L, B), u = L.einheit, clef = vorne(z, 'clef'), key = +(/^keySignature_(-?\d)/.exec(vorne(z, 'keySignature'))?.[1] ?? 0)
+  const gleich = P.filter((p) => H[p.g]!.join() === O[p.o]!.hoehen.join() || O[p.o]!.b).length
+  if (G.length < 3 || P.length < 0.7 * G.length || gleich < 0.75 * P.length) return z
+  const N = (g: Gruppe) => z.slice(g.von, g.bis + 1).filter(istNote), roh = (k: number[]) => (k[1]! - oben(L, k[0]!)) / u, D: number[] = []
+  P.forEach((p) => { const o = O[p.o]!; if (!o.b && H[p.g]!.length === o.k.length) o.k.forEach((k, i) => D.push(roh(k) - H[p.g]![i]!)) }); D.sort((a, b) => a - b)
+  const versatz = D[D.length >> 1] || 0, ueblich = P.filter((p) => !O[p.o]!.b).map((p) => O[p.o]!.k.length).sort((a, b) => a - b), viele = ueblich.length > 3 && ueblich[Math.floor(ueblich.length * 0.2)]! > 1
+  const fx = gerade(z.filter(istNote).map((q) => [q.s.imageCoordinates![0], q.s.coordinates![0]] as [number, number])), gesetzt: [number, string][] = [], weg = new Set<number>(), mehr: [number, Zeichen[]][] = []
+  // Köpfe im anderen System der Akkolade (neben) ohne Gegenstück hier: dort ist ein Kopf verdeckt (Pfeil, Gekritzel) – ein scheinbar überzähliger Akkord gehört dorthin
+  const paarig = O.filter((o) => neben.some((x) => Math.abs(x - o.x) < 1.3 * u)).length >= 0.7 * O.length, verdeckt = paarig ? neben.filter((x) => !O.some((o) => Math.abs(o.x - x) < 1.6 * u)) : []
+  const gedruckt = P.map((p) => O[p.o]!).filter((o) => !o.b), anteil = gedruckt.filter((o) => halslos(bild, u, o.k)).length / Math.max(1, gedruckt.length), ohneHals = anteil >= 0.6   // Satz ohne Notenhälse (Psalmodie)
+  G.forEach((g, i) => {
+    const p = P.find((q) => q.g === i)
+    if (!p) {
+      const vor = [...P].reverse().find((q) => q.g < i), nach = P.find((q) => q.g > i), v = verdeckt.findIndex((x) => (!vor || x > O[vor.o]!.x) && (!nach || x < O[nach.o]!.x))
+      if (v >= 0) { const x = verdeckt.splice(v, 1)[0]!; if (fx) N(g).forEach((q) => { q.s.coordinates = new Float32Array([fx(x), q.s.coordinates![1]!]); q.sicher = Math.min(q.sicher, 0.5) }); if (g.lang) for (let k = g.von; k <= g.bis; k++) if (z[k]!.s.rhythm.startsWith('note')) viertel(z[k]!); return }
+      // doppelt gelesen oder erfunden – ausser dort steht ein Kopf, der wegen Leuchtstift oder Schatten nicht mitzählt
+      if (alle.some((k) => Math.abs(k[0]! - g.x) < 2.5 * u && H[i]!.some((y) => Math.abs(roh(k) - versatz - y) < 0.4) && !O.some((o) => o.k.some((q) => q[0] === k[0] && q[1] === k[1])) && !B.some((b) => Math.abs(b.x - k[0]!) < 1.5 * u))) return
+      for (let k = g.von; k <= g.bis; k++) weg.add(k); if (z[g.von - 1]?.s.rhythm.startsWith('rest')) weg.add(g.von - 1); zahl.doppelt++; return
+    }
+    const o = O[p.o]!; if (o.b) return
+    const n = N(g), h = o.k.map((k) => roh(k) - versatz), sauber = h.map((y) => Math.abs(y - Math.round(y * 2) / 2) < 0.18), ss = [...n].sort((a, b) => hoeheVon(clef, b.s.pitch) - hoeheVon(clef, a.s.pitch))
+    const setzen = (q: Zeichen, y: number) => { const t = ton(clef, key, Math.round(y * 2) / 2); if (!t) return; q.s.pitch = t[0]; q.s.lift = t[1]; q.sicher = Math.min(q.sicher, 0.5); zahl.ton++ }
+    if (n.length === h.length) ss.forEach((q, k) => { const d = Math.abs(h[k]! - hoeheVon(clef, q.s.pitch)); if (d > 0.4 && sauber[k]) setzen(q, h[k]!) })
+    // weniger Töne gelesen, als Köpfe dastehen: fehlende aus dem Bild – wenn keiner passt oder hier wie sonst auf dem System ein Doppelgriff steht
+    else if (sauber.every((x) => x) && h.length > n.length) {
+      const frei = h.filter((v) => !H[p.g]!.some((y) => Math.abs(v - y) < 0.3)), falsch = ss.filter((q) => !h.some((v) => Math.abs(v - hoeheVon(clef, q.s.pitch)) < 0.3))
+      if (falsch.length === ss.length || (!falsch.length && viele && h.length === ueblich[ueblich.length >> 1])) frei.forEach((y, k) => {
+        const t = ton(clef, key, Math.round(y * 2) / 2), q = ss[0]!; if (!t) return; zahl.ton++
+        if (falsch[k]) { falsch[k]!.s.pitch = t[0]; falsch[k]!.s.lift = t[1]; falsch[k]!.sicher = 0.3 }
+        else mehr.push([g.bis, [{ s: new EncodedSymbol('chord'), sicher: 1 }, { s: new EncodedSymbol(q.s.rhythm, t[0], t[1], '_', '_', q.s.position, new Float32Array([fx ? fx(o.x) : q.s.coordinates![0]!, q.s.coordinates![1]!])), sicher: 0.3 }]])
+      })
+    }
+    // einzelner Kopf zwischen lauter Doppelgriffen, und das andere System hat dort nichts: von Hand dazugeschrieben
+    if (ohneHals && viele && paarig && o.k.length === 1 && n.length === 1 && !neben.some((x) => Math.abs(x - o.x) < 1.6 * u)) { weg.add(g.von); zahl.hand++; return }
+    // Vorzeichen gelesen, wo keines steht: es gilt die Vorzeichnung – ausser ein früheres Zeichen im Takt wirkt noch
+    ss.forEach((q, j) => {
+      const t = /^([A-G])\d$/.exec(q.s.pitch)?.[1]; if (!t || n.length !== o.k.length) return
+      const norm = key > 0 && KREUZ.indexOf(t) < key ? '#' : key < 0 && KREUZ.indexOf(t) >= 7 + key ? 'b' : '_'; if (q.s.lift === norm) return
+      if (zeichenLinks(bild, u, o.k[j]!)) { gesetzt.push([z.indexOf(q), q.s.pitch]); return }
+      const takt = z.slice(0, z.indexOf(q)).map((r) => /barline|repeat/.test(r.s.rhythm)).lastIndexOf(true); if (gesetzt.some((r) => r[0]! > takt && r[1] === q.s.pitch)) return
+      q.s.lift = norm; zahl.zeichen++
+    })
+    if (viele && o.k.length === 1 && n.length === 1) { n[0]!.sicher = Math.min(n[0]!.sicher, 0.5); zahl.einzeln++ }   // einzelner Kopf zwischen lauter Doppelgriffen: oft Handschrift
+    // fast alles halslos: dann ist auch hier kein Hals, sondern ein Bogen im Weg
+    if (!/^note_4$/.test(n[0]!.s.rhythm) && ohneHals && halslos(bild, u, o.k, anteil >= 0.8)) { zahl.wert++; for (let k = g.von; k <= g.bis; k++) { const q = z[k]!; if (q.s.rhythm.startsWith('note')) { viertel(q); q.s.slur = (q.s.slur || '').split('_').filter((t) => t && !t.startsWith('beam')).join('_') || '_' } } }
+    if (fx) { const x = fx(o.x); n.forEach((q) => { q.s.coordinates = new Float32Array([x, q.s.coordinates![1]!]) }) }
+  })
+  const aus: Zeichen[] = []; z.forEach((q, i) => { if (!weg.has(i)) aus.push(q); mehr.forEach((m) => { if (m[0] === i) aus.push(...m[1]) }) })
+  return aus
 }
 /** Setzt Rezitationstöne und ausgelassene Noten nach dem Bild ein; gibt die neue Zeichenfolge zurück (oder die alte, wenn nichts zu tun ist). */
 export function ergaenzen(z: Zeichen[], L: Lage, B: Brevis[], alleKoepfe: number[][] = L.koepfe): Zeichen[] {
@@ -167,7 +270,7 @@ export function ergaenzen(z: Zeichen[], L: Lage, B: Brevis[], alleKoepfe: number
   // Leere Strecken (der Rezitationston der vorigen Zeile klingt weiter): dort erfindet das Modell gern ganze Noten. Weit und breit kein Kopf → weg
   const erfunden = P.length >= 0.5 * G.length ? G.filter((g, i) => !P.some((p) => p.g === i) && !alleKoepfe.some((k) => Math.abs(k[0]! - g.x) < 3.5 * L.einheit) && !B.some((b) => Math.abs(b.x - g.x) < 3.5 * L.einheit)) : []
   if (!B.length && !luecken.length && !erfunden.length) return z
-  const clef = z.find((q) => q.s.rhythm.startsWith('clef'))?.s.rhythm || '', key = +(/^keySignature_(-?\d)/.exec(z.find((q) => q.s.rhythm.startsWith('keySignature'))?.s.rhythm || '')?.[1] ?? 0)
+  const clef = vorne(z, 'clef'), key = +(/^keySignature_(-?\d)/.exec(vorne(z, 'keySignature'))?.[1] ?? 0)
   const mit = z.filter(istNote), fy = gerade(mit.map((q) => [q.s.imageCoordinates![1] - oben(L, q.s.imageCoordinates![0]), q.s.coordinates![1]] as [number, number])), fx = gerade(mit.map((q) => [q.s.imageCoordinates![0], q.s.coordinates![0]] as [number, number])), wo = mit[0]?.s.position || z.find((q) => /^(rest|clef)/.test(q.s.rhythm))?.s.position || 'upper'
   const neu = (b: Platz): Zeichen[] | null => {
     const t = b.hoehen.map((y) => ton(clef, key, y)); if (t.some((q) => !q)) return null
