@@ -9,7 +9,7 @@ import type { Staff } from './homrly/src/model.js'
 import { EncodedSymbol } from './homrly/src/vocabulary.js'
 import { articulationTokens, liftTokens, pitchTokens, positionTokens, rhythmTokens, slurTokens } from './homrly/src/vocabulary-data.js'
 import { einsetzen, sammeln } from './zeichenleser.js'
-import { abgleichen, berichtigen, beurteilen, bogenPaare, brevenFinden, ergaenzen, ohneSchatten, oktavschluessel, partner, spalten, type Brevis, type Lage, type Zeichen } from './breven.js'
+import { abgleichen, berichtigen, beurteilen, bogenPaare, brevenFinden, ergaenzen, gliederung, ohneSchatten, oktavschluessel, partner, spalten, type Brevis, type Lage, type Zeichen } from './breven.js'
 import { probe, pruefEnc, pruefSeg } from './probe.js'
 import { dateiHolen, dbAufraeumen, type Liste as Dateiliste } from './laden.js'
 
@@ -293,12 +293,15 @@ async function lesen(rang: number, bild: Grau, sch: Schalter, schritt: (t: strin
   // Erst jetzt, mit der endgültigen Lage: Was bestätigt das Bild, was ist zu prüfen? Gründe [System, x, Grund] fürs Protokoll
   const gruende: [number, number, string][] = []
   pruefen.forEach((x) => beurteilen(x.q.z, bild, klar[x.i]!, kaesten[x.i]!, neben(x.i)).forEach((g) => gruende.push([x.i, ...g])))
+  // Gedruckte Striche (voll, halb, klein) am Bild: hinter Schlüssel und Vorzeichnung suchen
+  const kreuze = (z: Zeichen[]) => Math.abs(+(/^keySignature_(-?\d)/.exec(z.find((q) => q.s.rhythm.startsWith('keySignature'))?.s.rhythm || '')?.[1] ?? 0)), meist = Math.max(0, ...pruefen.map((x) => kreuze(x.q.z)))
+  const striche = gliederung(bild, eben, kaesten, eben.map((l) => l.linien[0]![0]! + (5 + 1.2 * meist) * l.einheit))
   const xml = toXmlString(generateXml({}, stimmen, ''))
   // unsichere Noten nach ihrer Lage im Bild (so stehen sie auch im MusicXML, «imgpos»)
   const sicher: [number, number, number][] = []
   gelesen.forEach((q) => q.z.forEach((x) => { const o = x.s.imageCoordinates; if (o && x.s.rhythm.startsWith('note')) sicher.push([o[0], o[1], Math.round(x.sicher * 1000) / 1000]) }))
   uhr('noten')
-  return { xml, systeme: n, zeiten, mess, sicher, guete: gelesen.map((q) => (q.z.length ? [q.g, q.g2] : [0, 0]).map((x) => Math.round(x * 1000) / 1000)), lage, luecken, zeichen, gruende }
+  return { xml, systeme: n, zeiten, mess, sicher, guete: gelesen.map((q) => (q.z.length ? [q.g, q.g2] : [0, 0]).map((x) => Math.round(x * 1000) / 1000)), lage, luecken, zeichen, gruende, ...striche }
 }
 
 self.onmessage = async (ev: MessageEvent) => {

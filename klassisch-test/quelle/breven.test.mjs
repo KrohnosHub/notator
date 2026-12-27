@@ -54,4 +54,15 @@ const o = ['clef_G2', 'clef_G2', 'clef_G2_8vb'].map((c) => [{ s: { rhythm: c }, 
   eq('sicher gelesen, aber im Bild steht ein anderer Ton → markiert', [B.beurteilen(Z, bild, LK, []).map((g) => g[1]), unsicher()], [['Höhe'], 1])
   const vier = [0, 1, 2, 3].map((i) => ({ system: 0, linien: [[0, 100 * i, 0]] })); eq('vier Systeme in einer Klammer: je zwei gehören zusammen', [0, 1, 2, 3].map((i) => B.partner(vier, i)), [1, 0, 3, 2])
 }
+{
+  // Akkolade ohne Hälse: gedruckte Zeichen in beiden Systemen, dazu Striche von Hand (nur in einem System, über den Rand hinaus)
+  const W = 900, H = 420, D = new Uint8Array(W * H).fill(255), b = { w: W, h: H, d: D }, ink = (x0, x1, y0, y1, v = 0) => { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) D[y * W + x] = v }
+  const sys = (T) => { for (let k = 0; k < 5; k++) ink(50, 850, T + k * u, T + k * u + 1); const kk = [200, 260, 420, 480, 560, 640, 760].map((x) => { ink(x - 7, x + 7, T + 32, T + 44); return [x, T + 38] }); return { system: 0, einheit: u, linien: [50, 450, 850].map((x) => [x, T, T + 4 * u]), koepfe: kk } }
+  const A = sys(80), Z = sys(260), strich = (T, x, a, e) => ink(x, x + 1, Math.round(T + a * u), Math.round(T + e * u))
+  for (const T of [80, 260]) { strich(T, 330, -0.7, 0.7); strich(T, 520, 1, 3); strich(T, 700, 0, 4) }
+  strich(80, 380, -2, 5.5); strich(80, 600, 1, 3); strich(260, 805, -0.7, 0.7); ink(780, 830, 70, 95, 90)   // Einsatzstrich, halber Strich nur oben, kleiner Strich unten bei Gekritzel oben
+  const g = B.gliederung(b, [A, Z], [[], []], [150, 150]), s = g.striche.map(([i, x, a]) => i + ':' + Math.round(x / 10) * 10 + a)
+  eq('Striche: klein, halb, voll in beiden Systemen; von Hand gezogene nicht; kleiner Strich gilt auch, wo oben Gekritzel steht', s.sort(), ['0:330klein', '0:520halb', '0:700voll', '1:330klein', '1:520halb', '1:700voll', '1:810klein'].sort())
+  eq('Satz ohne Hälse erkannt, am Zeilenende kein Taktstrich', [g.psalm, g.offen], [[0, 1], [0, 1]])
+}
 process.exit(fehler ? 1 : 0)

@@ -385,3 +385,67 @@ export function partner(lage: Lage[], i: number): number {
   const g = lage.map((_, k) => k).filter((k) => lage[k]!.system === lage[i]!.system).sort((a, b) => lage[a]!.linien[0]![1]! - lage[b]!.linien[0]![1]!), n = g.indexOf(i)
   return g.length < 2 || g.length % 2 ? (g.length === 2 ? g[1 - n]! : -1) : g[n ^ 1]!
 }
+/** Gedruckte Striche: 'voll' über alle fünf Linien, 'halb' von der zweiten bis zur vierten, 'klein' kurz an der obersten Linie (Gliederung ohne Taktart). */
+export type Strich = { x: number; art: 'voll' | 'halb' | 'klein'; frei: boolean }
+const dunkelBei = (b: Bild, x: number, y: number) => x >= 0 && y >= 0 && x < b.w && y < b.h && b.d[y * b.w + x]! < 150
+// Tinte neben der Stelle x in den Zwischenräumen (dort stören die Notenlinien nicht), von r0 bis r1 Linienabständen Entfernung
+const RAUM = { voll: [0.5, 1.5, 2.5, 3.5], halb: [0.5, 1.5, 2.5, 3.5], klein: [-0.5, 0.5] }
+const tinte = (b: Bild, L: Lage, x: number, stufen: number[], r0: number, r1: number) => { const u = L.einheit, o = oben(L, x); let n = 0, g = 0; for (const s of stufen) for (let y = Math.round(o + (s - 0.2) * u); y <= o + (s + 0.2) * u; y++) for (const r of [-1, 1]) for (let k = r0 * u; k <= r1 * u; k++) { g++; if (dunkelBei(b, Math.round(x + r * k), y)) n++ } return n / g }
+/**
+ * Striche eines Notensystems im Bild. Das Lesemodell setzt ans Zeilenende immer einen Taktstrich und hält auch kurze oder von Hand gezogene Striche dafür.
+ * ab = hinter Schlüssel und Vorzeichnung. frei = links und rechts davon ist keine andere Tinte; ein Strich unter Leuchtstift oder Gekritzel ist es nicht.
+ */
+export function stricheFinden(b: Bild, L: Lage, B: Brevis[], ab: number): Strich[] {
+  const u = L.einheit, ende = L.linien[L.linien.length - 1]![0]! + 1.2 * u, S: (Strich & { x1: number })[] = []
+  for (let x = Math.round(ab); x <= ende; x++) {
+    if (B.some((q) => Math.abs(q.x - x) < 1.5 * u)) continue; const o = oben(L, x)
+    // Anfang und Ende des Strichs durch einen Punkt auf Höhe s; er darf leicht schräg stehen
+    const lauf = (s: number) => {
+      let best: number[] | null = null; const m = Math.round(o + s * u)
+      for (const n of [-0.06, -0.03, 0, 0.03]) {
+        const da = (y: number) => { const xx = Math.round(x + n * (y - m)); return dunkelBei(b, xx, y) || dunkelBei(b, xx + 1, y) }
+        if (!da(m) && !da(m + 1)) continue; let a = m, e = m; while (m - a < 9 * u && (da(a - 1) || da(a - 2))) a--; while (e - m < 9 * u && (da(e + 1) || da(e + 2))) e++
+        if (!best || (e - a) / u > best[1]! - best[0]!) best = [(a - o) / u, (e - o) / u]
+      }
+      return best
+    }
+    let art: Strich['art'] | '' = ''; const v = lauf(2), k = lauf(0)
+    if (v && v[0]! < 0.25 && v[1]! > 3.75) { if (v[0]! > -0.5 || v[1]! < 4.5) art = 'voll' }   // über beide Ränder hinaus: von Hand
+    else if (v && Math.abs(v[0]! - 1) < 0.4 && Math.abs(v[1]! - 3) < 0.4) art = 'halb'
+    else if (k && k[0]! < -0.3 && k[0]! > -1.1 && k[1]! > 0.3 && k[1]! < 1.15 && Math.abs(k[0]! + k[1]!) < 0.45) art = 'klein'
+    if (!art || (art !== 'voll' && L.koepfe.some((q) => Math.abs(q[0]! - x) < 0.95 * u && Math.abs((q[1]! - o) / u - (art === 'klein' ? 0.8 : 2)) < 3))) continue   // Hals oder Hilfslinie
+    const l = S[S.length - 1], frei = tinte(b, L, x, RAUM[art], 0.4, 0.8) < 0.12
+    if (l && x - l.x1 <= 2 && l.art === art) { l.x1 = x; l.frei ||= frei } else S.push({ x, x1: x, art, frei })
+  }
+  return S.filter((s) => s.x1 - s.x < (s.art === 'voll' ? 0.9 : 0.4) * u).map((s) => ({ x: Math.round((s.x + s.x1) / 2), art: s.art, frei: s.frei }))
+}
+/** Grösster Anteil dunkler Punkte in einer Spalte am rechten Rand des Systems (Notenköpfe ausgenommen): unter der Hälfte steht dort sicher kein Taktstrich. */
+export function strichAmEnde(b: Bild, L: Lage): number {
+  const u = L.einheit, e = L.linien[L.linien.length - 1]![0]!; let best = 0
+  for (let x = Math.round(e - 2.5 * u); x <= e + 1.2 * u; x++) {
+    if (L.koepfe.some((q) => Math.abs(q[0]! - x) < 0.95 * u)) continue; const o = oben(L, x)
+    for (const n of [-0.06, -0.03, 0, 0.03]) { let d = 0, g = 0; for (let y = Math.round(o + 0.15 * u); y <= o + 3.85 * u; y++) { const xx = Math.round(x + n * (y - o - 2 * u)); g++; if (dunkelBei(b, xx, y) || dunkelBei(b, xx + 1, y)) d++ } best = Math.max(best, d / g) }
+  }
+  return best
+}
+/** Satz ohne Notenhälse (Psalmodie)? null = zu wenig Köpfe für ein Urteil. */
+export const ohneHaelse = (b: Bild, L: Lage): boolean | null => (L.koepfe.length < 4 ? null : L.koepfe.filter((k) => halslos(b, L.einheit, [k])).length >= 0.6 * L.koepfe.length)
+/**
+ * Striche einer Seite, je Akkolade abgeglichen: gedruckt steht ein Strich in beiden Systemen an derselben Stelle. Steht er nur in einem, gilt er, wenn er dort sauber ist
+ * und das andere System an dieser Stelle überschrieben ist (Leuchtstift, Gekritzel).
+ * striche: [System, x, Art]; psalm: Systeme ohne Notenhälse (dort gelten nur im Bild gefundene Taktstriche); offen: Systeme, an deren Ende kein Taktstrich steht.
+ */
+export function gliederung(b: Bild, lage: Lage[], kaesten: Brevis[][], ab: number[]): { striche: [number, number, Strich['art']][]; psalm: number[]; offen: number[] } {
+  const F = lage.map((L, i) => stricheFinden(b, L, kaesten[i]!, ab[i]!)), H = lage.map((L) => ohneHaelse(b, L)), ja = H.filter((h) => h).length > H.filter((h) => h === false).length
+  const psalm = lage.map((_, i) => { const p = partner(lage, i); return H[i] ?? (p < 0 ? ja : H[p] ?? ja) }), striche: [number, number, Strich['art']][] = []
+  F.forEach((l, i) => {
+    const p = partner(lage, i), u = lage[i]!.einheit
+    l.forEach((s) => {
+      if (p < 0) { if (s.art === 'voll' || (s.frei && (s.art === 'klein' || psalm[i]))) striche.push([i, s.x, s.art]); return }
+      const gleich = F[p]!.some((q) => q.art === s.art && Math.abs(q.x - s.x) < 1.6 * u); if (s.art === 'voll') { if (gleich) striche.push([i, s.x, s.art]); return }
+      if (s.art === 'halb' && !psalm[i]) return
+      if (gleich || (s.frei && !lage[p]!.koepfe.some((q) => Math.abs(q[0]! - s.x) < 1.6 * u) && tinte(b, lage[p]!, s.x, RAUM[s.art], 0, 1.2) > 0.04)) striche.push([i, s.x, s.art])
+    })
+  })
+  return { striche, psalm: lage.map((_, i) => i).filter((i) => psalm[i]), offen: lage.map((_, i) => i).filter((i) => { const p = partner(lage, i); return [i, p].some((k) => { if (k < 0) return false; const e = strichAmEnde(b, lage[k]!); return e > 0.05 && e < 0.5 }) }) }
+}

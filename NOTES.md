@@ -1,4 +1,4 @@
-# Notator – Stand Build 518 (27.12.2026)
+# Notator – Stand Build 519 (27.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,12 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 519 (27.12.2026)
+- Notenleser: Taktstriche, die nicht im Blatt stehen (am Zeilenende, von Hand gezogen), werden nicht mehr übernommen. Kleine und halbe Striche kommen als Divisio.
+- «Klassisch»: Atempause als Vorgabe eine Viertel (vorher zwei). Selbst eingestellte Werte bleiben.
+- «Klassisch»: Teilen-Links sind bei eingelesenen Stücken weniger als halb so lang.
+- MusicXML-Import: Schlussstrich «heavy-heavy» wird als Schlussstrich gelesen.
 
 ## Build 518 (27.12.2026)
 - «Klassisch» zeigt beim Bearbeiten an jedem Zeilenende, warum die Zeile dort endet: grau = automatisch, blau = fester Umbruch, rot = neue Seite, orange = Abschnittsende. Klick auf das Zeichen: festhalten, entfernen, neue Seite, Abschnitte verbinden.

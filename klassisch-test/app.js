@@ -250,9 +250,43 @@ function orteSetzen(doc, lage) {
     l.forEach(q => { if (ak.length && !kind(q.n, 'chord')) fertig(); ak.push(q); }); if (ak.length) fertig();
   }));
 }
+// Striche nach dem Bild (27.12.2026): Das Lesemodell setzt an jedes Zeilenende einen Taktstrich und hält auch kurze oder von Hand gezogene Striche dafür.
+// Taktstriche, die im Bild nicht stehen, werden unsichtbar; kleine und halbe Striche werden Gliederungszeichen nach der letzten Note davor.
+function stricheSetzen(doc, m) {
+  const neu = (n, t) => { const e = doc.createElement(n); if (t) e.textContent = t; return e; }, zahl = { weg: 0, klein: 0, halb: 0 };
+  doc.querySelectorAll('part').forEach(teil => {
+    const zeilen = []; [...teil.children].filter(e => e.tagName === 'measure').forEach(t => { if (!zeilen.length || kind(t, 'print')) zeilen.push([]);
+      zeilen[zeilen.length - 1].push({ t, n: [...t.querySelectorAll('note[ort]')].filter(n => !kind(n, 'chord')).map(n => { const o = n.getAttribute('ort').split(' '); return { n, sys: +o[0], x: +o[1], st: txt(n, 'staff') || '1', lang: !kind(n, 'rest') && txt(n, 'type') === 'whole' }; }) }); });
+    zeilen.forEach(z => {
+      const alle = [].concat(...z.map(t => t.n)), sys = [...new Set(alle.map(n => n.sys))]; if (!sys.length) return;
+      const u = m.lage[sys[0]].einheit, S = m.striche.filter(s => sys.includes(s[0])), voll = S.filter(s => s[2] === 'voll').map(s => s[1]), psalm = sys.some(s => m.psalm.includes(s)), offen = sys.some(s => m.offen.includes(s));
+      z.forEach((t, i) => {
+        const vor = [].concat(...z.slice(0, i + 1).map(q => q.n)), nach = [].concat(...z.slice(i + 1).map(q => q.n)), a = Math.max(-1, ...vor.map(n => n.x)), b = nach.length ? Math.min(...nach.map(n => n.x)) : Infinity, da = voll.filter(x => x > a - 0.5 * u && x < b + 0.5 * u).length;
+        let r = [...t.t.children].find(e => e.tagName === 'barline' && e.getAttribute('location') !== 'left'); if (r && kind(r, 'repeat')) return;
+        const stil = da ? (da >= sys.length * 2 && !(r && kind(r, 'bar-style')) && b === Infinity ? 'light-light' : '') : psalm || (b === Infinity && offen) ? 'none' : ''; if (!stil) return;
+        if (!r) { r = neu('barline'); r.setAttribute('location', 'right'); t.t.append(r); } const s = kind(r, 'bar-style'); if (s) s.remove(); r.prepend(neu('bar-style', stil)); if (stil === 'none') zahl.weg++;
+      });
+      // gleiche Stelle in beiden Systemen = ein Zeichen
+      const Z = []; S.filter(s => s[2] !== 'voll').sort((p, q) => p[1] - q[1]).forEach(s => { const l = Z[Z.length - 1]; if (l && s[1] - l.x < 2 * u) { if (s[2] === 'halb') l.art = 'halb'; l.beide = l.beide || l.s !== s[0]; } else Z.push({ x: s[1], art: s[2], s: s[0] }); });
+      Z.forEach(s => {
+        const vor = alle.filter(n => n.x < s.x - 0.3 * u), x = Math.max(...vor.map(n => n.x)), nach = Math.min(...alle.filter(n => n.x > s.x).map(n => n.x)); if (!vor.length) return;
+        const letzte = [...new Set(alle.map(n => n.st))].map(st => vor.filter(n => n.st === st).sort((p, q) => q.x - p.x)[0]).filter(n => n && x - n.x < 1.5 * u);
+        // mitten im Rezitationstext («frohlocken die Engel, | heute jauchzen»): das Zeichen gehört nicht ans Ende der langen Note
+        if (letzte.some(n => n.lang) && nach !== Infinity && nach - s.x > 4.5 * u) return;
+        // halber Strich direkt nach dem Rezitationston und nur in einem System: von Hand (Einsatzzeichen vor der Schlussformel, «Se|gen»)
+        if (s.art === 'halb' && !s.beide && sys.length > 1 && letzte.every(n => n.lang)) return;
+        letzte.forEach(({ st }) => { // alle Stimmen dieses Systems, die hier enden
+          alle.filter(q => q.st === st && Math.abs(q.x - Math.max(...letzte.filter(l => l.st === st).map(l => l.x))) < 0.8 * u).forEach(q => { if (q.n.querySelector('breath-mark, caesura')) return; let no = kind(q.n, 'notations'); if (!no) { no = neu('notations'); const l = kind(q.n, 'lyric'); q.n.insertBefore(no, l || null); } const ar = neu('articulations'); ar.append(s.art === 'halb' ? neu('caesura') : neu('breath-mark', 'tick')); no.append(ar); });
+        });
+        zahl[s.art]++;
+      });
+    });
+  });
+  return zahl;
+}
 function auswerten(m) {
   m.roh = m.xml; const doc = new DOMParser().parseFromString(m.xml, 'application/xml'); if (systemeOrdnen(doc)) m.xml = new XMLSerializer().serializeToString(doc);
-  if (m.lage) orteSetzen(doc, m.lage); m.noten = []; m.versch = new Set();
+  if (m.lage) orteSetzen(doc, m.lage); if (m.lage && m.striche) m.strichZahl = stricheSetzen(doc, m); m.noten = []; m.versch = new Set();
   // Wahrscheinlichkeit je Note: der Worker nennt sie mit der Lage im Bild, im MusicXML steht die Lage gerundet
   const sicher = new Map(); (m.sicher || []).forEach(([x, y, p]) => { const k = Math.round(x) + ',' + Math.round(y); sicher.set(k, Math.min(p, sicher.has(k) ? sicher.get(k) : 1)); });
   const wie = (x, y) => { let b = 1; for (const dx of [0, -1, 1]) for (const dy of [0, -1, 1]) { const p = sicher.get((x + dx) + ',' + (y + dy)); if (p != null) { if (!dx && !dy) return p; b = Math.min(b, p); } } return b; };
@@ -352,7 +386,7 @@ function bericht() {
   $('bericht').textContent = t.filter((x, i) => x || i > 4).join('\n'); $('bericht-box').hidden = false;
 }
 function protokollAblegen(sekunden) {
-  const e = { at: Date.now(), art: 'lesen', geraet: geraet(), info, sekunden, seiten: seiten.filter(s => !s.alt).map(s => { const m = s.e || {}; return { name: s.name, stand: s.stand, fehler: s.fehler || m.fehler, fassung: m.fassung, sekunden: s.sekunden, zeiten: m.zeiten, mess: m.mess, systeme: m.systeme, guete: m.guete, noten: zahl(m), unsicher: m.versch && m.versch.size, xml: m.roh, sicher: m.sicher, lage: m.lage, ergaenzt: m.luecken, zeichen: m.zeichen, gruende: m.gruende, rechnen: m.sekunden, verdeckt: s.verdeckt }; }) };
+  const e = { at: Date.now(), art: 'lesen', geraet: geraet(), info, sekunden, seiten: seiten.filter(s => !s.alt).map(s => { const m = s.e || {}; return { name: s.name, stand: s.stand, fehler: s.fehler || m.fehler, fassung: m.fassung, sekunden: s.sekunden, zeiten: m.zeiten, mess: m.mess, systeme: m.systeme, guete: m.guete, noten: zahl(m), unsicher: m.versch && m.versch.size, xml: m.roh, sicher: m.sicher, lage: m.lage, ergaenzt: m.luecken, zeichen: m.zeichen, gruende: m.gruende, striche: m.strichZahl, rechnen: m.sekunden, verdeckt: s.verdeckt }; }) };
   const r = indexedDB.open('notator-klassisch-blatt', 1); r.onupgradeneeded = () => r.result.createObjectStore('blatt');
   r.onsuccess = () => { const d = r.result, o = d.transaction('blatt', 'readwrite').objectStore('blatt'), q = o.get('leser-log'); q.onsuccess = () => { const l = ((q.result || {}).l || []).slice(-2); l.push(e); o.put({ at: Date.now(), l }, 'leser-log'); }; o.transaction.oncomplete = () => { d.close(); try { localStorage.setItem('notatorKlLeserLog', String(e.at)); } catch (x) {} }; };
 }

@@ -31,7 +31,8 @@ function ntShareBase() {
   return /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) ? location.origin + location.pathname : NT_SHARE_BASE;
 }
 function ntShareState() {
-  if (window._ntTab === 'klassisch') { const k = klState(); delete k.meta; return k; }
+  if (window._ntTab === 'klassisch') { // Ohne die Lage der Noten im gelesenen Blatt (xp, blatt): Sie nützt nur dort, wo das Blatt gespeichert ist, und macht mehr als die Hälfte des Links aus
+    const k = klState(); delete k.meta; k.klassisch = JSON.parse(JSON.stringify(k.klassisch, (n, v) => n === 'xp' || n === 'blatt' ? undefined : v)); return k; }
   const st = gregBuildStateObject();
   delete st.canvasWidth;
   return st;

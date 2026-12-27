@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-InhcLzJC0j2lpAti3Hzzr/ahRQGEXfWztYuldrKDbwo=' 'sha256-vdMN3JACxyoB6eG27o5sCBPv4pmDlUp9FiLHkpXCVZQ=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-Nqj83qtYsv0lX5NZNvx/RLbLZ0+QEQQZKSEUCkk0chs=' 'sha256-aPmFVrhE50sQMLP5TK/BZ23SvOTFAwPPAQoGwoZz7HM='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-InhcLzJC0j2lpAti3Hzzr/ahRQGEXfWztYuldrKDbwo=' 'sha256-CBqG0HfhtqDwcoEvMRP1oPuTtsLXrbh7UY1Pxw6RxqU=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-Amyx0SYkeEG4eJDdMaicfukpXP5ZZ8ZE5arTQPGRP30=' 'sha256-Qh5z+JPGgA0cYF0aKFffzHEyeMFhrIMblwvtSKS7xE4='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -10088,7 +10088,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '518';
+const NOTATOR_BUILD_ID = '519';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -23729,7 +23729,8 @@ function ntShareBase() {
   return /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) ? location.origin + location.pathname : NT_SHARE_BASE;
 }
 function ntShareState() {
-  if (window._ntTab === 'klassisch') { const k = klState(); delete k.meta; return k; }
+  if (window._ntTab === 'klassisch') { // Ohne die Lage der Noten im gelesenen Blatt (xp, blatt): Sie nützt nur dort, wo das Blatt gespeichert ist, und macht mehr als die Hälfte des Links aus
+    const k = klState(); delete k.meta; k.klassisch = JSON.parse(JSON.stringify(k.klassisch, (n, v) => n === 'xp' || n === 'blatt' ? undefined : v)); return k; }
   const st = gregBuildStateObject();
   delete st.canvasWidth;
   return st;
@@ -26910,7 +26911,7 @@ function klXmlImport(text) {
         else if (n.nodeName === 'forward') pos += U(val(n, 'duration', 0));
         else if (n.nodeName === 'barline') {
           const st = val(n, 'bar-style', ''), rp = kid(n, 'repeat'), left = n.getAttribute('location') === 'left';
-          if (rp && rp.getAttribute('direction') === 'forward') mm.rs = 1; else if (rp) mm.bar = ':|'; else if (!left && !mm.bar) mm.bar = st === 'light-heavy' ? '|]' : st === 'light-light' ? '||' : st === 'none' ? 'inv' : undefined;
+          if (rp && rp.getAttribute('direction') === 'forward') mm.rs = 1; else if (rp) mm.bar = ':|'; else if (!left && !mm.bar) mm.bar = st === 'light-heavy' || st === 'heavy-heavy' ? '|]' : st === 'light-light' ? '||' : st === 'none' ? 'inv' : undefined;
           if (kid(n, 'ending')) hints.add('Klammern «1./2. Mal» sind nicht übernommen.');
         } else if (n.nodeName === 'direction') { const w = Array.from(n.querySelectorAll('words')).map(x => x.textContent.trim()).filter(Boolean).join(' '); if (w && pi === 0 && !pos && !mm.title && n.querySelector('words[font-weight="bold"]') && (!mi || (M[mi - 1] || {}).bar === '||')) mm.title = klTxt(w, 200); else if (w) words[val(n, 'staff', '1')] = { w, u: n.getAttribute('placement') === 'below' }; }
         else if (n.nodeName === 'note') {
@@ -27291,7 +27292,7 @@ ntNachLaden(klStart, 600);
 // ── Klassisch 7b: Atemzeichen, Divisio und Spielplan der Wiedergabe ──
 // Zeichen nach einer Note (e.br): 1 = Atemzeichen ’, 2 = kleine Divisio (kurzer Strich an der obersten Linie), 3 = grosse Divisio (halber Strich), 9 = hier keine Pause.
 // Ohne Zeichen macht die Wiedergabe an jedem Satzzeichen von selbst eine Pause, auch mitten im Text eines Rezitationstons.
-// Alle Pausen sind gleich lang: sc.pa Viertel (Regler «Atempause», Vorgabe 2, Entscheid Matthias 26.12.2026). In Stücken mit Taktart bleibt der Takt erhalten; dort gelten
+// Alle Pausen sind gleich lang: sc.pa Viertel (Regler «Atempause», Vorgabe 1, Entscheid Matthias 27.12.2026; vorher 2). In Stücken mit Taktart bleibt der Takt erhalten; dort gelten
 // die Gewichte (Satzende 1, «: ;» ¾, Komma ½) und der Regler verändert sie im Verhältnis zur Vorgabe.
 const KL_ATEM = { 1: ['’', 'Atemzeichen'], 2: ['╵', 'Kleine Divisio'], 3: ['❘', 'Grosse Divisio'], 9: ['⌀', 'Keine Pause hier'] };
 const KL_SATZ = /[.!?…]["»”’)\]]*$/, KL_MITTE = /[:;]["»”’)\]]*$/, KL_KOMMA = /(?:,|[–—])["»”’)\]]*$/;
@@ -27308,7 +27309,7 @@ function klSilbenZahl(text, deutsch) {
   return n;
 }
 const klDeutsch = sc => KL_DEUTSCH.test(sc.parts.map(p => p.ms.map(m => m.v.map(v => v.map(e => (e.ly || []).join(' ')).join(' ')).join(' ')).join(' ')).join(' '));
-const KL_RZ = 100, KL_PA = 2, klRz = sc => sc.rz || KL_RZ, klPa = sc => sc.pa != null ? sc.pa : KL_PA;   // Silbe im Rezitationston in % eines Viertels; Atempause in Vierteln
+const KL_RZ = 100, KL_PA = 1, klRz = sc => sc.rz || KL_RZ, klPa = sc => sc.pa != null ? sc.pa : KL_PA;   // Silbe im Rezitationston in % eines Viertels; Atempause in Vierteln
 
 // Reihenfolge der Takte mit Wiederholungen
 function klTaktfolge(p) {

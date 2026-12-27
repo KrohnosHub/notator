@@ -1,7 +1,7 @@
 // ── Klassisch 7b: Atemzeichen, Divisio und Spielplan der Wiedergabe ──
 // Zeichen nach einer Note (e.br): 1 = Atemzeichen ’, 2 = kleine Divisio (kurzer Strich an der obersten Linie), 3 = grosse Divisio (halber Strich), 9 = hier keine Pause.
 // Ohne Zeichen macht die Wiedergabe an jedem Satzzeichen von selbst eine Pause, auch mitten im Text eines Rezitationstons.
-// Alle Pausen sind gleich lang: sc.pa Viertel (Regler «Atempause», Vorgabe 2, Entscheid Matthias 26.12.2026). In Stücken mit Taktart bleibt der Takt erhalten; dort gelten
+// Alle Pausen sind gleich lang: sc.pa Viertel (Regler «Atempause», Vorgabe 1, Entscheid Matthias 27.12.2026; vorher 2). In Stücken mit Taktart bleibt der Takt erhalten; dort gelten
 // die Gewichte (Satzende 1, «: ;» ¾, Komma ½) und der Regler verändert sie im Verhältnis zur Vorgabe.
 const KL_ATEM = { 1: ['’', 'Atemzeichen'], 2: ['╵', 'Kleine Divisio'], 3: ['❘', 'Grosse Divisio'], 9: ['⌀', 'Keine Pause hier'] };
 const KL_SATZ = /[.!?…]["»”’)\]]*$/, KL_MITTE = /[:;]["»”’)\]]*$/, KL_KOMMA = /(?:,|[–—])["»”’)\]]*$/;
@@ -18,7 +18,7 @@ function klSilbenZahl(text, deutsch) {
   return n;
 }
 const klDeutsch = sc => KL_DEUTSCH.test(sc.parts.map(p => p.ms.map(m => m.v.map(v => v.map(e => (e.ly || []).join(' ')).join(' ')).join(' ')).join(' ')).join(' '));
-const KL_RZ = 100, KL_PA = 2, klRz = sc => sc.rz || KL_RZ, klPa = sc => sc.pa != null ? sc.pa : KL_PA;   // Silbe im Rezitationston in % eines Viertels; Atempause in Vierteln
+const KL_RZ = 100, KL_PA = 1, klRz = sc => sc.rz || KL_RZ, klPa = sc => sc.pa != null ? sc.pa : KL_PA;   // Silbe im Rezitationston in % eines Viertels; Atempause in Vierteln
 
 // Reihenfolge der Takte mit Wiederholungen
 function klTaktfolge(p) {

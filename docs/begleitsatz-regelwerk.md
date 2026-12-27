@@ -329,3 +329,20 @@ Credo I und II: alle Teilschlüsse auf A, H, Fis und E liegen jetzt im Muster de
 **Geltung:** nur mit angegebenem Modus 4 und Finalis E. Modus III ist nicht ausgezählt und unverändert (ausser der Vorzeichnung).
 
 **Offen:** a-Moll [g-Moll] nach b wählt die Automatik im Credo I nie (die NOH in 9 von 25 Fällen) – im Akkordmenü möglich; Sextakkorde an Teilschlüssen. **Klanglich nicht geprüft.**
+
+## 15. Prüfung «unerwartete Akkorde» (27.12.2026, nur gemessen – nichts geändert)
+
+Anlass: Matthias, «besser, aber trotzdem oft noch unerwartete Akkorde». Grundlage: 28 seiner Stücke, davon 9 mit von Hand gewählten Akkorden (71 Stellen).
+
+**Was er ändert** (fünf stark bearbeitete Stücke): automatische Septakkorde zu 56 % (10 von 18), Dreiklänge zu 16 % (25 von 159), Dreiklänge mit h ohne h in der Melodie zu 24 % (10 von 41). Einen Septakkord hat er selbst nie gewählt.
+
+| Variante | geänderte Akkorde | seine Korrekturen getroffen (von 71) | von ihm Belassenes geändert (von 171) |
+|---|---|---|---|
+| heute | – | 12 | 6 |
+| Septakkorde nur noch in Schlussformeln | 12.5 % | **18** | 10 |
+| Septakkorde innen nur, wenn die Septime liegen bleibt | 5.5 % | 14 | 10 |
+| Modus I/II: h-Akkorde nur bei h in der Phrase | 4.3–4.8 % | 16–17 | 53–58 |
+| gleicher Grundton hintereinander teurer | 19–29 % | 14–18 | 39–62 |
+
+Septakkorde im Phraseninnern weglassen: 138 → 7 Septakkorde; Schrittweite in Alt und Tenor 1.92 → 2.02 Halbtöne je Wechsel, Bass 2.87 → 2.77 – kaum Einbusse. Die beiden anderen Richtungen ändern vor allem Akkorde, die er stehen liess: verworfen.
+**Grenzen:** wenige Stücke; «belassen» heisst nicht sicher «gefällt»; nicht angehört. NOH: Septakkorde an Schlüssen sind belegt, im Phraseninnern nicht ausgezählt.
