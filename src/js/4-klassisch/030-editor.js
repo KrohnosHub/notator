@@ -304,7 +304,7 @@ function klRender() {
     klOverlay(); klStatus();
   });
 }
-const KL_COL = ['#1f6f2b', '#8a4a00', '#1d4f91', '#8a1f5a'];       // Farben der aktiven Stimme
+const KL_COL = ['#1f6f2b', '#8a4a00', '#1d4f91', '#8a1f5a', '#0f6d73', '#6b4fa0', '#7a6a00', '#5a5a5a'];       // Farben der aktiven Stimme
 function klEvGeo(p, v, m, i) { const g = kl.geo.find(x => x.pi === p); if (!g) return null; for (const L of g.lines) { const e = L.evs.find(x => x.v === v && x.m === m && x.i === i); if (e) return { g, L, e }; } return null; }
 // Stelle (m, i) der Stimme v im Bild: { g, L, S, x }
 function klPosGeo(p, v, m, i, tt) {

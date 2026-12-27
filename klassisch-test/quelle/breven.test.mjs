@@ -65,4 +65,13 @@ const o = ['clef_G2', 'clef_G2', 'clef_G2_8vb'].map((c) => [{ s: { rhythm: c }, 
   eq('Striche: klein, halb, voll in beiden Systemen; von Hand gezogene nicht; kleiner Strich gilt auch, wo oben Gekritzel steht', s.sort(), ['0:330klein', '0:520halb', '0:700voll', '1:330klein', '1:520halb', '1:700voll', '1:810klein'].sort())
   eq('Satz ohne Hälse erkannt, am Zeilenende kein Taktstrich', [g.psalm, g.offen], [[0, 1], [0, 1]])
 }
+{
+  // Schlüssel nur im ersten System gedruckt (Meldung 27.12.2026, «Mein Jesulein»): das zweite wurde als Bassschlüssel gelesen
+  const W = 900, H = 420, D = new Uint8Array(W * H).fill(255), b = { w: W, h: H, d: D }, ink = (x0, x1, y0, y1) => { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) D[y * W + x] = 0 }
+  const sys = (T, nr) => { for (let k = 0; k < 5; k++) ink(50, 850, T + k * u, T + k * u + 1); return { system: nr, einheit: u, linien: [50, 450, 850].map((x) => [x, T, T + 4 * u]), koepfe: [[200, T + 32]] } }, A = sys(80, 0), Z = sys(260, 1); ink(60, 85, 60, 160)
+  const z = (c, t, l) => [{ s: { rhythm: c } }, { s: { rhythm: 'keySignature_0' } }, { s: { rhythm: 'note_4', pitch: t, lift: l } }], S = [{ z: z('clef_G2', 'G4', '_'), i: 0 }, { z: z('clef_F4', 'A2', '#'), i: 1 }]
+  eq('kein Schlüssel gedruckt → der vorige gilt weiter, Ton nach der Lage im System', [B.ohneSchluessel(b, A), B.ohneSchluessel(b, Z), B.schluesselErben(S, b, [A, Z]), S[1].z.map((q) => [q.s.rhythm, q.s.pitch, q.s.lift].filter(Boolean).join())], [false, true, 1, ['clef_G2', 'keySignature_0', 'note_4,F4,#']])
+  const T = (l) => l.map((r) => ({ s: { rhythm: r } })), n = (d) => 'note_' + d, zz = T([n(4), n(4), 'barline', n(2), 'barline', n(4), 'rest_4', 'barline', n(8), n(8), n(4), 'barline', n(4), n(8), 'barline', n(2), 'chord', n(4), 'barline']), ok = B.takteBestaetigen([zz])
+  eq('Notenwerte bestätigt, wo der Takt aufgeht', zz.map((q, i) => ok.has(q) ? i : -1).filter((i) => i >= 0), [0, 1, 3, 5, 6, 8, 9, 10])
+}
 process.exit(fehler ? 1 : 0)

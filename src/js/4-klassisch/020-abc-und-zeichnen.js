@@ -32,12 +32,11 @@ function klPartAbc(sc, pi, lines, o) {
     else if (klAbcText(p.t)) abc += 'T:' + klAbcText(p.t) + '\n';
   }
   abc += 'M:' + (p.mt ? p.mt[0] + '/' + p.mt[1] : 'none') + '\nL:1/4\n';
-  const st0 = [], st1 = []; sc.voices.forEach((v, i) => (v.st ? st1 : st0).push(i));
-  if (multi) abc += '%%score ' + [st0, st1].filter(a => a.length).map(a => a.length > 1 ? '(' + a.map(i => 'v' + i).join(' ') + ')' : 'v' + a[0]).join(' ') + '\n';
-  if (st0.length && st1.length) abc = abc.replace('%%score ', '%%score [').replace(/(%%score \[.*)\n/, '$1]\n');
+  const SY = []; sc.voices.forEach((v, i) => (SY[v.st] = SY[v.st] || []).push(i));
+  if (multi) { const q = SY.filter(Boolean).map(a => a.length > 1 ? '(' + a.map(i => 'v' + i).join(' ') + ')' : 'v' + a[0]); abc += '%%score ' + (q.length > 1 ? '[' + q.join(' ') + ']' : q[0]) + '\n'; }
   sc.voices.forEach((v, i) => { abc += 'V:v' + i + ' clef=' + v.clef + (v.stem !== 'auto' ? ' stem=' + v.stem : '') + '\n'; });
   abc += 'K:' + ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'][p.key + 7] + '\n';
-  abc = abc.replace('L:1/4\n', 'L:1/4\n%%vocalspace 0\n' + (lay.D ? '%%sysstaffsep ' + (lay.D * 0.75).toFixed(1) + '\n' : ''));
+  abc = abc.replace('L:1/4\n', 'L:1/4\n%%vocalspace 0\n%%dynamic above\n%%volume above\n' + (lay.D ? '%%sysstaffsep ' + (lay.D * 0.75).toFixed(1) + '\n' : ''));
   const lastP = pi === sc.parts.length - 1;
   let lastM = p.ms.length - 1; if (o.ghost != null) lastM = Math.min(lastM, o.ghost - 1);
   const beat = p.mt && p.mt[1] === 8 && p.mt[0] % 3 === 0 && p.mt[0] > 3 ? 72 : KL_Q;
@@ -49,6 +48,8 @@ function klPartAbc(sc, pi, lines, o) {
     for (let v = 0; v < nv; v++) {
       let t = multi ? '[V:v' + v + '] ' : '';
       let w = '', any = false;
+      // ab drei Systemen: Platz unter diesem System als unsichtbare Textzeilen (jede Zeile und jeder Zwischenraum für sich); an der untersten Stimme, bei der oberen zählt abcjs nur eine Zeile
+      const nl = lay.gp && lay.gp[li] && !sc.voices.some((q, k) => k > v && q.st === sc.voices[v].st) ? lay.gp[li][sc.voices[v].st + 1] || 0 : 0; let raum = nl ? '"_' + Array(nl).fill(KL_WCH).join('\\n') + '"' : '';
       const base = abc.length;
       for (let m = a; m <= b; m++) {
         const ms = p.ms[m] || klMeasure(nv), evs = ms.v[v];
@@ -71,7 +72,10 @@ function klPartAbc(sc, pi, lines, o) {
           if (tup[i]) { t += '(3:2:' + tup[i]; tupPos = i + tup[i]; }
           if (e.sl && !slur[v]) { t += '('; slur[v] = 'neu'; }
           const hold = !e.r && e.ly ? klHoldTokens(klTextHold(sc, v, e.ly, (lay.add || {})[v + '|' + m + '|' + i])) : null; if (hold) t += hold.r;
+          t += raum; raum = '';
           if (e.an) t += (e.anu ? '"_' : '"^') + klAbcText(e.an, 80).replace(/"/g, '') + '"';
+          if (e.ak) t += '"' + e.ak.replace(/["\\^_<>@]/g, '') + '"';
+          if (e.dy) t += '!' + e.dy + '!';
           if (e.fm) t += '!fermata!';
           if (e.br === 1) t += '!breath!';
           if (e.r && slur[v]) { t = t.replace(/\s*$/, ')$&'); slur[v] = false; }
@@ -101,7 +105,7 @@ function klPartAbc(sc, pi, lines, o) {
         if (evs.length) { const le = evs[evs.length - 1]; tieIn[v] = le.tie ? le.p : null; }
         const fill = want - klSum(evs);
         if (m >= p.ms.length) t += 'x/4 y90 ';                       // Leertakt zum Weiterschreiben: kurz, damit die Wiedergabe nicht darauf wartet
-        else if (fill > 0.01) { t += (evs.length ? ' ' : '') + 'x' + klAbcFrac(fill); }
+        else if (fill > 0.01) { t += (evs.length ? ' ' : '') + raum + 'x' + klAbcFrac(fill); raum = ''; }
         let bar = m >= p.ms.length ? '|' : ms.bar;
         if (m === lastM && bar === '|') bar = lastP ? '|]' : '||';
         t += ' ' + (bar === 'inv' ? '[|]' : bar) + ' ';
@@ -124,7 +128,7 @@ function klTitelPt(text, pt, width) {
 }
 function klAbcOpts(width, titel, unter) {
   return { add_classes: true, staffwidth: width, paddingleft: 10, paddingright: 10, paddingtop: 10, paddingbottom: 6,
-    format: { titlefont: KL_FONT + klTitelPt(titel, 19, width), subtitlefont: KL_FONT + klTitelPt(unter, 13, width), composerfont: KL_FONT + '12 italic', vocalfont: KL_FONT + '2.25', wordsfont: KL_FONT + '14', annotationfont: KL_FONT + '12 italic', measurefont: KL_FONT + '10 italic', stretchlast: 0.6 } };
+    format: { titlefont: KL_FONT + klTitelPt(titel, 19, width), subtitlefont: KL_FONT + klTitelPt(unter, 13, width), composerfont: KL_FONT + '12 italic', vocalfont: KL_FONT + '2.25', wordsfont: KL_FONT + '14', annotationfont: KL_FONT + '12 italic', gchordfont: KL_FONT + '13', measurefont: KL_FONT + '10 italic', stretchlast: 0.6 } };
 }
 
 // Natürliche Breite jedes Takts (einmal ohne Umbruch gesetzt) → Zeilen so wählen, dass alle etwa gleich voll sind
@@ -218,7 +222,7 @@ function klDraw(host, sc, o) {
       const svg = div.querySelector('svg'); if (!svg) return;
       svg.querySelectorAll('.abcjs-lyric').forEach(x => x.remove()); svg.querySelectorAll('.abcjs-annotation').forEach(x => { if (x.textContent.indexOf(KL_WCH) >= 0) x.remove(); });
       g = klGeometry(sc, pi, t, r, svg, lines); klTidy(sc, g); tr = klTextTracks(sc, g); plan = klTextPlan(sc, g, tr, lay);
-      const eng = klTextEng(g, tr, lay.add), w = Object.assign(plan.need, { add: eng || lay.add }), same = !eng && Math.abs((w.D || 0) - (lay.D || 0)) < 2 && w.sk.every((x, i) => Math.abs(x - ((lay.sk || [])[i] || 0)) < 2); if (same) break; lay = w;
+      const eng = klTextEng(g, tr, lay.add), w = Object.assign(plan.need, { add: eng || lay.add }), same = !eng && JSON.stringify(w.gp) === JSON.stringify(lay.gp) && Math.abs((w.D || 0) - (lay.D || 0)) < 2 && w.sk.every((x, i) => Math.abs(x - ((lay.sk || [])[i] || 0)) < 2); if (same) break; lay = w;
     }
     _klLay.set(lk, lay); klTextDraw(sc, g, tr, plan);
     if (typeof clTightenHeader === 'function') clTightenHeader(g.svg);

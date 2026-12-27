@@ -203,6 +203,8 @@ function systemeOrdnen(doc) {
   const grenzen = z => { const g = []; let x = -Infinity; z.t.forEach((t, i) => { if (t.y.length) x = Math.max(x, t.x1); const n = z.t.slice(i + 1).find(q => q.y.length); if (n && z.t[i + 1].y.length) g.push({ i: i + 1, a: x, b: n.x0 }); }); return g; };
   const buendeln = (z, ab) => { const r = []; ab.concat(z.t.length).reduce((a, b) => { r.push(z.t.slice(a, b).map(t => t.e)); return b; }, 0); return r; };
   const neu = (n, t) => { const e = doc.createElement(n); if (t != null) e.textContent = t; return e; };
+  // Schlüssel des unteren Systems, wie er gelesen wurde (zwei Violinschlüssel kommen im Chorsatz vor)
+  const unten = paare.find(p => p[1]), ucl = unten && (unten[1].clef === 'F' ? null : [...unten[1].t].map(t => t.e.querySelector('clef')).find(Boolean));
   const teil = teile[0], takte = []; let gilt = '', nr = 0;
   paare.forEach(([o, u]) => {
     let A, B = null;
@@ -216,7 +218,7 @@ function systemeOrdnen(doc) {
     } else A = o.t.map(t => [t.e]);
     A.forEach((stuecke, i) => {
       const t = neu('measure'); t.setAttribute('number', ++nr); if (!i && takte.length) { const p = neu('print'); p.setAttribute('new-system', 'yes'); t.append(p); }
-      if (!takte.length) { const a = neu('attributes'), c2 = neu('clef'); a.append(neu('divisions', div), neu('staves', 2)); c2.setAttribute('number', 2); c2.append(neu('sign', 'F'), neu('line', 4)); a.append(c2); t.append(a); }
+      if (!takte.length) { const a = neu('attributes'), c2 = neu('clef'); a.append(neu('divisions', div), neu('staves', 2)); c2.setAttribute('number', 2); if (ucl) [...ucl.children].forEach(e => c2.append(e.cloneNode(true))); else c2.append(neu('sign', 'F'), neu('line', 4)); a.append(c2); t.append(a); }
       let laenge = 0, rechts = null;
       const dazu = (liste, unten) => liste.forEach((m, k) => [...m.children].forEach(e => {
         if (e.tagName === 'print') return;
@@ -228,6 +230,7 @@ function systemeOrdnen(doc) {
         if (e.tagName === 'barline') { if (unten) return; if (e.getAttribute('location') === 'left') { if (!k) t.append(e); } else if (k === liste.length - 1) rechts = e; return; }
         const d = +txt(e, 'duration') || 0; if (e.tagName === 'backup') laenge -= d; else if (!kind(e, 'chord')) laenge += d;
         if (unten && e.tagName === 'note') { const s = kind(e, 'staff'), v = kind(e, 'voice'); if (s) s.textContent = 2; if (v) v.textContent = 4 + (+v.textContent || 1); }
+        if (unten && e.tagName === 'direction') { let s = kind(e, 'staff'); if (!s) e.append(s = neu('staff')); s.textContent = 2; }
         t.append(e);
       }));
       dazu(stuecke, false);

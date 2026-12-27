@@ -1,5 +1,7 @@
 // ── Klassisch 6: MusicXML einlesen und ausgeben ─────────────────────
 const KL_XTYPES = { breve: 0, whole: 1, half: 2, quarter: 4, eighth: 8, '16th': 16, '32nd': 32 };
+// Akkordarten: MusicXML-Name → Schreibweise nach dem Grundton
+const KL_XKIND = { major: '', minor: 'm', dominant: '7', 'minor-seventh': 'm7', 'major-seventh': 'maj7', diminished: 'dim', 'diminished-seventh': 'dim7', augmented: 'aug', 'suspended-fourth': 'sus4', 'suspended-second': 'sus2', 'major-sixth': '6', 'minor-sixth': 'm6', 'dominant-ninth': '9' };
 function klXmlImport(text) {
   const doc = new DOMParser().parseFromString(String(text || ''), 'application/xml');
   if (doc.querySelector('parsererror')) throw new Error('Die Datei ist kein lesbares MusicXML.');
@@ -9,7 +11,7 @@ function klXmlImport(text) {
   const names = {}; doc.querySelectorAll('part-list > score-part').forEach(s => { names[s.getAttribute('id')] = val(s, 'part-name', ''); });
   const streams = new Map(), staffClef = {}, M = [];                    // M[m] = { key, mt, bar, rs, len }
   kids(root, 'part').forEach((part, pi) => {
-    let div = 1, slurOpen = {}, words = {};
+    let div = 1, slurOpen = {}, words = {}, dyn = {}, har = {};
     kids(part, 'measure').forEach((me, mi) => {
       const mm = M[mi] = M[mi] || { len: 0 }; let pos = 0; const last = {};
       if (me.getAttribute('implicit') === 'yes' && mi === 0) mm.implicit = true;
@@ -26,7 +28,11 @@ function klXmlImport(text) {
           const st = val(n, 'bar-style', ''), rp = kid(n, 'repeat'), left = n.getAttribute('location') === 'left';
           if (rp && rp.getAttribute('direction') === 'forward') mm.rs = 1; else if (rp) mm.bar = ':|'; else if (!left && !mm.bar) mm.bar = st === 'light-heavy' || st === 'heavy-heavy' ? '|]' : st === 'light-light' ? '||' : st === 'none' ? 'inv' : undefined;
           if (kid(n, 'ending')) hints.add('Klammern «1./2. Mal» sind nicht übernommen.');
-        } else if (n.nodeName === 'direction') { const w = Array.from(n.querySelectorAll('words')).map(x => x.textContent.trim()).filter(Boolean).join(' '); if (w && pi === 0 && !pos && !mm.title && n.querySelector('words[font-weight="bold"]') && (!mi || (M[mi - 1] || {}).bar === '||')) mm.title = klTxt(w, 200); else if (w) words[val(n, 'staff', '1')] = { w, u: n.getAttribute('placement') === 'below' }; }
+        } else if (n.nodeName === 'harmony') {
+          const q = (el, k) => { const st = el && val(el, k + '-step', ''), a = el ? Math.round(+val(el, k + '-alter', 0)) || 0 : 0; return !/^[A-G]$/.test(st) ? '' : st === 'B' ? (a < 0 ? 'B' : a > 0 ? 'His' : 'H') : st + (a > 0 ? 'is' : a < 0 ? (st === 'E' || st === 'A' ? 's' : 'es') : ''); };
+          const g = q(kid(n, 'root'), 'root'), b = q(kid(n, 'bass'), 'bass'), kd = kid(n, 'kind'), art = kd ? (kd.getAttribute('text') != null ? kd.getAttribute('text') : KL_XKIND[kd.textContent.trim()] || '') : '';
+          const c = g && (klChordTxt(g + art + (b ? '/' + b : '')) || klChordTxt(g)); if (c) har[val(n, 'staff', '1')] = c;
+        } else if (n.nodeName === 'direction') { const d = n.querySelector('dynamics'), dn = d && d.firstElementChild && d.firstElementChild.nodeName; if (dn && KL_DYN.indexOf(dn) >= 0) dyn[val(n, 'staff', '1')] = dn; const w = Array.from(n.querySelectorAll('words')).map(x => x.textContent.trim()).filter(Boolean).join(' '); if (w && pi === 0 && !pos && !mm.title && n.querySelector('words[font-weight="bold"]') && (!mi || (M[mi - 1] || {}).bar === '||')) mm.title = klTxt(w, 200); else if (w) words[val(n, 'staff', '1')] = { w, u: n.getAttribute('placement') === 'below' }; }
         else if (n.nodeName === 'note') {
           if (kid(n, 'grace')) { hints.add('Vorschlagsnoten sind nicht übernommen.'); return; }
           if (kid(n, 'cue')) return;
@@ -52,6 +58,7 @@ function klXmlImport(text) {
           if (t && n.getAttribute('color') && !/^#?(000000|ff000000)$/i.test(n.getAttribute('color'))) f.q = 1;         // vom Notenleser als unsicher markiert
           const ort = /^(\d{1,2}) (\d{1,4})$/.exec(n.getAttribute('ort') || ''); if (t && ort) f.xp = [0, +ort[1], +ort[2]];   // vom Notenleser: System und Lage im Blatt
           if (words[staff]) { f.an = words[staff].w; if (words[staff].u) f.anu = 1; delete words[staff]; }
+          if (har[staff]) { f.ak = har[staff]; delete har[staff]; } if (t && dyn[staff]) { f.dy = dyn[staff]; delete dyn[staff]; }   // Lautstärke über einer Pause gilt ab der nächsten Note
           if (!streams.has(id)) streams.set(id, { id, pi, staff, vc, ms: [], n: 0, name: names[part.getAttribute('id')] || '' });
           const S = streams.get(id); (S.ms[mi] = S.ms[mi] || []).push({ on: pos, l: list }); if (t) S.n += list.length;
           last[id] = f; pos += dur || list.reduce((s, x) => s + klLen(x), 0);
@@ -91,19 +98,20 @@ function klXmlImport(text) {
   L = [].concat(...L.map(s => {
     const ns = [].concat(...s.ev).filter(e => e.p), alone = L.filter(x => x.pi === s.pi && x.staff === s.staff).length === 1;
     const mehr = ns.filter(e => e.p.length > 2).length, zwei = ns.filter(e => e.p.length > 1).length;
-    if (!alone || zwei < ns.length * (gelesen ? 0.3 : 0.5) || (gelesen ? mehr > ns.length * 0.4 : mehr) || L.length > 3) return [s];
-    const cut = up => Object.assign({}, s, { vc: s.vc + (up ? 'a' : 'b'), ev: s.ev.map(m => m.map(e => { const c = JSON.parse(JSON.stringify(e)); if (c.p) { c.p = up ? c.p.slice(-1) : c.p.slice(0, Math.max(1, c.p.length - 1)); if (c.p.length > 1) c.q = 1; } if (!up) { delete c.ly; delete c.an; delete c.fm; } return c; })) });
+    if (!alone || zwei < ns.length * (gelesen ? 0.3 : 0.5) || (gelesen ? mehr > ns.length * 0.4 : mehr) || L.length >= KL_MAXV) return [s];
+    const cut = up => Object.assign({}, s, { vc: s.vc + (up ? 'a' : 'b'), ev: s.ev.map(m => m.map(e => { const c = JSON.parse(JSON.stringify(e)); if (c.p) { c.p = up ? c.p.slice(-1) : c.p.slice(0, Math.max(1, c.p.length - 1)); if (c.p.length > 1) c.q = 1; } if (!up) { delete c.ly; delete c.an; delete c.ak; delete c.dy; delete c.fm; } return c; })) });
     return [cut(true), cut(false)];
   }));
-  if (L.length > 4) { hints.add('Die Datei hat ' + L.length + ' Stimmen – übernommen sind die vier mit den meisten Noten.'); const keep = new Set(L.slice().sort((a, b) => b.n - a.n).slice(0, 4)); L = L.filter(s => keep.has(s)); }
+  if (L.length > KL_MAXV) { hints.add('Die Datei hat ' + L.length + ' Stimmen – übernommen sind die acht mit den meisten Noten.'); const keep = new Set(L.slice().sort((a, b) => b.n - a.n).slice(0, KL_MAXV)); L = L.filter(s => keep.has(s)); }
   const stOf = s => s.pi + '|' + s.staff, G = Array.from(new Set(L.map(stOf))), clef = id => staffClef[id] || 'treble';
-  let sys = id => G.length < 2 ? 0 : G.length === 2 ? G.indexOf(id) : (G.some(g => clef(g) === 'bass') && clef(G[0]) !== 'bass' ? (clef(id) === 'bass' ? 1 : 0) : (G.indexOf(id) >= G.length / 2 ? 1 : 0));
+  let sys = id => G.length <= KL_MAXST ? G.indexOf(id) : (G.some(g => clef(g) === 'bass') && clef(G[0]) !== 'bass' ? (clef(id) === 'bass' ? 1 : 0) : (G.indexOf(id) >= G.length / 2 ? 1 : 0));
   // auf einem System die höhere Stimme zuerst (Notenleser nummerieren teils umgekehrt)
   const mean = s => { let n = 0, q = 0; s.ev.forEach(m => m.forEach(e => (e.p || []).forEach(t => { n++; q += klMidi(t.s, t.a); }))); return n ? q / n : 0; };
   L = L.map((s, i) => ({ s, i, st: sys(stOf(s)), g: G.indexOf(stOf(s)), h: mean(s) })).sort((a, b) => a.st - b.st || a.g - b.g || b.h - a.h || a.i - b.i).map(x => Object.assign(x.s, { st: x.st }));
-  const cnt = [0, 1].map(k => L.filter(s => s.st === k).length), bass1 = L.some(s => s.st === 1 && clef(stOf(s)) === 'bass');
+  const nSt = Math.max(...L.map(s => s.st)) + 1, cnt = Array.from({ length: Math.max(2, nSt) }, (_, k) => L.filter(s => s.st === k).length), tief = clef(stOf(L.find(s => s.st === nSt - 1))) === 'bass', bass1 = L.some(s => s.st === 1 && clef(stOf(s)) === 'bass');
   let std = null;
-  if (cnt[0] === 2 && cnt[1] === 2 && bass1) std = clef(stOf(L[0])) === 'treble-8' ? 'ttbb' : 'satb'; else if (cnt[0] === 2 && cnt[1] === 1 && bass1) std = 'sab'; else if (cnt[0] === 1 && cnt[1] === 1 && bass1) std = 'sb'; else if (cnt[0] === 2 && !cnt[1] && clef(stOf(L[0])) === 'treble') std = 'sa'; else if (L.length === 1) std = clef(stOf(L[0])) === 'bass' ? 'b1' : 's1';
+  if (nSt > 2) std = tief ? { '1,1,1': 's_a_b', '1,2,2': 'osatb', '1,1,1,1': 's_a_t_b' }[cnt.join()] || null : null;
+  else if (cnt[0] === 2 && cnt[1] === 2 && bass1) std = clef(stOf(L[0])) === 'treble-8' ? 'ttbb' : 'satb'; else if (cnt[0] === 2 && cnt[1] === 1 && bass1) std = 'sab'; else if (cnt[0] === 1 && cnt[1] === 1) std = bass1 ? 'sb' : 'ss'; else if (cnt[0] === 2 && !cnt[1] && clef(stOf(L[0])) === 'treble') std = 'sa'; else if (L.length === 1) std = clef(stOf(L[0])) === 'bass' ? 'b1' : 's1';
   const useNames = kids(root, 'part').length === L.length && L.length > 1 && L.every(s => s.name && !/^(part|musicxml|piano|klavier|staff|instr)/i.test(s.name));
   const voices = L.map((s, i) => { const two = cnt[s.st] > 1, k = L.filter(x => x.st === s.st).indexOf(s), d = std && KL_SETS[std].v[i]; return {
     n: useNames ? s.name : d ? d[0] : 'Stimme ' + (i + 1), k: useNames ? s.name.replace(/[^A-Za-zÄÖÜäöü0-9]/g, '').slice(0, 1).toUpperCase() + (s.name.match(/\d/) || [''])[0] : d ? d[1] : String(i + 1), st: s.st,
@@ -120,12 +128,14 @@ function klXmlImport(text) {
     let p = sc.parts[sc.parts.length - 1];
     if (!p || m.title || m.key !== p.key || !same(m.mt, p.mt)) { p = { t: m.title || '', key: m.key, mt: m.mt, pu: 0, ms: [] }; sc.parts.push(p); }
     const o = { v: L.map(s => s.ev[i]), bar: m.bar || '|' }; if (m.rs) o.rs = 1;
+    // Endet eine Stimme vor den anderen (gemeinsame Pause steht nur einmal im Blatt): mit unsichtbarer Pause auffüllen, sonst gälte der Takt als unvollständig
+    if (m.mt) o.v.forEach(l => { const t = klSum(l); if (l.length && m.len - t >= 6) klSplitLen(m.len - t).forEach(q => l.push(Object.assign({ r: 1, hid: 1 }, q))); });
     if (!p.ms.length && p.mt && m.len > 0 && m.len < klMeter(p) - 1 && M[i + 1]) p.pu = m.len;
     p.ms.push(o);
   });
   sc.parts.forEach((p, i) => { const q = p.ms[p.ms.length - 1]; if (q.bar === (i === sc.parts.length - 1 ? '|]' : '||')) q.bar = '|'; });   // Schluss- und Doppelstrich setzt Notator selbst
   // Lage und Kursiv des Liedtexts: je Stimme und Strophe, was bei den meisten Silben steht
-  voices.forEach((vo, v) => { for (let k = 0; k < 12; k++) { let n = 0, up = 0, it = 0; sc.parts.forEach(p => p.ms.forEach(m => m.v[v].forEach(e => { if (e.ly && e.ly[k]) { n++; if (e.lo && e.lo[k]) up++; if (e.lk && e.lk[k]) it++; } }))); if (!n) continue; const o = {}; if (up * 2 > n) o.at = vo.st ? 'uo' : 'oo'; else if (k && klTextAt(sc, v, k) !== (vo.st || !klTwo(sc) ? 'uu' : 'mm')) o.at = vo.st || !klTwo(sc) ? 'uu' : 'mm'; if (it * 2 > n) o.it = 1; klTextSet(sc, v, k, o); } });
+  voices.forEach((vo, v) => { for (let k = 0; k < 12; k++) { let n = 0, up = 0, it = 0; sc.parts.forEach(p => p.ms.forEach(m => m.v[v].forEach(e => { if (e.ly && e.ly[k]) { n++; if (e.lo && e.lo[k]) up++; if (e.lk && e.lk[k]) it++; } }))); if (!n) continue; const o = {}; if (up * 2 > n) o.at = vo.st && klTwo(sc) ? 'uo' : 'oo'; else if (k && klTextAt(sc, v, k) !== (vo.st || !klTwo(sc) ? 'uu' : 'mm')) o.at = vo.st || !klTwo(sc) ? 'uu' : 'mm'; if (it * 2 > n) o.it = 1; klTextSet(sc, v, k, o); } });
   return { score: klNorm(sc), hints: Array.from(hints) };
 }
 
@@ -153,7 +163,11 @@ function klXmlExport(sc) {
         vs.forEach((v, k) => {
           if (back) x += '<backup><duration>' + back + '</duration></backup>'; let pos = 0; const tup = klTuplets(m.v[v]); let tEnd = -1;
           m.v[v].forEach((e, i) => {
-            const du = Math.round(klLen(e)); pos += du; if (e.an) x += '<direction placement="' + (e.anu ? 'below' : 'above') + '"><direction-type><words font-style="italic">' + esc(e.an) + '</words></direction-type><voice>' + (k + 1) + '</voice></direction>';
+            const du = Math.round(klLen(e)); pos += du;
+            if (e.ak) { const g = w => { const m = /^([A-H])(is|es|s|#|b)?(.*)$/i.exec(w); if (!m) return null; const l = m[1].toUpperCase(); return { s: l === 'H' ? 'B' : l, a: (l === 'B' ? -1 : 0) + (m[2] ? (/is|#/.test(m[2]) ? 1 : -1) : 0), r: m[3] + (m[1] !== l && !/^m/.test(m[3]) ? 'm' : '') }; }, [o, u] = e.ak.split('/').map(g);
+              if (o) x += '<harmony><root><root-step>' + o.s + '</root-step>' + (o.a ? '<root-alter>' + o.a + '</root-alter>' : '') + '</root><kind text="' + esc(o.r) + '">' + (Object.keys(KL_XKIND).find(k => KL_XKIND[k] === o.r) || 'other') + '</kind>' + (u ? '<bass><bass-step>' + u.s + '</bass-step>' + (u.a ? '<bass-alter>' + u.a + '</bass-alter>' : '') + '</bass>' : '') + '</harmony>'; }
+            if (e.dy) x += '<direction placement="above"><direction-type><dynamics><' + e.dy + '/></dynamics></direction-type><voice>' + (k + 1) + '</voice></direction>';
+            if (e.an) x += '<direction placement="' + (e.anu ? 'below' : 'above') + '"><direction-type><words font-style="italic">' + esc(e.an) + '</words></direction-type><voice>' + (k + 1) + '</voice></direction>';
             const heads = e.r ? [null] : e.p, tIn = tied[v] || [];
             heads.forEach((t, j) => {
               const ti = t && tIn.some(y => y.s === t.s && y.a === t.a);
@@ -202,13 +216,15 @@ function klXmlFile() {
 }
 // Seiten zu einem Stück: gleiche Besetzung für alle (so viele Stimmen je System wie auf der vollsten Seite), jede Stimme bleibt auf ihrem System
 function klSeitenVereinen(L) {
-  const unten = L.some(q => q.voices.some(v => v.st === 1)), st = q => q.voices.map(v => unten && q.voices.every(x => !x.st) && v.clef === 'bass' ? 1 : v.st), n = [0, 1].map(k => Math.max(0, ...L.map(q => st(q).filter(x => x === k).length)));
-  while (n[0] + n[1] > 4) n[n[0] > n[1] ? 0 : 1]--;
-  const passt = q => [0, 1].every(k => st(q).filter(x => x === k).length === n[k]), b = L.find(passt), set = { '2,2': 'satb', '2,1': 'sab', '1,1': 'sb', '2,0': 'sa', '1,0': 's1' }[n.join()];
+  const N = Math.max(...L.map(klStN)), K = Array.from({ length: N }, (_, k) => k);
+  // Seite mit weniger Systemen: ein einzelnes nach dem Schlüssel (Bass unten), sonst sind es die unteren (Chor ohne Oberstimme)
+  const st = q => { const m = klStN(q); return q.voices.map(v => m === N ? v.st : m === 1 ? (v.clef === 'bass' ? N - 1 : 0) : v.st + N - m); }, n = K.map(k => Math.max(0, ...L.map(q => st(q).filter(x => x === k).length)));
+  while (n.reduce((a, b) => a + b, 0) > KL_MAXV) n[n.indexOf(Math.max(...n))]--;
+  const passt = q => K.every(k => st(q).filter(x => x === k).length === n[k]), b = L.find(passt), set = { '2,2': 'satb', '2,1': 'sab', '1,1': 'sb', '2,0': 'sa', '1,0': 's1', '1,2,2': 'osatb', '1,1,1': 's_a_b', 2: 'sa', 1: 's1' }[n.join()];
   const r = Object.assign({}, L[0], { parts: [], set: b ? b.set : set || L[0].set, voices: b ? b.voices.map((v, i) => Object.assign({}, v, { st: st(b)[i] })) : set ? KL_SETS[set].v.map(klVoice) : null });
-  if (!r.voices) { r.voices = []; [0, 1].forEach(k => { const v = [].concat(...L.map(q => q.voices.filter((_, i) => st(q)[i] === k))); for (let i = 0; i < n[k]; i++) r.voices.push({ n: 'Stimme ' + (r.voices.length + 1), k: String(r.voices.length + 1), st: k, clef: (v[0] || {}).clef || (k ? 'bass' : 'treble'), stem: n[k] < 2 ? 'auto' : i ? 'down' : 'up' }); }); }
+  if (!r.voices) { r.voices = []; K.forEach(k => { const v = [].concat(...L.map(q => q.voices.filter((_, i) => st(q)[i] === k))); for (let i = 0; i < n[k]; i++) r.voices.push({ n: 'Stimme ' + (r.voices.length + 1), k: String(r.voices.length + 1), st: k, clef: (v[0] || {}).clef || (k && k === N - 1 ? 'bass' : 'treble'), stem: n[k] < 2 ? 'auto' : i ? 'down' : 'up' }); }); }
   L.forEach(q => {
-    const s = st(q), ziel = q.voices.map((_, v) => { const k = s.slice(0, v).filter(x => x === s[v]).length, o = r.voices.map((x, i) => i).filter(i => r.voices[i].st === s[v]); return o[Math.min(k + (s[v] ? Math.max(0, o.length - s.filter(x => x === 1).length) : 0), o.length - 1)]; });   // unten zuerst der Bass
+    const s = st(q), ziel = q.voices.map((_, v) => { const k = s.slice(0, v).filter(x => x === s[v]).length, o = r.voices.map((x, i) => i).filter(i => r.voices[i].st === s[v]); return o[Math.min(k + (s[v] && s[v] === N - 1 ? Math.max(0, o.length - s.filter(x => x === s[v]).length) : 0), o.length - 1)]; });   // unten zuerst der Bass
     q.parts.forEach((p, k) => { r.parts.push(Object.assign({}, p, { ms: p.ms.map(m => { const v = r.voices.map(() => []); m.v.forEach((e, i) => { if (!v[ziel[i]].length) v[ziel[i]] = e; }); return Object.assign({}, m, { v }); }) }));
       // Seitenwechsel ist kein neuer Abschnitt: gleiche Tonart und Taktart → läuft weiter
       const i = r.parts.length - 2; if (!k && i >= 0 && !p.t && klPartFits(r.parts[i], r.parts[i + 1])) klPartGlue(r.parts, i); });
@@ -234,7 +250,7 @@ function klImportXmlText(text, name, read, blatt) {
     klLoadScore(r.score, {}); kl.base = null; klSetMode(read || !ntStartsInView() ? 'edit' : 'view'); klScheduleAutosave();
     let n = 0, q = 0; r.score.parts.forEach(p => p.ms.forEach(m => m.v.forEach(v => v.forEach(e => { if (e.p) n++; if (e.q) q++; }))));
     klGst('Eingelesen: ' + n + ' Noten, ' + r.score.voices.length + ' Stimme(n) – noch nicht gespeichert.');
-    if (r.hints.length || read) showModal(read ? 'Gelesenes Blatt übernommen' : 'MusicXML eingelesen', [read ? (log.length > 1 ? log.length + ' Seiten, ' : '') + Math.min(klKoepfe(r.score), log.reduce((a, x) => a + (x.gelesen || 0), 0)) + ' Noten. ' + (q ? q + ' Stellen sind unsicher und orange markiert: Der Knopf «⚠» oben springt von Stelle zu Stelle.' : 'Keine Note gilt als unsicher.') + ' Bitte mit dem Original vergleichen, auch die nicht markierten Noten. ' + (blatt ? 'Als Nächstes kann Notator den Liedtext vom Blatt lesen.' : 'Den Text ergänzt du unter «Text …».') : ''].concat(r.hints).filter(Boolean).join('\n\n'), read && blatt ? [{ label: '📝 Liedtext lesen …', fn: () => { closeModal(); klTextLesenDialog(); } }, { label: 'Später', fn: closeModal }] : undefined);
+    if (r.hints.length || read) showModal(read ? 'Gelesenes Blatt übernommen' : 'MusicXML eingelesen', [read ? (log.length > 1 ? log.length + ' Seiten, ' : '') + Math.min(klKoepfe(r.score), log.reduce((a, x) => a + (x.gelesen || 0), 0)) + ' Noten. ' + (q ? q + ' Stellen sind unsicher und orange markiert: Der Knopf «⚠» oben springt von Stelle zu Stelle.' : 'Keine Note gilt als unsicher.') + ' Bitte mit dem Original vergleichen, auch die nicht markierten Noten. ' + (blatt ? 'Als Nächstes kann Notator Liedtext, Akkorde und Vortragsangaben vom Blatt lesen.' : 'Den Text ergänzt du unter «Text …».') : ''].concat(r.hints).filter(Boolean).join('\n\n'), read && blatt ? [{ label: '📝 Text und Angaben lesen …', fn: () => { closeModal(); klTextLesenDialog(); } }, { label: 'Später', fn: closeModal }] : undefined);
     return true;
   });
 }

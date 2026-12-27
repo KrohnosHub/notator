@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-InhcLzJC0j2lpAti3Hzzr/ahRQGEXfWztYuldrKDbwo=' 'sha256-CBqG0HfhtqDwcoEvMRP1oPuTtsLXrbh7UY1Pxw6RxqU=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-Amyx0SYkeEG4eJDdMaicfukpXP5ZZ8ZE5arTQPGRP30=' 'sha256-Qh5z+JPGgA0cYF0aKFffzHEyeMFhrIMblwvtSKS7xE4='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-InhcLzJC0j2lpAti3Hzzr/ahRQGEXfWztYuldrKDbwo=' 'sha256-Vi+QzfzT5HJ9yChyUA2ksEnngnSI3qtmWXjDvMf5mZg=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-Amyx0SYkeEG4eJDdMaicfukpXP5ZZ8ZE5arTQPGRP30=' 'sha256-RrjIyAP3nTI5tcswwcBsq6HTGwSpVlTxVD3lAoKUIAU='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -10088,7 +10088,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '519';
+const NOTATOR_BUILD_ID = '520';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -25064,28 +25064,34 @@ function gst(t) { const e=document.getElementById('gabc-status'); if(e) e.textCo
 </script>
 <script>
 // ── Klassisch 1: Notenmodell ────────────────────────────────────────
-// Eigenständige Stücke in moderner Notation (1–4 Stimmen auf höchstens zwei Systemen). Quelle ist immer das
+// Eigenständige Stücke in moderner Notation (bis 8 Stimmen auf höchstens vier Systemen). Quelle ist immer das
 // Modell hier; Notenbild (abcjs), Wiedergabe, PDF und MusicXML werden daraus erzeugt.
 //   Stück    { v, title, sub, comp, tempo (Viertel/min), size (Zeilenbreite des Blatts), rz (Silbe im Rezitationston in % eines Viertels), ap (Atempausen in %), more (weitere Strophen als Text), tx (Lage der Textspuren, siehe 025), blatt (gelesenes Blatt auf diesem Gerät, siehe 087), set, voices[], parts[] }
-//   Stimme   { n: Name, k: Kürzel, st: System 0|1, clef: treble|bass|treble-8, stem: up|down|auto }
+//   Stimme   { n: Name, k: Kürzel, st: System 0…3 von oben, clef: treble|bass|treble-8, stem: up|down|auto }
 //   Abschnitt{ t: Titel, key: Quinten −7…7, mt: [Zähler, Nenner] | null (ohne Takt), pu: Auftakt in Einheiten, pb, ms[] }
 //   Takt     { v: [Ereignisse je Stimme], bar: Strich danach, br: Zeilenumbruch danach, rs: Wiederholung beginnt }
 //   Ereignis { d: 0|1|2|4|8|16|32 (0 = Doppelganze), dt: Punkte, tu: Triole, r: Pause, p: [{ s: Stufe, a: Vorzeichen }],
 //              tie: Haltebogen, sl: Bindebogen zur nächsten Note, fm: Fermate, br: Atem danach (1 ’ · 2 kleine · 3 grosse Divisio · 9 keine Pause), nb: Balken trennen,
-//              q: unsicher gelesen (Notenleser), an: Text darüber (anu: darunter), ly: [Silbe je Strophe, «Tan-» = Wort geht weiter] }
+//              q: unsicher gelesen (Notenleser), an: Text darüber (anu: darunter), ak: Akkord über dem System (deutsch: B = b, H = h), dy: Lautstärke (KL_DYN), ly: [Silbe je Strophe, «Tan-» = Wort geht weiter] }
 // Stufe s = 7 × Oktave + (c d e f g a h = 0…6), c′ = 28. a = klingende Erhöhung (−2…2), unabhängig von der Vorzeichnung.
 const KL_Q = 48;                                   // Einheiten je Viertel
 const KL_BASE = { 0: 384, 1: 192, 2: 96, 4: 48, 8: 24, 16: 12, 32: 6 };
 const KL_BARS = { '|': 'Taktstrich', '||': 'Doppelstrich', '|]': 'Schlussstrich', ':|': 'Wiederholung bis hier', 'inv': 'unsichtbar (nur mögliche Umbruchstelle)' };
+const KL_MAXV = 8, KL_MAXST = 4;
+const KL_DYN = ['ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff', 'sfz'];
 const KL_SEMI = [0, 2, 4, 5, 7, 9, 11];
 const KL_SETS = {
   s1: { n: '1 Stimme', v: [['Sopran', 'S', 0, 'treble', 'auto']] },
   b1: { n: '1 Stimme (Bassschlüssel)', v: [['Bass', 'B', 0, 'bass', 'auto']] },
   sa: { n: '2 Stimmen auf einem System (S A)', v: [['Sopran', 'S', 0, 'treble', 'up'], ['Alt', 'A', 0, 'treble', 'down']] },
   sb: { n: '2 Stimmen auf zwei Systemen (S | B)', v: [['Sopran', 'S', 0, 'treble', 'auto'], ['Bass', 'B', 1, 'bass', 'auto']] },
+  ss: { n: '2 Stimmen auf zwei Systemen, beide Violinschlüssel (1 | 2)', v: [['1. Stimme', '1', 0, 'treble', 'auto'], ['2. Stimme', '2', 1, 'treble', 'auto']] },
   sab: { n: '3 Stimmen (S A | B)', v: [['Sopran', 'S', 0, 'treble', 'up'], ['Alt', 'A', 0, 'treble', 'down'], ['Bass', 'B', 1, 'bass', 'auto']] },
   satb: { n: '4 Stimmen gemischt (S A | T B)', v: [['Sopran', 'S', 0, 'treble', 'up'], ['Alt', 'A', 0, 'treble', 'down'], ['Tenor', 'T', 1, 'bass', 'up'], ['Bass', 'B', 1, 'bass', 'down']] },
   ttbb: { n: '4 Stimmen Männer (T T | B B)', v: [['Tenor 1', 'T1', 0, 'treble-8', 'up'], ['Tenor 2', 'T2', 0, 'treble-8', 'down'], ['Bass 1', 'B1', 1, 'bass', 'up'], ['Bass 2', 'B2', 1, 'bass', 'down']] },
+  s_a_b: { n: '3 Stimmen auf drei Systemen (S | A | B)', v: [['Sopran', 'S', 0, 'treble', 'auto'], ['Alt', 'A', 1, 'treble', 'auto'], ['Bass', 'B', 2, 'bass', 'auto']] },
+  osatb: { n: 'Oberstimme und Chor, drei Systeme (O | S A | T B)', v: [['Oberstimme', 'O', 0, 'treble', 'auto'], ['Sopran', 'S', 1, 'treble', 'up'], ['Alt', 'A', 1, 'treble', 'down'], ['Tenor', 'T', 2, 'bass', 'up'], ['Bass', 'B', 2, 'bass', 'down']] },
+  s_a_t_b: { n: '4 Stimmen auf vier Systemen (S | A | T | B)', v: [['Sopran', 'S', 0, 'treble', 'auto'], ['Alt', 'A', 1, 'treble', 'auto'], ['Tenor', 'T', 2, 'treble-8', 'auto'], ['Bass', 'B', 3, 'bass', 'auto']] },
 };
 const KL_KEYS = ['Ces-Dur / as-Moll', 'Ges-Dur / es-Moll', 'Des-Dur / b-Moll', 'As-Dur / f-Moll', 'Es-Dur / c-Moll', 'B-Dur / g-Moll', 'F-Dur / d-Moll',
   'C-Dur / a-Moll', 'G-Dur / e-Moll', 'D-Dur / h-Moll', 'A-Dur / fis-Moll', 'E-Dur / cis-Moll', 'H-Dur / gis-Moll', 'Fis-Dur / dis-Moll', 'Cis-Dur / ais-Moll'];
@@ -25120,6 +25126,18 @@ function klPitchName(p) {
   if (o >= 4) return n + "'".repeat(o - 3);
   n = n[0].toUpperCase() + n.slice(1);
   return o === 3 ? n.toLowerCase() : n + ','.repeat(Math.max(0, 2 - o));
+}
+// Akkord prüfen: nur, was wie ein Akkordname aussieht (C, Dm, G7, Fis°, d, C/G, Bsus4 …), sonst ''
+function klChordTxt(t) {
+  t = klTxt(t, 24).replace(/\s+/g, '').replace(/♭/g, 'b').replace(/♯/g, '#').replace(/^\(|\)$/g, '');
+  return /^[A-Ha-h](is|es|s|#|b)?(m|min|maj|dim|aug|sus|add|[0-9]|[+°ø×xX\-#b()]){0,10}(\/[A-Ha-h](is|es|s|#|b)?)?$/.test(t) ? t : '';
+}
+// Akkord um Stufen und Halbtöne versetzen (deutsche Namen; Grundton und Bass)
+function klChordShift(t, dS, dM) {
+  const eins = w => { const m = /^([A-Ha-h])(is|es|s|#|b)?(.*)$/.exec(w); if (!m) return w; const lo = m[1].toLowerCase(); let s = lo === 'b' ? 6 : 'cdefgah'.indexOf(lo), a = lo === 'b' ? -1 : 0; if (m[2]) a += /^(is|#)$/.test(m[2]) ? 1 : -1;
+    const q = klMidi(28 + s, a) + dM; let n = 28 + s + dS, x = q - klMidi(n, 0); while (x > 1) { n++; x = q - klMidi(n, 0); } while (x < -1) { n--; x = q - klMidi(n, 0); }
+    const i = ((n % 7) + 7) % 7; let r = i === 6 && x < 0 ? 'b' : 'cdefgah'[i] + (x > 0 ? 'is' : x < 0 ? (i === 2 || i === 5 ? 's' : 'es') : ''); if (m[1] !== lo) r = r[0].toUpperCase() + r.slice(1); return r + m[3]; };
+  return String(t).split('/').map(eins).join('/');
 }
 // «fis' a' d''» → Töne; null, wenn etwas nicht lesbar ist
 function klParsePitches(txt) {
@@ -25169,6 +25187,7 @@ function klNormEvent(e) {
   ['fm', 'q'].forEach(k => { if (e[k]) o[k] = 1; }); if (e.br) o.br = [1, 2, 3, 9].indexOf(+e.br) >= 0 ? +e.br : 1;
   if (Array.isArray(e.xp) && e.xp.length === 3) { const q = [klInt(e.xp[0], 0, 99, -1), klInt(e.xp[1], 0, 99, -1), klInt(e.xp[2], 0, 9999, -1)]; if (q.every(z => z >= 0)) o.xp = q; }   // Lage im gelesenen Blatt [Seite, System, x]
   const an = klTxt(e.an, 80).trim(); if (an) { o.an = an; if (e.anu) o.anu = 1; }
+  { const ak = klChordTxt(e.ak); if (ak) o.ak = ak; if (KL_DYN.indexOf(e.dy) >= 0) o.dy = e.dy; }
   if (Array.isArray(e.ly) && !o.r) { const ly = e.ly.slice(0, 12).map(x => klTxt(x, 240).trim()); while (ly.length && !ly[ly.length - 1]) ly.pop(); if (ly.length) o.ly = ly; }
   return o;
 }
@@ -25180,11 +25199,11 @@ function klNorm(x) {
   out.tempo = klInt(x.tempo, 20, 240, 72); out.size = klInt(x.size, 360, 1700, 740);
   if (x.rz != null && klInt(x.rz, 20, 150, KL_RZ) !== KL_RZ) out.rz = +x.rz;
   { const pa = x.pa != null ? Math.round(+x.pa * 4) / 4 : x.ap === 0 ? 0 : KL_PA; if (pa >= 0 && pa <= 4 && pa !== KL_PA) out.pa = pa; }   // ap: Stärke in % aus Build 512, nur «keine» bleibt
-  if (Array.isArray(x.voices) && x.voices.length) out.voices = x.voices.slice(0, 4).map((v, i) => { v = v || {}; const st = v.st ? 1 : 0; return {
+  if (Array.isArray(x.voices) && x.voices.length) out.voices = x.voices.slice(0, KL_MAXV).map((v, i) => { v = v || {}; const st = klInt(v.st, 0, KL_MAXST - 1, 0); return {
     n: klTxt(v.n, 30) || 'Stimme ' + (i + 1), k: klTxt(v.k, 4) || String(i + 1), st,
     clef: ['treble', 'bass', 'treble-8'].indexOf(v.clef) >= 0 ? v.clef : 'treble', stem: ['up', 'down'].indexOf(v.stem) >= 0 ? v.stem : 'auto' }; });
   out.voices[0].st = 0;
-  out.voices.forEach((v, i) => { if (i && v.st < out.voices[i - 1].st) v.st = out.voices[i - 1].st; });
+  out.voices.forEach((v, i) => { if (i) v.st = Math.max(out.voices[i - 1].st, Math.min(v.st, out.voices[i - 1].st + 1)); });   // Systeme lückenlos von oben nach unten
   if (typeof x.blatt === 'string' && /^[\w-]{4,40}$/.test(x.blatt)) out.blatt = x.blatt;
   if (x.tx && typeof x.tx === 'object') out.voices.forEach((_, v) => { for (let k = 0; k < 12; k++) { const t = x.tx[v + '.' + k]; if (t && typeof t === 'object') klTextSet(out, v, k, { at: Object.prototype.hasOwnProperty.call(KL_AT, t.at) ? t.at : '', it: t.it ? 1 : 0 }); } });
   const nv = out.voices.length, parts = Array.isArray(x.parts) ? x.parts.slice(0, 60) : [];
@@ -25263,7 +25282,7 @@ function klRebar(p, m0) {
         sp.forEach((x, j) => {
           const lastPiece = rest - part < 0.01 && j === sp.length - 1;
           const n = Object.assign(JSON.parse(JSON.stringify(e)), x); if (!x.dt) delete n.dt;
-          if (!first) { delete n.ly; delete n.an; }
+          if (!first) { delete n.ly; delete n.an; delete n.ak; delete n.dy; }
           if (!lastPiece) { if (!n.r) n.tie = 1; delete n.sl; delete n.br; delete n.fm; }
           first = false; put(n, klLen(n));
         });
@@ -25278,6 +25297,7 @@ function klRebar(p, m0) {
 }
 // Transponieren um Stufen und Halbtöne
 function klTranspose(p, dS, dM, newKey) {
+  p.ms.forEach(m => m.v.forEach(v => v.forEach(e => { if (e.ak) e.ak = klChordShift(e.ak, dS, dM); })));
   p.ms.forEach(m => m.v.forEach(v => v.forEach(e => (e.p || []).forEach(t => {
     const midi = klMidi(t.s, t.a) + dM; let s = t.s + dS, a = midi - klMidi(s, 0);
     while (a > 2) { s++; a = midi - klMidi(s, 0); } while (a < -2) { s--; a = midi - klMidi(s, 0); }
@@ -25336,12 +25356,11 @@ function klPartAbc(sc, pi, lines, o) {
     else if (klAbcText(p.t)) abc += 'T:' + klAbcText(p.t) + '\n';
   }
   abc += 'M:' + (p.mt ? p.mt[0] + '/' + p.mt[1] : 'none') + '\nL:1/4\n';
-  const st0 = [], st1 = []; sc.voices.forEach((v, i) => (v.st ? st1 : st0).push(i));
-  if (multi) abc += '%%score ' + [st0, st1].filter(a => a.length).map(a => a.length > 1 ? '(' + a.map(i => 'v' + i).join(' ') + ')' : 'v' + a[0]).join(' ') + '\n';
-  if (st0.length && st1.length) abc = abc.replace('%%score ', '%%score [').replace(/(%%score \[.*)\n/, '$1]\n');
+  const SY = []; sc.voices.forEach((v, i) => (SY[v.st] = SY[v.st] || []).push(i));
+  if (multi) { const q = SY.filter(Boolean).map(a => a.length > 1 ? '(' + a.map(i => 'v' + i).join(' ') + ')' : 'v' + a[0]); abc += '%%score ' + (q.length > 1 ? '[' + q.join(' ') + ']' : q[0]) + '\n'; }
   sc.voices.forEach((v, i) => { abc += 'V:v' + i + ' clef=' + v.clef + (v.stem !== 'auto' ? ' stem=' + v.stem : '') + '\n'; });
   abc += 'K:' + ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'][p.key + 7] + '\n';
-  abc = abc.replace('L:1/4\n', 'L:1/4\n%%vocalspace 0\n' + (lay.D ? '%%sysstaffsep ' + (lay.D * 0.75).toFixed(1) + '\n' : ''));
+  abc = abc.replace('L:1/4\n', 'L:1/4\n%%vocalspace 0\n%%dynamic above\n%%volume above\n' + (lay.D ? '%%sysstaffsep ' + (lay.D * 0.75).toFixed(1) + '\n' : ''));
   const lastP = pi === sc.parts.length - 1;
   let lastM = p.ms.length - 1; if (o.ghost != null) lastM = Math.min(lastM, o.ghost - 1);
   const beat = p.mt && p.mt[1] === 8 && p.mt[0] % 3 === 0 && p.mt[0] > 3 ? 72 : KL_Q;
@@ -25353,6 +25372,8 @@ function klPartAbc(sc, pi, lines, o) {
     for (let v = 0; v < nv; v++) {
       let t = multi ? '[V:v' + v + '] ' : '';
       let w = '', any = false;
+      // ab drei Systemen: Platz unter diesem System als unsichtbare Textzeilen (jede Zeile und jeder Zwischenraum für sich); an der untersten Stimme, bei der oberen zählt abcjs nur eine Zeile
+      const nl = lay.gp && lay.gp[li] && !sc.voices.some((q, k) => k > v && q.st === sc.voices[v].st) ? lay.gp[li][sc.voices[v].st + 1] || 0 : 0; let raum = nl ? '"_' + Array(nl).fill(KL_WCH).join('\\n') + '"' : '';
       const base = abc.length;
       for (let m = a; m <= b; m++) {
         const ms = p.ms[m] || klMeasure(nv), evs = ms.v[v];
@@ -25375,7 +25396,10 @@ function klPartAbc(sc, pi, lines, o) {
           if (tup[i]) { t += '(3:2:' + tup[i]; tupPos = i + tup[i]; }
           if (e.sl && !slur[v]) { t += '('; slur[v] = 'neu'; }
           const hold = !e.r && e.ly ? klHoldTokens(klTextHold(sc, v, e.ly, (lay.add || {})[v + '|' + m + '|' + i])) : null; if (hold) t += hold.r;
+          t += raum; raum = '';
           if (e.an) t += (e.anu ? '"_' : '"^') + klAbcText(e.an, 80).replace(/"/g, '') + '"';
+          if (e.ak) t += '"' + e.ak.replace(/["\\^_<>@]/g, '') + '"';
+          if (e.dy) t += '!' + e.dy + '!';
           if (e.fm) t += '!fermata!';
           if (e.br === 1) t += '!breath!';
           if (e.r && slur[v]) { t = t.replace(/\s*$/, ')$&'); slur[v] = false; }
@@ -25405,7 +25429,7 @@ function klPartAbc(sc, pi, lines, o) {
         if (evs.length) { const le = evs[evs.length - 1]; tieIn[v] = le.tie ? le.p : null; }
         const fill = want - klSum(evs);
         if (m >= p.ms.length) t += 'x/4 y90 ';                       // Leertakt zum Weiterschreiben: kurz, damit die Wiedergabe nicht darauf wartet
-        else if (fill > 0.01) { t += (evs.length ? ' ' : '') + 'x' + klAbcFrac(fill); }
+        else if (fill > 0.01) { t += (evs.length ? ' ' : '') + raum + 'x' + klAbcFrac(fill); raum = ''; }
         let bar = m >= p.ms.length ? '|' : ms.bar;
         if (m === lastM && bar === '|') bar = lastP ? '|]' : '||';
         t += ' ' + (bar === 'inv' ? '[|]' : bar) + ' ';
@@ -25428,7 +25452,7 @@ function klTitelPt(text, pt, width) {
 }
 function klAbcOpts(width, titel, unter) {
   return { add_classes: true, staffwidth: width, paddingleft: 10, paddingright: 10, paddingtop: 10, paddingbottom: 6,
-    format: { titlefont: KL_FONT + klTitelPt(titel, 19, width), subtitlefont: KL_FONT + klTitelPt(unter, 13, width), composerfont: KL_FONT + '12 italic', vocalfont: KL_FONT + '2.25', wordsfont: KL_FONT + '14', annotationfont: KL_FONT + '12 italic', measurefont: KL_FONT + '10 italic', stretchlast: 0.6 } };
+    format: { titlefont: KL_FONT + klTitelPt(titel, 19, width), subtitlefont: KL_FONT + klTitelPt(unter, 13, width), composerfont: KL_FONT + '12 italic', vocalfont: KL_FONT + '2.25', wordsfont: KL_FONT + '14', annotationfont: KL_FONT + '12 italic', gchordfont: KL_FONT + '13', measurefont: KL_FONT + '10 italic', stretchlast: 0.6 } };
 }
 
 // Natürliche Breite jedes Takts (einmal ohne Umbruch gesetzt) → Zeilen so wählen, dass alle etwa gleich voll sind
@@ -25522,7 +25546,7 @@ function klDraw(host, sc, o) {
       const svg = div.querySelector('svg'); if (!svg) return;
       svg.querySelectorAll('.abcjs-lyric').forEach(x => x.remove()); svg.querySelectorAll('.abcjs-annotation').forEach(x => { if (x.textContent.indexOf(KL_WCH) >= 0) x.remove(); });
       g = klGeometry(sc, pi, t, r, svg, lines); klTidy(sc, g); tr = klTextTracks(sc, g); plan = klTextPlan(sc, g, tr, lay);
-      const eng = klTextEng(g, tr, lay.add), w = Object.assign(plan.need, { add: eng || lay.add }), same = !eng && Math.abs((w.D || 0) - (lay.D || 0)) < 2 && w.sk.every((x, i) => Math.abs(x - ((lay.sk || [])[i] || 0)) < 2); if (same) break; lay = w;
+      const eng = klTextEng(g, tr, lay.add), w = Object.assign(plan.need, { add: eng || lay.add }), same = !eng && JSON.stringify(w.gp) === JSON.stringify(lay.gp) && Math.abs((w.D || 0) - (lay.D || 0)) < 2 && w.sk.every((x, i) => Math.abs(x - ((lay.sk || [])[i] || 0)) < 2); if (same) break; lay = w;
     }
     _klLay.set(lk, lay); klTextDraw(sc, g, tr, plan);
     if (typeof clTightenHeader === 'function') clTightenHeader(g.svg);
@@ -25613,14 +25637,22 @@ function klStepToY(sc, st, S, s) { return S.bot - (s - klLineBottom(sc, st)) * (
 // abcjs bekommt nur unsichtbare Platzhalter für die Breite (w:-Zeile in Kleinstschrift); Zeilenhöhe, Lage, Trennstriche und
 // Haltelinien setzt Notator selbst. Der nötige Platz wird mit %%vskip (je System) und %%sysstaffsep angefordert und nachgemessen.
 const KL_AT = { oo: 'über dem oberen System', ou: 'unter dem oberen System', mm: 'in der Mitte', uo: 'über dem unteren System', uu: 'unter dem unteren System' };
+// ab drei Systemen: jede Spur steht über oder unter dem System ihrer Stimme (oo, uu)
+const KL_AT3 = { oo: 'über ihrem System', uu: 'unter ihrem System' };
 const KL_AT1 = { oo: 'über den Noten', uu: 'unter den Noten' };
 const KL_TX = { font: '"Palatino Linotype", Palatino, serif', size: 18, asc: 13, desc: 4.5, row: 21, pad: 5 };
-const klTwo = sc => sc.voices.some(v => v.st);
-const klAtNames = sc => klTwo(sc) ? KL_AT : KL_AT1;
+const klStN = sc => Math.max(...sc.voices.map(v => v.st)) + 1;   // Zahl der Systeme
+const klTwo = sc => klStN(sc) === 2;
+const klAtNames = sc => [KL_AT1, KL_AT][klStN(sc) - 1] || KL_AT3;
+// Zwischenraum einer Lage: [Nr. (0 = über dem obersten System), Platz: 0 am System darüber, 1 Mitte, 2 am System darunter]
+function klSlot(sc, v, at) {
+  const n = klStN(sc), s = sc.voices[v].st; if (n > 2) return at === 'oo' ? [s, 2] : [s + 1, 0];
+  return at === 'oo' ? [0, 2] : at === 'uu' ? [n, 0] : [1, { ou: 0, mm: 1, uo: 2 }[at]];
+}
 // Lage einer Spur; ohne eigene Angabe wie die 1. Strophe der Stimme, sonst Mitte (oberes System) bzw. unten
 function klTextAt(sc, v, k) {
   const t = sc.tx || {}, a = (t[v + '.' + k] || {}).at || (t[v + '.0'] || {}).at;
-  if (!klTwo(sc)) return a === 'oo' || a === 'uo' ? 'oo' : 'uu';
+  if (!klTwo(sc)) return a === 'oo' || a === 'uo' ? 'oo' : 'uu';   // ein System oder mehr als zwei
   return KL_AT[a] ? a : sc.voices[v].st ? 'uu' : 'mm';
 }
 const klTextIt = (sc, v, k) => !!((sc.tx || {})[v + '.' + k] || {}).it;
@@ -25682,49 +25714,62 @@ function klTextTracks(sc, g) {
 // Grenzen des Notenbilds je System und Notensystem (ohne Linien, Schlüssel, Striche)
 function klInkOf(sc, g) {
   return g.lines.map(L => {
-    const W = L.wrap, ink = L.staffs.map(S => ({ t: S.top, b: S.bot, an: [] }));
+    const W = L.wrap, ink = L.staffs.map(S => ({ t: S.top, b: S.bot, an: [], ang: [], bx: [] }));
     if (W) W.querySelectorAll('[class*="abcjs-v"]').forEach(n => {
-      const c = n.getAttribute('class'); if (/abcjs-(staff|bar|bracket|brace|staff-extra|annotation)\b/.test(c)) return; const m = /abcjs-v(\d+)/.exec(c), vo = m && sc.voices[+m[1]], k = vo && ink[vo.st]; if (!k) return;
+      const c = n.getAttribute('class'); if (/abcjs-(staff|bar|bracket|brace|staff-extra|annotation|chord)\b/.test(c)) return; const m = /abcjs-v(\d+)/.exec(c), vo = m && sc.voices[+m[1]], k = vo && ink[vo.st]; if (!k) return;
+      const ang = (x, art) => { try { const b = x.getBBox(); if (b.width) k.ang.push({ n: x, art, x0: b.x, x1: b.x + b.width, t: b.y, b: b.y + b.height }); } catch (e) {} };
+      if (/abcjs-dynamics\b/.test(c)) { ang(n, 'dy'); return; }
       // Hinweise über/unter einer Note stehen ausserhalb der Textzeile und zählen hier nicht
-      const notes = Array.from(n.querySelectorAll('.abcjs-annotation'));
-      (notes.length ? Array.from(n.children).filter(x => notes.indexOf(x) < 0) : [n]).forEach(x => { let b; try { b = x.getBBox(); } catch (e) { return; } if (!b.width && !b.height) return; const dy = +(/translate\([^,]+,\s*(-?[\d.]+)/.exec(x.getAttribute('transform') || '') || [0, 0])[1]; k.t = Math.min(k.t, b.y + dy); k.b = Math.max(k.b, b.y + b.height + dy); });
+      const notes = Array.from(n.querySelectorAll('.abcjs-annotation')), ak = Array.from(n.querySelectorAll('.abcjs-chord')); ak.forEach(x => ang(x, 'ak'));
+      (notes.length || ak.length ? Array.from(n.children).filter(x => notes.indexOf(x) < 0 && ak.indexOf(x) < 0) : [n]).forEach(x => { let b; try { b = x.getBBox(); } catch (e) { return; } if (!b.width && !b.height) return; const dy = +(/translate\([^,]+,\s*(-?[\d.]+)/.exec(x.getAttribute('transform') || '') || [0, 0])[1]; k.t = Math.min(k.t, b.y + dy); k.b = Math.max(k.b, b.y + b.height + dy); k.bx.push([b.x, b.x + b.width, b.y + dy]); });
       notes.forEach(x => { try { const b = x.getBBox(); k.an.push({ n: x, t: b.y, b: b.y + b.height, up: b.y < L.staffs[vo.st].top }); } catch (e) {} });
     });
     return ink;
   });
 }
+// Akkorde und Lautstärke über einem System: Lautstärke und Hinweise dicht über den Noten, die Akkorde darüber in einer Reihe. abcjs setzt sie teils
+// auf die Notenhälse und die Lautstärke über die Akkorde. Danach zählen sie zum Notenbild.
+function klAngabenPlan(S, q, moves) {
+  if (!q.ang.length) return; const up = q.an.filter(x => x.up), A = q.ang.filter(x => x.art === 'dy').concat(up.map(x => { const b = x.n.getBBox(); return { n: x.n, art: 'an', x0: b.x, x1: b.x + b.width, t: x.t, b: x.b }; })), C = q.ang.filter(x => x.art === 'ak'), fertig = [];
+  q.an = q.an.filter(x => !x.up); const ueber = (x, bx) => Math.min(S.top, ...bx.filter(b => b[1] > x.x0 - 2 && b[0] < x.x1 + 2).map(b => b[2])) - 4;
+  A.forEach(x => { const y = ueber(x, q.bx.concat(fertig)); moves.push([x.n, y - x.b]); fertig.push([x.x0, x.x1, y - (x.b - x.t) + (x.art === 'dy' ? 2 : 0)]); });
+  if (C.length) { const y = Math.min(...C.map(x => ueber(x, q.bx.concat(fertig)))); C.forEach(x => { moves.push([x.n, y - x.b]); fertig.push([x.x0, x.x1, y - (x.b - x.t)]); }); }
+  q.t = Math.min(q.t, ...fertig.map(b => b[2]));
+}
 // Platzbedarf und Grundlinien. Ergebnis: { need: { D, sk }, rows: [{ Spur-Nr. → y }], end }
 function klTextPlan(sc, g, tracks, lay) {
-  const T = KL_TX, ink = klInkOf(sc, g), two = klTwo(sc), rows = [], ext = [], moves = []; let D = 0;
+  const T = KL_TX, ink = klInkOf(sc, g), N = klStN(sc), rows = [], ext = [], moves = [], gp = N > 2 ? [] : undefined; let D = 0;
   g.lines.forEach((L, li) => {
-    const slot = { oo: [], ou: [], mm: [], uo: [], uu: [] }, y = {}, K = ink[li], last = K.length - 1;
-    tracks.forEach((t, n) => { if (t.l.some(x => x.L === L && x.s)) slot[t.at].push(n); });
-    const zl = n => Math.max(1, ...tracks[n].l.map(x => { if (x.L !== L || !x.s) return 1; const q = klSylParts(x.s); return q.rec ? klRecRows(q.main, tracks[n].it).length : 1; })), num = a => slot[a].reduce((s, n) => s + zl(n), 0);
-    const h = a => slot[a].length ? num(a) * T.row + T.pad : 0, put = (a, base) => { let i = 0; slot[a].forEach(n => { y[n] = base + i * T.row; i += zl(n); }); };
+    const slot = Array.from({ length: N + 1 }, () => [[], [], []]), y = {}, K = ink[li], last = K.length - 1;
+    tracks.forEach((t, n) => { if (t.l.some(x => x.L === L && x.s)) { const [a, b] = klSlot(sc, t.v, t.at); slot[a][b].push(n); } });
+    const zl = n => Math.max(1, ...tracks[n].l.map(x => { if (x.L !== L || !x.s) return 1; const q = klSylParts(x.s); return q.rec ? klRecRows(q.main, tracks[n].it).length : 1; })), num = l => l.reduce((s, n) => s + zl(n), 0);
+    const h = l => l.length ? num(l) * T.row + T.pad : 0, put = (l, base) => { let i = 0; l.forEach(n => { y[n] = base + i * T.row; i += zl(n); }); }, oo = slot[0][2], uu = slot[N][0];
+    K.forEach((q, s) => klAngabenPlan(L.staffs[s], q, moves));
     // Hinweise zwischen den Systemen gelten als Notenbild; aussen rücken sie vor bzw. hinter die Textzeile
     K.forEach((q, s) => q.an.forEach(x => { if (!(x.up && s === 0) && !(!x.up && s === last)) { q.t = Math.min(q.t, x.t); q.b = Math.max(q.b, x.b); } }));
-    const e = { t: K[0].t, b: K[last].b, tx: slot.oo.length || slot.uu.length };
-    if (slot.oo.length) { const lo = K[0].t - T.pad - T.desc; put('oo', lo - (num('oo') - 1) * T.row); e.t = lo - (num('oo') - 1) * T.row - T.asc; }
-    if (slot.uu.length) { put('uu', K[last].b + T.pad + T.asc); e.b = K[last].b + T.pad + num('uu') * T.row; }
-    K[0].an.forEach(x => { if (!x.up) return; const dy = Math.min(0, e.t - 2 - x.b); if (dy && slot.oo.length) moves.push([x.n, dy]); x.y = x.t + (slot.oo.length ? dy : 0); }); K[last].an.forEach(x => { if (x.up) return; const dy = Math.max(0, e.b + 1 - x.t); if (dy && slot.uu.length) moves.push([x.n, dy]); x.y2 = x.b + (slot.uu.length ? dy : 0); });
+    const e = { t: K[0].t, b: K[last].b, tx: oo.length || uu.length };
+    if (oo.length) { const lo = K[0].t - T.pad - T.desc; put(oo, lo - (num(oo) - 1) * T.row); e.t = lo - (num(oo) - 1) * T.row - T.asc; }
+    if (uu.length) { put(uu, K[last].b + T.pad + T.asc); e.b = K[last].b + T.pad + num(uu) * T.row; }
+    K[0].an.forEach(x => { if (!x.up) return; const dy = Math.min(0, e.t - 2 - x.b); if (dy && oo.length) moves.push([x.n, dy]); x.y = x.t + (oo.length ? dy : 0); }); K[last].an.forEach(x => { if (x.up) return; const dy = Math.max(0, e.b + 1 - x.t); if (dy && uu.length) moves.push([x.n, dy]); x.y2 = x.b + (uu.length ? dy : 0); });
     e.t = Math.min(e.t, ...K[0].an.filter(x => x.up).map(x => x.y)); e.b = Math.max(e.b, ...K[last].an.filter(x => !x.up).map(x => x.y2));
-    if (two && L.staffs[1]) {
-      const inner = h('ou') + h('mm') + h('uo');
-      if (inner) {
-        D = Math.max(D, (K[0].b - L.staffs[0].bot) + (L.staffs[1].top - K[1].t) + inner + T.pad * 1.5);
-        put('ou', K[0].b + T.pad + T.asc); put('uo', K[1].t - T.pad - T.desc - (num('uo') - 1) * T.row);
-        if (slot.mm.length) {
-          const hh = num('mm') * T.row - (T.row - T.asc - T.desc), a = K[0].b + h('ou') + T.pad, b = K[1].t - h('uo') - T.pad, mid = (L.staffs[0].bot + L.staffs[1].top) / 2;
-          put('mm', Math.max(a, Math.min(b - hh, mid - hh / 2)) + T.asc);
-        }
+    for (let s = 1; s < N && L.staffs[s]; s++) {   // Zwischenraum zwischen System s − 1 und s
+      const [ou, mm, uo] = slot[s], A = K[s - 1], B = K[s], Sa = L.staffs[s - 1], Sb = L.staffs[s], inner = h(ou) + h(mm) + h(uo);
+      const eng = (A.b - Sa.bot) + (Sb.top - B.t), will = eng + inner + T.pad * 1.5;
+      if (gp) { const war = (lay.gp && lay.gp[li] && lay.gp[li][s]) || 0, fehlt = Math.max(will, 34) - (Sb.top - Sa.bot); (gp[li] = gp[li] || [])[s] = fehlt > 0 ? war + Math.ceil(fehlt / 17) : fehlt < -20 ? Math.max(0, war - Math.floor(-fehlt / 17)) : war; }
+      if (!inner) continue;
+      if (!gp) D = Math.max(D, will);
+      put(ou, A.b + T.pad + T.asc); put(uo, B.t - T.pad - T.desc - (num(uo) - 1) * T.row);
+      if (mm.length) {
+        const hh = num(mm) * T.row - (T.row - T.asc - T.desc), a = A.b + h(ou) + T.pad, b = B.t - h(uo) - T.pad, mid = (Sa.bot + Sb.top) / 2;
+        put(mm, Math.max(a, Math.min(b - hh, mid - hh / 2)) + T.asc);
       }
     }
     rows.push(y); ext.push(e);
   });
   // senkrechter Platz über jedem System
   const meta = g.svg.querySelector('g.abcjs-meta-top'); let hb = 0; try { const b = meta && meta.getBBox(); if (b && b.height) hb = b.y + b.height; } catch (e) {}
-  const sk = ext.map((e, i) => { const was = (lay.sk && lay.sk[i]) || 0, prev = i ? ext[i - 1] : null; if (prev ? !(e.tx || prev.tx) : !e.tx) return 0; const gap = e.t - (prev ? prev.b : hb); return Math.max(0, Math.round(was + (prev ? 15 : 8) - gap)); });
-  return { need: { D: Math.ceil(D), sk }, rows, moves, end: ext.length ? ext[ext.length - 1].b : 0 };
+  const sk = ext.map((e, i) => { if (ink[i][0].ang.length) e.tx = 1; const was = (lay.sk && lay.sk[i]) || 0, prev = i ? ext[i - 1] : null; if (prev ? !(e.tx || prev.tx) : !e.tx) return 0; const gap = e.t - (prev ? prev.b : hb); return Math.max(0, Math.round(was + (prev ? 15 : 8) - gap)); });
+  return { need: { D: gp ? 8 : Math.ceil(D), sk, gp: gp && gp.map(l => Array.from(l || [], x => x || 0)) }, rows, moves, end: ext.length ? ext[ext.length - 1].b : 0 };
 }
 // Stehen zwei Silben zu eng? → zusätzlicher Platz je Note { 'Stimme|Takt|Nr.': px } oder null. Die Platzhalter für abcjs sind je nach Schrift des Geräts nur ungefähr.
 function klTextEng(g, tracks, add) {
@@ -26096,7 +26141,7 @@ function klRender() {
     klOverlay(); klStatus();
   });
 }
-const KL_COL = ['#1f6f2b', '#8a4a00', '#1d4f91', '#8a1f5a'];       // Farben der aktiven Stimme
+const KL_COL = ['#1f6f2b', '#8a4a00', '#1d4f91', '#8a1f5a', '#0f6d73', '#6b4fa0', '#7a6a00', '#5a5a5a'];       // Farben der aktiven Stimme
 function klEvGeo(p, v, m, i) { const g = kl.geo.find(x => x.pi === p); if (!g) return null; for (const L of g.lines) { const e = L.evs.find(x => x.v === v && x.m === m && x.i === i); if (e) return { g, L, e }; } return null; }
 // Stelle (m, i) der Stimme v im Bild: { g, L, S, x }
 function klPosGeo(p, v, m, i, tt) {
@@ -26664,9 +26709,12 @@ function klPopOpen(keep) {
   if (!e.r || many) { fl('tie', KL_ICONS.tie, 'Haltebogen'); fl('sl', KL_ICONS.sl, 'Bindebogen'); } fl('fm', KL_ICONS.fm, 'Fermate'); r.appendChild(klBtn((KL_ATEM[e.br] || KL_ATEM[1])[0] + ' ▾', 'Pause nach dieser Note: Atemzeichen, kleine oder grosse Divisio, keine Pause', ev => klAtemMenu(ev.currentTarget), e.br && !many ? 'on2' : ''));
   if (!many && !e.r && klNominal(e) < KL_Q) fl('nb', 'Balken', 'Balken vor dieser Note getrennt');
   if (!many) {
-    const an = document.createElement('input'); an.type = 'text'; an.dataset.k = 'an'; an.value = e.an || ''; an.placeholder = 'Hinweis'; an.title = 'Kleiner Text über oder unter der Note (Vortragszeichen, «Cantores», Akkord)'; an.style.width = mob ? '100px' : '130px';
+    const an = document.createElement('input'); an.type = 'text'; an.dataset.k = 'an'; an.value = e.an || ''; an.placeholder = 'Hinweis'; an.title = 'Kleiner Text über oder unter der Note (Vortragszeichen, «rit.», «Cantores»)'; an.style.width = mob ? '100px' : '130px';
     an.onchange = () => klEdit(x => { const t = an.value.trim(); if (t) x.e.an = t; else { delete x.e.an; delete x.e.anu; } }); r.appendChild(an);
     if (e.an) r.appendChild(klBtn(e.anu ? '↓' : '↑', 'Dieser Text steht ' + (e.anu ? 'unter' : 'über') + ' der Note – antippen zum Wechseln', () => klEdit(x => { if (x.e.anu) delete x.e.anu; else x.e.anu = 1; }), 'kl-ic'));
+    const ak = document.createElement('input'); ak.type = 'text'; ak.dataset.k = 'ak'; ak.value = e.ak || ''; ak.placeholder = 'Akkord'; ak.title = 'Akkord über dem System, deutsche Namen: F, Dm, B, H7, C/G'; ak.style.width = '62px'; ak.setAttribute('autocapitalize', 'off'); ak.autocomplete = 'off';
+    ak.onchange = () => { const t = ak.value.trim(), c = klChordTxt(t); if (t && !c) { klGst('Akkord nicht erkannt – Beispiele: F Dm B H7 C/G'); ak.value = e.ak || ''; return; } klEdit(x => { if (c) x.e.ak = c; else delete x.e.ak; }); }; r.appendChild(ak);
+    const dy = klSelectEl([['', 'laut/leise']].concat(KL_DYN.map(d => [d, d])), e.dy || ''); dy.dataset.k = 'dy'; dy.title = 'Lautstärke ab dieser Note (nur im Notenbild, nicht in der Wiedergabe)'; dy.onchange = () => klEdit(x => { if (dy.value) x.e.dy = dy.value; else delete x.e.dy; }); r.appendChild(dy);
   }
   if (!many && !e.r) {
     r = row('Silbe');
@@ -26861,7 +26909,7 @@ function klTextDialog(at) {
   more.append(klBtn('+ Strophe', 'Weitere Strophe unter denselben Noten, gleiche Stimme', () => { const c = F.cur && F.indexOf(F.cur) >= 0 ? F.cur : F[F.length - 1], v = +c.vs.value, f = add(v, freeK(v), '', null); f.pos.value = c.pos.value; sort(); f.ta.focus(); }));
   if (multi) more.append(klBtn('+ Textspur für andere Stimme', 'Eigener Text für eine weitere Stimme, z. B. wenn Tenor und Bass etwas anderes singen', () => { let v = sc.voices.findIndex((_, i) => !used(i).length); if (v < 0) v = 0; const f = add(v, freeK(v), '', null), own = klAtOwn(sc); f.pos.value = f.k ? klTextAt(sc, v, 0) : own[v]; sort(); f.ta.focus(); }));
   more.append(klBtn('Silben trennen (Latein)', 'Trennt lateinische Wörter ohne Bindestrich; andere Sprachen bitte von Hand trennen', () => F.forEach(f => { f.ta.value = f.ta.value.split(/(\[[^\]]*\]-?|\s+)/).map(w => /-|_|^\s*$|^\d+\.$|^\[/.test(w) ? w : ntPtSyllabify(w).join('-')).join(''); count(f); })));
-  if (sc.blatt) more.append(klBtn('📄 Vom Blatt lesen …', 'Liedtext des gelesenen Blatts per KI abschreiben und verteilen (ersetzt den Text im ganzen Stück)', () => { closeModal(); klTextLesenDialog(); }));
+  if (sc.blatt) more.append(klBtn('📄 Vom Blatt lesen …', 'Liedtext, Akkorde und Vortragsangaben des gelesenen Blatts per KI abschreiben und verteilen (ersetzt den Text im ganzen Stück)', () => { closeModal(); klTextLesenDialog(); }));
   const b = (t, fn, css) => { const x = document.createElement('button'); x.className = 'b'; x.textContent = t; if (css) x.style.cssText = css; x.onclick = fn; bEl.appendChild(x); };
   b('Übernehmen', () => {
     klPush(); const res = [];
@@ -26887,6 +26935,8 @@ function klTextAtMenu(btn, v) {
 function klTextPlace(v, k, at) { klPush(); if (k == null) klTextVoiceAt(kl.sc, v, at); else klTextSet(kl.sc, v, k, { at }); klChanged(); klPopRefresh(); klGst('Text ' + klVName(v) + (k ? ', ' + (k + 1) + '. Strophe' : '') + ': ' + klAtNames(kl.sc)[klTextAt(kl.sc, v, k || 0)] + '.'); }
 // ── Klassisch 6: MusicXML einlesen und ausgeben ─────────────────────
 const KL_XTYPES = { breve: 0, whole: 1, half: 2, quarter: 4, eighth: 8, '16th': 16, '32nd': 32 };
+// Akkordarten: MusicXML-Name → Schreibweise nach dem Grundton
+const KL_XKIND = { major: '', minor: 'm', dominant: '7', 'minor-seventh': 'm7', 'major-seventh': 'maj7', diminished: 'dim', 'diminished-seventh': 'dim7', augmented: 'aug', 'suspended-fourth': 'sus4', 'suspended-second': 'sus2', 'major-sixth': '6', 'minor-sixth': 'm6', 'dominant-ninth': '9' };
 function klXmlImport(text) {
   const doc = new DOMParser().parseFromString(String(text || ''), 'application/xml');
   if (doc.querySelector('parsererror')) throw new Error('Die Datei ist kein lesbares MusicXML.');
@@ -26896,7 +26946,7 @@ function klXmlImport(text) {
   const names = {}; doc.querySelectorAll('part-list > score-part').forEach(s => { names[s.getAttribute('id')] = val(s, 'part-name', ''); });
   const streams = new Map(), staffClef = {}, M = [];                    // M[m] = { key, mt, bar, rs, len }
   kids(root, 'part').forEach((part, pi) => {
-    let div = 1, slurOpen = {}, words = {};
+    let div = 1, slurOpen = {}, words = {}, dyn = {}, har = {};
     kids(part, 'measure').forEach((me, mi) => {
       const mm = M[mi] = M[mi] || { len: 0 }; let pos = 0; const last = {};
       if (me.getAttribute('implicit') === 'yes' && mi === 0) mm.implicit = true;
@@ -26913,7 +26963,11 @@ function klXmlImport(text) {
           const st = val(n, 'bar-style', ''), rp = kid(n, 'repeat'), left = n.getAttribute('location') === 'left';
           if (rp && rp.getAttribute('direction') === 'forward') mm.rs = 1; else if (rp) mm.bar = ':|'; else if (!left && !mm.bar) mm.bar = st === 'light-heavy' || st === 'heavy-heavy' ? '|]' : st === 'light-light' ? '||' : st === 'none' ? 'inv' : undefined;
           if (kid(n, 'ending')) hints.add('Klammern «1./2. Mal» sind nicht übernommen.');
-        } else if (n.nodeName === 'direction') { const w = Array.from(n.querySelectorAll('words')).map(x => x.textContent.trim()).filter(Boolean).join(' '); if (w && pi === 0 && !pos && !mm.title && n.querySelector('words[font-weight="bold"]') && (!mi || (M[mi - 1] || {}).bar === '||')) mm.title = klTxt(w, 200); else if (w) words[val(n, 'staff', '1')] = { w, u: n.getAttribute('placement') === 'below' }; }
+        } else if (n.nodeName === 'harmony') {
+          const q = (el, k) => { const st = el && val(el, k + '-step', ''), a = el ? Math.round(+val(el, k + '-alter', 0)) || 0 : 0; return !/^[A-G]$/.test(st) ? '' : st === 'B' ? (a < 0 ? 'B' : a > 0 ? 'His' : 'H') : st + (a > 0 ? 'is' : a < 0 ? (st === 'E' || st === 'A' ? 's' : 'es') : ''); };
+          const g = q(kid(n, 'root'), 'root'), b = q(kid(n, 'bass'), 'bass'), kd = kid(n, 'kind'), art = kd ? (kd.getAttribute('text') != null ? kd.getAttribute('text') : KL_XKIND[kd.textContent.trim()] || '') : '';
+          const c = g && (klChordTxt(g + art + (b ? '/' + b : '')) || klChordTxt(g)); if (c) har[val(n, 'staff', '1')] = c;
+        } else if (n.nodeName === 'direction') { const d = n.querySelector('dynamics'), dn = d && d.firstElementChild && d.firstElementChild.nodeName; if (dn && KL_DYN.indexOf(dn) >= 0) dyn[val(n, 'staff', '1')] = dn; const w = Array.from(n.querySelectorAll('words')).map(x => x.textContent.trim()).filter(Boolean).join(' '); if (w && pi === 0 && !pos && !mm.title && n.querySelector('words[font-weight="bold"]') && (!mi || (M[mi - 1] || {}).bar === '||')) mm.title = klTxt(w, 200); else if (w) words[val(n, 'staff', '1')] = { w, u: n.getAttribute('placement') === 'below' }; }
         else if (n.nodeName === 'note') {
           if (kid(n, 'grace')) { hints.add('Vorschlagsnoten sind nicht übernommen.'); return; }
           if (kid(n, 'cue')) return;
@@ -26939,6 +26993,7 @@ function klXmlImport(text) {
           if (t && n.getAttribute('color') && !/^#?(000000|ff000000)$/i.test(n.getAttribute('color'))) f.q = 1;         // vom Notenleser als unsicher markiert
           const ort = /^(\d{1,2}) (\d{1,4})$/.exec(n.getAttribute('ort') || ''); if (t && ort) f.xp = [0, +ort[1], +ort[2]];   // vom Notenleser: System und Lage im Blatt
           if (words[staff]) { f.an = words[staff].w; if (words[staff].u) f.anu = 1; delete words[staff]; }
+          if (har[staff]) { f.ak = har[staff]; delete har[staff]; } if (t && dyn[staff]) { f.dy = dyn[staff]; delete dyn[staff]; }   // Lautstärke über einer Pause gilt ab der nächsten Note
           if (!streams.has(id)) streams.set(id, { id, pi, staff, vc, ms: [], n: 0, name: names[part.getAttribute('id')] || '' });
           const S = streams.get(id); (S.ms[mi] = S.ms[mi] || []).push({ on: pos, l: list }); if (t) S.n += list.length;
           last[id] = f; pos += dur || list.reduce((s, x) => s + klLen(x), 0);
@@ -26978,19 +27033,20 @@ function klXmlImport(text) {
   L = [].concat(...L.map(s => {
     const ns = [].concat(...s.ev).filter(e => e.p), alone = L.filter(x => x.pi === s.pi && x.staff === s.staff).length === 1;
     const mehr = ns.filter(e => e.p.length > 2).length, zwei = ns.filter(e => e.p.length > 1).length;
-    if (!alone || zwei < ns.length * (gelesen ? 0.3 : 0.5) || (gelesen ? mehr > ns.length * 0.4 : mehr) || L.length > 3) return [s];
-    const cut = up => Object.assign({}, s, { vc: s.vc + (up ? 'a' : 'b'), ev: s.ev.map(m => m.map(e => { const c = JSON.parse(JSON.stringify(e)); if (c.p) { c.p = up ? c.p.slice(-1) : c.p.slice(0, Math.max(1, c.p.length - 1)); if (c.p.length > 1) c.q = 1; } if (!up) { delete c.ly; delete c.an; delete c.fm; } return c; })) });
+    if (!alone || zwei < ns.length * (gelesen ? 0.3 : 0.5) || (gelesen ? mehr > ns.length * 0.4 : mehr) || L.length >= KL_MAXV) return [s];
+    const cut = up => Object.assign({}, s, { vc: s.vc + (up ? 'a' : 'b'), ev: s.ev.map(m => m.map(e => { const c = JSON.parse(JSON.stringify(e)); if (c.p) { c.p = up ? c.p.slice(-1) : c.p.slice(0, Math.max(1, c.p.length - 1)); if (c.p.length > 1) c.q = 1; } if (!up) { delete c.ly; delete c.an; delete c.ak; delete c.dy; delete c.fm; } return c; })) });
     return [cut(true), cut(false)];
   }));
-  if (L.length > 4) { hints.add('Die Datei hat ' + L.length + ' Stimmen – übernommen sind die vier mit den meisten Noten.'); const keep = new Set(L.slice().sort((a, b) => b.n - a.n).slice(0, 4)); L = L.filter(s => keep.has(s)); }
+  if (L.length > KL_MAXV) { hints.add('Die Datei hat ' + L.length + ' Stimmen – übernommen sind die acht mit den meisten Noten.'); const keep = new Set(L.slice().sort((a, b) => b.n - a.n).slice(0, KL_MAXV)); L = L.filter(s => keep.has(s)); }
   const stOf = s => s.pi + '|' + s.staff, G = Array.from(new Set(L.map(stOf))), clef = id => staffClef[id] || 'treble';
-  let sys = id => G.length < 2 ? 0 : G.length === 2 ? G.indexOf(id) : (G.some(g => clef(g) === 'bass') && clef(G[0]) !== 'bass' ? (clef(id) === 'bass' ? 1 : 0) : (G.indexOf(id) >= G.length / 2 ? 1 : 0));
+  let sys = id => G.length <= KL_MAXST ? G.indexOf(id) : (G.some(g => clef(g) === 'bass') && clef(G[0]) !== 'bass' ? (clef(id) === 'bass' ? 1 : 0) : (G.indexOf(id) >= G.length / 2 ? 1 : 0));
   // auf einem System die höhere Stimme zuerst (Notenleser nummerieren teils umgekehrt)
   const mean = s => { let n = 0, q = 0; s.ev.forEach(m => m.forEach(e => (e.p || []).forEach(t => { n++; q += klMidi(t.s, t.a); }))); return n ? q / n : 0; };
   L = L.map((s, i) => ({ s, i, st: sys(stOf(s)), g: G.indexOf(stOf(s)), h: mean(s) })).sort((a, b) => a.st - b.st || a.g - b.g || b.h - a.h || a.i - b.i).map(x => Object.assign(x.s, { st: x.st }));
-  const cnt = [0, 1].map(k => L.filter(s => s.st === k).length), bass1 = L.some(s => s.st === 1 && clef(stOf(s)) === 'bass');
+  const nSt = Math.max(...L.map(s => s.st)) + 1, cnt = Array.from({ length: Math.max(2, nSt) }, (_, k) => L.filter(s => s.st === k).length), tief = clef(stOf(L.find(s => s.st === nSt - 1))) === 'bass', bass1 = L.some(s => s.st === 1 && clef(stOf(s)) === 'bass');
   let std = null;
-  if (cnt[0] === 2 && cnt[1] === 2 && bass1) std = clef(stOf(L[0])) === 'treble-8' ? 'ttbb' : 'satb'; else if (cnt[0] === 2 && cnt[1] === 1 && bass1) std = 'sab'; else if (cnt[0] === 1 && cnt[1] === 1 && bass1) std = 'sb'; else if (cnt[0] === 2 && !cnt[1] && clef(stOf(L[0])) === 'treble') std = 'sa'; else if (L.length === 1) std = clef(stOf(L[0])) === 'bass' ? 'b1' : 's1';
+  if (nSt > 2) std = tief ? { '1,1,1': 's_a_b', '1,2,2': 'osatb', '1,1,1,1': 's_a_t_b' }[cnt.join()] || null : null;
+  else if (cnt[0] === 2 && cnt[1] === 2 && bass1) std = clef(stOf(L[0])) === 'treble-8' ? 'ttbb' : 'satb'; else if (cnt[0] === 2 && cnt[1] === 1 && bass1) std = 'sab'; else if (cnt[0] === 1 && cnt[1] === 1) std = bass1 ? 'sb' : 'ss'; else if (cnt[0] === 2 && !cnt[1] && clef(stOf(L[0])) === 'treble') std = 'sa'; else if (L.length === 1) std = clef(stOf(L[0])) === 'bass' ? 'b1' : 's1';
   const useNames = kids(root, 'part').length === L.length && L.length > 1 && L.every(s => s.name && !/^(part|musicxml|piano|klavier|staff|instr)/i.test(s.name));
   const voices = L.map((s, i) => { const two = cnt[s.st] > 1, k = L.filter(x => x.st === s.st).indexOf(s), d = std && KL_SETS[std].v[i]; return {
     n: useNames ? s.name : d ? d[0] : 'Stimme ' + (i + 1), k: useNames ? s.name.replace(/[^A-Za-zÄÖÜäöü0-9]/g, '').slice(0, 1).toUpperCase() + (s.name.match(/\d/) || [''])[0] : d ? d[1] : String(i + 1), st: s.st,
@@ -27007,12 +27063,14 @@ function klXmlImport(text) {
     let p = sc.parts[sc.parts.length - 1];
     if (!p || m.title || m.key !== p.key || !same(m.mt, p.mt)) { p = { t: m.title || '', key: m.key, mt: m.mt, pu: 0, ms: [] }; sc.parts.push(p); }
     const o = { v: L.map(s => s.ev[i]), bar: m.bar || '|' }; if (m.rs) o.rs = 1;
+    // Endet eine Stimme vor den anderen (gemeinsame Pause steht nur einmal im Blatt): mit unsichtbarer Pause auffüllen, sonst gälte der Takt als unvollständig
+    if (m.mt) o.v.forEach(l => { const t = klSum(l); if (l.length && m.len - t >= 6) klSplitLen(m.len - t).forEach(q => l.push(Object.assign({ r: 1, hid: 1 }, q))); });
     if (!p.ms.length && p.mt && m.len > 0 && m.len < klMeter(p) - 1 && M[i + 1]) p.pu = m.len;
     p.ms.push(o);
   });
   sc.parts.forEach((p, i) => { const q = p.ms[p.ms.length - 1]; if (q.bar === (i === sc.parts.length - 1 ? '|]' : '||')) q.bar = '|'; });   // Schluss- und Doppelstrich setzt Notator selbst
   // Lage und Kursiv des Liedtexts: je Stimme und Strophe, was bei den meisten Silben steht
-  voices.forEach((vo, v) => { for (let k = 0; k < 12; k++) { let n = 0, up = 0, it = 0; sc.parts.forEach(p => p.ms.forEach(m => m.v[v].forEach(e => { if (e.ly && e.ly[k]) { n++; if (e.lo && e.lo[k]) up++; if (e.lk && e.lk[k]) it++; } }))); if (!n) continue; const o = {}; if (up * 2 > n) o.at = vo.st ? 'uo' : 'oo'; else if (k && klTextAt(sc, v, k) !== (vo.st || !klTwo(sc) ? 'uu' : 'mm')) o.at = vo.st || !klTwo(sc) ? 'uu' : 'mm'; if (it * 2 > n) o.it = 1; klTextSet(sc, v, k, o); } });
+  voices.forEach((vo, v) => { for (let k = 0; k < 12; k++) { let n = 0, up = 0, it = 0; sc.parts.forEach(p => p.ms.forEach(m => m.v[v].forEach(e => { if (e.ly && e.ly[k]) { n++; if (e.lo && e.lo[k]) up++; if (e.lk && e.lk[k]) it++; } }))); if (!n) continue; const o = {}; if (up * 2 > n) o.at = vo.st && klTwo(sc) ? 'uo' : 'oo'; else if (k && klTextAt(sc, v, k) !== (vo.st || !klTwo(sc) ? 'uu' : 'mm')) o.at = vo.st || !klTwo(sc) ? 'uu' : 'mm'; if (it * 2 > n) o.it = 1; klTextSet(sc, v, k, o); } });
   return { score: klNorm(sc), hints: Array.from(hints) };
 }
 
@@ -27040,7 +27098,11 @@ function klXmlExport(sc) {
         vs.forEach((v, k) => {
           if (back) x += '<backup><duration>' + back + '</duration></backup>'; let pos = 0; const tup = klTuplets(m.v[v]); let tEnd = -1;
           m.v[v].forEach((e, i) => {
-            const du = Math.round(klLen(e)); pos += du; if (e.an) x += '<direction placement="' + (e.anu ? 'below' : 'above') + '"><direction-type><words font-style="italic">' + esc(e.an) + '</words></direction-type><voice>' + (k + 1) + '</voice></direction>';
+            const du = Math.round(klLen(e)); pos += du;
+            if (e.ak) { const g = w => { const m = /^([A-H])(is|es|s|#|b)?(.*)$/i.exec(w); if (!m) return null; const l = m[1].toUpperCase(); return { s: l === 'H' ? 'B' : l, a: (l === 'B' ? -1 : 0) + (m[2] ? (/is|#/.test(m[2]) ? 1 : -1) : 0), r: m[3] + (m[1] !== l && !/^m/.test(m[3]) ? 'm' : '') }; }, [o, u] = e.ak.split('/').map(g);
+              if (o) x += '<harmony><root><root-step>' + o.s + '</root-step>' + (o.a ? '<root-alter>' + o.a + '</root-alter>' : '') + '</root><kind text="' + esc(o.r) + '">' + (Object.keys(KL_XKIND).find(k => KL_XKIND[k] === o.r) || 'other') + '</kind>' + (u ? '<bass><bass-step>' + u.s + '</bass-step>' + (u.a ? '<bass-alter>' + u.a + '</bass-alter>' : '') + '</bass>' : '') + '</harmony>'; }
+            if (e.dy) x += '<direction placement="above"><direction-type><dynamics><' + e.dy + '/></dynamics></direction-type><voice>' + (k + 1) + '</voice></direction>';
+            if (e.an) x += '<direction placement="' + (e.anu ? 'below' : 'above') + '"><direction-type><words font-style="italic">' + esc(e.an) + '</words></direction-type><voice>' + (k + 1) + '</voice></direction>';
             const heads = e.r ? [null] : e.p, tIn = tied[v] || [];
             heads.forEach((t, j) => {
               const ti = t && tIn.some(y => y.s === t.s && y.a === t.a);
@@ -27089,13 +27151,15 @@ function klXmlFile() {
 }
 // Seiten zu einem Stück: gleiche Besetzung für alle (so viele Stimmen je System wie auf der vollsten Seite), jede Stimme bleibt auf ihrem System
 function klSeitenVereinen(L) {
-  const unten = L.some(q => q.voices.some(v => v.st === 1)), st = q => q.voices.map(v => unten && q.voices.every(x => !x.st) && v.clef === 'bass' ? 1 : v.st), n = [0, 1].map(k => Math.max(0, ...L.map(q => st(q).filter(x => x === k).length)));
-  while (n[0] + n[1] > 4) n[n[0] > n[1] ? 0 : 1]--;
-  const passt = q => [0, 1].every(k => st(q).filter(x => x === k).length === n[k]), b = L.find(passt), set = { '2,2': 'satb', '2,1': 'sab', '1,1': 'sb', '2,0': 'sa', '1,0': 's1' }[n.join()];
+  const N = Math.max(...L.map(klStN)), K = Array.from({ length: N }, (_, k) => k);
+  // Seite mit weniger Systemen: ein einzelnes nach dem Schlüssel (Bass unten), sonst sind es die unteren (Chor ohne Oberstimme)
+  const st = q => { const m = klStN(q); return q.voices.map(v => m === N ? v.st : m === 1 ? (v.clef === 'bass' ? N - 1 : 0) : v.st + N - m); }, n = K.map(k => Math.max(0, ...L.map(q => st(q).filter(x => x === k).length)));
+  while (n.reduce((a, b) => a + b, 0) > KL_MAXV) n[n.indexOf(Math.max(...n))]--;
+  const passt = q => K.every(k => st(q).filter(x => x === k).length === n[k]), b = L.find(passt), set = { '2,2': 'satb', '2,1': 'sab', '1,1': 'sb', '2,0': 'sa', '1,0': 's1', '1,2,2': 'osatb', '1,1,1': 's_a_b', 2: 'sa', 1: 's1' }[n.join()];
   const r = Object.assign({}, L[0], { parts: [], set: b ? b.set : set || L[0].set, voices: b ? b.voices.map((v, i) => Object.assign({}, v, { st: st(b)[i] })) : set ? KL_SETS[set].v.map(klVoice) : null });
-  if (!r.voices) { r.voices = []; [0, 1].forEach(k => { const v = [].concat(...L.map(q => q.voices.filter((_, i) => st(q)[i] === k))); for (let i = 0; i < n[k]; i++) r.voices.push({ n: 'Stimme ' + (r.voices.length + 1), k: String(r.voices.length + 1), st: k, clef: (v[0] || {}).clef || (k ? 'bass' : 'treble'), stem: n[k] < 2 ? 'auto' : i ? 'down' : 'up' }); }); }
+  if (!r.voices) { r.voices = []; K.forEach(k => { const v = [].concat(...L.map(q => q.voices.filter((_, i) => st(q)[i] === k))); for (let i = 0; i < n[k]; i++) r.voices.push({ n: 'Stimme ' + (r.voices.length + 1), k: String(r.voices.length + 1), st: k, clef: (v[0] || {}).clef || (k && k === N - 1 ? 'bass' : 'treble'), stem: n[k] < 2 ? 'auto' : i ? 'down' : 'up' }); }); }
   L.forEach(q => {
-    const s = st(q), ziel = q.voices.map((_, v) => { const k = s.slice(0, v).filter(x => x === s[v]).length, o = r.voices.map((x, i) => i).filter(i => r.voices[i].st === s[v]); return o[Math.min(k + (s[v] ? Math.max(0, o.length - s.filter(x => x === 1).length) : 0), o.length - 1)]; });   // unten zuerst der Bass
+    const s = st(q), ziel = q.voices.map((_, v) => { const k = s.slice(0, v).filter(x => x === s[v]).length, o = r.voices.map((x, i) => i).filter(i => r.voices[i].st === s[v]); return o[Math.min(k + (s[v] && s[v] === N - 1 ? Math.max(0, o.length - s.filter(x => x === s[v]).length) : 0), o.length - 1)]; });   // unten zuerst der Bass
     q.parts.forEach((p, k) => { r.parts.push(Object.assign({}, p, { ms: p.ms.map(m => { const v = r.voices.map(() => []); m.v.forEach((e, i) => { if (!v[ziel[i]].length) v[ziel[i]] = e; }); return Object.assign({}, m, { v }); }) }));
       // Seitenwechsel ist kein neuer Abschnitt: gleiche Tonart und Taktart → läuft weiter
       const i = r.parts.length - 2; if (!k && i >= 0 && !p.t && klPartFits(r.parts[i], r.parts[i + 1])) klPartGlue(r.parts, i); });
@@ -27121,7 +27185,7 @@ function klImportXmlText(text, name, read, blatt) {
     klLoadScore(r.score, {}); kl.base = null; klSetMode(read || !ntStartsInView() ? 'edit' : 'view'); klScheduleAutosave();
     let n = 0, q = 0; r.score.parts.forEach(p => p.ms.forEach(m => m.v.forEach(v => v.forEach(e => { if (e.p) n++; if (e.q) q++; }))));
     klGst('Eingelesen: ' + n + ' Noten, ' + r.score.voices.length + ' Stimme(n) – noch nicht gespeichert.');
-    if (r.hints.length || read) showModal(read ? 'Gelesenes Blatt übernommen' : 'MusicXML eingelesen', [read ? (log.length > 1 ? log.length + ' Seiten, ' : '') + Math.min(klKoepfe(r.score), log.reduce((a, x) => a + (x.gelesen || 0), 0)) + ' Noten. ' + (q ? q + ' Stellen sind unsicher und orange markiert: Der Knopf «⚠» oben springt von Stelle zu Stelle.' : 'Keine Note gilt als unsicher.') + ' Bitte mit dem Original vergleichen, auch die nicht markierten Noten. ' + (blatt ? 'Als Nächstes kann Notator den Liedtext vom Blatt lesen.' : 'Den Text ergänzt du unter «Text …».') : ''].concat(r.hints).filter(Boolean).join('\n\n'), read && blatt ? [{ label: '📝 Liedtext lesen …', fn: () => { closeModal(); klTextLesenDialog(); } }, { label: 'Später', fn: closeModal }] : undefined);
+    if (r.hints.length || read) showModal(read ? 'Gelesenes Blatt übernommen' : 'MusicXML eingelesen', [read ? (log.length > 1 ? log.length + ' Seiten, ' : '') + Math.min(klKoepfe(r.score), log.reduce((a, x) => a + (x.gelesen || 0), 0)) + ' Noten. ' + (q ? q + ' Stellen sind unsicher und orange markiert: Der Knopf «⚠» oben springt von Stelle zu Stelle.' : 'Keine Note gilt als unsicher.') + ' Bitte mit dem Original vergleichen, auch die nicht markierten Noten. ' + (blatt ? 'Als Nächstes kann Notator Liedtext, Akkorde und Vortragsangaben vom Blatt lesen.' : 'Den Text ergänzt du unter «Text …».') : ''].concat(r.hints).filter(Boolean).join('\n\n'), read && blatt ? [{ label: '📝 Text und Angaben lesen …', fn: () => { closeModal(); klTextLesenDialog(); } }, { label: 'Später', fn: closeModal }] : undefined);
     return true;
   });
 }
@@ -27158,7 +27222,7 @@ function klConfirmDiscard() {
 function klLoadScore(sc, o) {
   if (typeof ntPlayStop === 'function') ntPlayStop();
   o = o || {}; kl.sc = klNorm(sc); kl.libId = o.libId != null ? o.libId : null; kl.file = o.file || null; kl.foreign = o.foreign || null; kl.trashed = !!o.trashed; kl.meta = ntMetaNorm(o.meta);
-  kl.p = 0; kl.v = 0; kl.cur = null; kl.sel = null; kl.last = null; kl.acc = null; kl.hist = []; kl.redo = []; kl.v0 = kl.v1 = null; kl.verse = 0; kl.blk = null; kl.pick = null; klPopClose(); klBlkBar(); klToolbar(); klTitle(); klRender();
+  kl.p = 0; kl.v = 0; kl.cur = null; kl.sel = null; kl.last = null; kl.acc = null; kl.hist = []; kl.redo = []; for (let i = 0; i < KL_MAXST; i++) kl['v' + i] = null; kl.verse = 0; kl.blk = null; kl.pick = null; klPopClose(); klBlkBar(); klToolbar(); klTitle(); klRender();
 }
 function klTitle() { const el = document.getElementById('kl-vb-title'); if (!el) return; el.textContent = (kl.trashed ? '🗑 gelöscht · ' : '📄 ') + (kl.file || 'Neu – nicht gespeichert'); el.style.color = kl.trashed ? '#ff6b6b' : '#c0d890'; el.title = kl.file ? 'Datei: ' + kl.file : 'Noch nicht in der Bibliothek gespeichert'; }
 const klFileBase = () => { const n = (kl.file || '').trim(), t = kl.sc.title.trim(); return ((n && t.toLowerCase().startsWith(n.toLowerCase() + ' ') ? t : n || t) || 'Stueck').replace(/[\\/:*?"<>|]+/g, '_'); };
@@ -27576,7 +27640,7 @@ function kltOrten(zeile, teile) {
         for (let i = a + 1; i <= n; i++) {
           if (i > a + 1) { const g = (F[i - 1].x0 - F[i - 2].x1) / xh; if (g > 0.3) gap += (g - 0.3) * 2.2; if (F[i - 1].strich) gap += 0.7; }
           const b = F[i - 1].x1 - F[a].x0; if (b > w * 2.2 + 2.5 * xh) break;
-          const e = (b - w) / (0.35 * w + 0.6 * xh), c = V[a] + e * e + gap + eng; if (c < D[j][i]) { D[j][i] = c; A[j][i] = a; B[j][i] = VF[a]; }
+          const e = (b - w) / (0.35 * w + 0.6 * xh), c = V[a] + e * e + gap + eng + (i === a + 1 && F[a].strich ? 1.5 : 0) /* ein Trennstrich ist kein Wortteil */; if (c < D[j][i]) { D[j][i] = c; A[j][i] = a; B[j][i] = VF[a]; }
         } }
     }
     let end = -1, val = Infinity; for (let i = 1; i <= n; i++) { let c = D[m][i]; for (let k = i; k < n; k++) c += skip(F[k], teile[m - 1].hy); if (c < val) { val = c; end = i; } }
@@ -27632,12 +27696,14 @@ function kltVerteilen(teile, noten, u, vor, koepfe) {
     for (let k = 1; k <= n; k++) {
       const c = kosten(teile[j], k - 1); if (!j) { D[j][k] = c + leer[k]; continue; }
       // weiteres Wort auf derselben Note (Rezitation)
-      const lang = noten[k - 1].lang, weit = D[j - 1][k] + (teile[j].wort ? (lang ? 0.15 : 0.9) : (lang ? 0.9 : 2.2)); if (weit < D[j][k]) { D[j][k] = weit; P[j][k] = k; }
+      const lang = noten[k - 1].lang, weit = D[j - 1][k] + (teile[j].wort ? (lang ? 0.15 : 0.9) : (lang ? 0.9 : 2.2)) + (lang ? 0 : 0.35 * Math.max(0, (teile[j].x0 - teile[j - 1].x1) / u - 2)) /* weit weg vom vorigen Wort: gehört nicht mehr zu dieser Note */; if (weit < D[j][k]) { D[j][k] = weit; P[j][k] = k; }
       for (let q = 0; q < k; q++) { const v = D[j - 1][q] + c + leer[k] - leer[q + 1]; if (v < D[j][k]) { D[j][k] = v; P[j][k] = q; } }
     }
   }
   let k = -1, val = Infinity; for (let q = 0; q <= n; q++) { const v = D[m - 1][q] + leer[n + 1] - leer[q + 1]; if (v < val) { val = v; k = q; } }
   const an = Array(m); for (let j = m - 1; j >= 0; j--) { an[j] = k; k = P[j][k]; }
+  // Silbe auf der Fortsetzung eines Bogens, dessen Anfang leer ist: gehört an den Anfang
+  const voll = new Set(an); an.forEach((k, j) => { let a = k; while (a > 1 && noten[a - 1].cont) a--; if (a < k && a > 0) { let frei = true; for (let q = a; q < k; q++) if (voll.has(q)) frei = false; if (frei) { for (let i = 0; i < m; i++) if (an[i] === k) an[i] = a; voll.add(a); } } });
   let vorlauf = ''; teile.forEach((t, j) => { if (an[j]) ly[an[j] - 1] = kltAnhaengen(ly[an[j] - 1], t); else vorlauf = kltAnhaengen(vorlauf, t); });
   return { ly, vorlauf, fehler: val / m };
 }
@@ -27664,6 +27730,23 @@ const KL_TEXT_PROMPT = 'The image shows numbered strips cut from a scanned page 
   '- Every numbered strip is its own line; never move text from one strip to another. A long strip is cut into two rows, the second marked "N+": ' +
   'join both into one entry for row N.\n' +
   'Return one entry for every row number from 1 to N.';
+
+// Akkorde, Lautstärke und Vortragsangaben: eigener Aufruf je Seite. Gezeigt wird der Raum über jedem Notensystem; kleine Nummern darunter
+// bezeichnen die Notenköpfe. Die KI sagt nur, was über welcher Nummer steht – die Stelle im Stück ergibt sich aus der Lage des Kopfs.
+const KL_ANG_PROMPT = 'The image shows numbered strips cut from a scanned page of sheet music (hymns, choral music). Each strip is the space ABOVE one staff; ' +
+  'the top of the staff itself is at its lower edge. Under each strip small blue numbers mark the note columns of that staff from left to right.\n' +
+  'List every printed performance indication in this space, from left to right. For each give:\n' +
+  '- row: the number of the strip (large number at the left).\n' +
+  '- col: the small number of the note column it belongs to: the column straight below it (for a word: below its first letter; if between two columns, the nearer one).\n' +
+  '- kind and text:\n' +
+  '  "chord": a chord symbol. Copy it exactly, superscripts on the line: "F", "Dm", "G7", "d", "Fx", "Bsus4". German names occur: never change B or H. ' +
+  'Two chord letters stacked on each other mean chord over bass note: G7 above D is "G7/D".\n' +
+  '  "dynamic": one of ppp, pp, p, mp, mf, f, ff, fff, sfz.\n' +
+  '  "text": a printed word such as "rit.", "a tempo", "Getragen", "cresc.", "Solo".\n' +
+  'Chord letters often stand right beside a note stem: a vertical line next to a letter is a stem, not part of the symbol. ' +
+  'A dynamic directly followed by a chord letter ("pC", "fC", "mf F") is two entries.\n' +
+  'Leave out: sung text and single syllables, titles, composer names, measure numbers, page numbers, slurs, fermatas, notes, handwriting. ' +
+  'If a strip has no such indication, give no entry for it.';
 
 function klBlattDb() {
   return new Promise((ok, no) => { const r = indexedDB.open(KL_BLATT, 1); r.onupgradeneeded = () => r.result.createObjectStore('blatt'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error || new Error('Browser-Speicher nicht lesbar')); });
@@ -27696,6 +27779,53 @@ async function klTextKi(zugang, b64, n) {
   return { rows: out, usage };
 }
 
+// ── Angaben über den Systemen ──
+// Notenköpfe eines Systems als Spalten: [x, …]
+function klSpalten(L) { const X = []; L.koepfe.map(k => k[0]).sort((a, b) => a - b).forEach(x => { const l = X[X.length - 1]; if (l && x - l.s < 0.9 * L.einheit) { l.x = (l.x * l.n + x) / (l.n + 1); l.n++; } else X.push({ s: x, x, n: 1 }); }); return X.map(q => q.x); }
+// Bild für die KI: { b64, reihen: [{ sys, spalten }] } oder null. zeilen/rows: schon gelesener Liedtext wird ausgeblendet
+function klAngabenBild(img, lage, zeilen, rows) {
+  const W = PG_IMG_W, a = img.a.slice(), bild = { w: img.w, h: img.h, a }, reihen = [], teile = [];
+  zeilen.forEach((z, i) => { if (!rows[i] || rows[i].kind !== 'lyrics') return; const st = z.st; for (let x = Math.max(0, Math.round(st.x0)); x < Math.min(img.w, st.x0 + st.w); x++) { const y = Math.round(kltLinie(st.L, x, st.i) + st.t0 + z.basis); for (let q = y - Math.round(1.75 * z.xh); q <= y + 0.65 * z.xh; q++) if (q >= 0 && q < img.h) a[q * img.w + x] = 255; } });
+  lage.map((L, i) => ({ L, i, y: kltMed(L.linien.map(q => q[1])) })).sort((p, q) => p.y - q.y).forEach(({ L, i, y }) => {
+    const sp = klSpalten(L), u = L.einheit, x0 = L.linien[0][0], x1 = L.linien[L.linien.length - 1][0]; if (!sp.length) return;
+    let h = 7.5 * u; lage.forEach((M, k) => { if (k === i || kltMed(M.linien.map(q => q[1])) > y) return; for (let x = Math.max(x0, M.linien[0][0]); x <= Math.min(x1, M.linien[M.linien.length - 1][0]); x += 25) h = Math.min(h, kltLinie(L, x, 1) - kltLinie(M, x, 2) - 0.4 * u); });
+    h = Math.max(2 * u, h); const s = kltStreifen(bild, L, 1, x0 - 2 * u, x1 + 1.5 * u, -h, Math.round(h + 1.3 * u)), f = (W - 60) / s.w;
+    teile.push({ c: pgScaled(pgGrayCanvas({ w: s.w, h: s.h, a: s.a }, 0, 0, s.w, s.h), W - 60, Math.max(8, Math.round(s.h * f))), x: sp.map(x => 56 + (x - s.x0) * f) }); reihen.push({ sys: i, spalten: sp });
+  });
+  if (!teile.length) return null;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = teile.reduce((n, t) => n + t.c.height + 34, 6); const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, cv.height); let y = 6;
+  teile.forEach((t, k) => {
+    x.drawImage(t.c, 56, y); x.fillStyle = '#000'; x.font = 'bold 22px sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(String(k + 1), 8, y + t.c.height / 2); y += t.c.height;
+    x.font = '13px sans-serif'; x.fillStyle = x.strokeStyle = '#1546c0'; x.textAlign = 'center'; t.x.forEach((q, i) => { x.beginPath(); x.moveTo(q, y); x.lineTo(q, y + 5); x.stroke(); x.fillText(String(i + 1), q, y + 13 + (i % 2 && t.x[i] - t.x[i - 1] < 17 ? 9 : 0)); });
+    y += 26; x.strokeStyle = '#b4b4b4'; x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); y += 8;
+  });
+  return { b64: cv.toDataURL('image/png').split(',')[1], reihen };
+}
+async function klAngabenKi(zugang, b) {
+  const schema = { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { row: { type: 'integer' }, col: { type: 'integer' }, kind: { type: 'string', enum: ['chord', 'dynamic', 'text'] }, text: { type: 'string' } }, required: ['row', 'col', 'kind', 'text'], additionalProperties: false } } }, required: ['items'], additionalProperties: false };
+  const { ans, usage } = await pgKiAnfrage(zugang, b.b64, KL_ANG_PROMPT, schema); return { ang: klAngabenLesen(b.reihen, ans && ans.items), usage };
+}
+// KI-Antwort prüfen → [{ sys, x, art: 'ak' | 'dy' | 'an', t }]
+function klAngabenLesen(reihen, items) {
+  const out = []; (Array.isArray(items) ? items : []).slice(0, 400).forEach(q => {
+    const r = reihen[klInt(q && q.row, 1, reihen.length, 0) - 1], x = r && r.spalten[klInt(q.col, 1, r.spalten.length, 0) - 1]; if (x == null) return; const t = klTxt(q.text, 60).trim(); if (!t) return;
+    if (q.kind === 'chord') { const c = klChordTxt(t); if (c) out.push({ sys: r.sys, x, art: 'ak', t: c }); } else if (q.kind === 'dynamic') { const d = t.toLowerCase().replace(/[^a-z]/g, ''); if (KL_DYN.indexOf(d) >= 0) out.push({ sys: r.sys, x, art: 'dy', t: d }); } else out.push({ sys: r.sys, x, art: 'an', t });
+  }); return out;
+}
+// Angaben an die Noten setzen. Gibt die Zahl der gesetzten zurück
+function klAngabenEinsetzen(sc, seiten) {
+  let n = 0; const alle = sc.voices.map((_, v) => [].concat(...sc.parts.map(p => klSeq(p, v))).filter(x => x.e.p && x.e.xp));
+  seiten.forEach((s, pg) => {
+    if (!s.ang) return; const hier = {}; alle.forEach(l => l.forEach(x => { if (x.e.xp[0] !== pg) return; delete x.e.ak; if (s.ang.some(a => a.art === 'dy')) delete x.e.dy; }));
+    const orte = sys => hier[sys] || (hier[sys] = [].concat(...alle.map((l, v) => { const q = l.filter(x => x.e.xp[0] === pg && x.e.xp[1] === sys), L = s.lage[sys]; return kltAusrichten(q.map(x => ({ x: x.e.xp[2], lang: x.e.d <= 1, e: x.e, v })), L.koepfe, L.einheit); })));
+    s.ang.forEach(a => {
+      const u = s.lage[a.sys].einheit, z = orte(a.sys).map(q => ({ q, d: Math.abs(q.x - a.x) / u + 0.2 * q.v })).sort((p, q) => p.d - q.d)[0]; if (!z || z.d > 4) return; const e = z.q.e;
+      if (a.art === 'an') { if (!e.an) e.an = a.t; else if (e.an.indexOf(a.t) < 0) e.an = (e.an + ' ' + a.t).slice(0, 80); else return; delete e.anu; } else { if (e[a.art]) return; e[a.art] = a.t; } n++;
+    });
+  });
+  return n;
+}
+
 // Verteilt die gelesenen Zeilen aller Seiten auf die Noten. seiten: [{ zeilen (085), rows (KI), lage }]. Gibt { silben, ohne, unsicher }
 function klTextEinsetzen(sc, seiten) {
   // Noten je Stimme der Reihe nach, mit ihrer Stelle im Blatt
@@ -27704,7 +27834,7 @@ function klTextEinsetzen(sc, seiten) {
   // Text über und unter dem oberen System: Oberstimme und Unterstimme singen Verschiedenes – sofern das für das ganze Stück gilt
   const sysU = new Set(L.filter(q => q.z.seite === 'u' && q.oben).map(q => q.pg + '|' + q.z.sys)), beide = new Set(L.filter(q => q.z.seite === 'o').map(q => q.pg + '|' + q.z.sys).filter(x => sysU.has(x)));
   const eigen = beide.size > 0 && beide.size >= sysU.size * 0.4, nU = Math.max(0, ...L.filter(q => q.z.seite === 'u').map(q => q.k + 1));
-  L.forEach(q => { q.v = q.vs[0]; q.at = ''; if (q.z.seite === 'o') { q.at = sc.voices[q.v].st ? 'uo' : 'oo'; if (!eigen) q.k += nU; } else if (eigen && q.vs.length > 1 && beide.has(q.pg + '|' + q.z.sys)) q.v = q.vs[1]; });
+  L.forEach(q => { q.v = q.vs[0]; q.at = ''; if (q.z.seite === 'o') { q.at = sc.voices[q.v].st && klTwo(sc) ? 'uo' : 'oo'; if (!eigen) q.k += nU; } else if (eigen && q.vs.length > 1 && beide.has(q.pg + '|' + q.z.sys)) q.v = q.vs[1]; });
   sc.parts.forEach(p => { delete p.tq; p.ms.forEach(m => m.v.forEach(v => v.forEach(e => { delete e.ly; }))); }); delete sc.tx;
   const put = (e, k, t) => { const ly = Array.from({ length: Math.max(k + 1, (e.ly || []).length) }, (_, i) => (e.ly && e.ly[i]) || ''); ly[k] = t; e.ly = ly; };
   let silben = 0, unsicher = 0; const spuren = new Map(), nummer = {};
@@ -27721,13 +27851,14 @@ function klTextEinsetzen(sc, seiten) {
   spuren.forEach(a => { const at = Object.keys(a.n).sort((x, y) => a.n[y] - a.n[x])[0]; if (at && klTextAt(sc, a.v, a.k) !== at) klTextSet(sc, a.v, a.k, { at }); });
   if (eigen) sc.voices.forEach((o, v) => { if (o.st === 0 && v && [...spuren.values()].some(a => a.v === v)) klTextSet(sc, v, 0, { at: klTwo(sc) ? 'mm' : 'uu' }); });
   // Überschriften («Antiphon») als Hinweis über die erste Note des folgenden Systems
-  seiten.forEach((s, pg) => s.zeilen.forEach((z, i) => { const r = s.rows[i]; if (!r || r.kind !== 'heading' || !r.text) return; const y = s.lage[z.sys].linien[0][1], nx = z.seite === 'o' ? z.sys : s.lage.map((q, j) => [q.linien[0][1], j]).filter(q => q[0] > y).sort((a, b) => a[0] - b[0]).map(q => q[1])[0]; const v = sc.voices.findIndex((_, w) => hat(w, pg, nx)); if (v < 0 || sc.voices[v].st) return; const e = S[v].find(x => x.e.xp && x.e.xp[0] === pg && x.e.xp[1] === nx).e; if (!e.an) e.an = r.text.slice(0, 80); }));
+  seiten.forEach((s, pg) => s.zeilen.forEach((z, i) => { const r = s.rows[i]; if (!r || r.kind !== 'heading' || !r.text || (s.ang && s.ang.some(a => a.art === 'an' && klGleichTxt(a.t, r.text)))) return; const y = s.lage[z.sys].linien[0][1], nx = z.seite === 'o' ? z.sys : s.lage.map((q, j) => [q.linien[0][1], j]).filter(q => q[0] > y).sort((a, b) => a[0] - b[0]).map(q => q[1])[0]; const v = sc.voices.findIndex((_, w) => hat(w, pg, nx)); if (v < 0 || sc.voices[v].st) return; const e = S[v].find(x => x.e.xp && x.e.xp[0] === pg && x.e.xp[1] === nx).e; if (!e.an) e.an = r.text.slice(0, 80); }));
   let ohne = 0; sc.voices.forEach((_, v) => { if ([...spuren.values()].some(a => a.v === v)) ohne += S[v].filter(x => !x.cont && x.e.xp && !(x.e.ly || []).some(Boolean)).length; });
   return { silben, ohne, unsicher, zeilen: L.length };
 }
 
+const klGleichTxt = (a, b) => { const q = t => String(t).toLowerCase().replace(/[^a-zäöüß]/g, ''); return q(a) === q(b); };
 // Liest Seite um Seite. lauf behält das Gelesene: Nach einem Fehler (Key ungültig, Netz weg) geht es mit derselben Seite weiter.
-const klTextLauf = () => ({ sc: kl.sc, rec: null, seiten: [], usd: 0 });
+const klTextLauf = () => ({ sc: kl.sc, rec: null, seiten: [], usd: 0, angaben: true });
 async function klTextLesen(zugang, melden, lauf) {
   if (!lauf.rec) { const id = kl.sc.blatt; lauf.rec = id && await klBlattHolen(id); if (!lauf.rec || !Array.isArray(lauf.rec.seiten)) { lauf.rec = null; throw new Error('Das gelesene Blatt liegt nicht mehr auf diesem Gerät. Bitte im Notenleser nochmals lesen und übernehmen.'); } }
   const alle = lauf.rec.seiten;
@@ -27735,7 +27866,8 @@ async function klTextLesen(zugang, melden, lauf) {
     const i = lauf.seiten.length, s = alle[i]; melden('Seite ' + (i + 1) + ' von ' + alle.length + ' …');
     const img = await klBlattGrau(s.bild), zeilen = kltSeite(img, s.lage); let rows = [];
     if (zeilen.length) { const r = await klTextKi(zugang, klTextBild(img, zeilen), zeilen.length); rows = r.rows; lauf.usd += r.usage.usd; }
-    lauf.seiten.push({ zeilen, rows, lage: s.lage });
+    let ang = null; if (lauf.angaben) { const b = klAngabenBild(img, s.lage, zeilen, rows); if (b) { melden('Seite ' + (i + 1) + ' von ' + alle.length + ', Akkorde und Angaben …'); const r = await klAngabenKi(zugang, b); ang = r.ang; lauf.usd += r.usage.usd; } }
+    lauf.seiten.push({ zeilen, rows, lage: s.lage, ang });
   }
   return klTextFertig(lauf);
 }
@@ -27743,18 +27875,19 @@ async function klTextLesen(zugang, melden, lauf) {
 function klTextFertig(lauf) {
   if (kl.sc !== lauf.sc) throw new Error('Inzwischen ist ein anderes Stück geöffnet oder das Stück wurde geändert – Text nicht eingesetzt.');
   const alle = lauf.rec.seiten, seiten = alle.map((s, i) => lauf.seiten[i] || { zeilen: [], rows: [], lage: s.lage });
-  klPush(); const r = klTextEinsetzen(kl.sc, seiten); klTextLog(lauf, r); if (!r.silben) { kl.sc = JSON.parse(kl.hist.pop()); throw new Error('Unter den Noten wurde kein Liedtext gefunden.'); }
+  klPush(); const n = klAngabenEinsetzen(kl.sc, seiten), r = Object.assign(klTextEinsetzen(kl.sc, seiten), { angaben: n }); klTextLog(lauf, r); if (!r.silben && !n) { kl.sc = JSON.parse(kl.hist.pop()); throw new Error('Unter den Noten wurde kein Liedtext gefunden.'); }
   kl.sel = null; klPopClose(); klChanged(); klToolbar(); return Object.assign(r, { usd: lauf.usd, fehlt: alle.length - lauf.seiten.length });
 }
-function klTextLog(lauf, r, fehler) { klLog('liedtext', { blatt: lauf.sc.blatt, usd: lauf.usd, ergebnis: r, fehler: fehler && fehler.message, status: fehler && fehler.status, seiten: lauf.seiten.map(s => s.zeilen.map((z, i) => [z.sys + z.seite + z.nr, (s.rows[i] || {}).kind, (s.rows[i] || {}).text])) }); }
+function klTextLog(lauf, r, fehler) { klLog('liedtext', { blatt: lauf.sc.blatt, usd: lauf.usd, ergebnis: r, fehler: fehler && fehler.message, status: fehler && fehler.status, seiten: lauf.seiten.map(s => s.zeilen.map((z, i) => [z.sys + z.seite + z.nr, (s.rows[i] || {}).kind, (s.rows[i] || {}).text])), angaben: lauf.seiten.map(s => s.ang && s.ang.map(a => [a.sys, Math.round(a.x), a.art, a.t])) }); }
 // Dialog: Hinweis zu Daten und Kosten, Zugang (eigener Key oder Anmeldung), dann lesen
 function klTextLesenDialog() {
   const da = kl.sc.parts.some((p, i) => kl.sc.voices.some((_, v) => klSeq(p, v).some(x => x.e.ly))), lauf = klTextLauf();
-  showModal('📝 Liedtext vom Blatt lesen', 'Notator schneidet die Textzeilen aus dem gelesenen Blatt und lässt sie von der KI (Anthropic) abschreiben. Nur diese Zeilen verlassen das Gerät. Kosten: geschätzt 1–2 Rappen je Seite.' + (da ? '\n\nDer vorhandene Text dieses Stücks wird ersetzt (↩ macht es rückgängig).' : ''), []);
+  showModal('📝 Text und Angaben vom Blatt lesen', 'Notator schneidet die Textzeilen und den Raum über den Notensystemen aus dem gelesenen Blatt und lässt sie von der KI (Anthropic) abschreiben. Nur diese Ausschnitte verlassen das Gerät. Kosten: geschätzt 2–4 Rappen je Seite.' + (da ? '\n\nDer vorhandene Text dieses Stücks wird ersetzt (↩ macht es rückgängig).' : ''), []);
   const body = document.getElementById('modal-body'), bEl = document.getElementById('modal-btns'), box = document.createElement('div'); box.className = 'kl-dlg'; box.style.marginTop = '10px'; body.appendChild(box);
   const info = document.createElement('div'); info.className = 'wide kl-info'; info.style.fontSize = '12px'; info.setAttribute('role', 'status'); box.appendChild(info);
   const key = klInput('', 'password'); key.placeholder = 'sk-ant-…'; key.autocomplete = 'new-password'; key.name = 'anthropic-key'; const kf = klField('Anthropic API-Key', key, 1); box.appendChild(kf);
   const mf = document.createElement('label'), merken = document.createElement('input'); merken.type = 'checkbox'; merken.checked = !!ntApiKeySaved(); mf.className = 'wide'; mf.style.cssText = 'display:flex;flex-direction:row;gap:6px;align-items:center;font-size:12px'; mf.append(merken, 'Key in diesem Browser merken'); box.appendChild(mf);
+  const af = document.createElement('label'), angaben = document.createElement('input'); angaben.type = 'checkbox'; angaben.checked = true; angaben.id = 'kl-ang'; af.className = 'wide'; af.style.cssText = mf.style.cssText; af.append(angaben, 'Auch Akkorde, Lautstärke und Vortragsangaben (rit., a tempo …)'); box.appendChild(af);
   let laeuft = false, eingabe = false;                       // eingabe: Key-Feld zeigen, auch wenn schon ein Zugang da ist
   const knopf = (t, fn, css) => { const b = document.createElement('button'); b.className = 'b'; b.textContent = t; if (css) b.style.cssText = css; b.onclick = fn; bEl.appendChild(b); return b; };
   const zugang = () => eingabe && key.value.trim() ? key.value.trim() : ntKiAccess(), tief = '#3d6b35';
@@ -27762,7 +27895,7 @@ function klTextLesenDialog() {
     if (laeuft) return; const neu = eingabe ? key.value.trim() : '';
     if (neu && !ntKeyOk(neu)) { info.textContent = 'Das sieht nicht wie ein API-Key aus: Er beginnt mit «sk-ant-» und enthält keine Leerzeichen.'; key.focus(); return; }
     if (!neu && !zugang()) { if (!ntKi.da) { zeigen('Bitte zuerst einen API-Key eingeben.', true); return; } info.textContent = 'Anmeldung läuft …'; try { await ntKiLogin(); } catch (e) { info.textContent = 'Anmeldung nicht möglich: ' + e.message; return; } zeigen(); if (!zugang() || (ntKi.stand && !ntKi.stand.frei)) return; }
-    const z = zugang(), eigen = typeof z === 'string'; laeuft = true; los.disabled = true; [kf, mf, aendern, teil].forEach(x => { x.style.display = 'none'; });
+    const z = zugang(), eigen = typeof z === 'string'; laeuft = true; lauf.angaben = angaben.checked; los.disabled = true; [kf, mf, af, aendern, teil].forEach(x => { x.style.display = 'none'; });
     try {
       const r = await klTextLesen(z, t => { info.textContent = 'Liest ' + t; klGst('Liedtext: ' + t); if (neu && lauf.seiten.length) ntKiSetKey(neu, merken.checked); }, lauf);
       if (neu) ntKiSetKey(neu, merken.checked); klTextMeldung(r);
@@ -27783,7 +27916,7 @@ function klTextLesenDialog() {
   zeigen(); if (!ntKiOwnKey()) { info.textContent = 'Zugang wird geprüft …'; ntKiCheck().then(() => { if (!laeuft && info.isConnected && !key.value) zeigen(); }); GD.loadGis().catch(() => {}); }
 }
 function klTextMeldung(r) {
-  showModal('Liedtext eingesetzt', r.silben + ' Silben aus ' + r.zeilen + ' Zeilen verteilt' + (r.ohne ? ', ' + r.ohne + ' Noten sind ohne Silbe' : '') + '. Kosten: rund ' + Math.max(0.01, r.usd * 0.94).toFixed(2) + ' CHF.' + (r.fehlt ? '\n\n' + (r.fehlt === 1 ? 'Eine Seite ist' : r.fehlt + ' Seiten sind') + ' noch nicht gelesen.' : '') + (r.unsicher ? '\n\n' + (r.unsicher === 1 ? 'Eine Zeile passt' : r.unsicher + ' Zeilen passen') + ' nicht gut zu den Noten – die erste Note ist orange markiert (Knopf «⚠» oben).' : '') + '\n\nBitte mit dem Original vergleichen. Fehlt im Notenbild eine Note, rutscht ihre Silbe zur Nachbarnote. Eine Silbe änderst du durch Anklicken.');
+  showModal('Text eingesetzt', r.silben + ' Silben aus ' + r.zeilen + ' Zeilen verteilt' + (r.angaben ? ', ' + r.angaben + ' Akkorde und Angaben gesetzt' : '') + (r.ohne ? ', ' + r.ohne + ' Noten sind ohne Silbe' : '') + '. Kosten: rund ' + Math.max(0.01, r.usd * 0.94).toFixed(2) + ' CHF.' + (r.fehlt ? '\n\n' + (r.fehlt === 1 ? 'Eine Seite ist' : r.fehlt + ' Seiten sind') + ' noch nicht gelesen.' : '') + (r.unsicher ? '\n\n' + (r.unsicher === 1 ? 'Eine Zeile passt' : r.unsicher + ' Zeilen passen') + ' nicht gut zu den Noten – die erste Note ist orange markiert (Knopf «⚠» oben).' : '') + '\n\nBitte mit dem Original vergleichen. Fehlt im Notenbild eine Note, rutscht ihre Silbe zur Nachbarnote. Eine Silbe änderst du durch Anklicken.');
   klGst('Liedtext eingesetzt.');
 }
 // ── Klassisch 8d: Protokoll für die Fehlersuche (Build 496, Wunsch Matthias 25.12.2026) ──

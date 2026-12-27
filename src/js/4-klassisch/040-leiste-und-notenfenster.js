@@ -115,9 +115,12 @@ function klPopOpen(keep) {
   if (!e.r || many) { fl('tie', KL_ICONS.tie, 'Haltebogen'); fl('sl', KL_ICONS.sl, 'Bindebogen'); } fl('fm', KL_ICONS.fm, 'Fermate'); r.appendChild(klBtn((KL_ATEM[e.br] || KL_ATEM[1])[0] + ' ▾', 'Pause nach dieser Note: Atemzeichen, kleine oder grosse Divisio, keine Pause', ev => klAtemMenu(ev.currentTarget), e.br && !many ? 'on2' : ''));
   if (!many && !e.r && klNominal(e) < KL_Q) fl('nb', 'Balken', 'Balken vor dieser Note getrennt');
   if (!many) {
-    const an = document.createElement('input'); an.type = 'text'; an.dataset.k = 'an'; an.value = e.an || ''; an.placeholder = 'Hinweis'; an.title = 'Kleiner Text über oder unter der Note (Vortragszeichen, «Cantores», Akkord)'; an.style.width = mob ? '100px' : '130px';
+    const an = document.createElement('input'); an.type = 'text'; an.dataset.k = 'an'; an.value = e.an || ''; an.placeholder = 'Hinweis'; an.title = 'Kleiner Text über oder unter der Note (Vortragszeichen, «rit.», «Cantores»)'; an.style.width = mob ? '100px' : '130px';
     an.onchange = () => klEdit(x => { const t = an.value.trim(); if (t) x.e.an = t; else { delete x.e.an; delete x.e.anu; } }); r.appendChild(an);
     if (e.an) r.appendChild(klBtn(e.anu ? '↓' : '↑', 'Dieser Text steht ' + (e.anu ? 'unter' : 'über') + ' der Note – antippen zum Wechseln', () => klEdit(x => { if (x.e.anu) delete x.e.anu; else x.e.anu = 1; }), 'kl-ic'));
+    const ak = document.createElement('input'); ak.type = 'text'; ak.dataset.k = 'ak'; ak.value = e.ak || ''; ak.placeholder = 'Akkord'; ak.title = 'Akkord über dem System, deutsche Namen: F, Dm, B, H7, C/G'; ak.style.width = '62px'; ak.setAttribute('autocapitalize', 'off'); ak.autocomplete = 'off';
+    ak.onchange = () => { const t = ak.value.trim(), c = klChordTxt(t); if (t && !c) { klGst('Akkord nicht erkannt – Beispiele: F Dm B H7 C/G'); ak.value = e.ak || ''; return; } klEdit(x => { if (c) x.e.ak = c; else delete x.e.ak; }); }; r.appendChild(ak);
+    const dy = klSelectEl([['', 'laut/leise']].concat(KL_DYN.map(d => [d, d])), e.dy || ''); dy.dataset.k = 'dy'; dy.title = 'Lautstärke ab dieser Note (nur im Notenbild, nicht in der Wiedergabe)'; dy.onchange = () => klEdit(x => { if (dy.value) x.e.dy = dy.value; else delete x.e.dy; }); r.appendChild(dy);
   }
   if (!many && !e.r) {
     r = row('Silbe');

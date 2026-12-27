@@ -1,26 +1,32 @@
 // ── Klassisch 1: Notenmodell ────────────────────────────────────────
-// Eigenständige Stücke in moderner Notation (1–4 Stimmen auf höchstens zwei Systemen). Quelle ist immer das
+// Eigenständige Stücke in moderner Notation (bis 8 Stimmen auf höchstens vier Systemen). Quelle ist immer das
 // Modell hier; Notenbild (abcjs), Wiedergabe, PDF und MusicXML werden daraus erzeugt.
 //   Stück    { v, title, sub, comp, tempo (Viertel/min), size (Zeilenbreite des Blatts), rz (Silbe im Rezitationston in % eines Viertels), ap (Atempausen in %), more (weitere Strophen als Text), tx (Lage der Textspuren, siehe 025), blatt (gelesenes Blatt auf diesem Gerät, siehe 087), set, voices[], parts[] }
-//   Stimme   { n: Name, k: Kürzel, st: System 0|1, clef: treble|bass|treble-8, stem: up|down|auto }
+//   Stimme   { n: Name, k: Kürzel, st: System 0…3 von oben, clef: treble|bass|treble-8, stem: up|down|auto }
 //   Abschnitt{ t: Titel, key: Quinten −7…7, mt: [Zähler, Nenner] | null (ohne Takt), pu: Auftakt in Einheiten, pb, ms[] }
 //   Takt     { v: [Ereignisse je Stimme], bar: Strich danach, br: Zeilenumbruch danach, rs: Wiederholung beginnt }
 //   Ereignis { d: 0|1|2|4|8|16|32 (0 = Doppelganze), dt: Punkte, tu: Triole, r: Pause, p: [{ s: Stufe, a: Vorzeichen }],
 //              tie: Haltebogen, sl: Bindebogen zur nächsten Note, fm: Fermate, br: Atem danach (1 ’ · 2 kleine · 3 grosse Divisio · 9 keine Pause), nb: Balken trennen,
-//              q: unsicher gelesen (Notenleser), an: Text darüber (anu: darunter), ly: [Silbe je Strophe, «Tan-» = Wort geht weiter] }
+//              q: unsicher gelesen (Notenleser), an: Text darüber (anu: darunter), ak: Akkord über dem System (deutsch: B = b, H = h), dy: Lautstärke (KL_DYN), ly: [Silbe je Strophe, «Tan-» = Wort geht weiter] }
 // Stufe s = 7 × Oktave + (c d e f g a h = 0…6), c′ = 28. a = klingende Erhöhung (−2…2), unabhängig von der Vorzeichnung.
 const KL_Q = 48;                                   // Einheiten je Viertel
 const KL_BASE = { 0: 384, 1: 192, 2: 96, 4: 48, 8: 24, 16: 12, 32: 6 };
 const KL_BARS = { '|': 'Taktstrich', '||': 'Doppelstrich', '|]': 'Schlussstrich', ':|': 'Wiederholung bis hier', 'inv': 'unsichtbar (nur mögliche Umbruchstelle)' };
+const KL_MAXV = 8, KL_MAXST = 4;
+const KL_DYN = ['ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff', 'sfz'];
 const KL_SEMI = [0, 2, 4, 5, 7, 9, 11];
 const KL_SETS = {
   s1: { n: '1 Stimme', v: [['Sopran', 'S', 0, 'treble', 'auto']] },
   b1: { n: '1 Stimme (Bassschlüssel)', v: [['Bass', 'B', 0, 'bass', 'auto']] },
   sa: { n: '2 Stimmen auf einem System (S A)', v: [['Sopran', 'S', 0, 'treble', 'up'], ['Alt', 'A', 0, 'treble', 'down']] },
   sb: { n: '2 Stimmen auf zwei Systemen (S | B)', v: [['Sopran', 'S', 0, 'treble', 'auto'], ['Bass', 'B', 1, 'bass', 'auto']] },
+  ss: { n: '2 Stimmen auf zwei Systemen, beide Violinschlüssel (1 | 2)', v: [['1. Stimme', '1', 0, 'treble', 'auto'], ['2. Stimme', '2', 1, 'treble', 'auto']] },
   sab: { n: '3 Stimmen (S A | B)', v: [['Sopran', 'S', 0, 'treble', 'up'], ['Alt', 'A', 0, 'treble', 'down'], ['Bass', 'B', 1, 'bass', 'auto']] },
   satb: { n: '4 Stimmen gemischt (S A | T B)', v: [['Sopran', 'S', 0, 'treble', 'up'], ['Alt', 'A', 0, 'treble', 'down'], ['Tenor', 'T', 1, 'bass', 'up'], ['Bass', 'B', 1, 'bass', 'down']] },
   ttbb: { n: '4 Stimmen Männer (T T | B B)', v: [['Tenor 1', 'T1', 0, 'treble-8', 'up'], ['Tenor 2', 'T2', 0, 'treble-8', 'down'], ['Bass 1', 'B1', 1, 'bass', 'up'], ['Bass 2', 'B2', 1, 'bass', 'down']] },
+  s_a_b: { n: '3 Stimmen auf drei Systemen (S | A | B)', v: [['Sopran', 'S', 0, 'treble', 'auto'], ['Alt', 'A', 1, 'treble', 'auto'], ['Bass', 'B', 2, 'bass', 'auto']] },
+  osatb: { n: 'Oberstimme und Chor, drei Systeme (O | S A | T B)', v: [['Oberstimme', 'O', 0, 'treble', 'auto'], ['Sopran', 'S', 1, 'treble', 'up'], ['Alt', 'A', 1, 'treble', 'down'], ['Tenor', 'T', 2, 'bass', 'up'], ['Bass', 'B', 2, 'bass', 'down']] },
+  s_a_t_b: { n: '4 Stimmen auf vier Systemen (S | A | T | B)', v: [['Sopran', 'S', 0, 'treble', 'auto'], ['Alt', 'A', 1, 'treble', 'auto'], ['Tenor', 'T', 2, 'treble-8', 'auto'], ['Bass', 'B', 3, 'bass', 'auto']] },
 };
 const KL_KEYS = ['Ces-Dur / as-Moll', 'Ges-Dur / es-Moll', 'Des-Dur / b-Moll', 'As-Dur / f-Moll', 'Es-Dur / c-Moll', 'B-Dur / g-Moll', 'F-Dur / d-Moll',
   'C-Dur / a-Moll', 'G-Dur / e-Moll', 'D-Dur / h-Moll', 'A-Dur / fis-Moll', 'E-Dur / cis-Moll', 'H-Dur / gis-Moll', 'Fis-Dur / dis-Moll', 'Cis-Dur / ais-Moll'];
@@ -55,6 +61,18 @@ function klPitchName(p) {
   if (o >= 4) return n + "'".repeat(o - 3);
   n = n[0].toUpperCase() + n.slice(1);
   return o === 3 ? n.toLowerCase() : n + ','.repeat(Math.max(0, 2 - o));
+}
+// Akkord prüfen: nur, was wie ein Akkordname aussieht (C, Dm, G7, Fis°, d, C/G, Bsus4 …), sonst ''
+function klChordTxt(t) {
+  t = klTxt(t, 24).replace(/\s+/g, '').replace(/♭/g, 'b').replace(/♯/g, '#').replace(/^\(|\)$/g, '');
+  return /^[A-Ha-h](is|es|s|#|b)?(m|min|maj|dim|aug|sus|add|[0-9]|[+°ø×xX\-#b()]){0,10}(\/[A-Ha-h](is|es|s|#|b)?)?$/.test(t) ? t : '';
+}
+// Akkord um Stufen und Halbtöne versetzen (deutsche Namen; Grundton und Bass)
+function klChordShift(t, dS, dM) {
+  const eins = w => { const m = /^([A-Ha-h])(is|es|s|#|b)?(.*)$/.exec(w); if (!m) return w; const lo = m[1].toLowerCase(); let s = lo === 'b' ? 6 : 'cdefgah'.indexOf(lo), a = lo === 'b' ? -1 : 0; if (m[2]) a += /^(is|#)$/.test(m[2]) ? 1 : -1;
+    const q = klMidi(28 + s, a) + dM; let n = 28 + s + dS, x = q - klMidi(n, 0); while (x > 1) { n++; x = q - klMidi(n, 0); } while (x < -1) { n--; x = q - klMidi(n, 0); }
+    const i = ((n % 7) + 7) % 7; let r = i === 6 && x < 0 ? 'b' : 'cdefgah'[i] + (x > 0 ? 'is' : x < 0 ? (i === 2 || i === 5 ? 's' : 'es') : ''); if (m[1] !== lo) r = r[0].toUpperCase() + r.slice(1); return r + m[3]; };
+  return String(t).split('/').map(eins).join('/');
 }
 // «fis' a' d''» → Töne; null, wenn etwas nicht lesbar ist
 function klParsePitches(txt) {
@@ -104,6 +122,7 @@ function klNormEvent(e) {
   ['fm', 'q'].forEach(k => { if (e[k]) o[k] = 1; }); if (e.br) o.br = [1, 2, 3, 9].indexOf(+e.br) >= 0 ? +e.br : 1;
   if (Array.isArray(e.xp) && e.xp.length === 3) { const q = [klInt(e.xp[0], 0, 99, -1), klInt(e.xp[1], 0, 99, -1), klInt(e.xp[2], 0, 9999, -1)]; if (q.every(z => z >= 0)) o.xp = q; }   // Lage im gelesenen Blatt [Seite, System, x]
   const an = klTxt(e.an, 80).trim(); if (an) { o.an = an; if (e.anu) o.anu = 1; }
+  { const ak = klChordTxt(e.ak); if (ak) o.ak = ak; if (KL_DYN.indexOf(e.dy) >= 0) o.dy = e.dy; }
   if (Array.isArray(e.ly) && !o.r) { const ly = e.ly.slice(0, 12).map(x => klTxt(x, 240).trim()); while (ly.length && !ly[ly.length - 1]) ly.pop(); if (ly.length) o.ly = ly; }
   return o;
 }
@@ -115,11 +134,11 @@ function klNorm(x) {
   out.tempo = klInt(x.tempo, 20, 240, 72); out.size = klInt(x.size, 360, 1700, 740);
   if (x.rz != null && klInt(x.rz, 20, 150, KL_RZ) !== KL_RZ) out.rz = +x.rz;
   { const pa = x.pa != null ? Math.round(+x.pa * 4) / 4 : x.ap === 0 ? 0 : KL_PA; if (pa >= 0 && pa <= 4 && pa !== KL_PA) out.pa = pa; }   // ap: Stärke in % aus Build 512, nur «keine» bleibt
-  if (Array.isArray(x.voices) && x.voices.length) out.voices = x.voices.slice(0, 4).map((v, i) => { v = v || {}; const st = v.st ? 1 : 0; return {
+  if (Array.isArray(x.voices) && x.voices.length) out.voices = x.voices.slice(0, KL_MAXV).map((v, i) => { v = v || {}; const st = klInt(v.st, 0, KL_MAXST - 1, 0); return {
     n: klTxt(v.n, 30) || 'Stimme ' + (i + 1), k: klTxt(v.k, 4) || String(i + 1), st,
     clef: ['treble', 'bass', 'treble-8'].indexOf(v.clef) >= 0 ? v.clef : 'treble', stem: ['up', 'down'].indexOf(v.stem) >= 0 ? v.stem : 'auto' }; });
   out.voices[0].st = 0;
-  out.voices.forEach((v, i) => { if (i && v.st < out.voices[i - 1].st) v.st = out.voices[i - 1].st; });
+  out.voices.forEach((v, i) => { if (i) v.st = Math.max(out.voices[i - 1].st, Math.min(v.st, out.voices[i - 1].st + 1)); });   // Systeme lückenlos von oben nach unten
   if (typeof x.blatt === 'string' && /^[\w-]{4,40}$/.test(x.blatt)) out.blatt = x.blatt;
   if (x.tx && typeof x.tx === 'object') out.voices.forEach((_, v) => { for (let k = 0; k < 12; k++) { const t = x.tx[v + '.' + k]; if (t && typeof t === 'object') klTextSet(out, v, k, { at: Object.prototype.hasOwnProperty.call(KL_AT, t.at) ? t.at : '', it: t.it ? 1 : 0 }); } });
   const nv = out.voices.length, parts = Array.isArray(x.parts) ? x.parts.slice(0, 60) : [];
@@ -198,7 +217,7 @@ function klRebar(p, m0) {
         sp.forEach((x, j) => {
           const lastPiece = rest - part < 0.01 && j === sp.length - 1;
           const n = Object.assign(JSON.parse(JSON.stringify(e)), x); if (!x.dt) delete n.dt;
-          if (!first) { delete n.ly; delete n.an; }
+          if (!first) { delete n.ly; delete n.an; delete n.ak; delete n.dy; }
           if (!lastPiece) { if (!n.r) n.tie = 1; delete n.sl; delete n.br; delete n.fm; }
           first = false; put(n, klLen(n));
         });
@@ -213,6 +232,7 @@ function klRebar(p, m0) {
 }
 // Transponieren um Stufen und Halbtöne
 function klTranspose(p, dS, dM, newKey) {
+  p.ms.forEach(m => m.v.forEach(v => v.forEach(e => { if (e.ak) e.ak = klChordShift(e.ak, dS, dM); })));
   p.ms.forEach(m => m.v.forEach(v => v.forEach(e => (e.p || []).forEach(t => {
     const midi = klMidi(t.s, t.a) + dM; let s = t.s + dS, a = midi - klMidi(s, 0);
     while (a > 2) { s++; a = midi - klMidi(s, 0); } while (a < -2) { s--; a = midi - klMidi(s, 0); }

@@ -115,7 +115,7 @@ function kltOrten(zeile, teile) {
         for (let i = a + 1; i <= n; i++) {
           if (i > a + 1) { const g = (F[i - 1].x0 - F[i - 2].x1) / xh; if (g > 0.3) gap += (g - 0.3) * 2.2; if (F[i - 1].strich) gap += 0.7; }
           const b = F[i - 1].x1 - F[a].x0; if (b > w * 2.2 + 2.5 * xh) break;
-          const e = (b - w) / (0.35 * w + 0.6 * xh), c = V[a] + e * e + gap + eng; if (c < D[j][i]) { D[j][i] = c; A[j][i] = a; B[j][i] = VF[a]; }
+          const e = (b - w) / (0.35 * w + 0.6 * xh), c = V[a] + e * e + gap + eng + (i === a + 1 && F[a].strich ? 1.5 : 0) /* ein Trennstrich ist kein Wortteil */; if (c < D[j][i]) { D[j][i] = c; A[j][i] = a; B[j][i] = VF[a]; }
         } }
     }
     let end = -1, val = Infinity; for (let i = 1; i <= n; i++) { let c = D[m][i]; for (let k = i; k < n; k++) c += skip(F[k], teile[m - 1].hy); if (c < val) { val = c; end = i; } }
@@ -171,12 +171,14 @@ function kltVerteilen(teile, noten, u, vor, koepfe) {
     for (let k = 1; k <= n; k++) {
       const c = kosten(teile[j], k - 1); if (!j) { D[j][k] = c + leer[k]; continue; }
       // weiteres Wort auf derselben Note (Rezitation)
-      const lang = noten[k - 1].lang, weit = D[j - 1][k] + (teile[j].wort ? (lang ? 0.15 : 0.9) : (lang ? 0.9 : 2.2)); if (weit < D[j][k]) { D[j][k] = weit; P[j][k] = k; }
+      const lang = noten[k - 1].lang, weit = D[j - 1][k] + (teile[j].wort ? (lang ? 0.15 : 0.9) : (lang ? 0.9 : 2.2)) + (lang ? 0 : 0.35 * Math.max(0, (teile[j].x0 - teile[j - 1].x1) / u - 2)) /* weit weg vom vorigen Wort: gehört nicht mehr zu dieser Note */; if (weit < D[j][k]) { D[j][k] = weit; P[j][k] = k; }
       for (let q = 0; q < k; q++) { const v = D[j - 1][q] + c + leer[k] - leer[q + 1]; if (v < D[j][k]) { D[j][k] = v; P[j][k] = q; } }
     }
   }
   let k = -1, val = Infinity; for (let q = 0; q <= n; q++) { const v = D[m - 1][q] + leer[n + 1] - leer[q + 1]; if (v < val) { val = v; k = q; } }
   const an = Array(m); for (let j = m - 1; j >= 0; j--) { an[j] = k; k = P[j][k]; }
+  // Silbe auf der Fortsetzung eines Bogens, dessen Anfang leer ist: gehört an den Anfang
+  const voll = new Set(an); an.forEach((k, j) => { let a = k; while (a > 1 && noten[a - 1].cont) a--; if (a < k && a > 0) { let frei = true; for (let q = a; q < k; q++) if (voll.has(q)) frei = false; if (frei) { for (let i = 0; i < m; i++) if (an[i] === k) an[i] = a; voll.add(a); } } });
   let vorlauf = ''; teile.forEach((t, j) => { if (an[j]) ly[an[j] - 1] = kltAnhaengen(ly[an[j] - 1], t); else vorlauf = kltAnhaengen(vorlauf, t); });
   return { ly, vorlauf, fehler: val / m };
 }

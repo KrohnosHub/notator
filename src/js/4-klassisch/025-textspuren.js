@@ -4,14 +4,22 @@
 // abcjs bekommt nur unsichtbare Platzhalter für die Breite (w:-Zeile in Kleinstschrift); Zeilenhöhe, Lage, Trennstriche und
 // Haltelinien setzt Notator selbst. Der nötige Platz wird mit %%vskip (je System) und %%sysstaffsep angefordert und nachgemessen.
 const KL_AT = { oo: 'über dem oberen System', ou: 'unter dem oberen System', mm: 'in der Mitte', uo: 'über dem unteren System', uu: 'unter dem unteren System' };
+// ab drei Systemen: jede Spur steht über oder unter dem System ihrer Stimme (oo, uu)
+const KL_AT3 = { oo: 'über ihrem System', uu: 'unter ihrem System' };
 const KL_AT1 = { oo: 'über den Noten', uu: 'unter den Noten' };
 const KL_TX = { font: '"Palatino Linotype", Palatino, serif', size: 18, asc: 13, desc: 4.5, row: 21, pad: 5 };
-const klTwo = sc => sc.voices.some(v => v.st);
-const klAtNames = sc => klTwo(sc) ? KL_AT : KL_AT1;
+const klStN = sc => Math.max(...sc.voices.map(v => v.st)) + 1;   // Zahl der Systeme
+const klTwo = sc => klStN(sc) === 2;
+const klAtNames = sc => [KL_AT1, KL_AT][klStN(sc) - 1] || KL_AT3;
+// Zwischenraum einer Lage: [Nr. (0 = über dem obersten System), Platz: 0 am System darüber, 1 Mitte, 2 am System darunter]
+function klSlot(sc, v, at) {
+  const n = klStN(sc), s = sc.voices[v].st; if (n > 2) return at === 'oo' ? [s, 2] : [s + 1, 0];
+  return at === 'oo' ? [0, 2] : at === 'uu' ? [n, 0] : [1, { ou: 0, mm: 1, uo: 2 }[at]];
+}
 // Lage einer Spur; ohne eigene Angabe wie die 1. Strophe der Stimme, sonst Mitte (oberes System) bzw. unten
 function klTextAt(sc, v, k) {
   const t = sc.tx || {}, a = (t[v + '.' + k] || {}).at || (t[v + '.0'] || {}).at;
-  if (!klTwo(sc)) return a === 'oo' || a === 'uo' ? 'oo' : 'uu';
+  if (!klTwo(sc)) return a === 'oo' || a === 'uo' ? 'oo' : 'uu';   // ein System oder mehr als zwei
   return KL_AT[a] ? a : sc.voices[v].st ? 'uu' : 'mm';
 }
 const klTextIt = (sc, v, k) => !!((sc.tx || {})[v + '.' + k] || {}).it;
@@ -73,49 +81,62 @@ function klTextTracks(sc, g) {
 // Grenzen des Notenbilds je System und Notensystem (ohne Linien, Schlüssel, Striche)
 function klInkOf(sc, g) {
   return g.lines.map(L => {
-    const W = L.wrap, ink = L.staffs.map(S => ({ t: S.top, b: S.bot, an: [] }));
+    const W = L.wrap, ink = L.staffs.map(S => ({ t: S.top, b: S.bot, an: [], ang: [], bx: [] }));
     if (W) W.querySelectorAll('[class*="abcjs-v"]').forEach(n => {
-      const c = n.getAttribute('class'); if (/abcjs-(staff|bar|bracket|brace|staff-extra|annotation)\b/.test(c)) return; const m = /abcjs-v(\d+)/.exec(c), vo = m && sc.voices[+m[1]], k = vo && ink[vo.st]; if (!k) return;
+      const c = n.getAttribute('class'); if (/abcjs-(staff|bar|bracket|brace|staff-extra|annotation|chord)\b/.test(c)) return; const m = /abcjs-v(\d+)/.exec(c), vo = m && sc.voices[+m[1]], k = vo && ink[vo.st]; if (!k) return;
+      const ang = (x, art) => { try { const b = x.getBBox(); if (b.width) k.ang.push({ n: x, art, x0: b.x, x1: b.x + b.width, t: b.y, b: b.y + b.height }); } catch (e) {} };
+      if (/abcjs-dynamics\b/.test(c)) { ang(n, 'dy'); return; }
       // Hinweise über/unter einer Note stehen ausserhalb der Textzeile und zählen hier nicht
-      const notes = Array.from(n.querySelectorAll('.abcjs-annotation'));
-      (notes.length ? Array.from(n.children).filter(x => notes.indexOf(x) < 0) : [n]).forEach(x => { let b; try { b = x.getBBox(); } catch (e) { return; } if (!b.width && !b.height) return; const dy = +(/translate\([^,]+,\s*(-?[\d.]+)/.exec(x.getAttribute('transform') || '') || [0, 0])[1]; k.t = Math.min(k.t, b.y + dy); k.b = Math.max(k.b, b.y + b.height + dy); });
+      const notes = Array.from(n.querySelectorAll('.abcjs-annotation')), ak = Array.from(n.querySelectorAll('.abcjs-chord')); ak.forEach(x => ang(x, 'ak'));
+      (notes.length || ak.length ? Array.from(n.children).filter(x => notes.indexOf(x) < 0 && ak.indexOf(x) < 0) : [n]).forEach(x => { let b; try { b = x.getBBox(); } catch (e) { return; } if (!b.width && !b.height) return; const dy = +(/translate\([^,]+,\s*(-?[\d.]+)/.exec(x.getAttribute('transform') || '') || [0, 0])[1]; k.t = Math.min(k.t, b.y + dy); k.b = Math.max(k.b, b.y + b.height + dy); k.bx.push([b.x, b.x + b.width, b.y + dy]); });
       notes.forEach(x => { try { const b = x.getBBox(); k.an.push({ n: x, t: b.y, b: b.y + b.height, up: b.y < L.staffs[vo.st].top }); } catch (e) {} });
     });
     return ink;
   });
 }
+// Akkorde und Lautstärke über einem System: Lautstärke und Hinweise dicht über den Noten, die Akkorde darüber in einer Reihe. abcjs setzt sie teils
+// auf die Notenhälse und die Lautstärke über die Akkorde. Danach zählen sie zum Notenbild.
+function klAngabenPlan(S, q, moves) {
+  if (!q.ang.length) return; const up = q.an.filter(x => x.up), A = q.ang.filter(x => x.art === 'dy').concat(up.map(x => { const b = x.n.getBBox(); return { n: x.n, art: 'an', x0: b.x, x1: b.x + b.width, t: x.t, b: x.b }; })), C = q.ang.filter(x => x.art === 'ak'), fertig = [];
+  q.an = q.an.filter(x => !x.up); const ueber = (x, bx) => Math.min(S.top, ...bx.filter(b => b[1] > x.x0 - 2 && b[0] < x.x1 + 2).map(b => b[2])) - 4;
+  A.forEach(x => { const y = ueber(x, q.bx.concat(fertig)); moves.push([x.n, y - x.b]); fertig.push([x.x0, x.x1, y - (x.b - x.t) + (x.art === 'dy' ? 2 : 0)]); });
+  if (C.length) { const y = Math.min(...C.map(x => ueber(x, q.bx.concat(fertig)))); C.forEach(x => { moves.push([x.n, y - x.b]); fertig.push([x.x0, x.x1, y - (x.b - x.t)]); }); }
+  q.t = Math.min(q.t, ...fertig.map(b => b[2]));
+}
 // Platzbedarf und Grundlinien. Ergebnis: { need: { D, sk }, rows: [{ Spur-Nr. → y }], end }
 function klTextPlan(sc, g, tracks, lay) {
-  const T = KL_TX, ink = klInkOf(sc, g), two = klTwo(sc), rows = [], ext = [], moves = []; let D = 0;
+  const T = KL_TX, ink = klInkOf(sc, g), N = klStN(sc), rows = [], ext = [], moves = [], gp = N > 2 ? [] : undefined; let D = 0;
   g.lines.forEach((L, li) => {
-    const slot = { oo: [], ou: [], mm: [], uo: [], uu: [] }, y = {}, K = ink[li], last = K.length - 1;
-    tracks.forEach((t, n) => { if (t.l.some(x => x.L === L && x.s)) slot[t.at].push(n); });
-    const zl = n => Math.max(1, ...tracks[n].l.map(x => { if (x.L !== L || !x.s) return 1; const q = klSylParts(x.s); return q.rec ? klRecRows(q.main, tracks[n].it).length : 1; })), num = a => slot[a].reduce((s, n) => s + zl(n), 0);
-    const h = a => slot[a].length ? num(a) * T.row + T.pad : 0, put = (a, base) => { let i = 0; slot[a].forEach(n => { y[n] = base + i * T.row; i += zl(n); }); };
+    const slot = Array.from({ length: N + 1 }, () => [[], [], []]), y = {}, K = ink[li], last = K.length - 1;
+    tracks.forEach((t, n) => { if (t.l.some(x => x.L === L && x.s)) { const [a, b] = klSlot(sc, t.v, t.at); slot[a][b].push(n); } });
+    const zl = n => Math.max(1, ...tracks[n].l.map(x => { if (x.L !== L || !x.s) return 1; const q = klSylParts(x.s); return q.rec ? klRecRows(q.main, tracks[n].it).length : 1; })), num = l => l.reduce((s, n) => s + zl(n), 0);
+    const h = l => l.length ? num(l) * T.row + T.pad : 0, put = (l, base) => { let i = 0; l.forEach(n => { y[n] = base + i * T.row; i += zl(n); }); }, oo = slot[0][2], uu = slot[N][0];
+    K.forEach((q, s) => klAngabenPlan(L.staffs[s], q, moves));
     // Hinweise zwischen den Systemen gelten als Notenbild; aussen rücken sie vor bzw. hinter die Textzeile
     K.forEach((q, s) => q.an.forEach(x => { if (!(x.up && s === 0) && !(!x.up && s === last)) { q.t = Math.min(q.t, x.t); q.b = Math.max(q.b, x.b); } }));
-    const e = { t: K[0].t, b: K[last].b, tx: slot.oo.length || slot.uu.length };
-    if (slot.oo.length) { const lo = K[0].t - T.pad - T.desc; put('oo', lo - (num('oo') - 1) * T.row); e.t = lo - (num('oo') - 1) * T.row - T.asc; }
-    if (slot.uu.length) { put('uu', K[last].b + T.pad + T.asc); e.b = K[last].b + T.pad + num('uu') * T.row; }
-    K[0].an.forEach(x => { if (!x.up) return; const dy = Math.min(0, e.t - 2 - x.b); if (dy && slot.oo.length) moves.push([x.n, dy]); x.y = x.t + (slot.oo.length ? dy : 0); }); K[last].an.forEach(x => { if (x.up) return; const dy = Math.max(0, e.b + 1 - x.t); if (dy && slot.uu.length) moves.push([x.n, dy]); x.y2 = x.b + (slot.uu.length ? dy : 0); });
+    const e = { t: K[0].t, b: K[last].b, tx: oo.length || uu.length };
+    if (oo.length) { const lo = K[0].t - T.pad - T.desc; put(oo, lo - (num(oo) - 1) * T.row); e.t = lo - (num(oo) - 1) * T.row - T.asc; }
+    if (uu.length) { put(uu, K[last].b + T.pad + T.asc); e.b = K[last].b + T.pad + num(uu) * T.row; }
+    K[0].an.forEach(x => { if (!x.up) return; const dy = Math.min(0, e.t - 2 - x.b); if (dy && oo.length) moves.push([x.n, dy]); x.y = x.t + (oo.length ? dy : 0); }); K[last].an.forEach(x => { if (x.up) return; const dy = Math.max(0, e.b + 1 - x.t); if (dy && uu.length) moves.push([x.n, dy]); x.y2 = x.b + (uu.length ? dy : 0); });
     e.t = Math.min(e.t, ...K[0].an.filter(x => x.up).map(x => x.y)); e.b = Math.max(e.b, ...K[last].an.filter(x => !x.up).map(x => x.y2));
-    if (two && L.staffs[1]) {
-      const inner = h('ou') + h('mm') + h('uo');
-      if (inner) {
-        D = Math.max(D, (K[0].b - L.staffs[0].bot) + (L.staffs[1].top - K[1].t) + inner + T.pad * 1.5);
-        put('ou', K[0].b + T.pad + T.asc); put('uo', K[1].t - T.pad - T.desc - (num('uo') - 1) * T.row);
-        if (slot.mm.length) {
-          const hh = num('mm') * T.row - (T.row - T.asc - T.desc), a = K[0].b + h('ou') + T.pad, b = K[1].t - h('uo') - T.pad, mid = (L.staffs[0].bot + L.staffs[1].top) / 2;
-          put('mm', Math.max(a, Math.min(b - hh, mid - hh / 2)) + T.asc);
-        }
+    for (let s = 1; s < N && L.staffs[s]; s++) {   // Zwischenraum zwischen System s − 1 und s
+      const [ou, mm, uo] = slot[s], A = K[s - 1], B = K[s], Sa = L.staffs[s - 1], Sb = L.staffs[s], inner = h(ou) + h(mm) + h(uo);
+      const eng = (A.b - Sa.bot) + (Sb.top - B.t), will = eng + inner + T.pad * 1.5;
+      if (gp) { const war = (lay.gp && lay.gp[li] && lay.gp[li][s]) || 0, fehlt = Math.max(will, 34) - (Sb.top - Sa.bot); (gp[li] = gp[li] || [])[s] = fehlt > 0 ? war + Math.ceil(fehlt / 17) : fehlt < -20 ? Math.max(0, war - Math.floor(-fehlt / 17)) : war; }
+      if (!inner) continue;
+      if (!gp) D = Math.max(D, will);
+      put(ou, A.b + T.pad + T.asc); put(uo, B.t - T.pad - T.desc - (num(uo) - 1) * T.row);
+      if (mm.length) {
+        const hh = num(mm) * T.row - (T.row - T.asc - T.desc), a = A.b + h(ou) + T.pad, b = B.t - h(uo) - T.pad, mid = (Sa.bot + Sb.top) / 2;
+        put(mm, Math.max(a, Math.min(b - hh, mid - hh / 2)) + T.asc);
       }
     }
     rows.push(y); ext.push(e);
   });
   // senkrechter Platz über jedem System
   const meta = g.svg.querySelector('g.abcjs-meta-top'); let hb = 0; try { const b = meta && meta.getBBox(); if (b && b.height) hb = b.y + b.height; } catch (e) {}
-  const sk = ext.map((e, i) => { const was = (lay.sk && lay.sk[i]) || 0, prev = i ? ext[i - 1] : null; if (prev ? !(e.tx || prev.tx) : !e.tx) return 0; const gap = e.t - (prev ? prev.b : hb); return Math.max(0, Math.round(was + (prev ? 15 : 8) - gap)); });
-  return { need: { D: Math.ceil(D), sk }, rows, moves, end: ext.length ? ext[ext.length - 1].b : 0 };
+  const sk = ext.map((e, i) => { if (ink[i][0].ang.length) e.tx = 1; const was = (lay.sk && lay.sk[i]) || 0, prev = i ? ext[i - 1] : null; if (prev ? !(e.tx || prev.tx) : !e.tx) return 0; const gap = e.t - (prev ? prev.b : hb); return Math.max(0, Math.round(was + (prev ? 15 : 8) - gap)); });
+  return { need: { D: gp ? 8 : Math.ceil(D), sk, gp: gp && gp.map(l => Array.from(l || [], x => x || 0)) }, rows, moves, end: ext.length ? ext[ext.length - 1].b : 0 };
 }
 // Stehen zwei Silben zu eng? → zusätzlicher Platz je Note { 'Stimme|Takt|Nr.': px } oder null. Die Platzhalter für abcjs sind je nach Schrift des Geräts nur ungefähr.
 function klTextEng(g, tracks, add) {

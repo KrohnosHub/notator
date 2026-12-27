@@ -99,7 +99,16 @@ export function ohneSchatten(b: Bild, L: Lage): Lage {
     for (let y = Math.max(0, Math.round(ky! - r)); y <= Math.min(b.h - 1, ky! + r); y++) for (let x = Math.max(0, Math.round(kx! - r)); x <= Math.min(b.w - 1, kx! + r); x++) { n++; const v = b.d[y * b.w + x]!; if (v > 90 && v < 215) g++ }
     return g / Math.max(1, n)
   }), s = [...G].sort((p, q) => p - q), grenze = Math.max(0.2, 2.2 * (s[s.length >> 1] || 0))   // an 11 Seiten: Köpfe höchstens 0.26 (Mitte 0.15), Schatten ab 0.24 (Mitte 0.08)
-  return { ...L, koepfe: L.koepfe.filter((_, i) => G[i]! < grenze) }
+  // Fotografierte Seite: Das ganze Papier ist grau. Ein klar gedruckter Kopf (viel Schwarz – auch der Rand eines hohlen –, daneben hell) zählt trotzdem; Schatten und Leuchtstift sind grau
+  const klar = ([kx, ky]: number[]) => {
+    const u = L.einheit; let schwarz = 0, nk = 0; const rand = [0, 0], nr = [0, 0]
+    for (let y = -1.2 * u; y <= 1.2 * u; y++) for (let x = -1.3 * u; x <= 1.3 * u; x++) {
+      const X = Math.round(kx! + x), Y = Math.round(ky! + y); if (X < 0 || Y < 0 || X >= b.w || Y >= b.h) continue; const v = b.d[Y * b.w + X]!
+      if (Math.abs(x) <= 0.6 * u && Math.abs(y) <= 0.42 * u) { if (v < 100) schwarz++; nk++ } else if (Math.abs(x) > 0.9 * u) { if (v > 150) rand[x > 0 ? 1 : 0]!++; nr[x > 0 ? 1 : 0]!++ }
+    }
+    return nk > 0 && schwarz > 0.33 * nk && [0, 1].every((i) => nr[i]! > 0 && rand[i]! > 0.5 * nr[i]!)   // daneben darf ein Vorzeichen stehen
+  }
+  return { ...L, koepfe: L.koepfe.filter((k, i) => G[i]! < grenze || klar(k)) }
 }
 
 type Gruppe = { von: number; bis: number; x: number; lang: boolean }
@@ -171,6 +180,35 @@ export function oktavschluessel(alle: Zeichen[][]): number {
   }
   return n
 }
+/** Steht am Anfang des Systems kein Schlüssel? Dann ist zwischen den Linien dort nichts gedruckt, bis die erste Note kommt. */
+export function ohneSchluessel(b: Bild, L: Lage): boolean {
+  const u = L.einheit, x0 = L.linien[0]![0]!; let n = 0
+  // der gemessene Systemanfang liegt manchmal etwas zu weit rechts
+  const ende = Math.min(x0 + 2.2 * u, ...L.koepfe.map((k) => k[0]! - 1.1 * u)); if (ende < x0) return false
+  for (let x = Math.round(x0 - 3 * u); x <= ende; x++) { const o = oben(L, x); for (const s of [0.5, 1.5, 2.5, 3.5]) for (let y = Math.round(o + (s - 0.22) * u); y <= o + (s + 0.22) * u; y++) if (dunkelBei(b, x, y)) n++ }
+  return n < 0.12 * u * u
+}
+/**
+ * Manche Drucke setzen Schlüssel und Vorzeichnung nur ins erste System. Das Lesemodell rät dann für jedes weitere einen Schlüssel – die Töne stimmen nicht mehr.
+ * Hier gilt der Schlüssel des gleichen Systems der vorigen Akkolade weiter. S: gelesene Systeme mit ihrer Nummer in lage. Gibt die Zahl der geänderten Systeme zurück.
+ */
+export function schluesselErben(S: { z: Zeichen[]; i: number }[], b: Bild, lage: Lage[]): number {
+  const T = S.filter((x) => x.i >= 0 && x.z.length).sort((p, q) => lage[p.i]!.linien[0]![1]! - lage[q.i]!.linien[0]![1]!); let zahl = 0
+  const platz = (i: number) => { const g = lage.map((_, k) => k).filter((k) => lage[k]!.system === lage[i]!.system).sort((p, q) => lage[p]!.linien[0]![1]! - lage[q]!.linien[0]![1]!); return [g.indexOf(i), g.length] as const }
+  T.forEach((x, n) => {
+    if (!n || !ohneSchluessel(b, lage[x.i]!)) return
+    const [p, g] = platz(x.i), v = T.slice(0, n).reverse().find((q) => { const [a, c] = platz(q.i); return a === p && c === g }); if (!v) return
+    const neu = vorne(v.z, 'clef'), alt = vorne(x.z, 'clef'), art = (z: Zeichen[]) => +(/^keySignature_(-?\d)/.exec(vorne(z, 'keySignature'))?.[1] ?? 0), kn = art(v.z), ka = art(x.z); if (!neu || !alt || (neu === alt && kn === ka)) return
+    x.z.forEach((q) => {
+      if (q.s.rhythm.startsWith('note')) {
+        const y = hoeheVon(alt, q.s.pitch), war = isNaN(y) ? null : ton(alt, ka, y), t = isNaN(y) ? null : ton(neu, kn, y); if (!t || !war) return
+        q.s.pitch = t[0]; if (q.s.lift === war[1]) q.s.lift = t[1]
+      } else if (q.s.rhythm === alt) q.s.rhythm = neu; else if (q.s.rhythm.startsWith('keySignature')) q.s.rhythm = 'keySignature_' + kn
+    })
+    zahl++
+  })
+  return zahl
+}
 /** Bögen ohne Gegenstück entfernen (sie reichten sonst bis zum nächsten Bogenende). Am Zeilenrand dürfen sie offen sein: dort geht der Bogen weiter. */
 export function bogenPaare(z: Zeichen[]) {
   // eigene Zählung: eben Ergänztes hat noch keine Lage im Bild
@@ -207,6 +245,8 @@ export function abgleichen(z: Zeichen[], L: Lage, B: Brevis[]): { G: Gruppe[]; O
 }
 // homrly merkt sich die Dauer eines Zeichens: mit dem Wert zurücksetzen
 const viertel = (q: Zeichen) => { q.s.rhythm = 'note_4'; (q.s as unknown as { duration: unknown }).duration = undefined }
+/** Zwei Köpfe übereinander stehen mindestens eine Terz (einen Linienabstand) auseinander. Liegen sie näher, hat die Bilderkennung sie nicht sauber getrennt: ihre Höhe beweist nichts. */
+const verklebt = (K: number[][], u: number) => K.some((k, i) => K.some((q, j) => j > i && Math.abs(q[0]! - k[0]!) < 0.4 * u && Math.abs(q[1]! - k[1]!) > 0.3 * u && Math.abs(q[1]! - k[1]!) < 0.82 * u))
 /** Gefüllter Kopf ohne Hals: das kann nur eine Viertel (Choralsatz ohne Hälse) sein. */
 function halslos(b: Bild, u: number, K: number[][], nurGefuellt = false): boolean {
   const dunkel = (x: number, y: number) => x >= 0 && y >= 0 && x < b.w && y < b.h && b.d[Math.round(y) * b.w + Math.round(x)]! < 150
@@ -266,12 +306,12 @@ export function berichtigen(z: Zeichen[], bild: Bild, L: Lage, B: Brevis[], alle
       for (let k = g.von; k <= g.bis; k++) weg.add(k); if (z[g.von - 1]?.s.rhythm.startsWith('rest')) weg.add(g.von - 1); zahl.doppelt++; return
     }
     const o = O[p.o]!; if (o.b) return
-    const n = N(g), h = o.k.map(messen), sauber = h.map((y) => Math.abs(y - Math.round(y * 2) / 2) < 0.18), ss = [...n].sort((a, b) => hoeheVon(clef, b.s.pitch) - hoeheVon(clef, a.s.pitch))
+    const n = N(g), h = o.k.map(messen), eng = verklebt(o.k, u), sauber = h.map((y) => !eng && Math.abs(y - Math.round(y * 2) / 2) < 0.18), ss = [...n].sort((a, b) => hoeheVon(clef, b.s.pitch) - hoeheVon(clef, a.s.pitch))
     const setzen = (q: Zeichen, y: number) => { const t = ton(clef, key, Math.round(y * 2) / 2); if (!t) return; q.s.pitch = t[0]; q.s.lift = t[1]; q.sicher = Math.min(q.sicher, 0.5); zahl.ton++ }
     if (h.length === 2 && n.length === 1 && Math.abs(h[0]! - h[1]!) < 0.3 && Math.abs(h[0]! - hoeheVon(clef, n[0]!.s.pitch)) < 0.4) {   // Einklang: zwei Köpfe, ein gelesener Ton
       const q = n[0]!; mehr.push([g.bis, [{ s: new EncodedSymbol('chord'), sicher: 1 }, { s: new EncodedSymbol(q.s.rhythm, q.s.pitch, q.s.lift, '_', '_', q.s.position, new Float32Array([fx ? fx(o.x) : q.s.coordinates![0]!, q.s.coordinates![1]!])), sicher: q.sicher, wert: q.wert }]]); zahl.ton++
     }
-    else if (n.length === h.length) { const alleSchief = n.length > 1 && ss.every((q, k) => sauber[k] && Math.abs(h[k]! - hoeheVon(clef, q.s.pitch)) > 0.3); ss.forEach((q, k) => { const d = Math.abs(h[k]! - hoeheVon(clef, q.s.pitch)); if ((d > 0.4 || alleSchief) && sauber[k]) setzen(q, h[k]!) }) }
+    else if (n.length === h.length) { const alleSchief = n.length > 1 && ss.every((q, k) => sauber[k] && Math.abs(h[k]! - hoeheVon(clef, q.s.pitch)) > 0.3); ss.forEach((q, k) => { const y = hoeheVon(clef, q.s.pitch), d = Math.abs(h[k]! - y); if ((d > 0.4 || isNaN(y) || alleSchief) && sauber[k]) setzen(q, h[k]!) }) }   // isNaN: Note erkannt, aber ohne Ton gelesen
     // weniger Töne gelesen, als Köpfe dastehen: fehlende aus dem Bild – wenn keiner passt oder hier wie sonst auf dem System ein Doppelgriff steht
     else if (sauber.every((x) => x) && h.length > n.length) {
       const frei = h.filter((v) => !H[p.g]!.some((y) => Math.abs(v - y) < 0.3)), falsch = ss.filter((q) => !h.some((v) => Math.abs(v - hoeheVon(clef, q.s.pitch)) < 0.3))
@@ -293,7 +333,8 @@ export function berichtigen(z: Zeichen[], bild: Bild, L: Lage, B: Brevis[], alle
       const takt = z.slice(0, z.indexOf(q)).map((r) => /barline|repeat/.test(r.s.rhythm)).lastIndexOf(true); if (gesetzt.some((r) => r[0]! > takt && r[1] === q.s.pitch)) return
       q.s.lift = norm; zahl.zeichen++
     })
-    if (viele && o.k.length === 1 && n.length === 1) { n[0]!.zweifel = 'einzeln'; zahl.einzeln++ }   // einzelner Kopf zwischen lauter Doppelgriffen: oft Handschrift
+    // einzelner Kopf zwischen lauter Doppelgriffen: oft Handschrift – aber nicht, wenn er einen Hals hat (zwei selbständige Stimmen auf einem System)
+    if (viele && o.k.length === 1 && n.length === 1 && (ohneHals || halslos(bild, u, o.k))) { n[0]!.zweifel = 'einzeln'; zahl.einzeln++ }
     // fast alles halslos: dann ist auch hier kein Hals, sondern ein Bogen im Weg
     if (n.some((q) => q.s.rhythm !== 'note_4') && ohneHals && halslos(bild, u, o.k, anteil >= 0.8)) { zahl.wert++; for (let k = g.von; k <= g.bis; k++) { const q = z[k]!; if (q.s.rhythm.startsWith('note')) { viertel(q); q.s.slur = (q.s.slur || '').split('_').filter((t) => t && !t.startsWith('beam')).join('_') || '_' } } mehr.forEach((m) => { if (m[0] === g.bis) m[1].forEach((q) => { if (q.s.rhythm.startsWith('note')) viertel(q) }) }) }
     if (fx) { const x = fx(o.x); n.forEach((q) => { q.s.coordinates = new Float32Array([x, q.s.coordinates![1]!]) }) }
@@ -344,7 +385,7 @@ function hell(b: Bild, u: number, kx: number, ky: number): number {
  * das Bild: Stehen genau diese Köpfe auf genau diesen Höhen, ist der Ton bestätigt; widerspricht das Bild oder fehlt ein Gegenstück, ist er zu prüfen.
  * Zuletzt aufrufen, auf der fertigen Zeichenfolge. Gibt die Gründe zurück ([x, Grund]).
  */
-export function beurteilen(z: Zeichen[], bild: Bild, L: Lage, B: Brevis[], neben: number[] = []): [number, string][] {
+export function beurteilen(z: Zeichen[], bild: Bild, L: Lage, B: Brevis[], neben: number[] = [], takt: Set<Zeichen> = new Set()): [number, string][] {
   const { G, O, P, H } = abgleichen(z, L, B), u = L.einheit, clef = vorne(z, 'clef'), key = +(/^keySignature_(-?\d)/.exec(vorne(z, 'keySignature'))?.[1] ?? 0), gruende: [number, string][] = []
   if (!G.length) return gruende
   const gleich = P.filter((p) => H[p.g]!.join() === O[p.o]!.hoehen.join()).length, verlaesslich = P.length >= 0.7 * G.length && gleich >= 0.75 * P.length
@@ -358,6 +399,7 @@ export function beurteilen(z: Zeichen[], bild: Bild, L: Lage, B: Brevis[], neben
     const ss = [...n].sort((a, b) => hoeheVon(clef, b.s.pitch) - hoeheVon(clef, a.s.pitch))
     if (!o.b && g.lang && ohneHals) { melde(n, 'Kasten nicht gefunden'); return }
     if (o.b) { if (H[i]!.join() === o.hoehen.join() && !B[o.i]!.unklar) n.forEach((q) => { q.sicher = 0.97 }); else melde(n, 'Kasten'); return }
+    if (verklebt(o.k, u) && o.k.length === n.length) { n.forEach((q) => { if (q.zweifel || q.sicher < 0.6) melde([q], q.zweifel || 'Lesung') }); return }
     // Jeder gelesene Ton braucht einen Kopf auf seiner Höhe; ein Einklang darf sich einen teilen. Übersehene Köpfe (zusammengedruckt) im Bild nachprüfen
     const ks = o.k.map((k) => ({ k, h: messen(k) })), kopf = ss.map((q) => { const y = hoeheVon(clef, q.s.pitch); return ks.filter((t) => Math.abs(t.h - y) <= 0.3).sort((a, b) => Math.abs(a.h - y) - Math.abs(b.h - y))[0] }), frei = ks.filter((t) => !kopf.includes(t))
     const ganz = kopf.every((t) => t), ueblich = gedruckt.map((q) => q.hoehen.length).sort((a, b) => a - b)   // alles Gelesene steht da, dazu ein Strich von Hand über der Note: kein Zweifel
@@ -374,11 +416,33 @@ export function beurteilen(z: Zeichen[], bild: Bild, L: Lage, B: Brevis[], neben
       if (!verlaesslich) { if (q.sicher < 0.6) melde([q], 'Lesung'); return }
       // Ton bestätigt; der Wert ist es ohne Hälse auch, sonst gilt die Wahrscheinlichkeit des Lesemodells für den Wert
       if (ohneHals && q.s.rhythm === 'note_4') q.sicher = 0.95; else if (q.wert !== undefined) q.sicher = q.s.lift === norm ? q.wert : Math.min(q.wert, Math.max(q.sicher, 0.6))
+      if (q.sicher < 0.6 && kopf[k] && takt.has(q) && (hohl ? l > 0.3 : l < 0.2)) q.sicher = 0.8   // gefüllt bzw. hohl wie gelesen, und der Takt geht auf
       if (q.sicher < 0.6) gruende.push([Math.round(o.x), 'Wert unklar'])
     })
-    if (paarig && !neben.some((x) => Math.abs(x - o.x) < 1.6 * u)) melde(n, 'nur in einem System')
+    // Noten mit Hals sind keine Handschrift: die Stimmen bewegen sich dort verschieden
+    if (paarig && (ohneHals || halslos(bild, u, o.k)) && !neben.some((x) => Math.abs(x - o.x) < 1.6 * u)) melde(n, 'nur in einem System')
   })
   return gruende
+}
+/** Länge eines Notenwerts in Ganzen (NaN = unbekannt, etwa Vorschläge). */
+function laenge(rh: string): number { const m = /^(?:note|rest)_(\d+)(\.*)$/.exec(rh); if (!m) return NaN; const n = +m[1]!; return (n ? 1 / n : 2) * (2 - 0.5 ** m[2]!.length) }
+/**
+ * Zweifel nur am Notenwert («Wert unklar») räumt der Takt aus: Ergeben alle Werte zusammen genau die Taktlänge, die auf der Seite üblich ist, stimmt auch dieser.
+ * Gilt nur für Takte, in denen alle Noten eines Akkords gleich lang sind (sonst ist die Summe mehrdeutig). Z: alle Systeme der Seite. Gibt die bestätigten Zeichen zurück.
+ */
+export function takteBestaetigen(Z: Zeichen[][]): Set<Zeichen> {
+  const T: { summe: number; z: Zeichen[] }[] = [], ok = new Set<Zeichen>()
+  Z.forEach((z) => {
+    let summe = 0, l: Zeichen[] = [], gut = true, vor = NaN; const ende = () => { if (l.length) T.push({ summe: gut ? Math.round(summe * 960) : -1, z: l }); summe = 0; l = []; gut = true }
+    z.forEach((q, i) => {
+      const r = q.s.rhythm; if (/^(barline|repeat|doublebar|bolddouble|voltaS)/.test(r)) { ende(); return } if (!/^(note|rest)/.test(r)) return
+      const d = laenge(r); l.push(q); if (isNaN(d)) { gut = false; return }
+      if (z[i - 1]?.s.rhythm === 'chord') { if (d !== vor) gut = false; return } summe += d; vor = d
+    }); ende()
+  })
+  const n = new Map<number, number>(); T.forEach((t) => n.set(t.summe, (n.get(t.summe) || 0) + 1)); const [soll, zahl] = [...n].filter(([s]) => s > 0).sort((a, b) => b[1] - a[1])[0] || [0, 0]
+  if (zahl < 4 || zahl < 0.5 * T.filter((t) => t.summe > 0).length) return ok   // ohne festen Takt sagt die Summe nichts
+  T.forEach((t) => { if (t.summe === soll) t.z.forEach((q) => ok.add(q)) }); return ok
 }
 /** Das andere System der Akkolade (−1 = keines). homr fasst manchmal mehrere Akkoladen zu einem System zusammen; dann gehören je zwei aufeinanderfolgende zusammen. */
 export function partner(lage: Lage[], i: number): number {
