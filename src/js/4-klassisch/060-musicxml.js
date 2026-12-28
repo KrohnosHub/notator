@@ -250,7 +250,11 @@ function klImportXmlText(text, name, read, blatt) {
     klLoadScore(r.score, {}); kl.base = null; klSetMode(read || !ntStartsInView() ? 'edit' : 'view'); klScheduleAutosave();
     let n = 0, q = 0; r.score.parts.forEach(p => p.ms.forEach(m => m.v.forEach(v => v.forEach(e => { if (e.p) n++; if (e.q) q++; }))));
     klGst('Eingelesen: ' + n + ' Noten, ' + r.score.voices.length + ' Stimme(n) – noch nicht gespeichert.');
-    if (r.hints.length || read) showModal(read ? 'Gelesenes Blatt übernommen' : 'MusicXML eingelesen', [read ? (log.length > 1 ? log.length + ' Seiten, ' : '') + Math.min(klKoepfe(r.score), log.reduce((a, x) => a + (x.gelesen || 0), 0)) + ' Noten. ' + (q ? q + ' Stellen sind unsicher und orange markiert: Der Knopf «⚠» oben springt von Stelle zu Stelle.' : 'Keine Note gilt als unsicher.') + ' Bitte mit dem Original vergleichen, auch die nicht markierten Noten. ' + (blatt ? 'Als Nächstes kann Notator Liedtext, Akkorde und Vortragsangaben vom Blatt lesen.' : 'Den Text ergänzt du unter «Text …».') : ''].concat(r.hints).filter(Boolean).join('\n\n'), read && blatt ? [{ label: '📝 Text und Angaben lesen …', fn: () => { closeModal(); klTextLesenDialog(); } }, { label: 'Später', fn: closeModal }] : undefined);
+    const hin = r.hints.filter(Boolean), noten = read && (log.length > 1 ? log.length + ' Seiten, ' : '') + Math.min(klKoepfe(r.score), log.reduce((a, x) => a + (x.gelesen || 0), 0)) + ' Noten. ' + (q ? q + ' Stellen sind unsicher und orange markiert: Der Knopf «⚠» oben springt von Stelle zu Stelle.' : 'Keine Note gilt als unsicher.') + ' Bitte mit dem Original vergleichen, auch die nicht markierten Noten.';
+    const melden = () => showModal(read ? 'Gelesenes Blatt übernommen' : 'MusicXML eingelesen', [read ? noten + (blatt ? ' Als Nächstes kann Notator Liedtext, Akkorde und Vortragsangaben vom Blatt lesen.' : ' Den Text ergänzt du unter «Text …».') : ''].concat(hin).filter(Boolean).join('\n\n'), read && blatt ? [{ label: '📝 Text und Angaben lesen …', fn: () => { closeModal(); klTextLesenDialog(); } }, { label: 'Später', fn: closeModal }] : undefined);
+    // Mit Zugang zur KI gleich weiterlesen (Wunsch Matthias 28.12.2026), sonst wie bisher in zwei Schritten
+    if (read && blatt && klTextGleich() && (ntKiOwnKey() || ntKiToken())) klTextLesenDialog({ noten: [noten].concat(hin).join('\n\n'), sonst: melden });
+    else if (hin.length || read) melden();
     return true;
   });
 }

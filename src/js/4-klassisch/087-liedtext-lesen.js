@@ -148,19 +148,21 @@ function klTextEinsetzen(sc, seiten) {
 }
 
 const klGleichTxt = (a, b) => { const q = t => String(t).toLowerCase().replace(/[^a-zäöüß]/g, ''); return q(a) === q(b); };
+// «Ohne Text weiter»: Eine laufende Anfrage lässt sich nicht zurückholen, ihr Ergebnis zählt aber nicht mehr
+const klTextHalt = lauf => { if (lauf.stop) throw Object.assign(new Error('abgebrochen'), { stop: true }); };
 // Liest Seite um Seite. lauf behält das Gelesene: Nach einem Fehler (Key ungültig, Netz weg) geht es mit derselben Seite weiter.
 const klTextLauf = () => ({ sc: kl.sc, rec: null, seiten: [], usd: 0, angaben: true });
 async function klTextLesen(zugang, melden, lauf) {
   if (!lauf.rec) { const id = kl.sc.blatt; lauf.rec = id && await klBlattHolen(id); if (!lauf.rec || !Array.isArray(lauf.rec.seiten)) { lauf.rec = null; throw new Error('Das gelesene Blatt liegt nicht mehr auf diesem Gerät. Bitte im Notenleser nochmals lesen und übernehmen.'); } }
   const alle = lauf.rec.seiten;
   while (lauf.seiten.length < alle.length) {
-    const i = lauf.seiten.length, s = alle[i]; melden('Seite ' + (i + 1) + ' von ' + alle.length + ' …');
+    const i = lauf.seiten.length, s = alle[i]; klTextHalt(lauf); melden('Seite ' + (i + 1) + ' von ' + alle.length + ' …');
     const img = await klBlattGrau(s.bild), zeilen = kltSeite(img, s.lage); let rows = [];
-    if (zeilen.length) { const r = await klTextKi(zugang, klTextBild(img, zeilen), zeilen.length); rows = r.rows; lauf.usd += r.usage.usd; }
-    let ang = null; if (lauf.angaben) { const b = klAngabenBild(img, s.lage, zeilen, rows); if (b) { melden('Seite ' + (i + 1) + ' von ' + alle.length + ', Akkorde und Angaben …'); const r = await klAngabenKi(zugang, b); ang = r.ang; lauf.usd += r.usage.usd; } }
+    if (zeilen.length) { const r = await klTextKi(zugang, klTextBild(img, zeilen), zeilen.length); rows = r.rows; lauf.usd += r.usage.usd; klTextHalt(lauf); }
+    let ang = null; if (lauf.angaben) { const b = klAngabenBild(img, s.lage, zeilen, rows); if (b) { melden('Seite ' + (i + 1) + ' von ' + alle.length + ', Akkorde und Angaben …'); const r = await klAngabenKi(zugang, b); ang = r.ang; lauf.usd += r.usage.usd; klTextHalt(lauf); } }
     lauf.seiten.push({ zeilen, rows, lage: s.lage, ang });
   }
-  return klTextFertig(lauf);
+  klTextHalt(lauf); return klTextFertig(lauf);
 }
 // Setzt das Gelesene ein, auch wenn noch Seiten fehlen
 function klTextFertig(lauf) {
@@ -171,14 +173,22 @@ function klTextFertig(lauf) {
 }
 function klTextLog(lauf, r, fehler) { klLog('liedtext', { blatt: lauf.sc.blatt, usd: lauf.usd, ergebnis: r, fehler: fehler && fehler.message, status: fehler && fehler.status, seiten: lauf.seiten.map(s => s.zeilen.map((z, i) => [z.sys + z.seite + z.nr, (s.rows[i] || {}).kind, (s.rows[i] || {}).text])), angaben: lauf.seiten.map(s => s.ang && s.ang.map(a => [a.sys, Math.round(a.x), a.art, a.t])) }); }
 // Dialog: Hinweis zu Daten und Kosten, Zugang (eigener Key oder Anmeldung), dann lesen
-function klTextLesenDialog() {
+// opt (gleich nach dem Übernehmen, Entscheid Matthias 28.12.2026): { noten: Meldung zu den Noten, sonst: ohne Text weiter } – beginnt von selbst,
+// sobald ein Zugang da ist. Ein Google-Fenster öffnet sich dabei nie: Ohne gültigen Zugang bleibt es beim bisherigen Weg (sonst).
+const KL_TEXT_GLEICH = 'notatorKlTextGleich';
+const klTextGleich = () => { try { return localStorage.getItem(KL_TEXT_GLEICH) !== '0'; } catch (e) { return true; } };
+function klTextLesenDialog(opt) {
+  opt = opt && opt.sonst ? opt : null;
   const da = kl.sc.parts.some((p, i) => kl.sc.voices.some((_, v) => klSeq(p, v).some(x => x.e.ly))), lauf = klTextLauf();
-  showModal('📝 Text und Angaben vom Blatt lesen', 'Notator schneidet die Textzeilen und den Raum über den Notensystemen aus dem gelesenen Blatt und lässt sie von der KI (Anthropic) abschreiben. Nur diese Ausschnitte verlassen das Gerät. Kosten: geschätzt 2–4 Rappen je Seite.' + (da ? '\n\nDer vorhandene Text dieses Stücks wird ersetzt (↩ macht es rückgängig).' : ''), []);
+  showModal(opt ? 'Noten übernommen – Text wird gelesen' : '📝 Text und Angaben vom Blatt lesen', opt ? opt.noten + '\n\nLiedtext, Akkorde und Angaben liest jetzt die KI (Anthropic); dafür verlassen nur Ausschnitte des Blatts das Gerät.' : 'Notator schneidet die Textzeilen und den Raum über den Notensystemen aus dem gelesenen Blatt und lässt sie von der KI (Anthropic) abschreiben. Nur diese Ausschnitte verlassen das Gerät. Kosten: geschätzt 2–4 Rappen je Seite.' + (da ? '\n\nDer vorhandene Text dieses Stücks wird ersetzt (↩ macht es rückgängig).' : ''), []);
   const body = document.getElementById('modal-body'), bEl = document.getElementById('modal-btns'), box = document.createElement('div'); box.className = 'kl-dlg'; box.style.marginTop = '10px'; body.appendChild(box);
   const info = document.createElement('div'); info.className = 'wide kl-info'; info.style.fontSize = '12px'; info.setAttribute('role', 'status'); box.appendChild(info);
   const key = klInput('', 'password'); key.placeholder = 'sk-ant-…'; key.autocomplete = 'new-password'; key.name = 'anthropic-key'; const kf = klField('Anthropic API-Key', key, 1); box.appendChild(kf);
   const mf = document.createElement('label'), merken = document.createElement('input'); merken.type = 'checkbox'; merken.checked = !!ntApiKeySaved(); mf.className = 'wide'; mf.style.cssText = 'display:flex;flex-direction:row;gap:6px;align-items:center;font-size:12px'; mf.append(merken, 'Key in diesem Browser merken'); box.appendChild(mf);
   const af = document.createElement('label'), angaben = document.createElement('input'); angaben.type = 'checkbox'; angaben.checked = true; angaben.id = 'kl-ang'; af.className = 'wide'; af.style.cssText = mf.style.cssText; af.append(angaben, 'Auch Akkorde, Lautstärke und Vortragsangaben (rit., a tempo …)'); box.appendChild(af);
+  const gf = document.createElement('label'), gleich = document.createElement('input'); gleich.type = 'checkbox'; gleich.checked = klTextGleich(); gleich.id = 'kl-gleich'; gf.className = 'wide'; gf.style.cssText = mf.style.cssText; gf.append(gleich, 'Künftig gleich nach dem Übernehmen der Noten lesen (2–4 Rappen je Seite)'); box.appendChild(gf);
+  gleich.onchange = () => { try { if (gleich.checked) localStorage.removeItem(KL_TEXT_GLEICH); else localStorage.setItem(KL_TEXT_GLEICH, '0'); } catch (e) {} };
+  const fremd = () => !box.isConnected && document.getElementById('modal-bg').classList.contains('open');   // inzwischen ist ein anderer Dialog offen
   let laeuft = false, eingabe = false;                       // eingabe: Key-Feld zeigen, auch wenn schon ein Zugang da ist
   const knopf = (t, fn, css) => { const b = document.createElement('button'); b.className = 'b'; b.textContent = t; if (css) b.style.cssText = css; b.onclick = fn; bEl.appendChild(b); return b; };
   const zugang = () => eingabe && key.value.trim() ? key.value.trim() : ntKiAccess(), tief = '#3d6b35';
@@ -186,17 +196,17 @@ function klTextLesenDialog() {
     if (laeuft) return; const neu = eingabe ? key.value.trim() : '';
     if (neu && !ntKeyOk(neu)) { info.textContent = 'Das sieht nicht wie ein API-Key aus: Er beginnt mit «sk-ant-» und enthält keine Leerzeichen.'; key.focus(); return; }
     if (!neu && !zugang()) { if (!ntKi.da) { zeigen('Bitte zuerst einen API-Key eingeben.', true); return; } info.textContent = 'Anmeldung läuft …'; try { await ntKiLogin(); } catch (e) { info.textContent = 'Anmeldung nicht möglich: ' + e.message; return; } zeigen(); if (!zugang() || (ntKi.stand && !ntKi.stand.frei)) return; }
-    const z = zugang(), eigen = typeof z === 'string'; laeuft = true; lauf.angaben = angaben.checked; los.disabled = true; [kf, mf, af, aendern, teil].forEach(x => { x.style.display = 'none'; });
+    const z = zugang(), eigen = typeof z === 'string'; laeuft = true; lauf.angaben = angaben.checked; los.disabled = true; [kf, mf, af, aendern, teil, los].forEach(x => { x.style.display = 'none'; });
     try {
       const r = await klTextLesen(z, t => { info.textContent = 'Liest ' + t; klGst('Liedtext: ' + t); if (neu && lauf.seiten.length) ntKiSetKey(neu, merken.checked); }, lauf);
-      if (neu) ntKiSetKey(neu, merken.checked); klTextMeldung(r);
+      if (neu) ntKiSetKey(neu, merken.checked); if (fremd()) klGst('Liedtext eingesetzt: ' + r.silben + ' Silben.'); else klTextMeldung(r, opt);
     } catch (e) {
-      laeuft = false; los.disabled = false; klTextLog(lauf, null, e); const n = lauf.seiten.length, m = e.name === 'AbortError' ? 'Keine Antwort vom KI-Dienst.' : e instanceof TypeError ? 'Keine Verbindung zum KI-Dienst.' : e.message;
+      laeuft = false; if (e.stop) return; los.disabled = false; los.style.display = ''; klTextLog(lauf, null, e); const n = lauf.seiten.length, m = e.name === 'AbortError' ? 'Keine Antwort vom KI-Dienst.' : e instanceof TypeError ? 'Keine Verbindung zum KI-Dienst.' : e.message; klGst('Text nicht gelesen: ' + m);
       zeigen(m + (n ? ' Die Seiten 1–' + n + ' sind gelesen und bleiben erhalten; «Weiter» liest ab Seite ' + (n + 1) + '.' : ''), !!e.zugang && eigen); if (n) { los.textContent = 'Weiter'; teil.style.display = ''; }
     }
   }, 'background:' + tief + ';color:#fff;border-color:' + tief);
-  const teil = knopf('Nur das Gelesene einsetzen', () => { try { klTextMeldung(klTextFertig(lauf)); } catch (e) { info.textContent = e.message; } }), aendern = knopf('API-Key ändern', () => zeigen('Neuen API-Key eingeben (console.anthropic.com → API Keys).', true)); teil.style.display = 'none';
-  knopf('Schliessen', () => closeModal());
+  const teil = knopf('Nur das Gelesene einsetzen', () => { try { klTextMeldung(klTextFertig(lauf), opt); } catch (e) { info.textContent = e.message; } }), aendern = knopf('API-Key ändern', () => zeigen('Neuen API-Key eingeben (console.anthropic.com → API Keys).', true)); teil.style.display = 'none';
+  knopf(opt ? 'Ohne Text weiter' : 'Schliessen', () => { if (opt) { lauf.stop = true; opt.sonst(); } else closeModal(); });
   key.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); los.click(); } };
   const zeigen = (text, feld) => {
     const s = ntKi.stand, k = ntKiOwnKey(), own = !!k; eingabe = !!feld || (!own && !ntKi.da); kf.style.display = mf.style.display = eingabe ? '' : 'none'; aendern.style.display = eingabe ? 'none' : ''; aendern.textContent = own ? 'API-Key ändern' : 'Eigener API-Key';
@@ -204,9 +214,14 @@ function klTextLesenDialog() {
     info.textContent = text || (own ? 'Dein eigener API-Key wird verwendet (endet auf «' + k.slice(-4) + '»).' : ntKi.da ? (!s ? 'In der Testphase kostenlos: einmal mit Google anmelden.' : !s.frei ? 'Das Konto ' + s.konto + ' ist noch nicht für die Testphase freigeschaltet.' : 'Kostenlos in der Testphase, noch verfügbar: ' + ntKiChf(s.rest)) : 'Dafür braucht es einen Anthropic API-Key (console.anthropic.com → API Keys).');
     if (feld) { key.value = ''; key.focus(); }
   };
+  if (opt) {
+    if (ntKiOwnKey()) { zeigen(); los.click(); return; }
+    zeigen(); info.textContent = 'Zugang wird geprüft …'; los.disabled = true;
+    ntKiCheck().then(() => { los.disabled = false; if (lauf.stop || !box.isConnected) return; if (ntKiAccess() && ntKi.stand && ntKi.stand.frei) los.click(); else opt.sonst(); }); return;
+  }
   zeigen(); if (!ntKiOwnKey()) { info.textContent = 'Zugang wird geprüft …'; ntKiCheck().then(() => { if (!laeuft && info.isConnected && !key.value) zeigen(); }); GD.loadGis().catch(() => {}); }
 }
-function klTextMeldung(r) {
-  showModal('Text eingesetzt', r.silben + ' Silben aus ' + r.zeilen + ' Zeilen verteilt' + (r.angaben ? ', ' + r.angaben + ' Akkorde und Angaben gesetzt' : '') + (r.ohne ? ', ' + r.ohne + ' Noten sind ohne Silbe' : '') + '. Kosten: rund ' + Math.max(0.01, r.usd * 0.94).toFixed(2) + ' CHF.' + (r.fehlt ? '\n\n' + (r.fehlt === 1 ? 'Eine Seite ist' : r.fehlt + ' Seiten sind') + ' noch nicht gelesen.' : '') + (r.unsicher ? '\n\n' + (r.unsicher === 1 ? 'Eine Zeile passt' : r.unsicher + ' Zeilen passen') + ' nicht gut zu den Noten – die erste Note ist orange markiert (Knopf «⚠» oben).' : '') + '\n\nBitte mit dem Original vergleichen. Fehlt im Notenbild eine Note, rutscht ihre Silbe zur Nachbarnote. Eine Silbe änderst du durch Anklicken.');
+function klTextMeldung(r, opt) {
+  showModal(opt ? 'Noten und Text übernommen' : 'Text eingesetzt', (opt ? opt.noten + '\n\n' : '') + r.silben + ' Silben aus ' + r.zeilen + ' Zeilen verteilt' + (r.angaben ? ', ' + r.angaben + ' Akkorde und Angaben gesetzt' : '') + (r.ohne ? ', ' + r.ohne + ' Noten sind ohne Silbe' : '') + '. Kosten: rund ' + Math.max(0.01, r.usd * 0.94).toFixed(2) + ' CHF.' + (r.fehlt ? '\n\n' + (r.fehlt === 1 ? 'Eine Seite ist' : r.fehlt + ' Seiten sind') + ' noch nicht gelesen.' : '') + (r.unsicher ? '\n\n' + (r.unsicher === 1 ? 'Eine Zeile passt' : r.unsicher + ' Zeilen passen') + ' nicht gut zu den Noten – die erste Note ist orange markiert (Knopf «⚠» oben).' : '') + (opt ? '\n\n' : '\n\nBitte mit dem Original vergleichen. ') + 'Fehlt im Notenbild eine Note, rutscht ihre Silbe zur Nachbarnote. Eine Silbe änderst du durch Anklicken.');
   klGst('Liedtext eingesetzt.');
 }
