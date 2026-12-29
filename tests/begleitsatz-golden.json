@@ -1,5 +1,5 @@
 {
- "build": "499",
+ "build": "522",
  "pieces": {
   "modus1": {
    "snap": [
@@ -7,18 +7,16 @@
     "d-Moll A3/F3/D3",
     "d-Moll A3/F3/D3",
     "a-Moll C4/E3/A2",
-    "d-Moll D4/F3/D3",
-    "F-Dur C4/A3/F3",
-    "d-Moll D4/A3/D3",
-    "d-Moll⁷ C4/F3/D3",
-    "C-Dur C4/G3/C3",
+    "a-Moll C4/E3/A2",
+    "d-Moll A3/D3/D2",
+    "d-Moll A3/D3/D2",
+    "G-Dur H3/D3/G2",
+    "e-Moll6 H3/E3/G2",
     "G-Dur H3/G3/G2",
     "D (Quartvorhalt) A3/G3/D3",
     "d-Moll A3/F3/D3"
    ],
-   "counts": {
-    "quinte-fehlt": 1
-   }
+   "counts": {}
   },
   "modus2": {
    "snap": [
@@ -57,14 +55,12 @@
     "e-Moll H3/G3/E3",
     "C-Dur C4/E3/C3",
     "G-Dur H3/D3/G2",
-    "d-Moll⁷ C4/D3/D2",
-    "a-Moll C4/E3/A2",
-    "d-Moll⁷ C4/F3/D3",
-    "a-Moll C4/A3/A2"
+    "d-Moll A3/D3/D2",
+    "a-Moll A3/C3/A2",
+    "d-Moll6 A3/D3/F2",
+    "a-Moll A3/C3/A2"
    ],
-   "counts": {
-    "quinte-fehlt": 2
-   }
+   "counts": {}
   },
   "modus5": {
    "snap": [
@@ -154,9 +150,9 @@
   "bh1": {
    "snap": [
     "d-Moll A3/F3/D3",
-    "g-Moll D4/G3/G2",
-    "C-Dur E4/G3/C3",
-    "a-Moll⁷ C4/G3/A2",
+    "B-Dur D4/F3/B2",
+    "e-Moll E4/E3/E2",
+    "a-Moll C4/E3/A2",
     "G-Dur D4/G3/G2",
     "d-Moll D4/A3/D3",
     "a-Moll C4/A3/A2",
@@ -166,7 +162,7 @@
    ],
    "counts": {
     "quinte-fehlt": 1,
-    "antiquintparallele": 1,
+    "bass-tritonus": 1,
     "wechsel-auf-einzelachtel": 1
    }
   },
@@ -176,18 +172,16 @@
     "g-Moll D4/B3/G3",
     "g-Moll D4/B3/G3",
     "d-Moll F4/A3/D3",
-    "g-Moll G4/B3/G3",
-    "B-Dur F4/D4/B3",
-    "g-Moll G4/D4/G3",
-    "g-Moll⁷ F4/B3/G3",
-    "F-Dur F4/C4/F3",
+    "d-Moll F4/A3/D3",
+    "g-Moll D4/G3/G2",
+    "g-Moll D4/G3/G2",
+    "C-Dur E4/G3/C3",
+    "a-Moll6 E4/A3/C3",
     "C-Dur E4/C4/C3",
     "G (Quartvorhalt) D4/C4/G3",
     "g-Moll D4/B3/G3"
    ],
-   "counts": {
-    "quinte-fehlt": 1
-   }
+   "counts": {}
   },
   "tu_es_petrus_schluss": {
    "snap": [

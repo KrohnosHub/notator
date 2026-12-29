@@ -196,6 +196,9 @@ function clMarkRecitation(flat) {
 // Tonhöhenklasse, Terz/Quinte richtig benannt (z.B. B-Dur = B–D–F)
 // kind (Build 502, Wunsch Matthias, Sanctus VIII): '7' Septakkord (kleine Septime), 'sus' Quartvorhalt (Quarte statt Terz),
 // 'org' Septakkord ohne Terz über dem liegenden Grundton des Folgeakkords (C–B über F, NOH-Lösung im Sanctus VIII)
+// Automatische Septakkorde im Phrasen-Innern (Build 522, Entscheid Matthias 29.12.2026: versuchsweise aus). Schlussformeln und von Hand
+// gewählte Septakkorde sind davon nicht betroffen. Zurück: true, dann tests/begleitsatz.test.js --update
+const CL_SEPT_INNEN = false;
 const CL_KINDS = { '7': { st: [0, 2, 4, 6], need: [0, 1, 3], dis: 3 }, sus: { st: [0, 3, 4], need: [0, 1], dis: 1 }, org: { st: [0, 4, 6, 3], need: [0, 2, 3], dis: 2 } };
 function clMakeChord(rootStep, rootPc, minor, kind) {
   const k = Object.prototype.hasOwnProperty.call(CL_KINDS, kind) ? CL_KINDS[kind] : null;
@@ -286,12 +289,12 @@ function clHarmonize(segs, ctx) {
     }
     // Binnenkadenz: Quartvorhalt auch vor dem Schlussakkord einer Phrase (halber/
     // ganzer Strich) – der Folgeakkord muss dann derselbe Grundton sein (clTransCost).
-    // Moll-Septakkorde im Phrasen-Innern: möglich, aber nur bei klarem Vorteil.
+    // Moll-Septakkorde im Phrasen-Innern: abgeschaltet (CL_SEPT_INNEN).
     if (!ov && !seg.endBar && si < nLast) {
       const nx = segs[si + 1];
       for (let r = 0; r < 7; r++) {
         if (nx.endBar === 'maior' || nx.endBar === 'finalis') add(clCadenceChord(seg, ctx.keyAlt, r, 'sus'), 0.5);
-        add(clCadenceChord(seg, ctx.keyAlt, r, '7'), -0.4);
+        if (CL_SEPT_INNEN) add(clCadenceChord(seg, ctx.keyAlt, r, '7'), -0.4);
       }
     }
     const isLast = si === segs.length - 1;

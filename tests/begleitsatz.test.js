@@ -356,6 +356,10 @@ function unitTests(env) {
   const chords = r => r.segs.map(x => cl.clChordName(x.chord));
   const first = (r, k) => r.segs[k].notes[0]._anchor.split('|')[1];
   const HD = '%%\n(c4) ', M8 = 'mode: 8;\n' + HD;
+  t('Keine automatischen Septakkorde im Phraseninnern (Build 522), Schlussformel und Vorgabe von Hand bleiben', () => {
+    const alle = require('./begleitsatz-fixtures.js').map(f => harmonize(env, f.gabc, f.opts).segs), innen = alle.reduce((n, S) => n + S.filter((x, i) => x.chord && x.chord.kind === '7' && i < S.length - 3).length, 0), schluss = alle.reduce((n, S) => n + S.filter((x, i) => x.chord && x.chord.kind === '7' && i >= S.length - 3).length, 0);
+    return eq([innen, schluss > 0], [0, true]);
+  });
   t('Rezitation: Akkord liegt über die ganze Tonwiederholung', () => {
     const r = harmonize(env, M8 + 'Vir(j)gam(j) vir(j)tú(j)tis(j) tu(j)æ(j) e(j)mít(j)tet(j) Dó(j)mi(j)nus(j) ex(i) Si(j)on.(h.) (::)');
     return r.segs[0].pulses >= 13 || r.segs.map(x => x.pulses).join();

@@ -808,6 +808,7 @@ Choral
   51 mehrfach; häufigste Typen Modus II «Dies sanctificatus», VIII «Dominus in Sina», IV «Ascendit Deus»).
 
 Orgel
+- **Automatische Septakkorde im Phraseninnern (Entscheid 29.12.2026): versuchsweise aus** (`CL_SEPT_INNEN`, Build 522); Matthias will die Wirkung an künftigen Stücken sehen. Schlussformeln und Handgewähltes unverändert. Messung: `docs/begleitsatz-regelwerk.md`, Abschnitt 15.
 - **Begleit-Tradition (Entscheid 23.12.2026):** NOH ist die Hauptreferenz, Solesmes nur für Psalmtöne. Testfälle nur als eigene GABC-Transkriptionen, keine Scans.
 - Orgelfassung: Melodie in Achteln, Transposition nach Finalis; **Begleitsatz standardmässig an** (Regelwerk: `docs/begleitsatz-regelwerk.md`).
 - Die Orgelfassung hat eigenen Titel/Untertitel, sobald bearbeitet – nie zurück in den Choral synchronisiert.

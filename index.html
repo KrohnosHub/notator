@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-InhcLzJC0j2lpAti3Hzzr/ahRQGEXfWztYuldrKDbwo=' 'sha256-9r2KGZwpdi/vmwwVIN4upe8n9Nf09zANuvrcgkGMWoo=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-Amyx0SYkeEG4eJDdMaicfukpXP5ZZ8ZE5arTQPGRP30=' 'sha256-ycl18Bc7nfc9zbqyFBWQMF5j06BGKQJFUk3qANVWSbE='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-InhcLzJC0j2lpAti3Hzzr/ahRQGEXfWztYuldrKDbwo=' 'sha256-Pg6B3Dzj7ONt83RUBqSxpZiU7m1lzts+r3bouW6csK4=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-6Y7SronCl9TwTLGzEu/ad0k6jP209OfJqQTOUStVcDQ=' 'sha256-ycl18Bc7nfc9zbqyFBWQMF5j06BGKQJFUk3qANVWSbE='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -10088,7 +10088,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '521';
+const NOTATOR_BUILD_ID = '522';
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
 // Hinweis auf neue Version: offene Tabs/installierte App laufen sonst
@@ -19139,6 +19139,9 @@ function clMarkRecitation(flat) {
 // Tonhöhenklasse, Terz/Quinte richtig benannt (z.B. B-Dur = B–D–F)
 // kind (Build 502, Wunsch Matthias, Sanctus VIII): '7' Septakkord (kleine Septime), 'sus' Quartvorhalt (Quarte statt Terz),
 // 'org' Septakkord ohne Terz über dem liegenden Grundton des Folgeakkords (C–B über F, NOH-Lösung im Sanctus VIII)
+// Automatische Septakkorde im Phrasen-Innern (Build 522, Entscheid Matthias 29.12.2026: versuchsweise aus). Schlussformeln und von Hand
+// gewählte Septakkorde sind davon nicht betroffen. Zurück: true, dann tests/begleitsatz.test.js --update
+const CL_SEPT_INNEN = false;
 const CL_KINDS = { '7': { st: [0, 2, 4, 6], need: [0, 1, 3], dis: 3 }, sus: { st: [0, 3, 4], need: [0, 1], dis: 1 }, org: { st: [0, 4, 6, 3], need: [0, 2, 3], dis: 2 } };
 function clMakeChord(rootStep, rootPc, minor, kind) {
   const k = Object.prototype.hasOwnProperty.call(CL_KINDS, kind) ? CL_KINDS[kind] : null;
@@ -19229,12 +19232,12 @@ function clHarmonize(segs, ctx) {
     }
     // Binnenkadenz: Quartvorhalt auch vor dem Schlussakkord einer Phrase (halber/
     // ganzer Strich) – der Folgeakkord muss dann derselbe Grundton sein (clTransCost).
-    // Moll-Septakkorde im Phrasen-Innern: möglich, aber nur bei klarem Vorteil.
+    // Moll-Septakkorde im Phrasen-Innern: abgeschaltet (CL_SEPT_INNEN).
     if (!ov && !seg.endBar && si < nLast) {
       const nx = segs[si + 1];
       for (let r = 0; r < 7; r++) {
         if (nx.endBar === 'maior' || nx.endBar === 'finalis') add(clCadenceChord(seg, ctx.keyAlt, r, 'sus'), 0.5);
-        add(clCadenceChord(seg, ctx.keyAlt, r, '7'), -0.4);
+        if (CL_SEPT_INNEN) add(clCadenceChord(seg, ctx.keyAlt, r, '7'), -0.4);
       }
     }
     const isLast = si === segs.length - 1;

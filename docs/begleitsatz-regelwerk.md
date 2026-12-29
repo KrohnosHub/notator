@@ -330,7 +330,7 @@ Credo I und II: alle Teilschlüsse auf A, H, Fis und E liegen jetzt im Muster de
 
 **Offen:** a-Moll [g-Moll] nach b wählt die Automatik im Credo I nie (die NOH in 9 von 25 Fällen) – im Akkordmenü möglich; Sextakkorde an Teilschlüssen. **Klanglich nicht geprüft.**
 
-## 15. Prüfung «unerwartete Akkorde» (27.12.2026, nur gemessen – nichts geändert)
+## 15. Prüfung «unerwartete Akkorde» (27.12.2026; Septakkorde innen seit Build 522 aus)
 
 Anlass: Matthias, «besser, aber trotzdem oft noch unerwartete Akkorde». Grundlage: 28 seiner Stücke, davon 9 mit von Hand gewählten Akkorden (71 Stellen).
 
@@ -346,3 +346,6 @@ Anlass: Matthias, «besser, aber trotzdem oft noch unerwartete Akkorde». Grundl
 
 Septakkorde im Phraseninnern weglassen: 138 → 7 Septakkorde; Schrittweite in Alt und Tenor 1.92 → 2.02 Halbtöne je Wechsel, Bass 2.87 → 2.77 – kaum Einbusse. Die beiden anderen Richtungen ändern vor allem Akkorde, die er stehen liess: verworfen.
 **Grenzen:** wenige Stücke; «belassen» heisst nicht sicher «gefällt»; nicht angehört. NOH: Septakkorde an Schlüssen sind belegt, im Phraseninnern nicht ausgezählt.
+
+**Umgesetzt (Build 522, 29.12.2026, Entscheid Matthias, versuchsweise):** `CL_SEPT_INNEN = false`. Vorher/nachher an 28 seiner Stücke: 396 von 3008 Akkorden anders (13 %), Septakkorde 176 → 11 (Schlussformeln); alle 71 Handvorgaben unverändert.
+Es ändern sich auch Nachbarakkorde, weil die Optimierung über das ganze Stück läuft. Prüfregeln (29 Stücke mit Noten aus seiner Ablage und dem Testset, 2232 Akkorde, ohne Vorgaben): «Quinte fehlt» 128 → 47, «langer Ton akkordfremd» 6 → 10, «Stimmüberschneidung» 16 → 20, «Terzverdopplung» 3 → 9, Griffe über der Grenze 0 → 3. Nicht angehört.
