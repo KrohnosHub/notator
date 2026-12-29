@@ -775,6 +775,13 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 - **Falsche Markierung nach Custos/Schlüsselwechsel (Build 491, Meldung Matthias):** exsurge zeichnet je Zeile einen wiederholten Schlüssel und einen automatischen Custos, die nicht in `score.notations` stehen. Früher wurden alle Schlüssel und
   Custodes weggefiltert – auch gesetzte («In splendóribus.(f+)»), ab dort war alles um eins verschoben. Zuordnung Notation → SVG-Element nur noch über `gregNotationSvgEls` (je Zeile über `notationsStartIndex`).
 
+- **Akkorde auf andere Strophen übertragen (Build 524, 30.12.2026, Auftrag Matthias):** `245-aenderungen-auf-strophen.js`. Vorgaben hängen an Silbenankern, also
+  Zuordnung über die Melodie: Blöcke zwischen Doppelstrichen (oder ab Strophennummer), Abgleich der Choral-Tonhöhen, ab 75 % gleich = Strophe. Überzählige
+  Tonwiederholungen (längere Rezitation, Zusatzsilbe) zählen nicht als Abweichung und werden fest zugeordnet: erster Ton ↔ erster, Rest vom Ende her – sonst
+  hing das Ergebnis davon ab, aus welcher Strophe man überträgt. Übertragen werden Beginn **und** Dauer des Akkords (feste Akkordwechsel) und auch die Lage,
+  die der Satz in der Vorlage automatisch wählt. Automatische Akkorde der übrigen Stellen bleiben je Strophe eigen (Wortbetonung). Eigene Akkorde der anderen
+  Strophen bleiben, wo die Vorlage nichts Eigenes hat. Text untereinander braucht das nicht (ein Notensystem). Nicht bei «Quelltext» von Hand.
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein

@@ -39,8 +39,10 @@ function clChordClick(absChar, ev, absEnd) {
     (inf.legacyKeys || []).forEach(k => { if (k !== r.key) delete clState.chordOverrides[k]; });
     if (d == null && i == null && !x) delete clState.chordOverrides[r.key];
     else clState.chordOverrides[r.key] = x ? { d, i, x } : { d, i };
+    clStrSync(r.key, 'ov');
     clRender();
   };
+  clStrMenu(m, mk, r.key);
   // Build 472: Zwei Vorschläge mit gleichem Grundton (G-Dur / g-Moll, Zusatzvorschlag mit b) liessen sich über die Stufe allein
   // nicht unterscheiden – g-Moll wählte wieder G-Dur, und beide galten als aktiv. Dann genau speichern (wie «Weitere Akkorde»).
   const sameDeg = c => inf.candidates.filter(o => o.deg === c.deg).length > 1;
@@ -63,7 +65,7 @@ function clChordClick(absChar, ev, absEnd) {
       const bt = document.createElement('button');
       bt.className = 'b'; bt.textContent = clChordName(ch);
       bt.style.cssText = 'font-size:11px;padding:3px 4px' + (on ? ';background:#3d6b35;color:#fff' : '');
-      bt.onclick = () => { if (Date.now() - m._t0 < 350) return; clCloseChordMenu(); (inf.legacyKeys || []).forEach(k => { if (k !== r.key) delete clState.chordOverrides[k]; }); clState.chordOverrides[r.key] = { d: x.d, i: cur.i, x }; clRender(); };
+      bt.onclick = () => { if (Date.now() - m._t0 < 350) return; clCloseChordMenu(); setOv(x.d, cur.i, x); };
       grid.appendChild(bt);
     }));
     more.appendChild(grid);
@@ -99,14 +101,14 @@ function clChordClick(absChar, ev, absEnd) {
   const nt = r.note;
   if (nt) {
     const brk = clState.chordBreaks || (clState.chordBreaks = {});
-    const setBrk = v => { if (v === null) delete brk[nt.anchor]; else brk[nt.anchor] = v; clRender(); };
+    const setBrk = (v, wieAuto) => { if (v === null) delete brk[nt.anchor]; else brk[nt.anchor] = v; clStrSync(nt.anchor, wieAuto ? 'auto' : 'brk'); clRender(); };
     const sep2 = document.createElement('div');
     sep2.textContent = 'Akkordwechsel';
     sep2.style.cssText = 'font-weight:bold;margin:6px 0 2px;color:#e0d4b0;border-top:1px solid #3a4a30;padding-top:4px';
     m.appendChild(sep2);
     if (!nt.segStart) mk('✂ Neuer Akkord ab dieser Note', () => setBrk(nt.auto ? null : true));
     else if (nt.mergeable) mk('⤺ Akkord der vorigen Note weiterklingen', () => setBrk(nt.auto ? false : null));
-    if (brk[nt.anchor] != null) mk('↺ Wechsel wie automatisch', () => setBrk(null));
+    if (brk[nt.anchor] != null) mk('↺ Wechsel wie automatisch', () => setBrk(null, true));
   }
   if (lr) clLineBreakItems(m, mk, lr.lb);
   document.body.appendChild(m);

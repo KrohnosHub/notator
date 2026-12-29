@@ -62,6 +62,8 @@ jobs:
         run: node tests/notiz.test.js
       - name: Strophen-Assistent (Kehrvers, 1. Strophe, Silbentrennung)
         run: node tests/strophen.test.js
+      - name: Orgel – Akkorde auf andere Strophen übertragen
+        run: node tests/akkorde-strophen.test.js
       - name: Psalmton-Assistent (Kopffelder bleiben)
         run: node tests/psalmton-kopf.test.js
       - name: Wiedergabe (Tonlängen, Markierung im Choral)
