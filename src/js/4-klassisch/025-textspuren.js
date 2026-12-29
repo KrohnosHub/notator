@@ -74,7 +74,9 @@ function klTextTracks(sc, g) {
   const p = sc.parts[g.pi], out = [], at = new Map(); g.lines.forEach(L => L.evs.forEach(q => at.set(q.v + '|' + q.m + '|' + q.i, { L, q })));
   sc.voices.forEach((_, v) => {
     const l = klSung(p, v); let n = 0; l.forEach(x => { if (x.e.ly) n = Math.max(n, x.e.ly.length); });
-    for (let k = 0; k < n; k++) { if (!l.some(x => x.e.ly && x.e.ly[k])) continue; out.push({ v, k, at: klTextAt(sc, v, k), it: klTextIt(sc, v, k), l: l.map(x => Object.assign({ x, s: (x.e.ly && x.e.ly[k]) || '' }, at.get(v + '|' + x.m + '|' + x.i))) }); }
+    // gem: Note gehört zum gemeinsamen Schluss aller Strophen, der bei l[gem] beginnt
+    const gem = []; l.forEach((x, j) => { if (x.e.ga && x.e.ly && x.e.ly[0]) for (let q = j, z = klGemEnde(l, j); q < z; q++) gem[q] = j; });
+    for (let k = 0; k < n; k++) { if (!l.some(x => x.e.ly && x.e.ly[k])) continue; out.push({ v, k, at: klTextAt(sc, v, k), it: klTextIt(sc, v, k), l: l.map((x, j) => Object.assign({ x, gem: gem[j], s: (x.e.ly && x.e.ly[k]) || '' }, at.get(v + '|' + x.m + '|' + x.i))) }); }
   });
   return out;
 }
@@ -94,13 +96,25 @@ function klInkOf(sc, g) {
     return ink;
   });
 }
-// Akkorde und Lautstärke über einem System: Lautstärke und Hinweise dicht über den Noten, die Akkorde darüber in einer Reihe. abcjs setzt sie teils
-// auf die Notenhälse und die Lautstärke über die Akkorde. Danach zählen sie zum Notenbild.
-function klAngabenPlan(S, q, moves) {
-  if (!q.ang.length) return; const up = q.an.filter(x => x.up), A = q.ang.filter(x => x.art === 'dy').concat(up.map(x => { const b = x.n.getBBox(); return { n: x.n, art: 'an', x0: b.x, x1: b.x + b.width, t: x.t, b: x.b }; })), C = q.ang.filter(x => x.art === 'ak'), fertig = [];
-  q.an = q.an.filter(x => !x.up); const ueber = (x, bx) => Math.min(S.top, ...bx.filter(b => b[1] > x.x0 - 2 && b[0] < x.x1 + 2).map(b => b[2])) - 4;
-  A.forEach(x => { const y = ueber(x, q.bx.concat(fertig)); moves.push([x.n, y - x.b]); fertig.push([x.x0, x.x1, y - (x.b - x.t) + (x.art === 'dy' ? 2 : 0)]); });
-  if (C.length) { const y = Math.min(...C.map(x => ueber(x, q.bx.concat(fertig)))); C.forEach(x => { moves.push([x.n, y - x.b]); fertig.push([x.x0, x.x1, y - (x.b - x.t)]); }); }
+// Angaben über einem System stehen auf einer Zeile dicht über den Noten: Die Akkorde bestimmen sie, Lautstärke und kurze Hinweise («rit.») kommen daneben. Trifft
+// die Lautstärke auf einen Akkord, rückt sie links davor (wie gedruckt: «p C»), ein Hinweis zur ersten Note der Zeile ebenso. Alles andere kommt über die Akkorde
+// (Build 523, Meldung Matthias: Hinweise schoben die ganze Akkordreihe nach oben). abcjs setzt diese Zeichen teils auf die Notenhälse. Danach zählen sie zum Notenbild.
+function klAngabenPlan(S, q, moves, L) {
+  const up = q.an.filter(x => x.up); if (!q.ang.length && !up.length) return;
+  const A = q.ang.filter(x => x.art === 'dy').concat(up.map(x => { const b = x.n.getBBox(); return { n: x.n, art: 'an', x0: b.x, x1: b.x + b.width, t: x.t, b: x.b }; }).sort((a, b) => a.x0 - b.x0)), C = q.ang.filter(x => x.art === 'ak'), fertig = [];
+  const kopf = []; if (L && L.wrap) L.wrap.querySelectorAll('.abcjs-clef,.abcjs-key-signature,.abcjs-time-signature').forEach(n => { try { const b = n.getBBox(); if (b.width && b.y < S.bot && b.y + b.height > S.top) kopf.push([b.x, b.x + b.width, b.y]); } catch (e) {} });
+  q.an = q.an.filter(x => !x.up); const bild = q.bx.concat(kopf), ueber = (x0, x1, bx) => Math.min(S.top, ...bx.filter(b => b[1] > x0 - 2 && b[0] < x1 + 2).map(b => b[2])) - 4;
+  const setze = (x, dx, y) => { moves.push([x.n, y - x.b, dx]); fertig.push([x.x0 + dx, x.x1 + dx, y - (x.b - x.t), y]); };
+  const reihe = C.length ? Math.min(...C.map(x => ueber(x.x0, x.x1, bild))) : null, hC = C.length ? C[0].b - C[0].t : 0, erste = L && L.fx ? L.fx + 14 : 0; C.forEach(x => setze(x, 0, reihe));
+  A.forEach(x => {
+    const h = x.b - x.t, platz = dx => { const a = x.x0 + dx, b = x.x1 + dx, y = Math.min(reihe == null ? 0 : x.art === 'dy' ? reihe - hC / 2 + h / 2 : reihe, ueber(a, b, bild)); return fertig.some(f => f[1] > a - 4 && f[0] < b + 4 && f[2] < y && f[3] > y - h) ? null : y; };
+    if (reihe != null) {
+      let y = platz(0), dx = 0;
+      for (let n = 0; y == null && n < 5; n++) { const im = fertig.filter(f => f[1] > x.x0 + dx - 4 && f[0] < x.x1 + dx + 4); if (!im.length) break; const links = Math.min(...im.map(f => f[0])) - 5 - x.x1; if (x.art === 'dy' ? links > -44 && x.x0 + links >= S.x - 2 : x.x0 < erste && x.x0 + links >= S.x - 2) { dx = links; y = platz(dx); } else break; }
+      if (y != null) { setze(x, dx, y); return; }
+    }
+    setze(x, 0, ueber(x.x0, x.x1, bild.concat(fertig)));
+  });
   q.t = Math.min(q.t, ...fertig.map(b => b[2]));
 }
 // Platzbedarf und Grundlinien. Ergebnis: { need: { D, sk }, rows: [{ Spur-Nr. → y }], end }
@@ -111,7 +125,7 @@ function klTextPlan(sc, g, tracks, lay) {
     tracks.forEach((t, n) => { if (t.l.some(x => x.L === L && x.s)) { const [a, b] = klSlot(sc, t.v, t.at); slot[a][b].push(n); } });
     const zl = n => Math.max(1, ...tracks[n].l.map(x => { if (x.L !== L || !x.s) return 1; const q = klSylParts(x.s); return q.rec ? klRecRows(q.main, tracks[n].it).length : 1; })), num = l => l.reduce((s, n) => s + zl(n), 0);
     const h = l => l.length ? num(l) * T.row + T.pad : 0, put = (l, base) => { let i = 0; l.forEach(n => { y[n] = base + i * T.row; i += zl(n); }); }, oo = slot[0][2], uu = slot[N][0];
-    K.forEach((q, s) => klAngabenPlan(L.staffs[s], q, moves));
+    K.forEach((q, s) => klAngabenPlan(L.staffs[s], q, moves, L));
     // Hinweise zwischen den Systemen gelten als Notenbild; aussen rücken sie vor bzw. hinter die Textzeile
     K.forEach((q, s) => q.an.forEach(x => { if (!(x.up && s === 0) && !(!x.up && s === last)) { q.t = Math.min(q.t, x.t); q.b = Math.max(q.b, x.b); } }));
     const e = { t: K[0].t, b: K[last].b, tx: oo.length || uu.length };
@@ -138,13 +152,19 @@ function klTextPlan(sc, g, tracks, lay) {
   const sk = ext.map((e, i) => { if (ink[i][0].ang.length) e.tx = 1; const was = (lay.sk && lay.sk[i]) || 0, prev = i ? ext[i - 1] : null; if (prev ? !(e.tx || prev.tx) : !e.tx) return 0; const gap = e.t - (prev ? prev.b : hb); return Math.max(0, Math.round(was + (prev ? 15 : 8) - gap)); });
   return { need: { D: gp ? 8 : Math.ceil(D), sk, gp: gp && gp.map(l => Array.from(l || [], x => x || 0)) }, rows, moves, end: ext.length ? ext[ext.length - 1].b : 0 };
 }
+const KL_GEM_B = 9;   // Breite der geschweiften Klammer
 // Stehen zwei Silben zu eng? → zusätzlicher Platz je Note { 'Stimme|Takt|Nr.': px } oder null. Die Platzhalter für abcjs sind je nach Schrift des Geräts nur ungefähr.
 function klTextEng(g, tracks, add) {
   let neu = null;
   g.lines.forEach(L => tracks.forEach(t => {
     let vor = null; const sp = klTextW(' ', t.it);
     t.l.forEach((o, j) => {
-      if (o.L !== L || !o.s || !o.q) return; const b = klTextBox(t, o, j), links = b.x0 - (b.q.pre ? klTextW(b.q.pre + ' ', t.it) : 0);
+      if (o.L !== L || !o.s || !o.q) return; const b = klTextBox(t, o, j); if (o.gem === j && tracks.some(z => z !== t && z.v === t.v && z.l.some((w, i) => i < j && w.L === L && w.s))) {
+        // vor dem gemeinsamen Schluss: Platz für die Klammer nach der längsten Strophe
+        const rechts = Math.max(...tracks.filter(z => z.v === t.v).map(z => { let e = 0; z.l.forEach((w, i) => { if (i < j && w.L === L && w.s && w.q) e = Math.max(e, klTextBox(z, w, i).x1); }); return e; })), zu = rechts + KL_GEM_B + 8 - b.x0;
+        if (zu > 0.5) { neu = neu || Object.assign({}, add); const k = t.v + '|' + o.x.m + '|' + o.x.i; neu[k] = (neu[k] || 0) + zu + 0.5; } vor = { q: b.q, x1: b.x1 }; return;
+      }
+      const links = b.x0 - (b.q.pre ? klTextW(b.q.pre + ' ', t.it) : 0);
       if (vor) { const zu = vor.x1 + (vor.q.hy ? klTextW('-', t.it) + 4 : sp) - links; if (zu > 0.5) { neu = neu || Object.assign({}, add); const k = t.v + '|' + o.x.m + '|' + o.x.i; neu[k] = (neu[k] || 0) + zu + 0.5; } }
       vor = { q: b.q, x1: b.x1 + (b.q.suf ? klTextW(' ' + b.q.suf, t.it) : 0) };
     });
@@ -157,7 +177,7 @@ function klTextBox(t, o, j) {
 }
 // Zeichnet die Silben, Trennstriche und Haltelinien
 function klTextDraw(sc, g, tracks, plan) {
-  const T = KL_TX, NS = 'http://www.w3.org/2000/svg'; g.texts = []; plan.moves.forEach(([n, dy]) => n.setAttribute('transform', 'translate(0,' + dy.toFixed(1) + ')'));
+  const T = KL_TX, NS = 'http://www.w3.org/2000/svg'; g.texts = []; plan.moves.forEach(([n, dy, dx]) => n.setAttribute('transform', 'translate(' + (dx || 0).toFixed(1) + ',' + dy.toFixed(1) + ')'));
   g.lines.forEach((L, li) => {
     const G = document.createElementNS(NS, 'g'); G.setAttribute('class', 'kl-txg abcjs-l' + L.num); let any = false;
     const text = (x, y, s, t, anchor, dat) => {
@@ -166,10 +186,13 @@ function klTextDraw(sc, g, tracks, plan) {
       n.textContent = s; G.appendChild(n); any = true; return n;
     };
     tracks.forEach((t, n) => {
-      const y = plan.rows[li][n]; if (y == null) return;
+      const y0 = plan.rows[li][n]; if (y0 == null) return; let y = y0;
       const here = []; t.l.forEach((o, j) => { o.j = j; if (o.L === L && o.s && o.q) here.push(o); });
+      // Gemeinsamer Schluss: mittig zwischen den Strophenzeilen dieses Systems, davor die Klammer
+      const g1 = t.k ? null : t.l.find((o, j) => o.gem === j && o.L === L && o.q), reihen = g1 ? tracks.map((z, i) => ({ z, y: plan.rows[li][i] })).filter(q => q.y != null && q.z.v === t.v && q.z.l.some((w, i) => i < g1.j && w.L === L && w.s)) : [];
+      const yG = reihen.length > 1 ? (Math.min(...reihen.map(q => q.y)) + Math.max(...reihen.map(q => q.y))) / 2 : y0, Y = o => o && o.gem != null && o.gem === (g1 || {}).j ? yG : y0;
       here.forEach(o => {
-        const b = o.box = klTextBox(t, o, o.j); b.rows.forEach((z, r) => text(b.x0, y + r * T.row, z, t, 'start', o.x));
+        y = Y(o); const b = o.box = klTextBox(t, o, o.j); b.rows.forEach((z, r) => text(b.x0, y + r * T.row, z, t, 'start', o.x));
         if (b.q.pre) text(b.x0 - klTextW(' ', t.it), y, b.q.pre, t, 'end'); if (b.q.suf) { text(b.x1 + klTextW(' ', t.it), y, b.q.suf, t); b.x1 += klTextW(' ' + b.q.suf, t.it); }
       });
       const hyw = klTextW('-', t.it), hyph = (a, b, end) => {
@@ -178,22 +201,32 @@ function klTextDraw(sc, g, tracks, plan) {
         const c = Math.max(1, Math.round(w / 90)); for (let i = 0; i < c; i++) text(a + w * (i + 1) / (c + 1) - hyw / 2, y, '-', t);
       };
       here.forEach((o, i) => {
-        const nx = t.l.slice(o.j + 1).find(z => z.s);
+        y = Y(o); const nx = t.l.slice(o.j + 1).find(z => z.s);
         if (o.box.q.hy) { if (nx && nx.L === L) hyph(o.box.x1, here[i + 1].box.x0, false); else hyph(o.box.x1, L.x1, true); return; }
-        // Haltelinie unter dem Melisma der letzten Silbe eines Worts
+        if (!sc.hl) return;
+        // Haltelinie unter dem Melisma der letzten Silbe eines Worts (nur auf Wunsch)
         let z = null; for (let j = o.j + 1; t.l[j] && t.l[j].x.cont && !t.l[j].s; j++) z = t.l[j];
         if (z && z.q) { const e = z.L === L ? z.q.x2 : L.x1 - 4, a = o.box.x1 + 3; if (e - a > 8) line(a, e, y + 1.5, t); }
       });
       // Fortsetzung aus dem vorigen System: Strich bzw. Linie am Zeilenanfang
-      const f = t.l.findIndex(o => o.L === L); if (f > 0) {
+      y = y0; const f = t.l.findIndex(o => o.L === L); if (f > 0) {
         let j = f - 1; while (j >= 0 && !t.l[j].s) j--; const pv = t.l[j];
         if (pv && !t.l[f].s) {
           if (klSylParts(pv.s).hy) { if (here[0]) hyph(L.x0, here[0].box.x0, false); }
-          else { let z = null; for (let i = j + 1; t.l[i] && t.l[i].x.cont && !t.l[i].s; i++) if (t.l[i].L === L) z = t.l[i]; if (z && z.q && z.q.x2 - L.x0 > 8) line(L.x0, z.q.x2, y + 1.5, t); }
+          else if (sc.hl) { let z = null; for (let i = j + 1; t.l[i] && t.l[i].x.cont && !t.l[i].s; i++) if (t.l[i].L === L) z = t.l[i]; if (z && z.q && z.q.x2 - L.x0 > 8) line(L.x0, z.q.x2, y + 1.5, t); }
         }
       }
-      g.texts.push({ L, v: t.v, k: t.k, at: t.at, y });
+      if (reihen.length > 1) klammer(Math.max(...reihen.map(q => { let e = 0; q.z.l.forEach((w, i) => { if (i < g1.j && w.L === L && w.s && w.q) { const b = klTextBox(q.z, w, i); e = Math.max(e, b.x1 + (b.q.suf ? klTextW(' ' + b.q.suf, q.z.it) : 0)); } }); return e; })) + 3, Math.min(...reihen.map(q => q.y)), Math.max(...reihen.map(q => q.y)), t);
+      else if (!t.k) {   // beginnt der gemeinsame Schluss erst im nächsten System, steht die Klammer am Ende der Strophenzeilen
+        const n1 = t.l.find((o, j) => o.gem === j && o.L && o.L !== L && !t.l.slice(t.l.findIndex(w => w.L === L) + 1, j).some(w => w.L && w.L !== L)), rr = n1 && t.l.some(w => w.L === L) && n1.L.li === L.li + 1 ? tracks.map((z, i) => ({ z, y: plan.rows[li][i] })).filter(q => q.y != null && q.z.v === t.v) : [];
+        if (rr.length > 1) klammer(Math.min(L.x1 - KL_GEM_B, Math.max(...rr.map(q => { let e = 0; q.z.l.forEach((w, i) => { if (w.L === L && w.s && w.q) e = Math.max(e, klTextBox(q.z, w, i).x1); }); return e; })) + 3), Math.min(...rr.map(q => q.y)), Math.max(...rr.map(q => q.y)), t);
+      }
+      g.texts.push({ L, v: t.v, k: t.k, at: t.at, y: y0 });
     });
+    function klammer(x, oben, unten, t) {
+      const a = oben - T.asc - 1, b = unten + T.desc + 1, m = (a + b) / 2, w = KL_GEM_B, h = w / 2, n = document.createElementNS(NS, 'path');
+      Object.entries({ d: `M${x} ${a} Q${x + h} ${a} ${x + h} ${a + h * 1.4} L${x + h} ${m - h * 1.2} Q${x + h} ${m} ${x + w} ${m} Q${x + h} ${m} ${x + h} ${m + h * 1.2} L${x + h} ${b - h * 1.4} Q${x + h} ${b} ${x} ${b}`, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.2, class: 'kl-tx kl-gem' }).forEach(([k, v]) => n.setAttribute(k, v)); n.dataset.v = t.v; n.dataset.k = t.k; G.appendChild(n); any = true;
+    }
     function line(x1, x2, y, t) { const n = document.createElementNS(NS, 'line'); Object.entries({ x1: x1.toFixed(1), x2: x2.toFixed(1), y1: y, y2: y, stroke: 'currentColor', 'stroke-width': 0.8, class: 'kl-tx' }).forEach(([k, v]) => n.setAttribute(k, v)); n.dataset.v = t.v; n.dataset.k = t.k; G.appendChild(n); any = true; }
     if (any && L.wrap) L.wrap.appendChild(G);
   });

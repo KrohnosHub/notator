@@ -1,13 +1,14 @@
 // ── Klassisch 1: Notenmodell ────────────────────────────────────────
 // Eigenständige Stücke in moderner Notation (bis 8 Stimmen auf höchstens vier Systemen). Quelle ist immer das
 // Modell hier; Notenbild (abcjs), Wiedergabe, PDF und MusicXML werden daraus erzeugt.
-//   Stück    { v, title, sub, comp, tempo (Viertel/min), size (Zeilenbreite des Blatts), rz (Silbe im Rezitationston in % eines Viertels), ap (Atempausen in %), more (weitere Strophen als Text), tx (Lage der Textspuren, siehe 025), blatt (gelesenes Blatt auf diesem Gerät, siehe 087), set, voices[], parts[] }
+//   Stück    { v, title, sub (auch mehrzeilig), le: Kopfzeile links, comp: Kopfzeile rechts, hl: Haltelinien nach der letzten Silbe, tempo (Viertel/min), size (Zeilenbreite des Blatts), rz (Silbe im Rezitationston in % eines Viertels), ap (Atempausen in %), more (weitere Strophen als Text), tx (Lage der Textspuren, siehe 025), blatt (gelesenes Blatt auf diesem Gerät, siehe 087), set, voices[], parts[] }
 //   Stimme   { n: Name, k: Kürzel, st: System 0…3 von oben, clef: treble|bass|treble-8, stem: up|down|auto }
 //   Abschnitt{ t: Titel, key: Quinten −7…7, mt: [Zähler, Nenner] | null (ohne Takt), pu: Auftakt in Einheiten, pb, ms[] }
 //   Takt     { v: [Ereignisse je Stimme], bar: Strich danach, br: Zeilenumbruch danach, rs: Wiederholung beginnt }
 //   Ereignis { d: 0|1|2|4|8|16|32 (0 = Doppelganze), dt: Punkte, tu: Triole, r: Pause, p: [{ s: Stufe, a: Vorzeichen }],
 //              tie: Haltebogen, sl: Bindebogen zur nächsten Note, fm: Fermate, br: Atem danach (1 ’ · 2 kleine · 3 grosse Divisio · 9 keine Pause), nb: Balken trennen,
-//              q: unsicher gelesen (Notenleser), an: Text darüber (anu: darunter), ak: Akkord über dem System (deutsch: B = b, H = h), dy: Lautstärke (KL_DYN), ly: [Silbe je Strophe, «Tan-» = Wort geht weiter] }
+//              q: unsicher gelesen (Notenleser), an: Text darüber (anu: darunter), ak: Akkord über dem System (deutsch: B = b, H = h), dy: Lautstärke (KL_DYN), ly: [Silbe je Strophe, «Tan-» = Wort geht weiter],
+//              ga: ab hier gemeinsamer Text aller Strophen (geschweifte Klammer; steht in ly[0]) }
 // Stufe s = 7 × Oktave + (c d e f g a h = 0…6), c′ = 28. a = klingende Erhöhung (−2…2), unabhängig von der Vorzeichnung.
 const KL_Q = 48;                                   // Einheiten je Viertel
 const KL_BASE = { 0: 384, 1: 192, 2: 96, 4: 48, 8: 24, 16: 12, 32: 6 };
@@ -36,7 +37,7 @@ const klMeasure = nv => ({ v: Array.from({ length: nv }, () => []), bar: '|' });
 function klNewScore(set) {
   set = KL_SETS[set] ? set : 'satb';
   const voices = KL_SETS[set].v.map(klVoice);
-  return { v: 1, title: '', sub: '', comp: '', tempo: 72, size: 740, more: '', set, voices, parts: [{ t: '', key: 0, mt: [4, 4], pu: 0, ms: [klMeasure(voices.length)] }] };
+  return { v: 1, title: '', sub: '', le: '', comp: '', tempo: 72, size: 740, more: '', set, voices, parts: [{ t: '', key: 0, mt: [4, 4], pu: 0, ms: [klMeasure(voices.length)] }] };
 }
 const klNominal = e => { const b = KL_BASE[e.d] || 48; return b + (e.dt > 0 ? b / 2 : 0) + (e.dt > 1 ? b / 4 : 0); };
 const klLen = e => e.tu ? klNominal(e) * 2 / 3 : klNominal(e);
@@ -123,13 +124,13 @@ function klNormEvent(e) {
   if (Array.isArray(e.xp) && e.xp.length === 3) { const q = [klInt(e.xp[0], 0, 99, -1), klInt(e.xp[1], 0, 99, -1), klInt(e.xp[2], 0, 9999, -1)]; if (q.every(z => z >= 0)) o.xp = q; }   // Lage im gelesenen Blatt [Seite, System, x]
   const an = klTxt(e.an, 80).trim(); if (an) { o.an = an; if (e.anu) o.anu = 1; }
   { const ak = klChordTxt(e.ak); if (ak) o.ak = ak; if (KL_DYN.indexOf(e.dy) >= 0) o.dy = e.dy; }
-  if (Array.isArray(e.ly) && !o.r) { const ly = e.ly.slice(0, 12).map(x => klTxt(x, 240).trim()); while (ly.length && !ly[ly.length - 1]) ly.pop(); if (ly.length) o.ly = ly; }
+  if (Array.isArray(e.ly) && !o.r) { const ly = e.ly.slice(0, 12).map(x => klTxt(x, 240).trim()); while (ly.length && !ly[ly.length - 1]) ly.pop(); if (ly.length) { o.ly = ly; if (e.ga) o.ga = 1; } }
   return o;
 }
 function klNorm(x) {
   x = x && typeof x === 'object' ? x : {};
   const out = klNewScore(KL_SETS[x.set] ? x.set : 'satb');
-  ['title', 'sub', 'comp'].forEach(k => { out[k] = klTxt(x[k], 300); });
+  ['title', 'le', 'comp'].forEach(k => { out[k] = klTxt(x[k], 300); }); out.sub = klTxt(x.sub, 600, true); if (x.hl) out.hl = 1;
   out.more = klTxt(x.more, 20000, true);
   out.tempo = klInt(x.tempo, 20, 240, 72); out.size = klInt(x.size, 360, 1700, 740);
   if (x.rz != null && klInt(x.rz, 20, 150, KL_RZ) !== KL_RZ) out.rz = +x.rz;
@@ -175,6 +176,14 @@ function klSung(p, v) {
   const o = []; let hold = false;
   klSeq(p, v).forEach(x => { if (x.e.r) { hold = false; return; } o.push(Object.assign({ cont: hold }, x)); hold = !!(x.e.tie || x.e.sl); });
   return o;
+}
+// Gemeinsamer Schluss aller Strophen ab Stelle j der gesungenen Noten l: endet, wo wieder mehrere Strophen stehen
+const klGemEnde = (l, j) => { let k = j + 1; while (l[k] && !(l[k].e.ly || []).some((s, i) => i && s) && !l[k].e.ga) k++; return k; };
+// Schaltet den gemeinsamen Text ab dieser Note ein oder aus. Steht der Text dort nur in einer Strophe, rückt er in die erste Zeile
+function klGemSet(p, v, e, an) {
+  const l = klSung(p, v), j = l.findIndex(x => x.e === e); if (j < 0) return; if (!an) { delete e.ga; return; }
+  for (let k = j; k < l.length; k++) { const t = (l[k].e.ly || []).filter(Boolean); if (t.length > 1) { if (k === j) l[k].e.ly = [t[0]]; else break; } else if (t.length) l[k].e.ly = [t[0]]; }
+  if (e.ly) e.ga = 1;
 }
 // Strophen einer Stimme im ganzen Stück (mindestens 1), auch wartender Text
 const klVersesOf = (sc, v) => { let n = 1; sc.parts.forEach(p => { p.ms.forEach(m => m.v[v].forEach(e => { if (e.ly) n = Math.max(n, e.ly.length); })); const q = p.tq && p.tq[v]; if (q) n = Math.max(n, q.length); }); return n; };

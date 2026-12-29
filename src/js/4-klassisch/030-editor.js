@@ -100,7 +100,7 @@ function klTakeSyllable(p, v, pos, ev) {
   const k = kl.verse || 0, ly = [];
   if (t) { ly[k] = t; f.value = ''; }
   const q = p.tq && p.tq[v];
-  if (q) { q.forEach((list, vi) => { if (list && list.length && !ly[vi]) { const s = list.shift(); if (s !== '_') ly[vi] = s; } }); if (!q.some(l => l && l.length)) { delete p.tq[v]; if (!Object.keys(p.tq).length) delete p.tq; klGst('Text vollständig gesetzt.'); } }
+  if (q) { q.forEach((list, vi) => { if (list && list.length && !ly[vi]) { const s = list.shift(); if (s !== '_') { ly[vi] = klGemOhne(s); if (!vi && s[0] === '}') ev.ga = 1; } } }); if (!q.some(l => l && l.length)) { delete p.tq[v]; if (!Object.keys(p.tq).length) delete p.tq; klGst('Text vollständig gesetzt.'); } }
   if (ly.length) ev.ly = Array.from(ly, x => x || '');
 }
 // Tonhöhe per Taste: nächstliegende Oktave zur vorigen Note
@@ -301,7 +301,7 @@ function klRender() {
     });
     host.style.width = klMob() ? '' : Math.round((W + 20) * vs + 24) + 'px'; host.style.setProperty('--kl-paper-w', host.style.width || '0px'); document.body.classList.toggle('nt-paper', ntPaperOn()); if (ntPaperOn()) ntPaperHandles(host, klPapier());
     wrap.scrollTop = st; wrap.scrollLeft = sl;
-    klOverlay(); klStatus();
+    klOverlay(); klStatus(); klKopf();
   });
 }
 const KL_COL = ['#1f6f2b', '#8a4a00', '#1d4f91', '#8a1f5a', '#0f6d73', '#6b4fa0', '#7a6a00', '#5a5a5a'];       // Farben der aktiven Stimme
@@ -440,7 +440,7 @@ function klClick(ev) {
   }
   if (kl.mode !== 'edit') return;
   const bk = ev.target.closest && ev.target.closest('.kl-brk'); if (bk && !kl.pick) { const sv = bk.closest('svg'), bg = kl.geo.find(g => g.svg === sv), li = +bk.dataset.li; klDeselect(); if (bg) klBrkMenu(ev, bg.pi, li); return; }
-  if (klBlkClick(h)) return; if (kl.blk) { klBlkOff(); return; }
+  if (klBlkClick(h)) return; if (kl.blk) { klBlkOff(); return; } if (klKopfClick(ev)) return;
   const sy = klSylHit(ev); if (sy) { const g = kl.geo.find(x => x.svg === sy.closest('svg')), d = sy.dataset; if (g) { klSelect(g.pi, +d.v, +d.m, +d.i); const f = document.querySelector('#kl-pop [data-k="ly' + d.k + '"]'); if (f && !klMob()) { f.focus(); f.select(); } } return; }
   const bm = klBarHit(h); if (bm >= 0) { if (kl.sel) klDeselect(); const x = ev.clientX, y = ev.clientY; klMeasureMenu({ getBoundingClientRect: () => ({ left: x + 4, bottom: y + 4 }), contains: () => false }, { p: h.pi, m: bm }); return; }
   const a = klPlan(h, ev.shiftKey);

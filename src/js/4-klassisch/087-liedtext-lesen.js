@@ -17,6 +17,7 @@ const KL_TEXT_PROMPT = 'The image shows numbered strips cut from a scanned page 
   '- If the strip ends with a hyphen, keep it ("ver-"). If a strip starts in the middle of a word, just start there.\n' +
   '- A dash between words (with spaces, not joining syllables) is written " – ".\n' +
   '- Keep a printed verse number at the start ("1. ", "2. "). Leave out extender lines (___), handwriting, pencil marks, circled numbers and notes that touch the text.\n' +
+  '- A curly brace that closes several verse lines before a common ending is written as } in front of the words that follow it ("Pein, } mein"); no brace printed: no }.\n' +
   '- A strip may begin with a large decorated initial; it belongs directly to the first word ("H" + "EUTE" -> "HEUTE").\n' +
   '- Every numbered strip is its own line; never move text from one strip to another. A long strip is cut into two rows, the second marked "N+": ' +
   'join both into one entry for row N.\n' +
@@ -38,6 +39,15 @@ const KL_ANG_PROMPT = 'The image shows numbered strips cut from a scanned page o
   'A dynamic directly followed by a chord letter ("pC", "fC", "mf F") is two entries.\n' +
   'Leave out: sung text and single syllables, titles, composer names, measure numbers, page numbers, slurs, fermatas, notes, handwriting. ' +
   'If a strip has no such indication, give no entry for it.';
+
+// Titel, Untertitel und Namen: ein kleiner Aufruf je Stück mit dem Kopf der ersten und dem Fuss der letzten Seite
+const KL_KOPF_PROMPT = 'The image shows one or two strips cut from scanned sheet music (hymns, choral music). Strip H is the head of the first page, down to the first staff. ' +
+  'Strip F, if present, is what stands below the last staff of the last page. Report only what is printed there; do not guess, complete or translate anything. Use "" for whatever is not printed.\n' +
+  '- title: the title of the piece without its number ("49. MEIN JESULEIN" -> "Mein Jesulein"). A title in capitals is written in normal spelling.\n' +
+  '- subtitle: a printed second title line, occasion or source below the title.\n' +
+  '- composer: name(s) of composer or arranger, usually at the right above the first staff, exactly as printed, with a printed label such as "Satz:".\n' +
+  '- author: name of the author of the words, usually at the left above the first staff or below the last line, as printed but without surrounding brackets.\n' +
+  'Leave out: page numbers, song numbers, tempo and performance words ("Getragen"), chord letters, dynamics, sung text, handwriting, copyright lines.';
 
 function klBlattDb() {
   return new Promise((ok, no) => { const r = indexedDB.open(KL_BLATT, 1); r.onupgradeneeded = () => r.result.createObjectStore('blatt'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error || new Error('Browser-Speicher nicht lesbar')); });
@@ -92,6 +102,22 @@ function klAngabenBild(img, lage, zeilen, rows) {
   });
   return { b64: cv.toDataURL('image/png').split(',')[1], reihen };
 }
+// Kopf (erste Seite) bzw. Fuss (letzte Seite) als verkleinertes Bild oder null
+function klKopfStreifen(img, lage, fuss) {
+  if (!lage.length) return null; const u = kltMed(lage.map(L => L.einheit)), y = fuss ? Math.max(...lage.map(L => Math.max(...L.linien.map(q => q[2])))) : Math.min(...lage.map(L => Math.min(...L.linien.map(q => q[1])))), a = Math.max(0, Math.round(fuss ? y + u : y - 26 * u)), b = Math.min(img.h, Math.round(fuss ? y + 26 * u : y + u));
+  if (b - a < 3 * u) return null; const w = 1000; return pgScaled(pgGrayCanvas({ w: img.w, h: img.h, a: img.a }, 0, a, img.w, b), w, Math.max(8, Math.round((b - a) * w / img.w)));
+}
+async function klKopfKi(zugang, kopf, fuss) {
+  const T = [['H', kopf], ['F', fuss]].filter(q => q[1]); if (!T.length) return null; const cv = document.createElement('canvas'); cv.width = 1040; cv.height = T.reduce((n, q) => n + q[1].height + 12, 0); const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#000'; x.font = 'bold 24px sans-serif'; let y = 6;
+  T.forEach(([n, c]) => { x.fillText(n, 8, y + 26); x.drawImage(c, 36, y); y += c.height + 12; });
+  const S = { type: 'string' }, schema = { type: 'object', properties: { title: S, subtitle: S, composer: S, author: S }, required: ['title', 'subtitle', 'composer', 'author'], additionalProperties: false };
+  const { ans, usage } = await pgKiAnfrage(zugang, cv.toDataURL('image/png').split(',')[1], KL_KOPF_PROMPT, schema), t = k => klTxt(ans && ans[k], 200).replace(/\s+/g, ' ').trim(); return { kopf: { title: t('title'), sub: t('subtitle'), comp: t('composer'), le: t('author').replace(/^\((.*)\)$/, '$1') }, usage };
+}
+// Setzt nur leere Felder. Der Titel vom Dateinamen weicht dem gedruckten, wenn beide kein Wort gemeinsam haben («Scan 12»). Gibt die Zahl der gesetzten Felder zurück
+function klKopfEinsetzen(sc, k) {
+  if (!k) return 0; let n = 0; const W = t => String(t).toLowerCase().split(/[^a-zäöüßà-ž]+/).filter(w => w.length > 3), auto = sc.title && sc.title === kl._dateiTitel && !W(sc.title).some(w => W(k.title).indexOf(w) >= 0);
+  if (k.title && (!sc.title || auto)) { sc.title = k.title; n++; } ['sub', 'le', 'comp'].forEach(f => { if (k[f] && !sc[f]) { sc[f] = k[f]; n++; } }); return n;
+}
 async function klAngabenKi(zugang, b) {
   const schema = { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { row: { type: 'integer' }, col: { type: 'integer' }, kind: { type: 'string', enum: ['chord', 'dynamic', 'text'] }, text: { type: 'string' } }, required: ['row', 'col', 'kind', 'text'], additionalProperties: false } } }, required: ['items'], additionalProperties: false };
   const { ans, usage } = await pgKiAnfrage(zugang, b.b64, KL_ANG_PROMPT, schema); return { ang: klAngabenLesen(b.reihen, ans && ans.items), usage };
@@ -117,6 +143,18 @@ function klAngabenEinsetzen(sc, seiten) {
   return n;
 }
 
+// Geschweifte Klammer im gelesenen Text: kein Wortteil, sondern Merkmal des folgenden (t.ga)
+function klGemTeile(teile) { for (let i = teile.length - 1; i >= 0; i--) { const m = /^([}{]?)([^}{]*)([}{]?)$/.exec(teile[i].t); if (!m || !(m[1] || m[3])) continue; if (m[1] === '}' && m[2]) teile[i].ga = 1; if (m[3] === '}' && teile[i + 1]) teile[i + 1].ga = 1; if (m[1] === '}' && !m[2] && teile[i + 1]) teile[i + 1].ga = 1; if (m[2]) teile[i].t = m[2]; else teile.splice(i, 1); } return teile; }
+// Gemeinsamer Schluss aller Strophen (gedruckt: geschweifte Klammer, dann eine Zeile auf mittlerer Höhe). Erkannt an der gelesenen Klammer oder daran, dass der Rest
+// des Abschnitts nur noch in einer Zeile steht und im System der Klammer nicht in der obersten
+function klGemFinden(sc, S, klammern) {
+  sc.parts.forEach(p => sc.voices.forEach((_, v) => {
+    const l = klSung(p, v), z = x => (x.e.ly || []).filter(Boolean).length; let j = l.length - 1; while (j >= 0 && z(l[j]) < 2) j--; if (j < 0) return;
+    const a = l.slice(j + 1).find(x => z(x)), k = klammern.find(q => q.v === v && l.some(x => x.e === q.e)), start = k ? k.e : a && a.e.xp && l[j].e.xp && a.e.xp[0] === l[j].e.xp[0] && a.e.xp[1] === l[j].e.xp[1] && !a.e.ly[0] ? a.e : null;
+    if (start && l.findIndex(x => x.e === start) > j) klGemSet(p, v, start, true);
+  }));
+}
+
 // Verteilt die gelesenen Zeilen aller Seiten auf die Noten. seiten: [{ zeilen (085), rows (KI), lage }]. Gibt { silben, ohne, unsicher }
 function klTextEinsetzen(sc, seiten) {
   // Noten je Stimme der Reihe nach, mit ihrer Stelle im Blatt
@@ -126,19 +164,21 @@ function klTextEinsetzen(sc, seiten) {
   const sysU = new Set(L.filter(q => q.z.seite === 'u' && q.oben).map(q => q.pg + '|' + q.z.sys)), beide = new Set(L.filter(q => q.z.seite === 'o').map(q => q.pg + '|' + q.z.sys).filter(x => sysU.has(x)));
   const eigen = beide.size > 0 && beide.size >= sysU.size * 0.4, nU = Math.max(0, ...L.filter(q => q.z.seite === 'u').map(q => q.k + 1));
   L.forEach(q => { q.v = q.vs[0]; q.at = ''; if (q.z.seite === 'o') { q.at = sc.voices[q.v].st && klTwo(sc) ? 'uo' : 'oo'; if (!eigen) q.k += nU; } else if (eigen && q.vs.length > 1 && beide.has(q.pg + '|' + q.z.sys)) q.v = q.vs[1]; });
-  sc.parts.forEach(p => { delete p.tq; p.ms.forEach(m => m.v.forEach(v => v.forEach(e => { delete e.ly; }))); }); delete sc.tx;
+  sc.parts.forEach(p => { delete p.tq; p.ms.forEach(m => m.v.forEach(v => v.forEach(e => { delete e.ly; delete e.ga; }))); }); delete sc.tx;
   const put = (e, k, t) => { const ly = Array.from({ length: Math.max(k + 1, (e.ly || []).length) }, (_, i) => (e.ly && e.ly[i]) || ''); ly[k] = t; e.ly = ly; };
-  let silben = 0, unsicher = 0; const spuren = new Map(), nummer = {};
+  let silben = 0, unsicher = 0; const spuren = new Map(), nummer = {}, klammern = [];
   L.filter(q => q.k < 12).forEach(q => {
     const l = S[q.v], von = l.findIndex(x => x.e.xp && x.e.xp[0] === q.pg && x.e.xp[1] === q.z.sys), hier = l.filter(x => x.e.xp && x.e.xp[0] === q.pg && x.e.xp[1] === q.z.sys), vor = von > 0 ? l[von - 1].e : null, koepfe = seiten[q.pg].lage[q.z.sys].koepfe;
-    const teile = kltTeile(q.text), f = kltOrten(q.z, teile); if (!isFinite(f) || teile.some(t => t.x0 == null)) { unsicher++; hier[0].e.q = 1; return; }
+    const teile = kltTeile(q.text), f = kltOrten(q.z, klGemTeile(teile)); if (!isFinite(f) || teile.some(t => t.x0 == null)) { unsicher++; hier[0].e.q = 1; return; }
     // Drucke wiederholen die Strophennummer in jedem System – hier genügt sie am Anfang
     teile.forEach(t => { const m = /^(\d+\.)\s+(.+)$/.exec(t.t), nk = q.pg + '|' + q.v + '|' + q.k; if (!m) return; if (nummer[nk] === m[1]) t.t = m[2]; else nummer[nk] = m[1]; });
     const noten = kltAusrichten(hier.map(x => ({ x: x.e.xp[2], lang: x.e.d <= 1, cont: x.cont })), koepfe, q.z.u), r = kltVerteilen(teile, noten, q.z.u, !!vor, koepfe);
     if (r.vorlauf && vor) { const a = (vor.ly && vor.ly[q.k]) || ''; put(vor, q.k, a ? (/-$/.test(a) ? a.slice(0, -1) : a + ' ') + r.vorlauf : r.vorlauf); }
+    { const g = teile.find(t => t.ga), i = g ? noten.findIndex((_, j) => r.ly[j] && kltTeile(r.ly[j]).some(z => z.t === g.t) && noten[j].x > g.x0 - 3 * q.z.u) : -1; if (i >= 0) klammern.push({ v: q.v, e: hier[i].e }); }
     r.ly.forEach((t, i) => { if (t) { put(hier[i].e, q.k, t.slice(0, 240)); silben++; } }); if (f > 0.9 || r.fehler > 0.75) { unsicher++; hier[0].e.q = 1; }
     const key = q.v + '.' + q.k, a = spuren.get(key) || { v: q.v, k: q.k, n: {} }; a.n[q.at] = (a.n[q.at] || 0) + 1; spuren.set(key, a);
   });
+  klGemFinden(sc, S, klammern);
   spuren.forEach(a => { const at = Object.keys(a.n).sort((x, y) => a.n[y] - a.n[x])[0]; if (at && klTextAt(sc, a.v, a.k) !== at) klTextSet(sc, a.v, a.k, { at }); });
   if (eigen) sc.voices.forEach((o, v) => { if (o.st === 0 && v && [...spuren.values()].some(a => a.v === v)) klTextSet(sc, v, 0, { at: klTwo(sc) ? 'mm' : 'uu' }); });
   // Überschriften («Antiphon») als Hinweis über die erste Note des folgenden Systems
@@ -160,18 +200,21 @@ async function klTextLesen(zugang, melden, lauf) {
     const img = await klBlattGrau(s.bild), zeilen = kltSeite(img, s.lage); let rows = [];
     if (zeilen.length) { const r = await klTextKi(zugang, klTextBild(img, zeilen), zeilen.length); rows = r.rows; lauf.usd += r.usage.usd; klTextHalt(lauf); }
     let ang = null; if (lauf.angaben) { const b = klAngabenBild(img, s.lage, zeilen, rows); if (b) { melden('Seite ' + (i + 1) + ' von ' + alle.length + ', Akkorde und Angaben …'); const r = await klAngabenKi(zugang, b); ang = r.ang; lauf.usd += r.usage.usd; klTextHalt(lauf); } }
+    if (!i) lauf.kopfB = klKopfStreifen(img, s.lage, false); if (i === alle.length - 1) lauf.fussB = klKopfStreifen(img, s.lage, true);
     lauf.seiten.push({ zeilen, rows, lage: s.lage, ang });
   }
+  // Titel und Namen sind Beigabe: Scheitert dieser Aufruf, bleibt der Text trotzdem
+  if (!lauf.kopf && (lauf.kopfB || lauf.fussB) && !(lauf.sc.title && lauf.sc.sub && lauf.sc.le && lauf.sc.comp)) { melden('Titel und Namen …'); try { const r = await klKopfKi(zugang, lauf.kopfB, lauf.fussB); if (r) { lauf.kopf = r.kopf; lauf.usd += r.usage.usd; } } catch (e) { console.warn('Kopf', e); } }
   klTextHalt(lauf); return klTextFertig(lauf);
 }
 // Setzt das Gelesene ein, auch wenn noch Seiten fehlen
 function klTextFertig(lauf) {
   if (kl.sc !== lauf.sc) throw new Error('Inzwischen ist ein anderes Stück geöffnet oder das Stück wurde geändert – Text nicht eingesetzt.');
   const alle = lauf.rec.seiten, seiten = alle.map((s, i) => lauf.seiten[i] || { zeilen: [], rows: [], lage: s.lage });
-  klPush(); const n = klAngabenEinsetzen(kl.sc, seiten), r = Object.assign(klTextEinsetzen(kl.sc, seiten), { angaben: n }); klTextLog(lauf, r); if (!r.silben && !n) { kl.sc = JSON.parse(kl.hist.pop()); throw new Error('Unter den Noten wurde kein Liedtext gefunden.'); }
+  klPush(); const n = klAngabenEinsetzen(kl.sc, seiten), r = Object.assign(klTextEinsetzen(kl.sc, seiten), { angaben: n, kopf: klKopfEinsetzen(kl.sc, lauf.kopf) }); klTextLog(lauf, r); if (!r.silben && !n) { kl.sc = JSON.parse(kl.hist.pop()); throw new Error('Unter den Noten wurde kein Liedtext gefunden.'); }
   kl.sel = null; klPopClose(); klChanged(); klToolbar(); return Object.assign(r, { usd: lauf.usd, fehlt: alle.length - lauf.seiten.length });
 }
-function klTextLog(lauf, r, fehler) { klLog('liedtext', { blatt: lauf.sc.blatt, usd: lauf.usd, ergebnis: r, fehler: fehler && fehler.message, status: fehler && fehler.status, seiten: lauf.seiten.map(s => s.zeilen.map((z, i) => [z.sys + z.seite + z.nr, (s.rows[i] || {}).kind, (s.rows[i] || {}).text])), angaben: lauf.seiten.map(s => s.ang && s.ang.map(a => [a.sys, Math.round(a.x), a.art, a.t])) }); }
+function klTextLog(lauf, r, fehler) { klLog('liedtext', { blatt: lauf.sc.blatt, kopf: lauf.kopf, usd: lauf.usd, ergebnis: r, fehler: fehler && fehler.message, status: fehler && fehler.status, seiten: lauf.seiten.map(s => s.zeilen.map((z, i) => [z.sys + z.seite + z.nr, (s.rows[i] || {}).kind, (s.rows[i] || {}).text])), angaben: lauf.seiten.map(s => s.ang && s.ang.map(a => [a.sys, Math.round(a.x), a.art, a.t])) }); }
 // Dialog: Hinweis zu Daten und Kosten, Zugang (eigener Key oder Anmeldung), dann lesen
 // opt (gleich nach dem Übernehmen, Entscheid Matthias 28.12.2026): { noten: Meldung zu den Noten, sonst: ohne Text weiter } – beginnt von selbst,
 // sobald ein Zugang da ist. Ein Google-Fenster öffnet sich dabei nie: Ohne gültigen Zugang bleibt es beim bisherigen Weg (sonst).
@@ -222,6 +265,6 @@ function klTextLesenDialog(opt) {
   zeigen(); if (!ntKiOwnKey()) { info.textContent = 'Zugang wird geprüft …'; ntKiCheck().then(() => { if (!laeuft && info.isConnected && !key.value) zeigen(); }); GD.loadGis().catch(() => {}); }
 }
 function klTextMeldung(r, opt) {
-  showModal(opt ? 'Noten und Text übernommen' : 'Text eingesetzt', (opt ? opt.noten + '\n\n' : '') + r.silben + ' Silben aus ' + r.zeilen + ' Zeilen verteilt' + (r.angaben ? ', ' + r.angaben + ' Akkorde und Angaben gesetzt' : '') + (r.ohne ? ', ' + r.ohne + ' Noten sind ohne Silbe' : '') + '. Kosten: rund ' + Math.max(0.01, r.usd * 0.94).toFixed(2) + ' CHF.' + (r.fehlt ? '\n\n' + (r.fehlt === 1 ? 'Eine Seite ist' : r.fehlt + ' Seiten sind') + ' noch nicht gelesen.' : '') + (r.unsicher ? '\n\n' + (r.unsicher === 1 ? 'Eine Zeile passt' : r.unsicher + ' Zeilen passen') + ' nicht gut zu den Noten – die erste Note ist orange markiert (Knopf «⚠» oben).' : '') + (opt ? '\n\n' : '\n\nBitte mit dem Original vergleichen. ') + 'Fehlt im Notenbild eine Note, rutscht ihre Silbe zur Nachbarnote. Eine Silbe änderst du durch Anklicken.');
+  showModal(opt ? 'Noten und Text übernommen' : 'Text eingesetzt', (opt ? opt.noten + '\n\n' : '') + r.silben + ' Silben aus ' + r.zeilen + ' Zeilen verteilt' + (r.angaben ? ', ' + r.angaben + ' Akkorde und Angaben gesetzt' : '') + (r.kopf ? ', Titel und Namen ergänzt' : '') + (r.ohne ? ', ' + r.ohne + ' Noten sind ohne Silbe' : '') + '. Kosten: rund ' + Math.max(0.01, r.usd * 0.94).toFixed(2) + ' CHF.' + (r.fehlt ? '\n\n' + (r.fehlt === 1 ? 'Eine Seite ist' : r.fehlt + ' Seiten sind') + ' noch nicht gelesen.' : '') + (r.unsicher ? '\n\n' + (r.unsicher === 1 ? 'Eine Zeile passt' : r.unsicher + ' Zeilen passen') + ' nicht gut zu den Noten – die erste Note ist orange markiert (Knopf «⚠» oben).' : '') + (opt ? '\n\n' : '\n\nBitte mit dem Original vergleichen. ') + 'Fehlt im Notenbild eine Note, rutscht ihre Silbe zur Nachbarnote. Eine Silbe änderst du durch Anklicken.');
   klGst('Liedtext eingesetzt.');
 }

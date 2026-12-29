@@ -81,3 +81,17 @@
   #kl-syl{font-size:16px;height:34px}
   .kl-dlg{grid-template-columns:1fr}
 }
+
+/* Titelzeile wie im Orgel-Reiter; auf dem Handy über «Stück …» oder Klick auf den Titel */
+#kl-headrow{padding:4px 10px;background:#151e10;border-bottom:1px solid #2a3820;display:flex;gap:4px 10px;align-items:flex-start;flex-wrap:wrap;flex-shrink:0}
+#kl-headrow label{font-size:11px;color:#a8d878;display:flex;align-items:flex-start;gap:4px;line-height:20px}
+#kl-headrow input,#kl-headrow textarea{font:11px inherit;font-family:inherit;font-size:11px;line-height:14px;padding:2px 4px;background:#0a1406;color:#c0d890;border:1px solid #3a4a30;outline:none;resize:vertical}
+#kl-headrow input:focus,#kl-headrow textarea:focus{border-color:#7ab060}
+#klassisch-panel.kl-view #kl-headrow{display:none}
+@media (max-width:700px){#kl-headrow{display:none}}
+/* Build-Nummer in der Kopfzeile, auf jedem Gerät sichtbar; ganz schmale Handys: klein unter den Knöpfen */
+#hdr{position:relative}
+#hdr-build{font-size:11px;color:#a59a78;white-space:nowrap;margin-right:4px;font-variant-numeric:tabular-nums}
+@media (max-width:900px){#hdr-sub{display:none}}
+@media (max-width:780px){#hdr-build{font-size:10px;margin-right:0}#hdr-build span{display:none}}
+@media (max-width:480px){#hdr{padding-bottom:11px}#hdr-build{position:absolute;right:10px;bottom:0;font-size:9px;line-height:11px}#hdr-build span{display:inline}}

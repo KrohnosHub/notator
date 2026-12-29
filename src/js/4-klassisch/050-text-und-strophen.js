@@ -1,21 +1,24 @@
 // ── Klassisch 5: Text und Strophen, auch «Text zuerst» ──────────────
+// «}» vor einem Wort (1. Strophe) = ab hier gemeinsamer Text aller Strophen.
 // Schreibweise: «Tan-tum er-go»; «_» = Note ohne eigene Silbe; «[aus der Jungfrau]» = mehrere Wörter auf einer Note (Rezitationston). Gebundene Noten (Halte-/Bindebogen) überspringt das Verteilen selbst.
 function klTextTokens(txt) {
   const out = []; let pre = '';
   String(txt || '').replace(/[\u2010\u2011]/g, '-').split(/(\[[^\]]*\]-?)|\s+/).filter(Boolean).forEach(w => {
     if (w[0] === '[' && /\]-?$/.test(w)) { const x = w.replace(/^\[|\](-?)$/g, '$1').replace(/\s+/g, ' ').trim(); if (x) { out.push(pre + x); pre = ''; } return; }
+    if (w[0] === '}') { pre = '} ' + pre; w = w.slice(1); if (!w) return; }
     if (/^(\d+\.|[℣℟]\.?|\*|†)$/.test(w) && w !== '_') { pre += w + ' '; return; }              // «1.» gehört zur folgenden Silbe
     if (/^-+$/.test(w)) { if (out.length && !/-$/.test(out[out.length - 1])) out[out.length - 1] += '-'; return; }
     const parts = w.split('-'); parts.forEach((s, i) => { if (!s) return; const more = i < parts.length - 1; if (/^_+$/.test(s)) { for (let k = 0; k < s.length; k++) out.push('_'); return; } out.push(pre + s + (more ? '-' : '')); pre = ''; });
   });
-  if (pre && out.length) out[out.length - 1] = out[out.length - 1] + ' ' + pre.trim();
+  if (pre && pre[0] !== '}' && out.length) out[out.length - 1] = out[out.length - 1] + ' ' + pre.trim();
   return out;
 }
 // Silbe, wie sie eingegeben wird: mehrere Wörter in eckigen Klammern
 function klSylShow(s) { s = String(s || '').replace(/\s+/g, ' ').trim(); const q = klSylParts(s); return q.rec ? (q.pre ? q.pre + ' ' : '') + '[' + q.main + ']' + (q.hy ? '-' : '') + (q.suf ? ' ' + q.suf : '') : s; }
 const klSylRead = s => String(s || '').replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim();
+const klGemOhne = s => String(s).replace(/^\}\s*/, '');
 function klTextOf(p, v, k) {
-  const t = []; klSung(p, v).forEach(x => { const s = x.e.ly && x.e.ly[k]; if (s) t.push(klSylShow(s)); else if (!x.cont) t.push('_'); });
+  const t = []; klSung(p, v).forEach(x => { const s = x.e.ly && x.e.ly[k]; if (s) t.push((x.e.ga && !k ? '} ' : '') + klSylShow(s)); else if (!x.cont) t.push('_'); });
   while (t.length && t[t.length - 1] === '_') t.pop();
   const q = p.tq && p.tq[v] && p.tq[v][k]; if (q) t.push(...q.map(klSylShow));
   return t.map(s => (/-$/.test(s) ? s : s + ' ')).join('').trim();
@@ -23,8 +26,8 @@ function klTextOf(p, v, k) {
 // verteilt eine Strophe auf die Noten; was übrig bleibt, wartet auf die nächsten Noten
 function klTextApply(p, v, k, txt) {
   const tok = klTextTokens(txt), l = klSung(p, v).filter(x => !x.cont), all = klSung(p, v);
-  all.forEach(x => { if (x.e.ly) { x.e.ly[k] = ''; } });
-  l.forEach((x, i) => { const s = tok[i]; if (s && s !== '_') { x.e.ly = Array.from({ length: Math.max(k + 1, (x.e.ly || []).length) }, (_, j) => (x.e.ly && x.e.ly[j]) || ''); x.e.ly[k] = s; } });
+  all.forEach(x => { if (!k) delete x.e.ga; if (x.e.ly) { x.e.ly[k] = ''; } });
+  l.forEach((x, i) => { const s = tok[i]; if (s && s !== '_') { x.e.ly = Array.from({ length: Math.max(k + 1, (x.e.ly || []).length) }, (_, j) => (x.e.ly && x.e.ly[j]) || ''); x.e.ly[k] = klGemOhne(s); if (!k && s[0] === '}') x.e.ga = 1; } });
   all.forEach(x => { if (x.e.ly) { while (x.e.ly.length && !x.e.ly[x.e.ly.length - 1]) x.e.ly.pop(); if (!x.e.ly.length) delete x.e.ly; } });
   const rest = tok.slice(l.length);
   if (rest.length) { p.tq = p.tq || {}; p.tq[v] = p.tq[v] || []; while (p.tq[v].length < k) p.tq[v].push([]); p.tq[v][k] = rest; }
@@ -34,7 +37,7 @@ function klTextApply(p, v, k, txt) {
 // Textfenster: alle Textspuren des Abschnitts. at: { v, k } springt zu dieser Spur
 function klTextDialog(at) {
   const p = klPart(), sc = kl.sc, multi = sc.voices.length > 1, AT = klAtNames(sc); klPopClose(); kl.sel = null; klOverlay();
-  showModal('📝 Text' + (sc.parts.length > 1 ? ' – Abschnitt ' + (kl.p + 1) : ''), 'Silben mit Bindestrich trennen («Tan-tum er-go»). «_» = Note ohne eigene Silbe. «[aus der Jungfrau]» = mehrere Wörter auf einer Note. Steht mehr Text da als Noten, bekommt jede neu gesetzte Note die nächste Silbe.', []);
+  showModal('📝 Text' + (sc.parts.length > 1 ? ' – Abschnitt ' + (kl.p + 1) : ''), 'Silben mit Bindestrich trennen («Tan-tum er-go»). «_» = Note ohne eigene Silbe. «[aus der Jungfrau]» = mehrere Wörter auf einer Note. «}» vor einem Wort in der 1. Strophe = ab hier singen alle Strophen denselben Text. Steht mehr Text da als Noten, bekommt jede neu gesetzte Note die nächste Silbe.', []);
   const body = document.getElementById('modal-body'), bEl = document.getElementById('modal-btns'); bEl.style.flexDirection = ''; bEl.style.alignItems = '';
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x) n.textContent = x; return n; };
   const F = [];                                                       // { v, k, ov, ok (Herkunft), ta, pos, it }

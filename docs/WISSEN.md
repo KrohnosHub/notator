@@ -763,6 +763,11 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   - Silben: Ein Trennstrich zählt nicht mehr als Wortteil, und ein weit entferntes Wort rutscht nicht mehr auf die vorige Note (94 Zeilen verglichen: 2 geändert, beide in Mater amabilis).
 - **Text gleich mitlesen (Build 521, Wunsch Matthias 28.12.2026):** Nach dem Übernehmen eines gelesenen Blatts startet `klTextLesenDialog({noten, sonst})` von selbst, wenn `ntKiOwnKey()` oder ein gültiges, freigeschaltetes Proxy-Token da ist. Nie von selbst anmelden (Google-Fenster nur aus einem Klick).
   Der Key gilt nur über ein Neuladen hinaus, wenn «merken» angehakt ist. «Ohne Text weiter» holt eine laufende Anfrage nicht zurück (kostet sie), ihr Ergebnis wird verworfen (`lauf.stop`). Abschalten: `notatorKlTextGleich` = '0'. Mit nachgebildeter KI geprüft.
+- **Angaben, Klammer, Kopfzeile (Build 523, Meldung Matthias 29.12.2026, Mein Jesulein):**
+  - `klAngabenPlan`: Die Akkorde bestimmen die Zeile (nur nach Notenhälsen und Bögen), Lautstärke rückt bei Zusammenstoss bis 44 px links vor den Akkord («p C», wie gedruckt), ein Hinweis zur **ersten** Note der Zeile links über den Schlüssel, andere Hinweise über die Akkorde.
+  - **Gemeinsamer Schluss:** `e.ga` an der ersten Note, Text in `ly[0]`; gilt bis wieder mehrere Strophen stehen (`klGemEnde`). Im System der Klammer steht er mittig zwischen den Strophenzeilen, danach als eine Zeile. Erkennung (`klGemFinden`): gelesene «}» oder Rest des Abschnitts nur noch in **einer** Zeile, die im System der Klammer
+    nicht die oberste ist. Steht der Rest in der obersten Zeile, ist ohne «}» nicht entscheidbar, ob ein Kehrvers gemeint ist – dann keine Klammer. Schon übernommene Stücke werden nicht geändert.
+  - **Titel und Namen vom Blatt:** eigener kleiner KI-Aufruf je Stück (`klKopfKi`: Kopf der ersten, Fuss der letzten Seite). Setzt nur leere Felder; der Dateiname als Titel weicht nur, wenn er kein Wort mit dem gedruckten Titel gemeinsam hat. Scheitert er, bleibt der Text trotzdem. **Mit echter KI noch nicht geprüft** (auch «}» nicht).
 - **Lange Rezitationstexte:** Ein Takt breiter als das Blatt wird zwischen Noten geteilt (`klCuts`, Zeile = `[a, b, t0, t1]`); eine Zeile kann also mitten in einem Takt beginnen – Stellen immer über `klLineAt`/`klPosGeo` suchen.
 - **Notfall-Sicherung je Tab (Build 512, Auftrag Matthias):** `notatorRecovery_v1:<Tab>` / `notatorKlRecovery_v1:<Tab>`. Ein Tab hält eine Web-Lock-Sperre `notator-tab:<Tab>`; angeboten werden nur Stände ohne Sperre (geschlossen, abgestürzt). Höchstens 12 Stände, 30 Tage. Ist im Tab schon etwas offen, öffnet sich der Stand in einem neuen Tab (`#wieder=`).
   **Schlafende Tabs (Build 515, Meldung Matthias):** Chrome verwirft unbenutzte Tabs («Memory Saver»); sie bleiben in der Leiste sichtbar, verlieren aber die Sperre – ohne `freeze`/`pagehide` (in Chromium mit `chrome.tabs.discard` geprüft; beim Wecken `back_forward`, sessionStorage noch da). «Keine Sperre» heisst also nicht «geschlossen»: Beim echten Schliessen setzt `pagehide` die Marke `zu`.
@@ -780,6 +785,7 @@ Allgemein
 - **«PDF lesen» in der Testphase (Entscheid 23.12.2026):** für alle Testpersonen kostenlos und einfach; Kostengrenze CHF 20 je Person und Monat, CHF 40 über alle –
   was zuerst erreicht ist.
 - **Offene Stücke nie überspielen (Entscheid 26.12.2026, «zwingend»):** Nichts, was von aussen kommt (Notenleser, andere Tabs), ersetzt ein offenes Stück ohne ausdrückliche Wahl in diesem Tab.
+- **Haltelinien nach der letzten Silbe (29.12.2026):** nur auf Wunsch (`sc.hl`), Vorgabe aus – das Original hat meist keine.
 - **Text vom Blatt (Entscheid 28.12.2026):** wird nach den Noten von selbst gelesen, sobald ein API-Key verfügbar ist.
 - **Notenleser (Entscheid 26.12.2026):** alles in einem Tab – Lesen im Fenster innerhalb von Notator, Übernahme in denselben Tab.
 - **Atempausen «Klassisch» (Entscheid 26.12.2026):** nach jedem Satzende eine Pause zum Luftholen, bei Kommas eine Atempause in der Wiedergabe; Rezitationstöne dauern nach Silbenzahl und Tempo. Vorgaben (26.12.2026): Atempause und Pause nach jedem Satzzeichen rund zwei Noten, Rezitation 100 %. **Neu (27.12.2026): eine Viertel.**
@@ -791,6 +797,7 @@ Allgemein
 - Vorrang: Handy-Tauglichkeit und Teilen mit anderen; Hauptnutzer ist Matthias selbst.
 - **Speichern unter** wie in Word/Excel: danach arbeitet man in der neuen Datei, das Original bleibt auf dem letzten
   Speicherstand. Neue Abschnitte ändern nie den Dateinamen.
+- Die **Build-Nummer** steht auf allen Geräten sichtbar in der Kopfzeile (Entscheid 29.12.2026).
 - Vorgeschlagene Dateinamen (PDF, ABC, MusicXML, Teilen) kommen vom **Namen der Notator-Datei**, nie vom aktiven Abschnitt.
 - Gelöschte Drive-Dateien (Papierkorb) erscheinen nicht in der Bibliothek; beim Öffnen Warnung und rote Markierung.
 - «Freitext» heisst «Notiz» (standardmässig nicht im PDF).

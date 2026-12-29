@@ -117,7 +117,7 @@ function klXmlImport(text) {
     n: useNames ? s.name : d ? d[0] : 'Stimme ' + (i + 1), k: useNames ? s.name.replace(/[^A-Za-zÄÖÜäöü0-9]/g, '').slice(0, 1).toUpperCase() + (s.name.match(/\d/) || [''])[0] : d ? d[1] : String(i + 1), st: s.st,
     clef: clef(stOf(L.find(x => x.st === s.st))), stem: !two ? 'auto' : k === 0 ? 'up' : 'down' }; });
   // Abschnitte: neue Tonart oder Taktart beginnt einen neuen
-  const work = kid(root, 'work'), sc = { v: 1, set: std || 'satb', title: val(work, 'work-title', '') || val(root, 'movement-title', ''), voices, parts: [], tempo: 72, size: 740, sub: '', more: '',
+  const work = kid(root, 'work'), sc = { v: 1, set: std || 'satb', title: val(work, 'work-title', '') || val(root, 'movement-title', ''), voices, parts: [], tempo: 72, size: 740, sub: '', more: '', le: (Array.from(root.querySelectorAll('identification > creator')).find(c => /^(lyricist|poet)$/.test(c.getAttribute('type') || '')) || { textContent: '' }).textContent.trim(),
     comp: (Array.from(root.querySelectorAll('identification > creator')).find(c => c.getAttribute('type') === 'composer') || { textContent: '' }).textContent.trim() };
   const snd = root.querySelector('sound[tempo]'); if (snd) sc.tempo = klInt(snd.getAttribute('tempo'), 20, 240, 72);
   let key = 0, mt = [4, 4], seen = false; const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -143,7 +143,7 @@ function klXmlImport(text) {
 function klXmlExport(sc) {
   const esc = clXmlEsc, tyName = d => Object.keys(KL_XTYPES).find(k => KL_XTYPES[k] === d), staves = Array.from(new Set(sc.voices.map(v => v.st)));
   let x = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n<score-partwise version="3.1">\n' +
-    '<work><work-title>' + esc(sc.title) + '</work-title></work>\n<identification>' + (sc.comp ? '<creator type="composer">' + esc(sc.comp) + '</creator>' : '') + '<encoding><software>Notator</software></encoding></identification>\n<part-list>' +
+    '<work><work-title>' + esc(sc.title) + '</work-title></work>\n<identification>' + (sc.comp ? '<creator type="composer">' + esc(sc.comp) + '</creator>' : '') + (sc.le ? '<creator type="lyricist">' + esc(sc.le) + '</creator>' : '') + '<encoding><software>Notator</software></encoding></identification>\n<part-list>' +
     (staves.length > 1 ? '<part-group type="start" number="1"><group-symbol>bracket</group-symbol><group-barline>yes</group-barline></part-group>' : '') +
     staves.map((s, i) => '<score-part id="P' + (i + 1) + '"><part-name>' + esc(sc.voices.filter(v => v.st === s).map(v => v.n).join(' / ')) + '</part-name></score-part>').join('') + (staves.length > 1 ? '<part-group type="stop" number="1"/>' : '') + '</part-list>\n';
   staves.forEach((st, si) => {
@@ -246,8 +246,8 @@ function klImportXmlText(text, name, read, blatt) {
     if (read) klLog('uebernahme', { name, blatt: blatt || '', seiten: log, stimmen: r.score.voices.map(v => v.k + v.st).join(' '), koepfe: klKoepfe(r.score), hinweise: r.hints });
   } catch (e) { if (read) klLog('uebernahme', { name, seiten: log, fehler: e.message }); return Promise.reject(e); }
   return klConfirmDiscard().then(ok => {
-    if (!ok) return false; if (!r.score.title) r.score.title = klTxt(name, 200);
-    klLoadScore(r.score, {}); kl.base = null; klSetMode(read || !ntStartsInView() ? 'edit' : 'view'); klScheduleAutosave();
+    if (!ok) return false; const ausDatei = !r.score.title; if (ausDatei) r.score.title = klTxt(name, 200);
+    klLoadScore(r.score, {}); kl._dateiTitel = ausDatei ? r.score.title : null; kl.base = null; klSetMode(read || !ntStartsInView() ? 'edit' : 'view'); klScheduleAutosave();
     let n = 0, q = 0; r.score.parts.forEach(p => p.ms.forEach(m => m.v.forEach(v => v.forEach(e => { if (e.p) n++; if (e.q) q++; }))));
     klGst('Eingelesen: ' + n + ' Noten, ' + r.score.voices.length + ' Stimme(n) – noch nicht gespeichert.');
     const hin = r.hints.filter(Boolean), noten = read && (log.length > 1 ? log.length + ' Seiten, ' : '') + Math.min(klKoepfe(r.score), log.reduce((a, x) => a + (x.gelesen || 0), 0)) + ' Noten. ' + (q ? q + ' Stellen sind unsicher und orange markiert: Der Knopf «⚠» oben springt von Stelle zu Stelle.' : 'Keine Note gilt als unsicher.') + ' Bitte mit dem Original vergleichen, auch die nicht markierten Noten.';

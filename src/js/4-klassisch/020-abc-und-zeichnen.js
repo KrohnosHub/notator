@@ -1,6 +1,8 @@
 // ── Klassisch 2: ABC erzeugen und mit abcjs zeichnen ────────────────
 const KL_CLEF_BOTTOM = { treble: 30, bass: 18, 'treble-8': 23 };   // Stufe der untersten Notenlinie
 const klAbcText = (t, max) => klTxt(t, max || 300).replace(/[\\%]/g, ' ').replace(/\s+/g, ' ').trim();
+// Zeilen unter dem Titel: Untertitel (auch mehrere Zeilen), Überschrift des ersten Abschnitts
+const klKopfUnter = sc => String(sc.sub || '').split('\n').concat(sc.parts[0].t || '').map(x => klAbcText(x)).filter(Boolean);
 function klAbcFrac(units) {
   let a = Math.round(units), b = KL_Q; const g = (x, y) => y ? g(y, x % y) : x, k = g(a, b); a /= k; b /= k;
   return (a === 1 && b > 1 ? '' : a === 1 ? '' : a) + (b > 1 ? '/' + b : '');
@@ -28,7 +30,7 @@ function klPartAbc(sc, pi, lines, o) {
   const p = sc.parts[pi], nv = sc.voices.length, map = [], multi = nv > 1, lay = o.lay || {};
   let abc = 'X:' + (pi + 1) + '\n';
   if (!o.bare) {
-    if (pi === 0) { [sc.title, sc.sub].forEach(t => { const x = klAbcText(t); if (x) abc += 'T:' + x + '\n'; }); if (p.t && klAbcText(p.t)) abc += 'T:' + klAbcText(p.t) + '\n'; if (klAbcText(sc.comp)) abc += 'C:' + klAbcText(sc.comp) + '\n'; }
+    if (pi === 0) { const u = klKopfUnter(sc); if (klAbcText(sc.title) || u.length) abc += 'T:' + (klAbcText(sc.title) || ' ') + '\n'; u.forEach(x => { abc += 'T:' + x + '\n'; }); if (klAbcText(sc.le)) abc += 'R:' + klAbcText(sc.le) + '\n'; if (klAbcText(sc.comp)) abc += 'C:' + klAbcText(sc.comp) + '\n'; }
     else if (klAbcText(p.t)) abc += 'T:' + klAbcText(p.t) + '\n';
   }
   abc += 'M:' + (p.mt ? p.mt[0] + '/' + p.mt[1] : 'none') + '\nL:1/4\n';
@@ -128,7 +130,7 @@ function klTitelPt(text, pt, width) {
 }
 function klAbcOpts(width, titel, unter) {
   return { add_classes: true, staffwidth: width, paddingleft: 10, paddingright: 10, paddingtop: 10, paddingbottom: 6,
-    format: { titlefont: KL_FONT + klTitelPt(titel, 19, width), subtitlefont: KL_FONT + klTitelPt(unter, 13, width), composerfont: KL_FONT + '12 italic', vocalfont: KL_FONT + '2.25', wordsfont: KL_FONT + '14', annotationfont: KL_FONT + '12 italic', gchordfont: KL_FONT + '13', measurefont: KL_FONT + '10 italic', stretchlast: 0.6 } };
+    format: { titlefont: KL_FONT + klTitelPt(titel, 19, width), subtitlefont: KL_FONT + klTitelPt(unter, 13, width), composerfont: KL_FONT + '12 italic', infofont: KL_FONT + '12 italic', vocalfont: KL_FONT + '2.25', wordsfont: KL_FONT + '14', annotationfont: KL_FONT + '12 italic', gchordfont: KL_FONT + '13', measurefont: KL_FONT + '10 italic', stretchlast: 0.6 } };
 }
 
 // Natürliche Breite jedes Takts (einmal ohne Umbruch gesetzt) → Zeilen so wählen, dass alle etwa gleich voll sind
@@ -217,8 +219,7 @@ function klDraw(host, sc, o) {
     const lk = (host.id || '-') + '|' + pi; let lay = _klLay.get(lk) || {}, t, g, tr, plan;
     for (let n = 0; n < 6; n++) {
       const r = klPartAbc(sc, pi, lines, { ghost: real, lay });
-      const ti = (pi ? [sc.parts[pi].t] : [sc.title, sc.sub, sc.parts[0].t]).map(x => klAbcText(x)).filter(Boolean);
-      t = ABCJS.renderAbc(div, r.abc, klAbcOpts(o.width, ti[0], ti.slice(1).sort((a, b) => b.length - a.length)[0]))[0]; div.style.height = 'auto'; div.style.overflow = 'visible';
+      const un = pi ? [] : klKopfUnter(sc); t = ABCJS.renderAbc(div, r.abc, klAbcOpts(o.width, klAbcText(pi ? sc.parts[pi].t : sc.title), un.sort((a, b) => b.length - a.length)[0]))[0]; div.style.height = 'auto'; div.style.overflow = 'visible';
       const svg = div.querySelector('svg'); if (!svg) return;
       svg.querySelectorAll('.abcjs-lyric').forEach(x => x.remove()); svg.querySelectorAll('.abcjs-annotation').forEach(x => { if (x.textContent.indexOf(KL_WCH) >= 0) x.remove(); });
       g = klGeometry(sc, pi, t, r, svg, lines); klTidy(sc, g); tr = klTextTracks(sc, g); plan = klTextPlan(sc, g, tr, lay);

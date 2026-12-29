@@ -12,10 +12,11 @@ const path = require('path');
       const r = await p.evaluate(([ok, inst]) => {
         try { closeModal(); } catch (e) {}
         NT_NET.ok = ok; ntNetShow(); document.getElementById('nt-install-btn').style.display = inst ? '' : 'none';
-        const els = [document.getElementById('hdr-left'), ...document.querySelectorAll('#hdr-tabs .b, #hdr-right > .b')].filter(e => e.getBoundingClientRect().width > 0);
+        const els = [document.getElementById('hdr-left'), document.getElementById('hdr-build'), ...document.querySelectorAll('#hdr-tabs .b, #hdr-right > .b')].filter(e => e.getBoundingClientRect().width > 0);
         const f = [], R = els.map(e => [e.id, e.getBoundingClientRect()]);
         R.forEach(([n, a], i) => { if (a.left < 0 || a.right > innerWidth) f.push(n + ' aus dem Bild');
           R.slice(i + 1).forEach(([m, c]) => { if (a.left < c.right - .5 && c.left < a.right - .5 && a.top < c.bottom && c.top < a.bottom) f.push(n + ' × ' + m); }); });
+        { const n = document.getElementById('hdr-build'), q = n.getBoundingClientRect(), k = document.getElementById('hdr').getBoundingClientRect(); if (n.textContent !== 'Build ' + NOTATOR_BUILD_ID || q.width < 12 || q.bottom > k.bottom + .5 || q.top < k.top) f.push('Build-Nummer nicht sichtbar'); }
         const h = document.querySelector('#hdr h1'); const l = document.getElementById('hdr-left');
         return { f, titel: Math.round(l.clientWidth) + '/' + Math.round(h.scrollWidth), farbe: getComputedStyle(document.getElementById('nt-net')).color };
       }, [ok, inst]);

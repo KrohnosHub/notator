@@ -1,4 +1,4 @@
-# Notator – Stand Build 522 (29.12.2026)
+# Notator – Stand Build 523 (29.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,13 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 523 (29.12.2026)
+- Build-Nummer steht auf allen Geräten in der Kopfzeile (Handy: klein unter den Knöpfen rechts).
+- «Klassisch»: Akkorde stehen dicht über den Noten; Hinweise («Getragen», «a tempo») und Lautstärke kommen daneben oder darüber und schieben die Akkordreihe nicht mehr nach oben.
+- «Klassisch»: gemeinsamer Schluss aller Strophen mit geschweifter Klammer, beim Lesen vom Blatt erkannt; von Hand mit «}» im Notenfenster (Zeile «Silbe») oder im Textfenster.
+- «Klassisch»: Zeile mit Titel, Untertitel (mehrzeilig), Links und Rechts wie im Orgel-Reiter; Klick auf den Titel im Notenbild öffnet das Feld. Beim Lesen vom Blatt werden Titel und Namen in leere Felder übernommen.
+- «Klassisch»: Haltelinie nach der letzten Silbe («Freud ___») nur noch auf Wunsch («Stück …»).
 
 ## Build 522 (29.12.2026)
 - Begleitsatz: keine automatischen Septakkorde mehr innerhalb der Phrasen (versuchsweise). Schlussformeln und von Hand gewählte Akkorde bleiben. Gilt für alle Stücke, weil der Satz bei jedem Öffnen neu berechnet wird.

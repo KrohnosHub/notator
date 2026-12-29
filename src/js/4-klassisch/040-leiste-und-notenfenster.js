@@ -43,8 +43,26 @@ function klToolbarBuild() {
   const rg = klBtn('▭ Bereich', 'Bereich in allen Stimmen markieren: erste und letzte Note antippen – dann kopieren, verschieben, duplizieren oder löschen', klBlkStart); rg.id = 'kl-range';
   const pb = klBtn('📋 Einfügen', 'Kopierte Noten oder kopierten Bereich einfügen (Strg+V)', klPaste); pb.id = 'kl-paste'; g.append(rg, pb);
 }
+// Zeile «Titel · Untertitel · Links · Rechts» wie im Orgel-Reiter (Build 523, Wunsch Matthias); auf dem Handy stehen die Felder unter «Stück …»
+const KL_KOPF = [['title', 'Titel', 220, ''], ['sub', 'Untertitel', 240, 'Auch mehrere Zeilen'], ['le', 'Links', 130, 'Kopfzeile links, z. B. Textdichter'], ['comp', 'Rechts', 180, 'Kopfzeile rechts, z. B. Komponist oder Quelle']];
+function klKopfBuild() {
+  const T = document.getElementById('kl-toolbar'); if (!T || document.getElementById('kl-headrow')) return; const H = document.createElement('div'); H.id = 'kl-headrow'; T.after(H); let t = null;
+  KL_KOPF.forEach(([k, n, w, h]) => {
+    const l = document.createElement('label'), f = document.createElement(k === 'sub' ? 'textarea' : 'input'); if (k === 'sub') f.rows = 1; else f.type = 'text'; f.id = 'kl-h-' + k; f.style.width = w + 'px'; f.autocomplete = 'off'; if (h) l.title = h; let neu = true;
+    f.onfocus = () => { neu = true; if (kl.sel) klDeselect(); }; f.oninput = () => { const v = k === 'sub' ? klTxt(f.value, 600, true) : klTxt(f.value, 300); if (v === kl.sc[k]) return; if (neu) { klPush(); neu = false; } kl.sc[k] = v; clearTimeout(t); t = setTimeout(klChanged, 300); };
+    l.append(n, f); H.appendChild(l);
+  });
+}
+function klKopf() { klKopfBuild(); KL_KOPF.forEach(([k]) => { const f = document.getElementById('kl-h-' + k); if (f && document.activeElement !== f) { const v = kl.sc[k] || ''; if (f.value !== v) f.value = v; if (k === 'sub') f.rows = Math.min(3, v.split('\n').length); } }); }
+// Klick auf Titel oder Untertitel im Notenbild: Feld dazu öffnen. true = erledigt
+function klKopfClick(ev) {
+  const g = kl.geo.find(x => x.pi === 0 && x.svg === (ev.target.closest && ev.target.closest('svg'))), M = g && g.svg.querySelector('g.abcjs-meta-top'); if (!M) return false;
+  const hit = Array.from(M.querySelectorAll('text')).find(n => { const b = n.getBoundingClientRect(); return ev.clientX > b.left - 6 && ev.clientX < b.right + 6 && ev.clientY > b.top - 3 && ev.clientY < b.bottom + 3; }); if (!hit) return false;
+  const c = hit.getAttribute('class') || '', k = /composer/.test(c) ? 'comp' : /rhythm/.test(c) ? 'le' : /subtitle/.test(c) ? 'sub' : 'title', f = document.getElementById('kl-h-' + k); klDeselect();
+  if (f && f.offsetParent) { f.focus(); if (f.select) f.select(); } else klPieceDialog(); return true;
+}
 function klToolbar() {
-  klToolbarBuild(); const T = document.getElementById('kl-toolbar'); if (!T) return;
+  klToolbarBuild(); klKopf(); const T = document.getElementById('kl-toolbar'); if (!T) return;
   const V = document.getElementById('kl-voices'), sig = kl.sc.voices.map(v => v.k).join('|');
   if (V._sig !== sig) { V._sig = sig; V.textContent = ''; kl.sc.voices.forEach((v, i) => { const b = klBtn(v.k, v.n + (kl.sc.voices.length > 1 ? ' – Noten dieser Stimme setzen (Tab = nächste Stimme)' : ''), () => klSetVoice(i), 'kl-ic kl-vo'); b.style.setProperty('--klc', KL_COL[i]); V.appendChild(b); }); V.style.display = kl.sc.voices.length > 1 ? '' : 'none'; }
   Array.from(V.children).forEach((b, i) => b.classList.toggle('sel', i === kl.v));
@@ -135,6 +153,7 @@ function klPopOpen(keep) {
       i.addEventListener('input', () => { if (!open() && /[ -]$/.test(i.value) && i.value.trim() && mob) { const hy = /-\s*$/.test(i.value); i.value = i.value.replace(/[ -]+$/, ''); next(hy ? '-' : ''); } });
       r.appendChild(i);
     }
+    if (nV > 1) r.appendChild(klBtn('}', e.ga ? 'Gemeinsamer Text ab hier: antippen zum Entfernen' : 'Ab hier singen alle Strophen denselben Text: eine Zeile, davor eine geschweifte Klammer', () => { const an = !e.ga; klEdit(x => klGemSet(kl.sc.parts[s.p], s.v, x.e, an)); }, 'kl-ic kl-ga' + (e.ga ? ' on2' : '')));
     r.appendChild(klBtn('Lage ▾', 'Wo der Text dieser Stimme steht: ' + klAtNames(kl.sc)[klTextAt(kl.sc, s.v, 0)], ev => klTextAtMenu(ev.currentTarget, s.v)));
   }
   r = row(''); r.classList.add('greg-pop-ins');
@@ -188,12 +207,13 @@ function klPieceDialog(onlyPart, isNew) {
   const box = document.createElement('div'); box.className = 'kl-dlg'; body.appendChild(box);
   const F = {};
   if (!onlyPart) {
-    F.title = klInput(sc.title); F.sub = klInput(sc.sub); F.comp = klInput(sc.comp);
+    F.title = klInput(sc.title); F.sub = document.createElement('textarea'); F.sub.rows = 2; F.sub.value = sc.sub; F.le = klInput(sc.le); F.comp = klInput(sc.comp); F.hl = klInput('', 'checkbox'); F.hl.checked = !!sc.hl;
     F.set = klSelectEl(Object.keys(KL_SETS).map(k => [k, KL_SETS[k].n]), sc.set);
     if (!isNew && JSON.stringify(sc.voices) !== JSON.stringify(KL_SETS[sc.set].v.map(klVoice))) { const o = document.createElement('option'); o.value = ''; o.textContent = 'wie eingelesen (' + sc.voices.map(v => v.k).join(' ') + ')'; o.selected = true; F.set.insertBefore(o, F.set.firstChild); }
     F.tempo = klInput(sc.tempo, 'number'); F.tempo.min = 20; F.tempo.max = 240;
     F.size = klSelectEl([[900, 'klein'], [740, 'normal'], [620, 'gross'], [540, 'sehr gross']].concat([900, 740, 620, 540].indexOf(sc.size) < 0 ? [[sc.size, 'eigene']] : []), sc.size);
-    box.append(klField('Titel', F.title, 1), klField('Untertitel', F.sub), klField('Komponist / Quelle', F.comp), klField('Besetzung', F.set, 1), klField('Tempo (Viertel pro Minute)', F.tempo), klField('Notengrösse', F.size));
+    box.append(klField('Titel', F.title, 1), klField('Untertitel (auch mehrere Zeilen)', F.sub, 1), klField('Links (z. B. Textdichter)', F.le), klField('Rechts (z. B. Komponist, Quelle)', F.comp), klField('Besetzung', F.set, 1), klField('Tempo (Viertel pro Minute)', F.tempo), klField('Notengrösse', F.size));
+    box.appendChild(klField('Strich nach der letzten Silbe, wenn sie auf mehreren Noten gesungen wird («Freud ___»)', F.hl, 1));
   }
   const h = document.createElement('div'); h.className = 'kl-h'; h.textContent = multi || onlyPart ? 'Abschnitt ' + (kl.p + 1) + ' von ' + sc.parts.length : 'Noten'; box.appendChild(h);
   if (multi) {
@@ -216,7 +236,7 @@ function klPieceDialog(onlyPart, isNew) {
   const apply = () => {
     const before = JSON.stringify(kl.sc); klPush();
     if (!onlyPart) {
-      ['title', 'sub', 'comp'].forEach(k => { sc[k] = klTxt(F[k].value, 300).trim(); }); sc.tempo = klInt(F.tempo.value, 20, 240, sc.tempo); sc.size = +F.size.value; sc.more = klTxt(F.more.value, 20000, true).trim();
+      ['title', 'le', 'comp'].forEach(k => { sc[k] = klTxt(F[k].value, 300).trim(); }); sc.sub = klTxt(F.sub.value, 600, true).trim(); if (F.hl.checked) sc.hl = 1; else delete sc.hl; sc.tempo = klInt(F.tempo.value, 20, 240, sc.tempo); sc.size = +F.size.value; sc.more = klTxt(F.more.value, 20000, true).trim();
       if (F.set.value && (F.set.value !== sc.set || isNew || F.set.options[0].value === '')) {
         const nv = KL_SETS[F.set.value].v.length, lost = sc.voices.slice(nv).filter((_, i) => sc.parts.some(q => q.ms.some(m => m.v[nv + i] && m.v[nv + i].length)));
         if (!lost.length || confirm('Mit dieser Besetzung fallen Stimmen weg: ' + lost.map(v => v.n).join(', ') + '. Fortfahren?')) { klSetVoices(sc, F.set.value); kl.v = Math.min(kl.v, nv - 1); kl.cur = null; kl.last = null; }

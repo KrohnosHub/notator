@@ -110,6 +110,7 @@ async function compare(page, aB64, bB64) {
   for (const [name, fn] of zustaende) {
     if (!fn) continue;
     if (name === 'handy-3-orgel' && !abcjsDatei) { console.log('(handy-3-orgel übersprungen: abcjs nicht installiert – npm install --no-save abcjs@6.7.1)'); continue; }
+    await mp.evaluate(() => { const n = document.getElementById('hdr-build'); if (n) n.textContent = 'Build 000'; });   // sonst ändert jeder Build das Bild
     await mp.evaluate(fn, kyrie);
     // Build-Nummer im Menü ändert sich mit jedem Build – ausblenden
     await mp.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
