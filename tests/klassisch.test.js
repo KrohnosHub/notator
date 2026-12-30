@@ -429,6 +429,27 @@ const ok = (n, c, info) => { if (!c) bad++; console.log((c ? '  ✓ ' : '  ✗ '
       const w = () => new Promise(r => setTimeout(r, 350)), n = () => document.querySelectorAll('#kl-score .kl-gem').length, p = klPart(), z = p.ms[0].v[0][3], o = []; z.lb = 1; klChanged(); await w(); o.push(n(), kl.geo[0].lines.length); delete z.lb;
       klSelect(0, 0, 0, 3); document.querySelector('#kl-pop .kl-ga').click(); await w(); o.push(n(), klTextOf(klPart(), 0, 0)); klDeselect(); klTextApply(klPart(), 0, 0, '1. Pe-ne-dein, } mein Je-su-lein!'); klChanged(); await w(); o.push(n(), klPart().ms[0].v[0][3].ga, klPart().ms[0].v[0][3].ly.join('|')); return o;
     }), [1, 2, 0, '1. Pe-ne-dein, mein Je-su-lein!', 1, 1, 'mein']);
+    // Bögen, Hälse und Handschrift im Liedtext (Meldung 30.12.2026, Mater amabilis): gezeichnete Strophenzeilen, Lage der Silben muss stimmen
+    { const r = await E(() => {
+        const u = 13, w = 900, h = 260, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = x.strokeStyle = '#000'; x.font = '37px serif';
+        const X = [100, 300, 430, 560, 700], T = [['A', 've,', 'mar', 'ty', 'rum'], ['A', 've,', 'sa', 'di', 'na'], ['A', 've,', 'tu', 'di', 'ca']], soll = T.map(z => z.map((t, i) => [X[i], X[i] + x.measureText(t).width]));
+        T.forEach((z, k) => z.forEach((t, i) => { x.fillText(t, X[i], 130 + 33 * k); if (!i) x.fillRect(200, 118 + 33 * k, 10, 4); }));
+        x.lineWidth = 4; x.beginPath(); x.moveTo(114, 108); x.quadraticCurveTo(170, 150, 262, 92); x.stroke();   // Bogen durch das erste «A»
+        x.lineWidth = 2.5; x.beginPath(); x.moveTo(122, 190); x.lineTo(122, 250); x.stroke();   // Notenhals am letzten «A»
+        x.lineWidth = 5; x.beginPath(); for (let i = 0; i < 9; i++) x.lineTo(368 + i * 6, i % 2 ? 112 : 130); x.stroke();   // Gekritzel vor «mar»
+        const d = x.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h); for (let i = 0; i < a.length; i++) a[i] = d[4 * i];
+        const L = { system: 0, einheit: u, linien: [[60, 20, 72], [860, 20, 72]], koepfe: [] }, Z = kltSeite({ w, h, a }, [L]).filter(z => z.seite === 'u'), l = Z.map((z, k) => ({ z, teile: kltTeile(['A-ve, mar-ty-rum', 'A-ve, sa-di-na', 'A-ve, tu-di-ca'][k]) })); kltOrtenAlle(l);
+        return [Z.length, l.map((q, k) => q.teile.filter((t, i) => Math.abs((t.x0 + t.x1) / 2 - (soll[k][i][0] + soll[k][i][1]) / 2) > 9).map(t => t.t + '@' + Math.round(t.x0)))];
+      });
+      eq('Silben unter Bogen, Notenhals und Gekritzel werden richtig geortet', r, [3, [[], [], []]]); }
+    eq('Strophe, die sich nicht orten lässt, übernimmt die Lage der Nachbarstrophen; abweichende Silbenzahl nicht', await E(() => {
+      const fl = l => l.map(([a, b]) => ({ x0: a, x1: b, y0: 0, y1: 17, n: 99 })), st = { x0: 0 }, z = f => ({ sys: 0, seite: 'u', u: 13, xh: 17, basis: 17, st, teile: fl(f) }), gut = [[100, 125], [200, 238], [300, 325], [400, 430]], T = t => kltTeile(t);
+      const l = [{ z: z([[640, 700], [710, 790]]), teile: T('A-ve, A-ve') }, { z: z(gut), teile: T('A-ve, A-ve') }, { z: z(gut), teile: T('A-ve, A-ve') }, { z: z([[640, 700], [710, 790]]), teile: T('A-ve') }]; kltOrtenAlle(l); return [l[0].teile.map(t => Math.round(t.x0)), l[3].teile.every(t => !(t.x0 < 600))];
+    }), [[100, 200, 300, 400], true]);
+    eq('übersehener Trennstrich («dica») wird nach den Nachbarstrophen geteilt, ein echtes einsilbiges Ende nicht', await E(() => {
+      const st = { x0: 0 }, z = f => ({ sys: 0, seite: 'u', u: 13, xh: 17, basis: 17, st, teile: f.map(([a, b]) => ({ x0: a, x1: b, y0: 0, y1: 17, n: 99 })) }), N = [[100, 125], [200, 225], [280, 310], [320, 350]];
+      const a = [{ z: z(N), teile: kltTeile('tu-ris si-ma') }, { z: z([[100, 125], [200, 225], [290, 312], [316, 345]]), teile: kltTeile('da-vi-dica') }], b = [{ z: z(N), teile: kltTeile('tu-ris si-ma') }, { z: z([[100, 125], [200, 225], [420, 450]]), teile: kltTeile('da-vi-dica') }]; kltOrtenAlle(a); kltOrtenAlle(b); return [a, b].map(q => q[1].teile.map(t => t.t + (t.hy ? '-' : '')).join(''));
+    }), ['da-vi-di-ca', 'da-vi-dica']);
     eq('gelesene Klammer ist kein Wortteil', await E(() => klGemTeile(kltTeile('und Pein, } mein')).map(t => t.t + (t.ga ? '!' : '')).concat(klGemTeile(kltTeile('Be-ne-dein, }')).map(t => t.t), klGemTeile(kltTeile('Pein, }mein')).map(t => t.t + (t.ga ? '!' : '')))), ['und', 'Pein,', 'mein!', 'Be', 'ne', 'dein,', 'Pein,', 'mein!']);
     eq('Haltelinie nach der letzten Silbe nur auf Wunsch', await E(async () => { const s = klNewScore('s1'); s.parts[0].ms[0].v[0] = [{ d: 4, p: [{ s: 33, a: 0 }], sl: 1, ly: ['Freud'] }, { d: 4, p: [{ s: 34, a: 0 }], sl: 1 }, { d: 4, p: [{ s: 33, a: 0 }] }, { d: 4, p: [{ s: 33, a: 0 }], ly: ['und'] }]; const n = async hl => { s.hl = hl; klLoadScore(klNorm(s), {}); await new Promise(r => setTimeout(r, 300)); return document.querySelectorAll('#kl-score line.kl-tx').length; }; return [await n(0), await n(1)]; }), [0, 1]);
     // Titelzeile wie im Orgel-Reiter

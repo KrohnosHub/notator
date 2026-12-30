@@ -27,11 +27,52 @@ function kltFlecken(s) {
   }
   return out;
 }
+// Binde- und Haltebögen, die in den Text ragen, aus dem Streifen löschen: Berührt ein Bogen einen Buchstaben, sind beide ein einziger breiter Fleck und die Silbe
+// ginge verloren (Mater amabilis, «A-ve», 30.12.2026). Ein Bogen ist ein dünner, durchgehender, gekrümmter Strich; gesucht nur dort, wo ein Fleck breit und mager ist
+function kltOhneBogen(s, u) {
+  const { w, h } = s, a = s.a.slice(), dick = 0.5 * u; let weg = 0;
+  kltFlecken(s).filter(c => { const b = c.x1 - c.x0 + 1, k = c.y1 - c.y0 + 1; return b >= 2.8 * u && c.n < 0.45 * b * k + 0.1 * u * b; }).forEach(c => {
+    for (let mal = 0; mal < 3; mal++) {
+      const S = []; let best = null;
+      for (let x = c.x0; x <= c.x1; x++) {
+        const l = []; for (let y = c.y0; y <= c.y1; y++) { if (a[y * w + x] >= KLT_DUNKEL) continue; const o = y; while (y < c.y1 && a[(y + 1) * w + x] < KLT_DUNKEL) y++; if (y - o + 1 <= dick) l.push({ x, o, e: y, n: 1, v: null }); }
+        // an ein Stück in einer der vorigen Spalten anschliessen; kurze Unterbrüche (Buchstabe, Trennstrich) überspringen
+        l.forEach(q => { for (let d = 1; d <= 0.7 * u && S[S.length - d]; d++) S[S.length - d].forEach(p => { if (q.o <= p.e + 1 + 0.35 * (d - 1) && q.e >= p.o - 1 - 0.35 * (d - 1) && p.n + 1 > q.n) { q.n = p.n + 1; q.v = p; } }); if (!best || q.n > best.n) best = q; });
+        S.push(l);
+      }
+      if (!best) return; const K = []; for (let q = best; q; q = q.v) K.push(q); const m = K.map(q => (q.o + q.e) / 2), hub = Math.max(...m) - Math.min(...m), lang = K[0].x - K[K.length - 1].x + 1;
+      // gerade Stücke sind Schriftfüsse oder Linien; gekrümmt = Mitte weicht von der Verbindung der Enden ab
+      const mitte = m[m.length >> 1], sehne = (m[0] + m[m.length - 1]) / 2; // Handschrift geht mehrmals auf und ab, ein Bogen höchstens einmal
+      let weg1 = 0; for (let i = 3; i < m.length; i += 3) weg1 += Math.abs(m[i] - m[i - 3]);
+      if (lang < 2.8 * u || weg1 > 2 * hub + 0.4 * u || K.length < 0.75 * lang || hub < 0.3 * u || Math.abs(mitte - sehne) < 0.1 * u) return;
+      K.forEach(q => { for (let y = Math.max(0, q.o - 1); y <= Math.min(h - 1, q.e + 1); y++) a[y * w + q.x] = 255; }); weg++;
+    }
+  });
+  // Notenhals des Systems darunter oder darüber, der einen Buchstaben berührt: längster senkrechter dünner Strich in einem Fleck, der für Schrift zu hoch ist
+  const fein = Math.max(3, 0.32 * u);
+  for (let mal = 0, neu = true; mal < 2 && neu; mal++) {
+    neu = false; kltFlecken(Object.assign({}, s, { a })).filter(c => c.y1 - c.y0 + 1 > 2.8 * u && c.x1 - c.x0 + 1 > 0.6 * u).forEach(c => {
+      let best = null; for (let x = c.x0; x <= c.x1; x++) { let K = []; for (let y = c.y0; y <= c.y1 + 1; y++) {
+        let q = null; if (y <= c.y1 && a[y * w + x] < KLT_DUNKEL) { let o = x, e = x; while (o > 0 && x - o <= fein && a[y * w + o - 1] < KLT_DUNKEL) o--; while (e < w - 1 && e - x <= fein && a[y * w + e + 1] < KLT_DUNKEL) e++; if (e - o + 1 <= fein) q = [y, o, e]; }
+        if (q) K.push(q); else { if (!best || K.length > best.length) best = K; K = []; } } }
+      if (!best || best.length < 1.5 * u) return; best.forEach(([y, o, e]) => { for (let x = Math.max(0, o - 1); x <= Math.min(w - 1, e + 1); x++) a[y * w + x] = 255; }); weg++; neu = true;
+    });
+  }
+  return weg ? Object.assign({}, s, { a }) : s;
+}
 const kltMed = l => { const s = l.slice().sort((a, b) => a - b); return s.length ? s[s.length >> 1] : 0; };
+// Buchstaben zweier Zeilen, die sich berühren (Unterlänge von «y» auf dem «d» darunter): an der schmalsten Stelle zwischen den Zeilen trennen. Z: Zeilen von oben nach unten
+function kltZeilenTrennen(s, Z, u) {
+  let a = null; const { w } = s;
+  if (Z.length > 1) kltFlecken(s).filter(c => c.x1 - c.x0 + 1 <= 9 * u).forEach(c => { for (let i = 0; i < Z.length - 1; i++) { const o = Z[i], q = Z[i + 1]; if (c.y0 > o.basis - 0.5 * o.xh || c.y1 < q.basis - 0.5 * q.xh) continue;
+    let best = null; for (let y = Math.round(o.basis + 0.1 * o.xh); y <= q.basis - 0.9 * q.xh; y++) { let n = 0; for (let x = c.x0; x <= c.x1; x++) if (s.a[y * w + x] < KLT_DUNKEL) n++; if (!best || n < best.n) best = { y, n }; }
+    if (!best || best.n > 0.8 * u) continue; if (!a) a = s.a.slice(); for (let y = best.y - 1; y <= best.y + 1; y++) for (let x = Math.max(0, c.x0 - 1); x <= Math.min(w - 1, c.x1 + 1); x++) a[y * w + x] = 255; } });
+  return a ? Object.assign({}, s, { a }) : s;
+}
 // Textzeilen in einem Streifen: [{ xh (Höhe der Kleinbuchstaben), basis, teile: Flecken der Zeile }] von oben nach unten
 function kltZeilen(s, u, koepfe) {
   const kopf = c => koepfe.some(([x, y]) => { const X = x - s.x0, Y = y - kltLinie(s.L, x, s.i) - s.t0; return X >= c.x0 - 2 && X <= c.x1 + 2 && Y >= c.y0 - 2 && Y <= c.y1 + 2; });
-  const C = kltFlecken(s).filter(c => { const b = c.x1 - c.x0 + 1, h = c.y1 - c.y0 + 1; return c.n >= 4 && h <= 2.8 * u && b <= 9 * u && !(b > 2.5 * u && h < 0.6 * u) && !(h > 3.2 * b && h > 1.9 * u); }).filter(c => !kopf(c) || (c.x1 - c.x0) > 2.2 * u);
+  const buchstaben = q => kltFlecken(q).filter(c => { const b = c.x1 - c.x0 + 1, h = c.y1 - c.y0 + 1; return c.n >= 4 && h <= 2.8 * u && b <= 9 * u && !(b > 2.5 * u && h < 0.6 * u) && !(h > 3.2 * b && h > 1.9 * u); }).filter(c => !kopf(c) || (c.x1 - c.x0) > 2.2 * u), C = buchstaben(s);
   const B = C.filter(c => c.y1 - c.y0 + 1 >= 0.42 * u && c.x1 - c.x0 + 1 >= 0.12 * u), rows = [];
   // Buchstaben stehen auf einer Grundlinie: Unterkanten häufen sich. Eine Häufung dicht bei einer gefundenen Zeile sind deren Unterlängen
   const weg = new Set();
@@ -44,8 +85,11 @@ function kltZeilen(s, u, koepfe) {
     rows.push({ xh, basis, teile: [] });
   }
   // jeden Fleck der Zeile geben, in deren Buchstabenhöhe er liegt
-  C.forEach(c => { const m = (c.y0 + c.y1) / 2; let b = null, bd = Infinity; rows.forEach(r => { const d = Math.abs(m - (r.basis - 0.6 * r.xh)) / r.xh; if (d < bd) { bd = d; b = r; } }); if (b && bd < 1.45 && c.y1 - c.y0 < 3 * b.xh) b.teile.push(c); });
-  return rows.filter(r => r.teile.length >= 4 && r.teile.reduce((n, c) => n + c.x1 - c.x0 + 1, 0) >= 2.2 * u).sort((a, b) => a.basis - b.basis);
+  const geben = (C, R) => C.forEach(c => { const m = (c.y0 + c.y1) / 2; let b = null, bd = Infinity; R.forEach(r => { const d = Math.abs(m - (r.basis - 0.6 * r.xh)) / r.xh; if (d < bd) { bd = d; b = r; } }); if (b && bd < 1.45 && c.y1 - c.y0 < 3 * b.xh) b.teile.push(c); });
+  geben(C, rows); const Z = rows.filter(r => r.teile.length >= 4 && r.teile.reduce((n, c) => n + c.x1 - c.x0 + 1, 0) >= 2.2 * u).sort((a, b) => a.basis - b.basis);
+  // Mit Bögen oder Notenhälsen verschmolzene Buchstaben herauslösen: zweite Lesart z.frei. Welche besser zum Text passt, entscheidet kltOrten
+  const t = Z.length ? kltZeilenTrennen(kltOhneBogen(s, u), Z, u) : s; if (t !== s) { Z.forEach(z => { z.alle = z.teile; z.teile = []; }); geben(buchstaben(t), Z); Z.forEach(z => { z.frei = z.teile; z.teile = z.alle; delete z.alle; }); }
+  return Z;
 }
 // Alle Textzeilen einer Seite. Zeile: { sys: Index des Notensystems, zu dessen Noten sie gehört, seite: 'u' darunter | 'o' darüber, nr (0 = nächste am System), … }
 function kltSeite(img, lage) {
@@ -93,7 +137,12 @@ function kltTeile(text) {
   return out;
 }
 // jedem Wortteil seinen Platz im Bild geben: x0/x1 (Seitenkoordinaten). Rückgabe: mittlerer Fehler (0 = passt genau)
-function kltOrten(zeile, teile) {
+function kltOrten(zeile, teile, vorbild) {
+  if (!zeile.frei || zeile.ini) return kltOrtenMit(zeile, teile, vorbild);
+  const b = teile.map(t => Object.assign({}, t)), fa = kltOrtenMit(zeile, teile, vorbild), fb = kltOrtenMit(Object.assign({}, zeile, { teile: zeile.frei }), b, vorbild);
+  if (fb < fa) { teile.splice(0, teile.length, ...b); return fb; } return fa;
+}
+function kltOrtenMit(zeile, teile, vorbild) {
   const { xh, basis, st } = zeile, F = [];
   zeile.teile.slice().sort((a, b) => a.x0 - b.x0).forEach(c => { const l = F[F.length - 1], x1 = c.x1 + 1; if (l && c.x0 <= l.x1 - 0.1 * xh) { l.x1 = Math.max(l.x1, x1); l.y0 = Math.min(l.y0, c.y0); l.y1 = Math.max(l.y1, c.y1); } else F.push({ x0: c.x0, x1, y0: c.y0, y1: c.y1 }); });
   // Trennstrich: flach, in halber Höhe
@@ -115,7 +164,7 @@ function kltOrten(zeile, teile) {
         for (let i = a + 1; i <= n; i++) {
           if (i > a + 1) { const g = (F[i - 1].x0 - F[i - 2].x1) / xh; if (g > 0.3) gap += (g - 0.3) * 2.2; if (F[i - 1].strich) gap += 0.7; }
           const b = F[i - 1].x1 - F[a].x0; if (b > w * 2.2 + 2.5 * xh) break;
-          const e = (b - w) / (0.35 * w + 0.6 * xh), c = V[a] + e * e + gap + eng + (i === a + 1 && F[a].strich ? 1.5 : 0) /* ein Trennstrich ist kein Wortteil */; if (c < D[j][i]) { D[j][i] = c; A[j][i] = a; B[j][i] = VF[a]; }
+          const e = (b - w) / (0.35 * w + 0.6 * xh), soll = vorbild && vorbild[j - 1], neben = soll == null ? 0 : Math.min(1.5, 0.3 * Math.max(0, Math.abs((F[a].x0 + F[i - 1].x1) / 2 + st.x0 - soll) / zeile.u - 1.2)), c = V[a] + e * e + gap + eng + neben + (i === a + 1 && F[a].strich ? 1.5 : 0) /* ein Trennstrich ist kein Wortteil */; if (c < D[j][i]) { D[j][i] = c; A[j][i] = a; B[j][i] = VF[a]; }
         } }
     }
     let end = -1, val = Infinity; for (let i = 1; i <= n; i++) { let c = D[m][i]; for (let k = i; k < n; k++) c += skip(F[k], teile[m - 1].hy); if (c < val) { val = c; end = i; } }
@@ -126,6 +175,27 @@ function kltOrten(zeile, teile) {
   const nummern = () => { for (let j = teile.length - 2; j >= 0; j--) if (/^(\d+\.|[℣℟]\.?|[*†])$/.test(teile[j].t)) { teile[j + 1].t = teile[j].t + ' ' + teile[j + 1].t; teile[j + 1].wort = true; teile.splice(j, 1); } };
   back.forEach(([a, i], j) => { teile[j].x0 = F[a].x0 + st.x0; teile[j].x1 = F[i - 1].x1 + st.x0; });
   nummern(); return best;
+}
+
+// Alle Zeilen einer Seite orten: l = [{ z, teile }], setzt f (Fehler). Strophen stehen Silbe unter Silbe. Hat ein System drei oder mehr Zeilen mit gleich vielen Silben,
+// ziehen die übereinstimmenden Nachbarn eine abweichende Silbe leicht an (Handschrift im Text); lässt sich eine Zeile gar nicht orten, gilt die Lage der besten Nachbarzeile
+function kltOrtenAlle(l) {
+  const mitte = t => (t.x0 + t.x1) / 2, kopie = T => T.map(t => Object.assign({}, t)), roh = l.map(q => kopie(q.teile)), neben = (a, b) => a !== b && a.z.sys === b.z.sys && a.z.seite === b.z.seite; l.forEach(q => { q.f = kltOrten(q.z, q.teile); });
+  // Fehlt genau eine Silbe gegenüber einer gut lesbaren Nachbarzeile, hat die Lesung wohl einen Trennstrich übersehen («da-vi-dica»): das Wort teilen, bei dem danach alle Silben untereinander stehen
+  l.forEach((q, i) => { if (!(q.f < 0.5) || q.teile.some(t => t.x0 == null)) return; const N = l.find(a => neben(a, q) && a.f < 0.3 && a.teile.length === q.teile.length + 1); if (!N) return; let best = null;
+    q.teile.forEach((t, j) => { const m = kltSilben(t.t, 2); if (t.ga || m.length < 2 || /\s/.test(t.t)) return; const d = Math.max(...q.teile.map((o, k) => k === j ? Math.abs(mitte(o) - (mitte(N.teile[j]) + mitte(N.teile[j + 1])) / 2) : Math.abs(mitte(o) - mitte(N.teile[k + (k > j ? 1 : 0)])))) / q.z.u; if (d < 2.6 && (!best || d < best.d)) best = { d, t: t.t, m }; });
+    if (!best) return; const T = roh[i], j = T.findIndex(t => t.t === best.t); if (j < 0 || T.filter(t => t.t === best.t).length > 1) return; T.splice(j, 1, { t: best.m[0], hy: true, wort: T[j].wort }, { t: best.m[1], hy: T[j].hy, wort: false });
+    const n = kopie(T), f = kltOrten(q.z, n); if (f < q.f + 0.25) { q.teile.splice(0, q.teile.length, ...n); q.f = f; } });
+  const alt = l.map(q => ({ f: q.f, M: q.teile.map(t => t.x0 == null ? null : mitte(t)), teile: q.teile.map(t => Object.assign({}, t)) }));
+  l.forEach((q, i) => {
+    const N = alt.filter((a, k) => k !== i && l[k].z.sys === q.z.sys && l[k].z.seite === q.z.seite && a.f < 0.5 && a.teile.length === alt[i].teile.length && a.M.every(x => x != null));
+    if (N.length > 1) {
+      const nr = t => /^(\d+\.|[℣℟]\.?|[*†])$/.test(t.t), V = []; let k = 0; roh[i].forEach((t, j) => { if (nr(t) && j < roh[i].length - 1) { V.push(null); return; } const m = N.map(a => a.M[k]); V.push(j && nr(roh[i][j - 1]) || Math.max(...m) - Math.min(...m) > 2 * q.z.u ? null : m.reduce((a, b) => a + b, 0) / m.length); k++; });
+      const weit = alt[i].M.some((x, j) => { const m = N.map(a => a.M[j]); return x == null || Math.max(...m) - Math.min(...m) <= 2 * q.z.u && Math.abs(x - m[0]) > 3 * q.z.u; });
+      if (weit) { const t = kopie(roh[i]), f = kltOrten(q.z, t, V); if (isFinite(f) && f < Math.max(0.6, q.f + 0.25)) { q.teile.splice(0, q.teile.length, ...t); q.f = f; } }
+    }
+    if (!(q.f < 0.8) && N.length) { const b = N.reduce((a, c) => c.f < a.f ? c : a); if (b.f < 0.4) { q.teile.forEach((t, j) => { t.x0 = b.teile[j].x0; t.x1 = b.teile[j].x1; }); q.f = b.f; } }
+  });
 }
 
 // ── Noten: genaue Lage ──

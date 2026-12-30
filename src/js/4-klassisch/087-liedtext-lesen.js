@@ -167,9 +167,10 @@ function klTextEinsetzen(sc, seiten) {
   sc.parts.forEach(p => { delete p.tq; p.ms.forEach(m => m.v.forEach(v => v.forEach(e => { delete e.ly; delete e.ga; }))); }); delete sc.tx;
   const put = (e, k, t) => { const ly = Array.from({ length: Math.max(k + 1, (e.ly || []).length) }, (_, i) => (e.ly && e.ly[i]) || ''); ly[k] = t; e.ly = ly; };
   let silben = 0, unsicher = 0; const spuren = new Map(), nummer = {}, klammern = [];
+  L.forEach(q => { q.teile = klGemTeile(kltTeile(q.text)); }); seiten.forEach((_, pg) => kltOrtenAlle(L.filter(q => q.pg === pg)));
   L.filter(q => q.k < 12).forEach(q => {
     const l = S[q.v], von = l.findIndex(x => x.e.xp && x.e.xp[0] === q.pg && x.e.xp[1] === q.z.sys), hier = l.filter(x => x.e.xp && x.e.xp[0] === q.pg && x.e.xp[1] === q.z.sys), vor = von > 0 ? l[von - 1].e : null, koepfe = seiten[q.pg].lage[q.z.sys].koepfe;
-    const teile = kltTeile(q.text), f = kltOrten(q.z, klGemTeile(teile)); if (!isFinite(f) || teile.some(t => t.x0 == null)) { unsicher++; hier[0].e.q = 1; return; }
+    const teile = q.teile, f = q.f; if (!isFinite(f) || teile.some(t => t.x0 == null)) { unsicher++; hier[0].e.q = 1; return; }
     // Drucke wiederholen die Strophennummer in jedem System – hier genügt sie am Anfang
     teile.forEach(t => { const m = /^(\d+\.)\s+(.+)$/.exec(t.t), nk = q.pg + '|' + q.v + '|' + q.k; if (!m) return; if (nummer[nk] === m[1]) t.t = m[2]; else nummer[nk] = m[1]; });
     const noten = kltAusrichten(hier.map(x => ({ x: x.e.xp[2], lang: x.e.d <= 1, cont: x.cont })), koepfe, q.z.u), r = kltVerteilen(teile, noten, q.z.u, !!vor, koepfe);

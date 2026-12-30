@@ -1,4 +1,4 @@
-# Notator – Stand Build 524 (30.12.2026)
+# Notator – Stand Build 525 (30.12.2026)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 525 (30.12.2026)
+- «Klassisch», Text vom Blatt: Silben, durch die ein Bindebogen, ein Notenhals oder Handschrift läuft, landen auf der richtigen Note (Meldung «Mater amabilis»). Strophen desselben Systems stützen sich gegenseitig; ein übersehener Trennstrich («vi-dica») wird nach den Nachbarstrophen ergänzt.
 
 ## Build 524 (30.12.2026)
 - Orgel: Änderungen einer Strophe auf die anderen übertragen (Strophen mit eigenen Noten, im selben oder in eigenen Abschnitten). Im Akkordmenü oben: Häkchen «Änderungen in allen N Strophen» (Akkord, Art, Lage, Akkordwechsel gelten gleich überall; wird mit dem Stück gespeichert), «Eigene Akkorde in die anderen übernehmen», «Zeilenumbrüche in die anderen übernehmen». Test `tests/akkorde-strophen.test.js`.
