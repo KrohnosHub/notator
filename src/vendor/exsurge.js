@@ -2856,6 +2856,26 @@ var exsurge = (() => {
     });
     return res.els.length ? res : null;
   }
+  // Notator (Build 534): Beschriftung, die zum folgenden Text gehört (℣., ℟., Ps., Ant. …), bleibt nie am Ende einer Notenzeile hängen.
+  // Unter einem Trennstrich bleiben ij./iij. und «*» dort (sie gehören zum Vorangehenden); steht die Beschriftung nach dem Strich, gehen auch sie mit.
+  var NT_LBL_NR = "(?:\\s*(?:\\d+|[IVXLC]+)[.,]?)*$";
+  var NT_LBL_BAR = new RegExp("^(?:[VRA]\\s*/\\.?|[\u2123\u211f]\\.?|(?:Ps|Vs|Ant)\\.)" + NT_LBL_NR), NT_LBL_TXT = new RegExp("^(?:[VRA]\\s*/\\.?|[\u2123\u211f]\\.?|(?:Ps|Vs|Ant|i{2,3}j|ij)\\.)" + NT_LBL_NR);
+  function ntLabelOf(n) {
+    var ly = n && (n._ntLyr || n.lyrics);
+    if (!ly || ly.length !== 1 || !(n.isDivider || n.constructor === TextOnly)) return null;
+    var raw = String(ly[0].originalText || ly[0].text || "");
+    return (n.isDivider ? NT_LBL_BAR : NT_LBL_TXT).test(raw.replace(/<[^>]*>|[_*^%]/g, "").trim()) ? raw : null;
+  }
+  function ntHideLabel(n, hide) {
+    if (hide && !n._ntLyr) { n._ntLyr = n.lyrics; n.lyrics = []; }
+    else if (!hide && n._ntLyr) { n.lyrics = n._ntLyr; n._ntLyr = null; }
+  }
+  // Notenzeile endet mit einer solchen Beschriftung (auch vor einem festen Umbruch) und es geht weiter? Dann ihre Nummer, sonst −1
+  function ntCarryIndex(line) {
+    var all = line.score.notations, end = line.notationsStartIndex + line.numNotationsOnLine, k = end - 1;
+    while (k > line.notationsStartIndex && all[k].constructor === ChantLineBreak) k--;
+    return k >= line.notationsStartIndex && ntLabelOf(all[k]) && all.slice(end).some(function(n) { return n.isNeume; }) ? k : -1;
+  }
   function ntLyricsLeft(n) {
     return Math.min.apply(null, n.lyrics.map(function(l, j) { return l && l.text ? n.getLyricLeft(j) : Infinity; }));
   }
@@ -2916,6 +2936,11 @@ var exsurge = (() => {
           this.lyricLineBaselines[j2] = Math.max(this.lyricLineBaselines[j2], notation.lyrics[j2].origin.y);
         }
       }
+      if (this._ntLbl) {
+        if (!this.lyricLineHeights.length) { this.lyricLineHeights.push(0); this.lyricLineBaselines.push(0); }
+        this.lyricLineHeights[0] = Math.max(this.lyricLineHeights[0], this._ntLbl.bounds.height);
+        this.lyricLineBaselines[0] = Math.max(this.lyricLineBaselines[0], this._ntLbl.origin.y);
+      }
       if (this.custos)
         this.notationBounds.union(this.custos.bounds);
       // Text über dem System (<alt>): über den höchsten Noten der Zeile
@@ -2953,6 +2978,10 @@ var exsurge = (() => {
           notation.lyrics[j2].bounds.y = offset + this.lyricLineBaselines[j2];
           offset += this.lyricLineHeights[j2];
         }
+      }
+      if (this._ntLbl) {
+        this._ntLbl.bounds.y = this.notationBounds.y + this.notationBounds.height + this.lyricLineBaselines[0];
+        this._ntLbl.bounds.x = this._ntLblAt ? ntLyricsLeft(this._ntLblAt) - (this._ntNr ? this._ntNr.w : 0) - this._ntLblW : this.staffLeft;
       }
       if (this._ntNr) {
         var nrX = ntLyricsLeft(this._ntNr.at) - this._ntNr.gap, nrAt = this._ntNr.at;
@@ -3064,6 +3093,7 @@ var exsurge = (() => {
       var lastIndex = this.notationsStartIndex + this.numNotationsOnLine;
       for (i2 = this.notationsStartIndex; i2 < lastIndex; i2++)
         inner += notations[i2].createSvgFragment(ctxt2);
+      if (this._ntLbl) inner += this._ntLbl.createSvgFragment(ctxt2);
       if (this._ntNr)
         for (i2 = 0; i2 < this._ntNr.els.length; i2++) inner += this._ntNr.els[i2].createSvgFragment(ctxt2);
       if (this.custos)
@@ -3109,6 +3139,8 @@ var exsurge = (() => {
       this.notationsStartIndex = newElementStart;
       this.numNotationsOnLine = 0;
       this._ntNr = null;
+      this._ntLblAt = null;
+      for (var h2 = newElementStart; h2 < notations.length; h2++) ntHideLabel(notations[h2], h2 === this._ntCarry);
       this.staffLeft = 0;
       if (width > 0)
         this.staffRight = width;
@@ -3134,6 +3166,7 @@ var exsurge = (() => {
       var rightNotationBoundary = this.staffRight - Glyphs.CustosLong.bounds.width * ctxt2.glyphScaling - ctxt2.intraNeumeSpacing * 4;
       var i2, j2, lastNotationIndex = notations.length - 1;
       for (i2 = newElementStart; i2 <= lastNotationIndex; i2++) {
+        if (i2 === this._ntEnd) break;
         if (curr.hasLyrics())
           prevWithLyrics = curr;
         prev = curr;
@@ -3149,6 +3182,13 @@ var exsurge = (() => {
         // Notator (Build 510): Text zwischen zwei Trennstrichen («:: ℟. In cordis. ::») – der zweite Strich steht hinter dem Text, nicht darüber
         curr._ntAfterText = !!(curr.isDivider && prev.constructor === TextOnly && prev.hasLyrics() && i2 >= 2 && notations[i2 - 2].isDivider);
         var fitsOnLine = this.positionNotationElement(ctxt2, prevWithLyrics, prev, curr, actualRightBoundary);
+        // Notator (Build 534): Passt der Trennstrich nur wegen seiner Beschriftung nicht, endet die Zeile mit ihm – die Beschriftung geht auf die nächste
+        if (fitsOnLine === false && curr.isDivider && i2 < lastNotationIndex && curr.hasLyrics() && ntLabelOf(curr)) {
+          ntHideLabel(curr, true);
+          fitsOnLine = this.positionNotationElement(ctxt2, prevWithLyrics, prev, curr, actualRightBoundary);
+          if (fitsOnLine) { this._ntCarry = i2; this._ntEnd = i2 + 1; }
+          else ntHideLabel(curr, false);
+        }
         if (fitsOnLine === false) {
           var braceEndIndex = curr.notes && curr.notes.reduce(function(result, n, i3) {
             return result || n.braceEnd && i3 + 1 || 0;
@@ -3182,6 +3222,8 @@ var exsurge = (() => {
             else
               break;
           }
+          while (this.numNotationsOnLine > 1 && notations[this.notationsStartIndex + this.numNotationsOnLine - 1].constructor === TextOnly && ntLabelOf(notations[this.notationsStartIndex + this.numNotationsOnLine - 1]))
+            this.numNotationsOnLine--;
           break;
         }
         curr.chantLine = this;
@@ -3401,7 +3443,9 @@ var exsurge = (() => {
       curr.bounds.x = prev.bounds.right() + prev.trailingSpace + (curr.leadingSpace || 0);
       if (prevWithLyrics === null) {
         this._ntNr = ntLineNumbers(ctxt2, this, curr);
-        if (this._ntNr) curr.bounds.x += Math.max(0, this.staffLeft + this._ntNr.w - ntLyricsLeft(curr));
+        var ntW = this._ntNr ? this._ntNr.w : 0;
+        if (this._ntLbl && !this._ntLblAt && curr.hasLyrics()) { this._ntLblAt = curr; ntW += this._ntLblW; }
+        if (ntW) curr.bounds.x += Math.max(0, this.staffLeft + ntW - ntLyricsLeft(curr));
         var maxRight = curr.bounds.right() + curr.trailingSpace;
         for (i2 = 0; i2 < curr.lyrics.length; i2++) {
           curr.lyrics[i2].setNeedsConnector(false);
@@ -3827,18 +3871,43 @@ var exsurge = (() => {
       var y = 0;
       var currIndex = 0;
       ctxt2.activeClef = this.startingClef;
+      var ntLbl = null;
+      var ntNewLine = (score) => {
+        var l = new ChantLine(score);
+        l._lineIdx = score.lines.length;
+        l._ntCarry = l._ntEnd = -1;
+        if (ntLbl) {
+          l._ntLbl = new Lyric(ctxt2, ntLbl, LyricType.Directive);
+          l._ntLbl.recalculateMetrics(ctxt2);
+          l._ntLblW = l._ntLbl.bounds.width + Math.max(ctxt2.minLyricWordSpacing, ctxt2.lyricTextSize * 0.28);
+        }
+        return l;
+      };
       do {
-        var line = new ChantLine(this);
-        line._lineIdx = this.lines.length;
+        var ntClef = ctxt2.activeClef, line = ntNewLine(this);
         line.buildFromChantNotationIndex(ctxt2, currIndex, width);
         // Notator: passt nicht einmal eine Notationsgruppe in die Zeile (sehr
         // schmale Ansicht, z.B. Handy mit starkem Zoom), käme die Schleife nie
         // voran (Endlosschleife -> Tab-Absturz). Dann Zeile verbreitern.
         for (var _w = width * 1.5; !line.numNotationsOnLine && _w < width * 40; _w *= 1.5) {
-          line = new ChantLine(this); line._lineIdx = this.lines.length;
+          line = ntNewLine(this);
           line.buildFromChantNotationIndex(ctxt2, currIndex, _w);
         }
         if (!line.numNotationsOnLine) break;
+        var ntK = ntCarryIndex(line), ntNext = null;
+        if (ntK >= 0) {
+          ntNext = ntLabelOf(this.notations[ntK]);
+          if (!this.notations[ntK]._ntLyr) {
+            // Zeile ohne die Beschriftung neu setzen, gleiches Ende
+            var ntE = line.notationsStartIndex + line.numNotationsOnLine, ntNeu = ntNewLine(this);
+            ntNeu._ntCarry = ntK; ntNeu._ntEnd = ntE;
+            ctxt2.activeClef = ntClef;
+            ntNeu.buildFromChantNotationIndex(ctxt2, currIndex, width);
+            if (ntNeu.notationsStartIndex + ntNeu.numNotationsOnLine === ntE) line = ntNeu;
+            else { ntHideLabel(this.notations[ntK], false); ntNext = null; }
+          }
+        }
+        ntLbl = ntNext;
         currIndex = line.notationsStartIndex + line.numNotationsOnLine;
         line.performLayout(ctxt2);
         this.lines.push(line);

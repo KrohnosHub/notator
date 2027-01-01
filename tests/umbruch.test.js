@@ -27,6 +27,25 @@ const path = require('path'), fs = require('fs');
     return o;
   });
   for (const [m, r] of Object.entries(ch)) ok('Choral ' + m + ': Umbruch vor der Beschriftung, erkannt und entfernbar', r.mit.search(/\([zZ]\)/) >= 0 && r.mit.search(/\([zZ]\)/) < r.mit.indexOf('<i>') && r.wieder && r.zurueck, r);
+  // Choral, Umbruch nach Breite und fester Umbruch (Build 534, Meldung Matthias, De ore leonis): ℣. steht immer direkt vor «Et»
+  const ver = await p.evaluate(async () => {
+    const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
+    const G = (m, et) => 'mode: 4;\n%%\n(c4) DE(g) o(g)re(g\') le(e)ó(fe)nis(de..) *(;) Lí(e)be(f)ra(dc) me(df) Dó(dgFE)mi(de)ne.(e.) (::) De(g) o(g)re.(g) ' + m + ' ' + et + '(egjkj) a(j) cór(g\')ni(g)bus(g) u(g)ni(g)cór(j)ni(g)um(g_\') (;) hu(g)mi(g\')li(j)tá(gf)tem(de) me(e!fwgFE)am.(e.) *(::) Lí(e)be(f)ra.(dc) (::) De(g) o(g)re.(g\') (::)';
+    for (const [m, et] of [['V/.(::)', 'Et'], ['(::) V/.()', 'Et'], ['<i>Ps.</i>(::)', 'Et'], ['(::) <i>Ps.</i>()', 'Et'], ['(::) <i>ij.</i>()', 'Et'], ['V/.(::z)', 'Et'], ['V/.(::) (z)', 'Et'], ['V/.(::)', 'Et|Mox|Cum']]) {
+      gregImportGABCString(G(m, et), {}); const vor = gregBuildGABC(), o = out[m + (et.length > 2 ? ' ' + et : '')] = { n: 0, neueZeile: 0, schlecht: [] };
+      for (let br = 480; br <= 1100; br += 12) {
+        window._gregForcedCanvasWidth = br; document.querySelectorAll('#greg-svg-wrap svg').forEach(x => x.setAttribute('data-alt', '1')); gregRender();
+        for (let i = 0; i < 200; i++) { await w(5); const g = document.querySelector('#greg-svg-wrap svg'); if (g && !g.hasAttribute('data-alt')) break; }
+        const t = [...document.querySelectorAll('#greg-svg-wrap svg text')].map(x => [x.textContent.trim(), x.getBoundingClientRect()]);
+        const L = t.filter(x => /^(V\.|℣|Ps\.|ij\.)/.test(x[0])), E = t.find(x => x[0] === 'Et'), R = t.find(x => x[0] === 're.'); o.n++;
+        const neu = E && R && E[1].top > R[1].top + 30; if (neu) o.neueZeile++;
+        if (L.length !== 1 || !E || Math.abs(L[0][1].bottom - E[1].bottom) > 8 || L[0][1].right > E[1].left + 1 || (neu && E[1].left - L[0][1].right > 40)) o.schlecht.push(br);
+      }
+      o.gleich = gregBuildGABC() === vor;
+    }
+    window._gregForcedCanvasWidth = null; gregRender(); return out;
+  });
+  for (const [m, r] of Object.entries(ver)) ok('Choral ' + m + ': Beschriftung immer direkt vor «Et» (' + r.neueZeile + ' von ' + r.n + ' Breiten mit neuer Zeile)', r.neueZeile > 2 && !r.schlecht.length && r.gleich, r);
   // Orgel
   if (!abcjs) { console.log('  – Orgel übersprungen (abcjs fehlt)'); }
   else {
