@@ -134,6 +134,29 @@ const path = require('path'), fs = require('fs');
   const br = await h.evaluate(() => { const x = document.getElementById('modal-body'); return { s: x.scrollWidth, c: x.clientWidth, t: document.getElementById('vs1-txt').scrollHeight <= document.getElementById('vs1-txt').clientHeight + 4 }; });
   ok('Handy: nichts läuft seitlich über, Strophe 1 ganz sichtbar', br.s <= br.c + 1 && br.t, br);
   if (process.env.SHOT) await h.screenshot({ path: process.env.SHOT });
+  // Hymnen aus GregoBase mit eigenen Noten je Strophe, Nummer unter dem Doppelstrich (Build 535, Meldung Matthias, Vexilla Regis)
+  {
+    const str = (w, x) => w[0] + '(f) ' + w[1] + '(gh) ' + w[2] + '(i) (;) ' + w[3] + '(h) ' + w[4] + '(g) ' + w[5] + '.(f.)' + (x || '');
+    const T = [['Lux', 'qui', 'nos', 'et', 'vox', 'sol'], ['Pax', 'cum', 'vos', 'in', 'rex', 'mons'], ['Dux', 'per', 'hos', 'ad', 'lex', 'fons'], ['Crux', 'sub', 'quos', 'a', 'grex', 'pons']];
+    const soll = z => str(T[0]) + [1, 2, 3].map(i => ' (::) ' + (z ? '(Z) ' : '') + (i + 1) + '. ' + str(T[i])).join('') + ' (::) A(fgf)men.(ef..) (::)';
+    const norm = x => x.replace(/e\(f\.\)|\(e\.f\.\)/g, '(ef..)').replace(/\(z\)/g, '(Z)');
+    for (const [name, sep, z] of [['2.(::)', n => ' ' + n + '.(::) ', 0], ['2.(::Z)', n => ' ' + n + '.(::Z) ', 1], ['(::) 2. Pax', n => ' (::) ' + n + '. ', 0], ['(::Z) 2. Pax', n => ' (::Z) ' + n + '. ', 1], ['(::) 2.()', n => ' (::) ' + n + '.() ', 0]]) {
+      const src = str(T[0]) + [1, 2, 3].map(i => sep(i + 1) + str(T[i])).join('') + ' (::) A(fgf)men.(ef..) (::)';
+      await lade(src); const vor = await gabc(); await auf(); t = await txt(); const gleich = await gabc() === vor;
+      ok('Nummer als «' + name + '»: 4 Strophen erkannt, Notenbild beim Öffnen unverändert', t.s.length === 3 && t.s.every((x, i) => x === T[i + 1].join(' ') + '.') && t.stat.every(x => /✓ 6 /.test(x)) && gleich, { t, gleich, vor });
+      const nl = await p.evaluate(() => [document.getElementById('vs-num').checked, document.getElementById('vs-nl').checked]);
+      await zu(); g = await gabc();
+      ok('Nummer als «' + name + '»: Übernehmen behält Trennstriche, Nummern und Zeilen', norm(g).includes(norm(soll(z)).replace(/^\(c4\) /, '').replace(/A\(.*$/, '')) && /A\(fgf\)men/.test(g) && nl[0] && nl[1] === !!z, { g, soll: soll(z), nl });
+      await auf(); t = await txt(); ok('… und nochmals geöffnet: gleich', t.s.length === 3, t); await zu(); ok('… nochmals übernommen: gleich', await gabc() === g, [g, await gabc()]);
+    }
+    // gespeicherte Vorlage ohne Doppelstrich (so in der Datei), Seitenumbruch in Strophe 3, danach Text untereinander
+    await lade(str(T[0]) + [1, 2, 3].map(i => ' ' + (i + 1) + '.(::Z) ' + str(T[i])).join('') + ' (::)');
+    await p.evaluate(() => { const k = gregEntries.findIndex(e => e.text === '2.'); gregEntries.forEach((e, i) => { if (i < k) e.vsTpl = true; }); gregEntries.find(e => e.syllable === 'Dux').pb = true; });
+    await auf(); await zu(); g = await gabc();
+    ok('gespeicherte Vorlage: Trennstrich zwischen allen Strophen, Seitenumbruch bleibt', (g.match(/\(::\)/g) || []).length === 4 && /3\. Dux/.test(g) && await p.evaluate(() => gregEntries.filter(e => e.pb).map(e => e.syllable).join()) === '3. Dux', g);
+    await auf(); await p.check('input[name="vs-mode"][value="stack"]'); await zu(); g = await gabc();
+    ok('Wechsel auf «Text untereinander»', /Lux\|2\. Pax\|3\. Dux\|4\. Crux\(f\)/.test(g.replace(/[{}]/g, '')) && (g.match(/\(::\)/g) || []).length <= 2, g);
+  }
   ok('keine Seitenfehler', !errs.length, errs);
   await b.close(); console.log(bad ? bad + ' fehlgeschlagen' : 'Alles ok.'); process.exit(bad ? 1 : 0);
 })();

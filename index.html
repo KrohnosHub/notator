@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-/ke5zv/PQgmvnnMJqjaTrkExWVBRluTeuIvdb72doTM=' 'sha256-8uCcU+EcXHEd1B/BrZgbYNjk8My0iGeEPtah9s+WkBI=' 'sha256-gIdZhQC1BFiv/iXuDs+mIObU1BHOuzbJdnesD8pbRvs=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-XKCCxiuYk8qiSZuRy1kiRq0Z++RgHefa28dKI4LrLPw=' 'sha256-8uCcU+EcXHEd1B/BrZgbYNjk8My0iGeEPtah9s+WkBI=' 'sha256-NNrLBASLVgWDHMQmR4hlTnIYoxA0ZnaM1QBnT2Y9wB4=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -10146,7 +10146,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '534';
+const NOTATOR_BUILD_ID = '535';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
@@ -23324,6 +23324,9 @@ function gregVerseOwnTexts(entries) {
 function gregVerseOwnApply(drafts, numKind, ref, known, nl) {
   let a = -1, b = -1; gregEntries.forEach((e, i) => { if (e.vsTpl) { if (a < 0) a = i; b = i; } });
   if (a < 0) { a = 0; b = gregEntries.length - 1; }
+  // Vorlage ohne ihren Doppelstrich am Schluss: er gehört dazu, sonst stünden die Strophen ohne Trennung nacheinander (Build 535)
+  const strich = e => !!e && e.type === 'divisio' && e.div === '::';
+  if (!gregEntries.slice(a, b + 1).reverse().filter(e => e.type !== 'linebreak' && e.type !== 'comment').slice(0, 1).some(strich) && strich(gregEntries[b + 1]) && !gregEntries[b + 1].vsCopy) { b++; gregEntries[b].vsTpl = true; }
   const base = gregEntries.slice(a, b + 1);
   const short = !!(ref && ref.entry && ref.m === 'short'), nV = gregVsVerseEnts(base, ref).length;   // Kehrvers in der Vorlage: Kopie ab nV
   // Kehrvers-Hinweis direkt nach der Vorlage (z.B. «℟. Roráte.»): kommt nach jeder Strophe wieder
@@ -23392,10 +23395,31 @@ function gregVerseSanitize() {
   Object.keys(by).forEach(n => { if (!by[n].some(e => e.type === 'note')) by[n].forEach(e => { delete e.vsCopy; delete e.vsTail; fixed++; }); });
   return fixed;
 }
+// GregoBase setzt die Nummer der nächsten Strophe unter den Doppelstrich («2.(::) Quae», Vexilla Regis): In der Liste steht sie dann vor ihm und galt als Anfang
+// einer Strophe, die erst beim übernächsten Strich endete – samt der nächsten Nummer. Hier kommt der Strich (mit Umbruch) vor die Nummer, wie ihn der Export
+// ohnehin schreibt (Build 535). Nur wenn eine «2.» oder höhere so steht; Strophen-Kopien bleiben unberührt.
+function gregVerseNrOrder() {
+  const all = gregEntries, nr = e => e && !e.vsCopy && !e.vsTpl && ['directive', 'special', 'textonly'].includes(e.type) ? +(/^\s*(\d+)\.?\s*$/.exec(e.text || '') || [])[1] || 0 : 0;
+  const fund = []; let note = false;
+  for (let i = 0; i < all.length; i++) {
+    if (all[i].type === 'note') note = true;
+    if (!note || !nr(all[i])) continue;
+    let j = i + 1; while (j < all.length && all[j].type === 'linebreak') j++;
+    if (!all[j] || all[j].type !== 'divisio' || all[j].div !== '::' || all[j].vsCopy || all[j].vsTpl) continue;
+    let k = j + 1; while (k < all.length && all[k].type === 'linebreak') k++;
+    if (all[k] && all[k].type === 'note' && !all[k].vsCopy) fund.push([i, j, k, nr(all[i])]);
+  }
+  if (!fund.some(x => x[3] > 1)) return 0;
+  fund.reverse().forEach(([i, j, k]) => {
+    const t = all.slice(i, k), d = all[j]; if (d.glueToPrevSpecial) d.glueToPrevSpecial = false;
+    all.splice(i, k - i, d, ...t.filter(e => e.type === 'linebreak').slice(0, 1), t[0]);
+  });
+  return fund.length;
+}
 function gregVersesShow(alsStrophen) {
   if (window._ntTab !== 'greg') switchTab('greg');
   if (!alsStrophen && !window._gregVsState && window._gregVsPickK == null && gregBlockIdx().length < 2 && gregAntAuto()) { gregAntShow(); return; }   // Antiphon mit Versen (172-…, Build 532)
-  if (gregVerseSanitize()) { gregRefreshList(); gregBlockSync(); }
+  if (gregVerseSanitize() + gregVerseNrOrder()) { gregRefreshList(); gregBlockSync(); }
   // Zustand nach einer Auswahl im Notenbild (Vorlage bzw. Strophe aus Noten) wiederherstellen
   const st = window._gregVsState || null; window._gregVsState = null;
   const pickK = window._gregVsPickK; window._gregVsPickK = null;
@@ -23432,7 +23456,7 @@ function gregVersesShow(alsStrophen) {
     drafts[pickK] = strip(gregVerseRangeText(pickRange[0], pickRange[1]));
     manual[pickK] = pickRange;
   }
-  if (!ti.numKind && Object.keys(manual).some(k => gregVerseSlots(gregEntries.slice(manual[k][0], manual[k][1] + 1)).some((e, i) => i === 0 && NT_VS_NUM.test(e.syllable)))) ti.numKind = 'syl';
+  if (!ti.numKind && Object.keys(manual).some(k => gregVerseSlots(gregEntries.slice(manual[k][0], manual[k][1] + 1)).some((e, i) => i === 0 && NT_VS_NUM.test(e.syllable)) || /^\s*\d+\.?\s*$/.test((gregEntries.slice(manual[k][0], manual[k][1] + 1).find(e => e.type !== 'linebreak') || {}).text || ''))) ti.numKind = 'syl';
   if (!drafts.length) drafts.push('');
   window._gregVsSave = () => { window._gregVsState = { drafts: drafts.slice(), mode, manual, tpl, ref, draft1, nl: ti.nl }; };
   const multi = window._gregMultiSection && gregSections.length > 1;
@@ -23460,7 +23484,8 @@ function gregVersesShow(alsStrophen) {
   if (document.getElementById('vs-ant')) document.getElementById('vs-ant').onclick = () => { closeModal(); gregAntShow(); };
   document.getElementById('vs-tpl').onclick = gregVerseTplPick;
   { const cb = document.getElementById('vs-num'); cb.checked = !!ti.numKind; if (!ti.numOwn) { cb.disabled = true; cb.title = 'Die Vorlage trägt selbst eine Strophennummer'; } else cb.onchange = () => { ti.numKind = cb.checked ? 'syl' : ''; }; }
-  ti.nl = st && st.nl != null ? st.nl : !!slotsAll[0].vsNl;
+  // Strophen, die schon mit eigenen Noten im Stück stehen und alle auf neuer Zeile beginnen, behalten das (Build 535)
+  ti.nl = st && st.nl != null ? st.nl : !!slotsAll[0].vsNl || (mode === 'own' && !own0 && Object.keys(manual).length > 0 && Object.keys(manual).every(k => gregEntries[manual[k][0]] && gregEntries[manual[k][0]].type === 'linebreak'));
   { const cb = document.getElementById('vs-nl'); cb.checked = ti.nl; cb.onchange = () => { ti.nl = cb.checked; intro(); }; }
   ti.nr = st && st.nr != null ? st.nr : gregVsNrOn(gregHdrExtra);
   { const cb = document.getElementById('vs-nr'); cb.checked = ti.nr; cb.onchange = () => { ti.nr = cb.checked; }; }
@@ -23588,7 +23613,7 @@ function gregVersesShow(alsStrophen) {
     Object.keys(manual).forEach(k => { const [a, b, ra] = manual[k]; for (let i = (ra != null ? ra : a); i <= b && i < gregEntries.length; i++) if (!tplSet0.has(gregEntries[i])) marks.push([gregEntries[i], +k + 2, i < a]); });
     const hadVs = new Map(), hadTail = new Map(); marks.forEach(([e, n, tl]) => { hadVs.set(e, e.vsCopy); e.vsCopy = n; if (tl && !e.vsTail) { e.vsTail = true; hadTail.set(e, 1) } });
     gregEntries.forEach(e => { if (tplSet0.has(e)) e.vsTpl = true; });
-    if ((own0 || marks.length) && gregVerseCopiesEdited() && !confirm('Die Noten der Strophen 2+ weichen von der Vorlage ab (von Hand geändert). Sie werden ' + (mode === 'own' ? 'durch Kopien der Vorlage ersetzt' : 'entfernt (Text kommt unter die Vorlage)') + ' – diese Abweichungen gehen verloren. Fortfahren?')) {
+    if ((own0 || marks.length) && gregVerseCopiesEdited() && !confirm((gregVerseCopiesDiff().length > 1 ? 'Die Noten der Strophen ' + gregVerseCopiesDiff().join(', ') + ' weichen' : 'Die Noten von Strophe ' + gregVerseCopiesDiff()[0] + ' weichen') + ' von der Vorlage ab (von Hand geändert oder so gedruckt, z. B. bei einem verschluckten Vokal). Sie werden ' + (mode === 'own' ? 'durch Kopien der Vorlage ersetzt' : 'entfernt (Text kommt unter die Vorlage)') + ' – diese Abweichungen gehen verloren. Fortfahren?')) {
       hadVs.forEach((v, e) => { if (v) e.vsCopy = v; else delete e.vsCopy; });
       hadTail.forEach((v, e) => { delete e.vsTail; });
       return;
@@ -23710,6 +23735,8 @@ function gregVersesApplyAll(mode, keep, ti, noPush) {
   const ref = ti.ref || gregVerseRef(ti), slots0 = gregVerseSlots(ti.ents);
   const tplSet = new Set(ti.ents);
   gregEntries.forEach(e => { if (tplSet.has(e)) e.vsTpl = true; else delete e.vsTpl; });
+  const pbs = [];   // Seitenumbrüche in den Strophen bleiben an derselben Silbe (Build 535)
+  if (mode === 'own') [...new Set(gregEntries.map(e => e.vsCopy).filter(Boolean))].forEach(n => gregVerseSlots(gregEntries.filter(e => e.vsCopy === n && !e.vsTail)).forEach((e, i) => { if (e.pb) pbs.push([n, i]); }));
   gregEntries = gregEntries.filter(e => !e.vsCopy && !e.vsShort);
   gregEntries.forEach(e => { if (e.verses) delete e.verses; if (e.vsRef) delete e.vsRef; });
   const brkHand = !!(ref.entry && ref.entry.vsShr && gregVsBreakBefore(ref.entry) >= 0);   // nach dem Umstellen von Hand gesetzt: bleibt
@@ -23726,7 +23753,11 @@ function gregVersesApplyAll(mode, keep, ti, noPush) {
     ref.entry.vsRef = { m: ref.m, t: ref.t };
   } else if (slots0[0] && ref.off) slots0[0].vsRef = false;
   const vEnts = gregVsVerseEnts(tplEnts, ref);
-  if (mode === 'own') gregVerseOwnApply(keep, ti.numKind, ref, known, nl);
+  if (mode === 'own') {
+    gregVerseOwnApply(keep, ti.numKind, ref, known, nl);
+    gregEntries.forEach(e => { if (e.vsCopy) delete e.pb; });   // nicht aus der Vorlage übernehmen
+    pbs.forEach(([n, i]) => { const e = gregVerseSlots(gregEntries.filter(x => x.vsCopy === n && !x.vsTail))[i]; if (e) e.pb = true; });
+  }
   else keep.forEach((d, k) => {
     const p = gregVerseParse(d, known);
     if (ti.numKind && p.length) p[0].t = (k + 2) + '. ' + p[0].t;
@@ -23754,14 +23785,15 @@ function gregVsHasResp(ti, ref) {
   for (let q = gregEntries.indexOf(ref.entry) - 1, n = 0; q >= 0 && n < 4; q--, n++) { const x = gregEntries[q]; if (x.vsShort || x.type === 'divisio' || x.type === 'linebreak') continue; return gregVsIsResp(x); }
   return false;
 }
-// Wurden Noten in den Strophen-Kopien von Hand geändert?
-function gregVerseCopiesEdited() {
+// Nummern der Strophen, deren Noten von der Vorlage abweichen (von Hand geändert oder so gedruckt)
+function gregVerseCopiesDiff() {
   const sig = arr => arr.filter(e => e.type === 'note' && !gregVsElAlone(e)).map(e => (e.pitches || []).join('') + (e.neume || '')).join('|');
   const te = gregEntries.filter(e => e.vsTpl && !e.vsCopy), tpl = sig(te), re = te.find(e => e.vsRef), tplV = re ? sig(gregVsVerseEnts(te, { entry: re })) : tpl;
   const by = {};
   gregEntries.forEach(e => { if (e.vsCopy && !e.vsTail) (by[e.vsCopy] = by[e.vsCopy] || []).push(e); });
-  return Object.keys(by).some(n => { const x = sig(by[n]); return x !== tpl && x !== tplV; });
+  return Object.keys(by).filter(n => { const x = sig(by[n]); return x !== tpl && x !== tplV; });
 }
+const gregVerseCopiesEdited = () => gregVerseCopiesDiff().length > 0;
 // Schnellwechsel zwischen «Text untereinander» und «eigene Noten» (Texte bleiben erhalten)
 function gregVersesSwitchLayout() {
   if (window._ntTab !== 'greg') switchTab('greg');
