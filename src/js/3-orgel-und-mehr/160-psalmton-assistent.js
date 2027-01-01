@@ -12,6 +12,11 @@ const NT_PSALM_TONES = {"1.":{"c":"c4","m":"f gh hr 'ixi hr 'g hr h.","s":"f gh 
 // Endung ohne Akzent = feste Silben von hinten (Introit 1: «…vi-tá-tem Ja-cob» = hjh g f fff d., so im Graduale).
 // Ton 6: «(h | f gh | f gh h) 'hj …» = Intonation mit 1–3 Silben, so gewählt, dass 'hj auf die erste Akzentsilbe fällt.
 const NT_INTROIT_TONES = {"1":{"c":"c4","m":"f gh hr 'hj hr hr 'hg gh..","t":"gf gh hr hjh g f fff d."},"2":{"c":"f3","m":"e fe eh hr hg hi i 'hi hr h.","t":"hf fh hr i hf h ge fgf."},"3":{"c":"c4","m":"g hj jr 'k jr jr 'ih jjj","t":"ig hj jr j/ji hg h i gh.."},"4":{"c":"c4","m":"hg gh hr hg gi i 'hi hr h.","t":"hg gh hr gf gh g e."},"5":{"c":"c3","m":"d f hr 'i hr h.","t":"f hr 'i gr 'h fr f."},"6":{"c":"c4","m":"fg gf gh hr g 'ixi hr 'g fr f.","t":"(h | f gh | f gh h) 'hj g fr g fd f 'g fr f."},"7":{"c":"c3","m":"ehg hi ir 'ik jr jr 'ji ij..","t":"ig hi ir i!jwk i h hhh fe.."},"8":{"c":"c4","m":"g hg gj jr ji jk k 'jk jr j.","t":"jh hj jr j/ji gh ji 'h hr g."}};
+// Graduale im «Ton plus orné» (Build 527, Auftrag Matthias): «Graduels, Versets de l'Alleluia et Traits», Desclée Nr. 689, 1955 – verzierte Fassungen
+// einiger Gradualien nach der feierlichen Psalmodie; alle 14 Stellen des Buches vom Druck abgelesen. Ton 5: Anfang und Mitte wie der feierliche Ton 8,
+// Schluss wie Ton 5. Ton 3 rezitiert auf H. 4, 6 und 8 kommen im Buch nicht verziert vor. fx: Flexa sinkt (Ton 3 und 7), sonst bleibt der Ton mit Mora.
+const NT_GRAD_TONES = {"1":{"c":"c4","m":"f gh hr hg ixgi h hr 'hg gh..","t":"hr g f 'gh gr gf.."},"2":{"c":"f3","m":"e fe eh hr hg hi i 'hi hr h.","t":"hr g 'e fr f."},"3":{"c":"c3","m":"e fg gr 'gi hr hr 'gf fh..","t":"gr 'h fr 'h hr gf..","fx":1},"5":{"c":"c3","m":"e fe eh hr hg hi i 'hi hr h.","t":"hr 'i gr 'h fr f."},"7":{"c":"c3","m":"ehg hi ir 'ik jr jr 'ji ij..","t":"ir 'j ir 'h hr gf..","fx":1}};
+const ntPtTones = kind => kind === 'introit' ? NT_INTROIT_TONES : kind === 'grad' ? NT_GRAD_TONES : NT_PSALM_TONES;
 const NT_PT_ACUTE = /[áéíóúýǽÁÉÍÓÚÝǼ]/;
 // Silbentrennung: Bindestriche im Text haben Vorrang, sonst einfache
 // Regeln für Latein (Diphthonge ae/oe/au, qu/gu, Muta cum liquida).
@@ -79,6 +84,19 @@ function ntPtParse(pattern) {
     return { notes: t, accent, open };
   });
 }
+// Nebenakzente (Build 527, am Druck abgelesen: «benedíctióne», «laudábilís in saécula», «génuí te»): Zwischen zwei Akzenten und nach dem letzten stehen
+// höchstens zwei unbetonte Silben, denn eine Kadenz hat je Akzent nur einen Zusatzton. Sonst trägt die zweite Silbe vor dem Akzent (am Schluss die vorletzte) einen.
+function ntPtSecondary(syls) {
+  const a = syls.map(x => !!x.acc);
+  if (!a.includes(true)) return a;
+  let nx = syls.length;   // nächste betonte Silbe; am Schluss zählt das Ende
+  for (let i = syls.length - 1; i >= -1; i--) {
+    if (i >= 0 && !a[i]) continue;
+    while (nx - i - 1 >= 3) { nx -= 2; a[nx] = true; }
+    nx = i;
+  }
+  return a;
+}
 // Einen Halbvers setzen: Initium vorn, Kadenz von hinten, Rest auf dem Rezitationston
 function ntPtApply(syls, pattern, withIntonation) {
   // wechselnde Intonation «(a | b c | d e f) 'x …» (Introitus-Ton 6, wie jgabc): Länge so wählen, dass 'x auf die erste Akzentsilbe fällt
@@ -96,16 +114,21 @@ function ntPtApply(syls, pattern, withIntonation) {
   const firstOpen = toks.findIndex(t => t.open);
   const inton = firstOpen > 0 ? toks.slice(0, firstOpen) : [];
   const cad = toks.slice(firstOpen >= 0 ? firstOpen : 0);
-  const notes = new Array(syls.length).fill(null);
+  const notes = new Array(syls.length).fill(null), acc = ntPtSecondary(syls);
   let pos = syls.length - 1;
   for (let k = cad.length - 1; k >= 1 && pos >= 0; k--) {
     const tk = cad[k];
     if (tk.open) {
       const prev = cad[k - 1];
-      if (prev && prev.accent) { while (pos >= 0 && !syls[pos].acc) { notes[pos] = tk.notes; pos--; } }
+      if (prev && prev.accent) { while (pos >= 0 && !acc[pos]) { notes[pos] = tk.notes; pos--; } }
       continue;
     }
     notes[pos] = tk.notes; pos--;
+    // «jr 'ji ij..»: Zusatzton vor der Doppelnote. «túam» = ji ij; «Dóminus» = j ji ij, der Akzent trägt den Zusatzton (Build 527; so gedruckt: «Véritas de terra orta est», «Óculi … Dómine»)
+    if (tk.accent && k === cad.length - 2 && !cad[k + 1].open && cad[k - 1].open) {
+      if (!acc[pos + 1]) { while (pos >= 0 && !acc[pos]) notes[pos--] = cad[k - 1].notes; if (pos >= 0) notes[pos--] = cad[k - 1].notes; }
+      k--;
+    }
   }
   const tenor = cad[0] ? cad[0].notes : 'h';
   let start = 0;
@@ -126,6 +149,7 @@ function ntPtFlexNote(tenor, clef) {
 }
 function ntPsalmToneGabc(o) {
   if (o.kind === 'introit') return ntIntroitToneGabc(o);
+  if (o.kind === 'grad') return ntGradToneGabc(o);
   const T = NT_PSALM_TONES[o.tone]; if (!T) throw new Error('Unbekannter Psalmton');
   const term = T.e[o.ending] != null ? T.e[o.ending] : T.e[Object.keys(T.e)[0]];
   const med = o.solemn && T.s ? T.s : T.m;
@@ -175,6 +199,23 @@ function ntIntroitVersePart(text, pattern) {
   }
   const ss = ntPtSyllables(text);
   return ntPtGabcSyls(ss, ntPtApply(ss, pattern, true).notes);
+}
+// Graduale «Ton plus orné»: je Zeile ein Teil (Responsum, dann ℣.), jeder mit Initium; in der Mitte nur der Strich wie im Druck (der Stern steht dort nach der Intonation)
+function ntGradToneGabc(o) {
+  const key = String(o.tone).replace(/\..*$/, ''), T = NT_GRAD_TONES[key]; if (!T) throw new Error('Diesen Ton gibt es im Buch nicht verziert');
+  const lines = o.text.split(/\n/).map(l => l.replace(/^\s*\d+[.)]?\s*/, '').replace(/^\s*(?:℣|V\/)\.?\s*/, '').trim()).filter(l => l);
+  if (!lines.length) throw new Error('Kein Text');
+  const toks = T.m.split(/\s+/), oi = toks.findIndex(x => /r$/.test(x)), ten = toks[oi].slice(0, -1), into = toks.slice(0, oi).join(' ') + ' ';
+  const fn = T.fx ? ntPtFlexNote(ten, T.c) : ten, set = (txt, pat, ini) => { const y = ntPtSyllables(txt); return ntPtGabcSyls(y, ntPtApply(y, pat, ini).notes); };
+  const verses = lines.map((l, vi) => {
+    const parts = l.split('*');
+    if (parts.length < 2) throw new Error('Zeile ' + (vi + 1) + ': Stern * für die Mitte fehlt');
+    const f = parts[0].split(/[†+]/), fl = f.length > 1 && f[0].trim();
+    const a = fl ? set(f[0], into + ten + "r '" + ten + ' ' + fn + 'r ' + fn + '.', true) + ' (,) ' + set(f.slice(1).join(' '), toks.slice(oi).join(' '), false) : set(parts[0], T.m, true);
+    return (vi ? '<sp>V/</sp>.() ' : '') + a + ' (:) ' + set(parts.slice(1).join(' '), T.t, false) + ' (::)';
+  });
+  const clef = o.clef && o.clef !== T.c ? o.clef : T.c, all = verses.join(' (z)\n');
+  return 'name: ' + (o.title || 'Graduale') + ';\nannotation: ' + key + ';\nmode: ' + key + ';\n%%\n(' + clef + ') ' + (clef === T.c ? all : ntGpShiftGabc(all, ntGpDoIdx(clef) - ntGpDoIdx(T.c)));
 }
 function ntIntroitToneGabc(o) {
   const key = String(o.tone).replace(/\..*$/, '');
@@ -296,7 +337,7 @@ function ntPsalmToneShow() {
   const body = document.getElementById('modal-body');
   body.innerHTML =
     '<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;align-items:center">' +
-    '<label title="Psalmton (Offizium): Psalmen, Cantica im Stundengebet. Introitus/Communio: reichere Versmelodie zu Introitus und Communio (Graduale)">Art <select id="pt-kind" style="font-size:13px"><option value="">Psalmton (Offizium)</option><option value="introit"' + (p.kind === 'introit' ? ' selected' : '') + '>Introitus / Communio</option></select></label>' +
+    '<label title="Psalmton (Offizium): Psalmen, Cantica im Stundengebet. Introitus/Communio: reichere Versmelodie zu Introitus und Communio (Graduale). Graduale (1955): verzierter Ton für das Graduale, «Ton plus orné» aus «Graduels, Versets de l’Alleluia et Traits»">Art <select id="pt-kind" style="font-size:13px"><option value="">Psalmton (Offizium)</option><option value="introit"' + (p.kind === 'introit' ? ' selected' : '') + '>Introitus / Communio</option><option value="grad"' + (p.kind === 'grad' ? ' selected' : '') + '>Graduale (1955)</option></select></label>' +
     '<label>Ton <select id="pt-tone" style="font-size:13px"></select></label>' +
     '<label>Endung <select id="pt-end" style="font-size:13px"></select></label>' +
     '<label title="Schlüssel des Ergebnisses: «wie Psalmton» = übliche Lage dieses Tons; ein anderer Schlüssel schreibt dieselbe Melodie höher/tiefer ins System (z.B. wie in deiner Vorlage)">Schlüssel <select id="pt-clef" style="font-size:13px"><option value="">wie Psalmton</option>' + ['c1', 'c2', 'c3', 'c4', 'f2', 'f3', 'f4'].map(c => '<option' + (c === p.clef ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></label>' +
@@ -310,6 +351,7 @@ function ntPsalmToneShow() {
     '<input id="pt-ant-text" type="text" placeholder="z.B. Dóminus." style="font-size:13px;width:130px">' +
     '<label title="Anfangston der Antiphon (Buchstabe wie im GABC, im genannten Schlüssel)">Anfangston <select id="pt-ant-note" style="font-size:13px">' + 'abcdefghijklm'.split('').map(c => '<option>' + c + '</option>').join('') + '</select></label>' +
     '<span id="pt-ant-clef" style="color:var(--ink2)"></span></div>' +
+    '<div id="pt-grad" style="display:none;font-size:11px;color:var(--ink2);margin:0 0 6px">Verzierter Ton für das Graduale («Ton plus orné», Solesmes/Desclée 1955): 1. Zeile = Graduale, 2. Zeile = ℣. Die Töne 4, 6 und 8 kommen im Buch nicht verziert vor.</div>' +
     '<div style="font-size:11px;color:var(--ink2);margin:2px 0">Vorschau (erste zwei Verse; ohne Text ein Beispielvers)</div>' +
     '<div id="pt-prev" style="background:#fff;border:1px solid #d8cfb8;border-radius:3px;min-height:60px;max-height:190px;overflow:auto;margin-bottom:6px"></div>' +
     '<textarea id="pt-text" rows="9" style="width:100%;box-sizing:border-box;font-size:13px;font-family:inherit" placeholder="Ein Vers pro Zeile, Mitte mit *, Flexa mit †, z.B.\nDixit Dóminus Dómino méo: * Sede a déxtris méis.\nDonec ponam inimícos túos, * scabéllum pédum tuórum.">' + ntEscAttr(p.text || '') + '</textarea>' +
@@ -323,16 +365,18 @@ function ntPsalmToneShow() {
     'Gloria Patri und Intonation (Initium) setzt der Assistent selbst – Häkchen oben. Ergebnis bitte prüfen.</div>' +
     '<div id="pt-msg" style="font-size:11px;color:#a03020;min-height:14px"></div>';
   const $ = id => document.getElementById(id);
-  const isIntroit = () => $('pt-kind').value === 'introit';
+  const isIntroit = () => $('pt-kind').value === 'introit', isGrad = () => $('pt-kind').value === 'grad';
   // Tonliste je Art; gewählte Tonnummer beim Wechsel beibehalten («1.» ↔ «1»)
   const fillTones = want => {
-    const tones = isIntroit() ? Object.keys(NT_INTROIT_TONES) : Object.keys(NT_PSALM_TONES);
+    const tones = Object.keys(ntPtTones($('pt-kind').value));
     const w = String(want || '');
-    const sel = tones.find(t => t === w) || tones.find(t => t.replace(/\..*$/, '') === w.replace(/\..*$/, '')) || (isIntroit() ? '1' : '8.');
+    const sel = tones.find(t => t === w) || tones.find(t => t.replace(/\..*$/, '') === w.replace(/\..*$/, '')) || (isGrad() ? '5' : isIntroit() ? '1' : '8.');
     $('pt-tone').innerHTML = tones.map(t => '<option' + (t === sel ? ' selected' : '') + '>' + t + '</option>').join('');
   };
   const fillEnd = () => {
-    if (isIntroit()) {
+    $('pt-grad').style.display = isGrad() ? '' : 'none';
+    ['pt-gloria', 'pt-ant'].forEach(id => { $(id).disabled = isGrad(); });
+    if (isIntroit() || isGrad()) {
       $('pt-end').innerHTML = '<option value="">–</option>'; $('pt-end').disabled = true;
       $('pt-solemn').disabled = true; $('pt-every').checked = true; $('pt-every').disabled = true;
       return;
@@ -349,8 +393,8 @@ function ntPsalmToneShow() {
   $('pt-ant-text').value = ag.text; $('pt-ant-note').value = ag.note; $('pt-ant-clef').textContent = '(Schlüssel ' + antClef + ')';
   const readForm = () => ({ kind: $('pt-kind').value, tone: $('pt-tone').value, ending: $('pt-end').value, title: $('pt-title').value.trim(),
     everyIntonation: $('pt-every').checked, solemn: $('pt-solemn').checked && !$('pt-solemn').disabled,
-    gloria: $('pt-gloria').checked, text: $('pt-text').value, clef: $('pt-clef').value,
-    ant: { on: $('pt-ant').checked, text: $('pt-ant-text').value, note: $('pt-ant-note').value, clef: antClef } });
+    gloria: $('pt-gloria').checked && !isGrad(), text: $('pt-text').value, clef: $('pt-clef').value,
+    ant: { on: $('pt-ant').checked && !isGrad(), text: $('pt-ant-text').value, note: $('pt-ant-note').value, clef: antClef } });
   let prevTimer = null;
   const preview = () => {
     clearTimeout(prevTimer);
@@ -388,7 +432,7 @@ function ntPsalmToneShow() {
     if (target === 'newsec') { gregAddSection(); gregImportGABCString(gabc); }
     else if (target === 'append') {
       // ans Ende des aktiven Abschnitts, im Schlüssel dieses Abschnitts
-      const T = o.kind === 'introit' ? NT_INTROIT_TONES[o.tone] : NT_PSALM_TONES[o.tone], src = o.clef && o.clef !== T.c ? o.clef : T.c;
+      const T = ntPtTones(o.kind)[o.tone], src = o.clef && o.clef !== T.c ? o.clef : T.c;
       let body = gabc.slice(gabc.indexOf('%%') + 2).replace(/^\s*\([cf]b?[1-5]\)\s*/, '');
       body = ntGpShiftGabc(body, ntGpDoIdx(gregClefVal) - ntGpDoIdx(src));
       const ne = gregGabcToEntries('(' + gregClefVal + ') ' + body);
@@ -403,7 +447,7 @@ function ntPsalmToneShow() {
       ntResetOrganForImport(); Object.assign(clState, k);   // eigener Titel der Orgelfassung bleibt ebenfalls
     }
     try { localStorage.setItem('notatorPsalmTone', JSON.stringify({ kind: o.kind, tone: o.tone, ending: o.ending, title: o.title, every: o.everyIntonation, solemn: o.solemn, gloria: o.gloria, ant: o.ant.on, text: o.text, clef: clefKopf && o.clef === p.clef ? clef0 : o.clef, secKey: ntPsalmSecKey() })); } catch (e) {}
-    gregGst((o.kind === 'introit' ? 'Introitus-/Communio-Ton ' : 'Psalmton ') + o.tone + (o.ending ? ' ' + o.ending : '') + ' gesetzt – bitte Silbentrennung und Akzente prüfen.');
+    gregGst((o.kind === 'grad' ? 'Graduale (1955), Ton ' : o.kind === 'introit' ? 'Introitus-/Communio-Ton ' : 'Psalmton ') + o.tone + (o.ending ? ' ' + o.ending : '') + ' gesetzt – bitte Silbentrennung und Akzente prüfen.');
   }, 'background:#3d6b35;color:#fff;border-color:#3d6b35');
 }
 

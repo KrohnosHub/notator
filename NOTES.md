@@ -1,4 +1,4 @@
-# Notator – Stand Build 526 (01.01.2027)
+# Notator – Stand Build 527 (01.01.2027)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,10 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 527 (01.01.2027)
+- **Psalmton-Assistent, neue Art «Graduale (1955)» (Auftrag Matthias, Vidérunt omnes):** verzierter Ton («Ton plus orné») aus «Graduels, Versets de l'Alleluia et Traits», Töne 1, 2, 3, 5 und 7. Eine Zeile = Graduale, zweite Zeile = ℣. Alle 14 Stellen des Buches stimmen Ton für Ton mit dem Druck überein (`tests/psalmton.test.js`).
+- **Kadenzen in allen Psalm- und Introitustönen korrigiert:** Nebenakzente, wo mehr als zwei unbetonte Silben zusammenstehen («laudábilís in saécula», «génuí te»); in Ton 1 (feierlich und Introitus), 3 und 7 (feierlich und Introitus) steht der Zusatzton bei «Dóminus», «orta est» vor der Doppelnote, wie gedruckt. Bereits gesetzte Stücke ändern sich nicht.
 
 ## Build 526 (01.01.2027)
 - **Orgel, Episema auf mehreren Noten (Meldung Matthias, Vidérunt omnes, «De-i»):** Stehen die Episemata gehäuft hinter der letzten Note («fhg___», GregoBase-Schreibweise), werden jetzt alle betroffenen Noten als Viertel gesetzt, nicht nur die letzte. Gilt auch für Begleitsatz, Wiedergabe und MusicXML.

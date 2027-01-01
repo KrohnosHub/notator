@@ -530,6 +530,11 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   der Endung + Mediante · Endung, jgabc `psalmToneIntroitGloriaPatri`). Kurze Halbverse: Intonation fällt zuerst weg. Offiziums-Töne
   unverändert (Fingerabdruck in `tests/psalmton.test.js`). Nur Ton 1 am Druck geprüft; die übrigen Töne folgen jgabc ungeprüft.
 
+- **Graduale «Ton plus orné» und Kadenzregeln (Build 527, 01.01.2027, Auftrag Matthias):** Quelle: «Graduels, Versets de l'Alleluia et Traits», Desclée Nr. 689, 1955 (Drive, `graduels_versets_alleluia_traits.pdf`, gedruckte Seite = PDF-Seite). Verzierte Gradualien: Ton 5 neunmal, 7 zweimal, 1, 2 und 3 je einmal; alle im Test. Nicht die
+  offizielle Melodie, laut Fussnote für Kirchen geduldet, die das volle Graduale nicht singen können (S.C.R. 3697). Ton 5 = Anfang und Mitte des feierlichen Tons 8 + Schluss von Ton 5; woher die Mischung stammt, ist ungeklärt. Ton 3 rezitiert auf H statt C. Flexa sinkt nur in 3 und 7.
+  **Zwei Regeln, die der Druck durchgehend zeigt und die jetzt für alle Arten gelten:** (1) `ntPtSecondary`: höchstens zwei unbetonte Silben zwischen Akzenten und am Schluss, sonst Nebenakzent. (2) «jr 'ji ij..» in den jgabc-Daten heisst: Der Zusatzton bei dreisilbigem Schluss steht **vor** der Doppelnote. Der Test zu Introitus 1 hatte
+  «orta est» falsch als «vom Druck abgelesen» – am Communio-Scan «Dominus dabit» nachgesehen. Für Ton 3 (Mediante) folgt (2) nur aus der gleichen Schreibweise, kein eigener Beleg.
+
 - **Antiphon nach jedem Vers (Build 477, 18.12.2026, Auftrag Matthias):** GABC wie im Graduale: `(::) Dóminus.(f+)` – exsurge zeichnet den Custos
   mit dem Text dahinter; Notator speichert es als `Dóminus.() (f+)`, gleiches Bild, Rundlauf stabil. Vorschlag `ntPtAntGuess`: erstes Wort und erster
   Ton aus dem GABC der Antiphon (aktiver Abschnitt mit Noten, sonst der vorherige); notenlose Gruppen vor dem ersten Ton («<i>Ant.</i>()») überspringen,
