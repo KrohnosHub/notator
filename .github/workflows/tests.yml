@@ -60,6 +60,8 @@ jobs:
         run: node tests/umbruch.test.js
       - name: Asteriskus (Atemzeichen in der Orgel)
         run: node tests/asteriskus.test.js
+      - name: Antiphon mit Versen (Stichwort, Dialog, Wiedergabe)
+        run: node tests/antiphon.test.js
       - name: Notizen (greifen, verschieben, Schreibfeld)
         run: node tests/notiz.test.js
       - name: Strophen-Assistent (Kehrvers, 1. Strophe, Silbentrennung)

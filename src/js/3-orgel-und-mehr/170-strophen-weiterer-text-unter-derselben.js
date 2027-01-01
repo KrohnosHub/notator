@@ -402,8 +402,9 @@ function gregVerseSanitize() {
   Object.keys(by).forEach(n => { if (!by[n].some(e => e.type === 'note')) by[n].forEach(e => { delete e.vsCopy; delete e.vsTail; fixed++; }); });
   return fixed;
 }
-function gregVersesShow() {
+function gregVersesShow(alsStrophen) {
   if (window._ntTab !== 'greg') switchTab('greg');
+  if (!alsStrophen && !window._gregVsState && window._gregVsPickK == null && gregBlockIdx().length < 2 && gregAntAuto()) { gregAntShow(); return; }   // Antiphon mit Versen (172-…, Build 532)
   if (gregVerseSanitize()) { gregRefreshList(); gregBlockSync(); }
   // Zustand nach einer Auswahl im Notenbild (Vorlage bzw. Strophe aus Noten) wiederherstellen
   const st = window._gregVsState || null; window._gregVsState = null;
@@ -464,7 +465,9 @@ function gregVersesShow() {
     '<div id="vs-intro" style="font-size:12px;line-height:1.45;margin-bottom:6px"></div>' +
     '<div style="font-size:11px;color:var(--ink2);margin-bottom:8px;line-height:1.4"><b>-</b> legt die Silbentrennung fest (Glo-ri-a) · <b>( )</b> verschluckter Vokal ohne eigene Note, kursiv (Patr(e) et) · <b>_</b> legt zwei Silben auf eine Note (tu_in) · <b>~</b> lässt eine Note ohne Silbe (auch im Wort: memori~ále) · Note unten antippen setzt/entfernt ~</div>' +
     '<div id="vs-list"></div>' +
-    '<button class="b" id="vs-add" style="font-size:12px;margin-top:6px">+ Strophe hinzufügen</button>';
+    '<button class="b" id="vs-add" style="font-size:12px;margin-top:6px">+ Strophe hinzufügen</button>' +
+    (!own0 && gregAntMoeglich() ? ' <button class="b" id="vs-ant" style="font-size:12px;margin-top:6px" title="Kehrvers zuerst, danach verschieden lange Verse (z.B. Psalmverse)">Antiphon mit Versen …</button>' : '');
+  if (document.getElementById('vs-ant')) document.getElementById('vs-ant').onclick = () => { closeModal(); gregAntShow(); };
   document.getElementById('vs-tpl').onclick = gregVerseTplPick;
   { const cb = document.getElementById('vs-num'); cb.checked = !!ti.numKind; if (!ti.numOwn) { cb.disabled = true; cb.title = 'Die Vorlage trägt selbst eine Strophennummer'; } else cb.onchange = () => { ti.numKind = cb.checked ? 'syl' : ''; }; }
   ti.nl = st && st.nl != null ? st.nl : !!slotsAll[0].vsNl;

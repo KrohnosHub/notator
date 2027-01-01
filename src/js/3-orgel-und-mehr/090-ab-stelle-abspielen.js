@@ -112,7 +112,12 @@ function ntPlayToggle(source, from) {
       }
     } else {
       let list = from && from.list ? from.list : clCollectGabc();
-      list = list.map(x => Object.assign({}, x, { gabc: ntVerseExpandGabc(x.gabc, 'full'), g0: x.gabc }));
+      list = list.map((x, k) => {
+        // Antiphon mit Versen: beim Stichwort die ganze Antiphon (Build 532); ab einer Stelle (off) nach dem ganzen Stück geplant
+        const ap = ntAntPlan(k === 0 && x.off != null ? gregBuildGABC() : x.gabc);
+        if (ap) { const s = ap.schreiben(x.off || 0); return Object.assign({}, x, { gabc: s.gabc, g0: x.gabc, antBack: s.back, antRaw: ap.raw }); }
+        return Object.assign({}, x, { gabc: ntVerseExpandGabc(x.gabc, 'full'), g0: x.gabc });
+      });
       if (!from && ntPlay.sec >= 0 && ntPlaySecCount() > 1) list = list[ntPlay.sec] ? [list[ntPlay.sec]] : [];
       if (!clHasNotes(list)) { gregGst('Keine Noten zum Abspielen.'); ntPlayStop(); return; }
       const r = clGabcToAbc(list, { targetPc: null, octave: 0, accomp: false, charsPerLine: 400, playRests: true, flatToBar: (typeof clState === 'undefined' || clState.flatToBar !== false), starBar: typeof clState !== 'undefined' && !!clState.starBar });
@@ -150,8 +155,8 @@ function ntChoralFollow(obj, model, list) {
   const mel = ntPlayMelody(obj), notes = [].concat(...model.lines.map(ln => [].concat(...ln.filter(u => u.kind === 'syl').map(u => u.notes))));
   if (!mel.length || mel.length !== notes.length) return null;
   // Strophen untereinander: ausgeschriebene Wiederholungen auf die eine gedruckte Zeile zurückrechnen
-  const raw = g => clParseGabc(g).rawNotes, n0 = raw(it.g0), reps = ntVerseReps(it.g0), off = it.off || 0;
-  let back = k => k;
+  const raw = g => clParseGabc(g).rawNotes, n0 = it.antBack ? it.antRaw : raw(it.g0), reps = it.antBack ? 1 : ntVerseReps(it.g0), off = it.antBack ? 0 : it.off || 0;
+  let back = it.antBack || (k => k);
   if (reps > 1) { const s0 = raw(ntVerseExpandGabc(it.g0, 'prefix')), L = (raw(it.gabc) - n0) / (reps - 1); back = k => k < s0 ? k : k < s0 + reps * L ? s0 + (k - s0) % L : k - (reps - 1) * L; }
   const m = new Map(); mel.forEach((el, k) => m.set(el.startChar, notes[k]));
   return c => {
@@ -230,6 +235,14 @@ function ntPlayOrder(model, gabc) {
     s0 = n(ntVerseExpandGabc(gabc, 'prefix')); L = (n(ntVerseExpandGabc(gabc, 'full')) - n0) / (reps - 1);
     if (!(L > 0) || !Number.isInteger(L) || s0 + L > n0) reps = 1;
   }
+  // Antiphon mit Versen: beim Stichwort erklingt die ganze Antiphon (Build 532)
+  const ap = reps < 2 ? ntAntPlan(gabc) : null;
+  if (ap && ap.parts[ap.parts.length - 1]) {
+    const ab = k => { const i = items.findIndex(x => x.k === k); return i < 0 ? items.length : i; }, out = [];
+    const l = ap.parts.filter(x => x.eb > x.ea);
+    l.forEach((pt, pi) => items.slice(ab(pt.ea), ab(pt.eb)).forEach((x, i) => out.push(Object.assign({ r: -1, neu: i === 0, weiter: pi < l.length - 1, stich: i === 0 ? pt.stich : null }, x))));
+    if (Math.max(...l.map(x => x.eb)) <= n0) return out;
+  }
   if (reps < 2) return items.map(x => Object.assign({ r: -1 }, x));
   const a = items.findIndex(x => x.k === s0); let b = items.findIndex(x => x.k === s0 + L); if (b < 0) b = items.length;
   const out = items.slice(0, a).map(x => Object.assign({ r: -1 }, x));
@@ -237,7 +250,7 @@ function ntPlayOrder(model, gabc) {
   return out.concat(items.slice(b).map((x, i) => Object.assign({ r: -1, neu: i === 0 }, x)));
 }
 function ntPlaySeq(model, gabc, visObj) {
-  const tr = { S: [], A: [], T: [], B: [] }, events = [], offen = {}, VS = ['A', 'T', 'B']; let t = 0, seg = null;
+  const tr = { S: [], A: [], T: [], B: [] }, events = [], statt = [], offen = {}, VS = ['A', 'T', 'B']; let t = 0, seg = null;
   const dehnen = d => { if (tr.S.length) tr.S[tr.S.length - 1].end += d; VS.forEach(v => { if (offen[v]) offen[v].end += d; }); t += d; };
   ntPlayOrder(model, gabc).forEach(x => {
     if (x.u) {
@@ -246,7 +259,7 @@ function ntPlaySeq(model, gabc, visObj) {
       else if (x.weiter) { dehnen(2); t += 1; }   // Schlussstrich, danach folgt noch eine Strophe: wie ein ganzer Strich im Stück
       return;
     }
-    const nt = x.nt, sg = nt._seg; if (x.neu) seg = null;
+    const nt = x.nt, sg = nt._seg; if (x.neu) seg = null; if (x.stich) statt.push([x.stich[0], x.stich[1], t]);
     if (sg !== seg) VS.forEach(v => {
       const p = sg && sg.voicing && sg.voicing[v], q = seg && seg.voicing && seg.voicing[v];
       if (p && q && offen[v] && seg.next === sg && seg.tieNext && p.D === q.D && p.alt === q.alt) return;   // übergebunden: klingt weiter
@@ -262,7 +275,7 @@ function ntPlaySeq(model, gabc, visObj) {
     // angeklickte Note (auch Unterstimme) → Zeit der Melodienote, mit der sie anschlägt
     stelle: el => {
       const hat = els => el.abselem && el.abselem.elemset.some(e => els.indexOf(e) >= 0); let k = V.indexOf(el); if (k < 0) k = G.findIndex(g => hat(g.an));
-      const e = events.find(x => x.k === k); return e ? e.t : 0;
+      const e = events.find(x => x.k === k), z = statt.find(x => k >= x[0] && k < x[1]); return z ? z[2] : e ? e.t : 0;   // Note eines Stichworts: dort beginnt die Antiphon
     } };
 }
 // Markierung: Notenköpfe ganz, vom Liedtext nur die Zeile der gespielten Strophe (Wunsch Matthias). Hat die Zeile hier keinen Text

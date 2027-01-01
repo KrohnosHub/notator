@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-MOn5NkeQy4WGGNTLnpiRfl0eX8EEE6BeU+5XvW7mN5Y=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-ivcjMzQ1ZWPjHML0gDD2jXfha/chBKexM4m8a670EIk=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-QfnL4qQDulTTzxZG9Ozb5IdcJhvkv4ur+EDAahwsmSE=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-7Y4B9IvCIRJlLF3HIenw3iVDj1vRhhv5ZQ9AyCZLYWk=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -10146,7 +10146,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '531';
+const NOTATOR_BUILD_ID = '532';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
@@ -18636,6 +18636,7 @@ function gregVsShortRow(base, cont, nz, raw) {
 //         {k:'bar', t:'minima'|'minor'|'maior'|'finalis'}
 //         {k:'text', text}   (Silbe ohne Noten, z.B. "iij.", "Ant.", "*")
 const CL_MARK_ONLY_RE = /^\s*(?:(?:[VR]\s*\/|[℣℟])\.?|i{1,3}j\.|Ps\.|Ant\.|\*)\s*$/;
+const CL_LABEL_RE = /^(?:Ant|Cant|Resp|Vers|Intr|Grad|Tract|Seq|Off|Comm?|Hymn|Inv|Psal|All|Cho|Chor|Sch|Sac|Cel|Omn|bis|ter|i+j)$/i;   // Beschriftungen mit Punkt ab drei Buchstaben
 const CL_VR_RE = /^\s*(?:[VR]\s*\/|[℣℟])/;
 function clParseGabc(gabc, popts) {
   const flatToBar = !!(popts && popts.flatToBar); // ♭ gilt bis zum nächsten Trennstrich statt bis Wortende
@@ -18734,7 +18735,9 @@ function clParseGabc(gabc, popts) {
       const dm = rest.match(/^(::|:|;|,|`)(\??'?[0-9]*)/);
       if (dm) {
         const t = dm[1] === '::' ? 'finalis' : dm[1] === ':' ? 'maior' : dm[1] === ';' ? 'minor' : 'minima';
-        if (textHere && !hadNote && sylNotesStart) { out.events.push({ k: 'text', bar: true, text: pendingText ? pendingText + ' ' + textHere : textHere }); pendingText = ''; sylNotesStart = false; }
+        // «Lumen. *» vor dem Doppelstrich: der Stern gehört zum Stichwort davor, nicht zum nächsten Vers (Build 532)
+        if (t === 'finalis' && /^\*+$/.test(textHere) && !hadNote && sylNotesStart && !pendingText && (out.events[out.events.length - 1] || {}).k === 'note') { out.events.push({ k: 'text', alone: true, text: textHere }); sylNotesStart = false; }
+        else if (textHere && !hadNote && sylNotesStart) { out.events.push({ k: 'text', bar: true, text: pendingText ? pendingText + ' ' + textHere : textHere }); pendingText = ''; sylNotesStart = false; }
         else if (pendingText) { out.events.push({ k: 'text', text: pendingText }); pendingText = ''; } // notenloser Text vor dem Strich (z.B. "Ende()" oder "te.()") nicht verlieren
         out.events.push({ k: 'bar', t });
         accReset();
@@ -18826,7 +18829,9 @@ function clParseGabc(gabc, popts) {
       const lbl = String(textHere).replace(/<[^>]*>/g, '').replace(/_/g, '').trim();
       // Dahinter darf noch eine Nummer stehen («Ps. 94.», «Ant. 2», «℣. II.»; Build 499)
       const lw = lbl.split(/\s+/), l0 = lw[0];
-      const isLabel = /\.$/.test(l0) && l0.replace(/[^\p{L}℣℟]/gu, '').length <= 5 && lw.slice(1).every(x => /^(\d+|[IVXLC]+)[.,]?$/.test(x));
+      // Nur bekannte Abkürzungen oder Kursives: «Lumen.» (Stichwort der Antiphon, fünf Buchstaben) rutschte sonst vor den nächsten Vers (Build 532)
+      const lz = l0.replace(/[^\p{L}℣℟]/gu, '');
+      const isLabel = /\.$/.test(l0) && lz.length <= 5 && (lz.length < 3 || /<i>/i.test(s.raw) || /_/.test(s.raw) || CL_LABEL_RE.test(lz)) && lw.slice(1).every(x => /^(\d+|[IVXLC]+)[.,]?$/.test(x));
       if (!pendingText && !isLabel && lastEv && (lastEv.k === 'bar' || (lastEv.k === 'text' && lastEv.alone))) {
         out.events.push({ k: 'text', alone: true, text: textHere });
       } else if (!pendingText && isLabel && lastEv && lastEv.k === 'bar') {
@@ -21198,7 +21203,12 @@ function ntPlayToggle(source, from) {
       }
     } else {
       let list = from && from.list ? from.list : clCollectGabc();
-      list = list.map(x => Object.assign({}, x, { gabc: ntVerseExpandGabc(x.gabc, 'full'), g0: x.gabc }));
+      list = list.map((x, k) => {
+        // Antiphon mit Versen: beim Stichwort die ganze Antiphon (Build 532); ab einer Stelle (off) nach dem ganzen Stück geplant
+        const ap = ntAntPlan(k === 0 && x.off != null ? gregBuildGABC() : x.gabc);
+        if (ap) { const s = ap.schreiben(x.off || 0); return Object.assign({}, x, { gabc: s.gabc, g0: x.gabc, antBack: s.back, antRaw: ap.raw }); }
+        return Object.assign({}, x, { gabc: ntVerseExpandGabc(x.gabc, 'full'), g0: x.gabc });
+      });
       if (!from && ntPlay.sec >= 0 && ntPlaySecCount() > 1) list = list[ntPlay.sec] ? [list[ntPlay.sec]] : [];
       if (!clHasNotes(list)) { gregGst('Keine Noten zum Abspielen.'); ntPlayStop(); return; }
       const r = clGabcToAbc(list, { targetPc: null, octave: 0, accomp: false, charsPerLine: 400, playRests: true, flatToBar: (typeof clState === 'undefined' || clState.flatToBar !== false), starBar: typeof clState !== 'undefined' && !!clState.starBar });
@@ -21236,8 +21246,8 @@ function ntChoralFollow(obj, model, list) {
   const mel = ntPlayMelody(obj), notes = [].concat(...model.lines.map(ln => [].concat(...ln.filter(u => u.kind === 'syl').map(u => u.notes))));
   if (!mel.length || mel.length !== notes.length) return null;
   // Strophen untereinander: ausgeschriebene Wiederholungen auf die eine gedruckte Zeile zurückrechnen
-  const raw = g => clParseGabc(g).rawNotes, n0 = raw(it.g0), reps = ntVerseReps(it.g0), off = it.off || 0;
-  let back = k => k;
+  const raw = g => clParseGabc(g).rawNotes, n0 = it.antBack ? it.antRaw : raw(it.g0), reps = it.antBack ? 1 : ntVerseReps(it.g0), off = it.antBack ? 0 : it.off || 0;
+  let back = it.antBack || (k => k);
   if (reps > 1) { const s0 = raw(ntVerseExpandGabc(it.g0, 'prefix')), L = (raw(it.gabc) - n0) / (reps - 1); back = k => k < s0 ? k : k < s0 + reps * L ? s0 + (k - s0) % L : k - (reps - 1) * L; }
   const m = new Map(); mel.forEach((el, k) => m.set(el.startChar, notes[k]));
   return c => {
@@ -21316,6 +21326,14 @@ function ntPlayOrder(model, gabc) {
     s0 = n(ntVerseExpandGabc(gabc, 'prefix')); L = (n(ntVerseExpandGabc(gabc, 'full')) - n0) / (reps - 1);
     if (!(L > 0) || !Number.isInteger(L) || s0 + L > n0) reps = 1;
   }
+  // Antiphon mit Versen: beim Stichwort erklingt die ganze Antiphon (Build 532)
+  const ap = reps < 2 ? ntAntPlan(gabc) : null;
+  if (ap && ap.parts[ap.parts.length - 1]) {
+    const ab = k => { const i = items.findIndex(x => x.k === k); return i < 0 ? items.length : i; }, out = [];
+    const l = ap.parts.filter(x => x.eb > x.ea);
+    l.forEach((pt, pi) => items.slice(ab(pt.ea), ab(pt.eb)).forEach((x, i) => out.push(Object.assign({ r: -1, neu: i === 0, weiter: pi < l.length - 1, stich: i === 0 ? pt.stich : null }, x))));
+    if (Math.max(...l.map(x => x.eb)) <= n0) return out;
+  }
   if (reps < 2) return items.map(x => Object.assign({ r: -1 }, x));
   const a = items.findIndex(x => x.k === s0); let b = items.findIndex(x => x.k === s0 + L); if (b < 0) b = items.length;
   const out = items.slice(0, a).map(x => Object.assign({ r: -1 }, x));
@@ -21323,7 +21341,7 @@ function ntPlayOrder(model, gabc) {
   return out.concat(items.slice(b).map((x, i) => Object.assign({ r: -1, neu: i === 0 }, x)));
 }
 function ntPlaySeq(model, gabc, visObj) {
-  const tr = { S: [], A: [], T: [], B: [] }, events = [], offen = {}, VS = ['A', 'T', 'B']; let t = 0, seg = null;
+  const tr = { S: [], A: [], T: [], B: [] }, events = [], statt = [], offen = {}, VS = ['A', 'T', 'B']; let t = 0, seg = null;
   const dehnen = d => { if (tr.S.length) tr.S[tr.S.length - 1].end += d; VS.forEach(v => { if (offen[v]) offen[v].end += d; }); t += d; };
   ntPlayOrder(model, gabc).forEach(x => {
     if (x.u) {
@@ -21332,7 +21350,7 @@ function ntPlaySeq(model, gabc, visObj) {
       else if (x.weiter) { dehnen(2); t += 1; }   // Schlussstrich, danach folgt noch eine Strophe: wie ein ganzer Strich im Stück
       return;
     }
-    const nt = x.nt, sg = nt._seg; if (x.neu) seg = null;
+    const nt = x.nt, sg = nt._seg; if (x.neu) seg = null; if (x.stich) statt.push([x.stich[0], x.stich[1], t]);
     if (sg !== seg) VS.forEach(v => {
       const p = sg && sg.voicing && sg.voicing[v], q = seg && seg.voicing && seg.voicing[v];
       if (p && q && offen[v] && seg.next === sg && seg.tieNext && p.D === q.D && p.alt === q.alt) return;   // übergebunden: klingt weiter
@@ -21348,7 +21366,7 @@ function ntPlaySeq(model, gabc, visObj) {
     // angeklickte Note (auch Unterstimme) → Zeit der Melodienote, mit der sie anschlägt
     stelle: el => {
       const hat = els => el.abselem && el.abselem.elemset.some(e => els.indexOf(e) >= 0); let k = V.indexOf(el); if (k < 0) k = G.findIndex(g => hat(g.an));
-      const e = events.find(x => x.k === k); return e ? e.t : 0;
+      const e = events.find(x => x.k === k), z = statt.find(x => k >= x[0] && k < x[1]); return z ? z[2] : e ? e.t : 0;   // Note eines Stichworts: dort beginnt die Antiphon
     } };
 }
 // Markierung: Notenköpfe ganz, vom Liedtext nur die Zeile der gespielten Strophe (Wunsch Matthias). Hat die Zeile hier keinen Text
@@ -23260,8 +23278,9 @@ function gregVerseSanitize() {
   Object.keys(by).forEach(n => { if (!by[n].some(e => e.type === 'note')) by[n].forEach(e => { delete e.vsCopy; delete e.vsTail; fixed++; }); });
   return fixed;
 }
-function gregVersesShow() {
+function gregVersesShow(alsStrophen) {
   if (window._ntTab !== 'greg') switchTab('greg');
+  if (!alsStrophen && !window._gregVsState && window._gregVsPickK == null && gregBlockIdx().length < 2 && gregAntAuto()) { gregAntShow(); return; }   // Antiphon mit Versen (172-…, Build 532)
   if (gregVerseSanitize()) { gregRefreshList(); gregBlockSync(); }
   // Zustand nach einer Auswahl im Notenbild (Vorlage bzw. Strophe aus Noten) wiederherstellen
   const st = window._gregVsState || null; window._gregVsState = null;
@@ -23322,7 +23341,9 @@ function gregVersesShow() {
     '<div id="vs-intro" style="font-size:12px;line-height:1.45;margin-bottom:6px"></div>' +
     '<div style="font-size:11px;color:var(--ink2);margin-bottom:8px;line-height:1.4"><b>-</b> legt die Silbentrennung fest (Glo-ri-a) · <b>( )</b> verschluckter Vokal ohne eigene Note, kursiv (Patr(e) et) · <b>_</b> legt zwei Silben auf eine Note (tu_in) · <b>~</b> lässt eine Note ohne Silbe (auch im Wort: memori~ále) · Note unten antippen setzt/entfernt ~</div>' +
     '<div id="vs-list"></div>' +
-    '<button class="b" id="vs-add" style="font-size:12px;margin-top:6px">+ Strophe hinzufügen</button>';
+    '<button class="b" id="vs-add" style="font-size:12px;margin-top:6px">+ Strophe hinzufügen</button>' +
+    (!own0 && gregAntMoeglich() ? ' <button class="b" id="vs-ant" style="font-size:12px;margin-top:6px" title="Kehrvers zuerst, danach verschieden lange Verse (z.B. Psalmverse)">Antiphon mit Versen …</button>' : '');
+  if (document.getElementById('vs-ant')) document.getElementById('vs-ant').onclick = () => { closeModal(); gregAntShow(); };
   document.getElementById('vs-tpl').onclick = gregVerseTplPick;
   { const cb = document.getElementById('vs-num'); cb.checked = !!ti.numKind; if (!ti.numOwn) { cb.disabled = true; cb.title = 'Die Vorlage trägt selbst eine Strophennummer'; } else cb.onchange = () => { ti.numKind = cb.checked ? 'syl' : ''; }; }
   ti.nl = st && st.nl != null ? st.nl : !!slotsAll[0].vsNl;
@@ -23648,6 +23669,164 @@ function gregVersesSwitchLayout() {
 // Introitus-Gloria-Patri je Modus (Graduale, vollständig ausgeschrieben; Quelle: GregoBase «Gloria Patri I–VIII»), alt = weitere Schlüsse (E u o u a e)
 const NT_GP_INTROIT = {"1":{"c":"c4","g":"Gló(f)ri(gh)a(h) Pa(h)tri,(h) et(h) Fí(h)li(h)o,(h.) (,) et(h) Spi(h)rí(hj)tu(h)i(h) San(hg~)cto.(gh..) *(:) Sic(gf)ut(gh) e(h)rat(h) in(h) prin(h)cí(h)pi(h)o,(h.) (,) et(h) nunc,(hj) et(h) sem(hg~)per,(gh..) (:) et(gf) in(gh) sǽ(h)cu(h)la(h) sæ(h)cu(hjh)ló(g')rum.(f) A(fff)men.(d.)","alt":[["h","hjh","g'","f","fg","h."],["h","hjh","g'","f","fff","dc/df.."],["h","hjh","g","f","f!gh","hgg"],["h","hjh","g","f","f!gh","h"]]},"2":{"c":"f3","g":"Gló(e)ri(fe)a(eh) Pa(h)tri,(h) et(h) Fí(h)li(h)o,(h.) (,) et(h) Spi(h)rí(hg)tu(hi)i(i) San(hi)cto.(h.) *(:) Sic(hf)ut(fh) e(h)rat(h) in(h) prin(h)cí(h)pi(h)o,(h.) (,) et(hg) nunc,(hi) et(i) sem(hi)per,(h.) (:) et(hf) in(fh) sǽ(h)cu(h)la(h) sæ(h')cu(i)ló(hf)rum.(h) A(ge)men.(fgf.)","alt":[]},"3":{"c":"c4","g":"Gló(g)ri(hj)a(j) Pa(j)tri,(j) et(j) Fí(j)li(j)o,(j.) (,) et(j) Spi(j)rí(k)tu(j)i(j) San(ih~)cto.(jjj) *(:) Sic(ig)ut(hj) e(j)rat(j) in(j) prin(j)cí(j)pi(j)o,(j.) (,) et(j) nunc,(k) et(j) sem(ih~)per,(jjj) (:) et(ig) in(hj) sǽ(j)cu(j)la(j) sæ(j)cu(jji)ló(hg)rum.(h') A(i)men.(gh..)","alt":[["j","jji","hg","h","i","g"]]},"4":{"c":"c4","g":"Gló(hg)ri(gh)a(h) Pa(h)tri,(h) et(h) Fí(h)li(h)o,(h.) (,) et(h) Spi(h)rí(hg)tu(gi)i(i) San(hi)cto.(h.) *(:) Sic(hg)ut(gh) e(h)rat(h) in(h) prin(h)cí(h)pi(h)o,(h.) (,) et(hg) nunc,(gi) et(i) sem(hi)per,(h.) (:) et(hg) in(gh) sǽ(h)cu(h)la(h) sæ(h)cu(h)ló(gf)rum.(gh) A(g)men.(e.)","alt":[["h","h","gf","gh","g","egff"]]},"5":{"c":"c3","g":"Gló(d)ri(f)a(h) Pa(h)tri,(h) et(h) Fí(h)li(h)o,(h.) (,) et(h) Spi(h)rí(h)tu(h)i(i) San(i)cto.(h.) *(:) Sic(f)ut(h) e(h)rat(h) in(h) prin(h)cí(h)pi(h)o,(h.) (,) et(h) nunc,(h) et(i) sem(i)per,(h.) (:) et(f) in(h) sǽ(h)cu(h)la(h) sæ(h)cu(h)ló(i)rum.(g) A(h)men.(f.)","alt":[["h","h","i","g","h","fefvEDe."]]},"6":{"c":"c4","g":"Gló(fg)ri(gf)a(gh) Pa(h)tri,(h) et(h) Fí(h)li(h)o,(h.) (,) et(h) Spi(g)rí(ixi)tu(h)i(h) San(g)cto.(f.) *(:) Sic(f)ut(gh) e(h)rat(h) in(h) prin(h)cí(h)pi(h)o,(h.) (,) et(g) nunc,(ixi) et(h) sem(g)per,(f.) (:) et(f) in(gh) sǽ(hj)cu(g)la(f) sæ(f')cu(g)ló(fd)rum.(f') A(g)men.(f.)","alt":[["f'","g","fd","f'","g","f'/ghg."]]},"7":{"c":"c3","g":"Gló(ehg)ri(hi)a(i) Pa(i)tri,(i) et(i) Fí(i)li(i)o,(i.) (,) et(i) Spi(i)rí(ik)tu(j)i(j) San(ji~)cto.(ij..) *(:) Sic(ig)ut(hi) e(i)rat(i) in(i) prin(i)cí(i)pi(i)o,(i.) (,) et(i) nunc,(ik) et(j) sem(ji~)per,(ij..) (:) et(ig) in(hi) sǽ(i)cu(i)la(i) sæ(i)cu(i!jwk)ló(i')rum.(h) A(hhh)men.(fe..)","alt":[["i","ij/kj","i","h","hhhg","fe!iv"]]},"8":{"c":"c4","g":"Gló(g)ri(hg)a(gj) Pa(j)tri,(j) et(j) Fí(j)li(j)o,(j.) (,) et(j) Spi(j)rí(ji)tu(jk)i(k) San(jk)cto.(j.) *(:) Sic(jh)ut(hj) e(j)rat(j) in(j) prin(j)cí(j)pi(j)o,(j.) (,) et(ji) nunc,(jk) et(k) sem(jk)per,(j.) (:) et(jh) in(hj) sǽ(j)cu(j)la(j) sæ(j)cu(jji)ló(gh)rum.(ji) A(h)men.(g.)","alt":[["j","jji","gh","ji","h","ghd___/ffg."]]}};
 
+// ── Antiphon mit Versen (Build 532, Meldung Matthias, «Lumen ad revelationem») ──
+// Aufbau: Antiphon :: Vers :: Stichwort («Lumen.») Vers :: Stichwort … Die Verse sind verschieden lang, deshalb passt der Strophen-Assistent
+// (gleich viele Silben auf dieselben Noten) nicht. Das Stichwort meint immer die ganze Antiphon (Rubrik: «repetitur post quemlibet versum»).
+// Erkannt wird es am Wortlaut: gleicher Anfang wie die Antiphon, mit Noten auch gleiche Töne.
+
+// tok: {k: 'n' Silbe/Note (s Text, c Wort geht weiter, p Töne) | 'x' Text ohne Noten | 'b' Doppelstrich | 'l' Zeilenumbruch | 'o' anderes}
+// at: Index des Doppelstrichs nach der Antiphon (sonst der erste). Liefert {a, b0, verses: [{from, to, cue: {from, to, k, t}}]} oder null
+function ntAntSeg(tok, at) {
+  const woerter = l => { const w = []; let c = ''; l.forEach(x => { const t = gregVsNz(x.s); c += t; if (!x.c && (t || c)) { if (c) w.push(c); c = ''; } }); if (c) w.push(c); return w; };
+  const a = tok.findIndex(x => x.k === 'n'), b0 = at != null ? at : tok.findIndex((x, i) => i > a && x.k === 'b');
+  if (a < 0 || b0 <= a) return null;
+  const A = tok.slice(a, b0).filter(x => x.k === 'n'), aw = woerter(A), ap = A.map(x => x.p).join('');
+  const anfang = w => w.length > 0 && w.join('').length > 2 && w.length <= aw.length && w.every((x, i) => x === aw[i]);
+  const verses = []; let s = b0 + 1;
+  while (s < tok.length) {
+    let e = s; while (e < tok.length && tok[e].k !== 'b') e++;
+    const to = Math.min(e + 1, tok.length), prev = verses[verses.length - 1]; let from = s;
+    if (prev && !prev.cue) {
+      const n0 = tok.findIndex((x, i) => i >= s && x.k === 'n'), x0 = tok.findIndex((x, i) => i >= s && x.k === 'x');
+      if (x0 >= 0 && x0 < e && (n0 < 0 || x0 < n0) && anfang(String(tok[x0].s).split(/\s+/).map(gregVsNz).filter(Boolean))) {
+        let z = x0 + 1; while (z < e && tok[z].k === 'o' && tok[z].cu) z++;
+        prev.cue = { from: s, to: z, k: 'x', t: String(tok[x0].s).trim() }; from = z;
+      } else {
+        const N = tok.slice(s, e).filter(x => x.k === 'n'), w = woerter(N), p = N.map(x => x.p).join('');
+        if (aw.length > 1 && anfang(w) && ap.startsWith(p)) { prev.cue = { from: s, to, k: w.length === aw.length && p === ap ? 'v' : 'n', t: '' }; s = to; continue; }
+      }
+    }
+    if (tok.slice(from, e).some(x => x.k === 'n')) verses.push({ from, to, cue: null });
+    s = to;
+  }
+  return { a, b0, verses };
+}
+
+// ── Wiedergabe: beim Stichwort die ganze Antiphon ──
+function ntAntRepOn(g) { return !/(^|\n)\s*notator-antiphon-repeat:\s*off/i.test(String(g || '').split('%%')[0]); }
+// Spielfolge aus dem GABC: parts = Abschnitte in der Reihenfolge, in der sie erklingen, mit gedruckten Noten (ra–rb) und Notenereignissen (ea–eb);
+// stich = Ereignisse eines Stichworts mit Noten, an dessen Stelle die Antiphon erklingt. null = nichts zu wiederholen
+function ntAntPlan(g) {
+  g = String(g || ''); if (!ntAntRepOn(g)) return null;
+  const i = g.indexOf('%%'), head = i >= 0 ? g.slice(0, i + 2) : '', body = i >= 0 ? g.slice(i + 2) : g;
+  if (body.indexOf('|') >= 0) return null;   // Strophen untereinander: eigene Wiederholung (ntVerseExpandGabc)
+  const re = /([^()]*)\(([^)]*)\)/g, gs = []; let m, clefs = 0;
+  while ((m = re.exec(body))) gs.push({ s: m.index, e: re.lastIndex, t: m[1], n: m[2] });
+  const tok = gs.map((x, k) => {
+    if (/^\s*[cf]b?[1-5](@[cf]b?[1-5])?\s*$/.test(x.n)) { clefs++; return { k: 'o' }; }
+    if (/::/.test(x.n)) return { k: 'b' };
+    const p = x.n.replace(/\[[^\]]*\]/g, '').replace(/[a-m]\+/gi, '').replace(/[a-m][xy#]/gi, '').replace(/[^a-m]/gi, '').toLowerCase(), t = gregVsClean(x.t);
+    if (p) return { k: 'n', s: t, c: !!gs[k + 1] && !/^\s/.test(gs[k + 1].t), p };
+    return /<i>/.test(x.t) || !gregVsNz(t) ? { k: 'o', cu: /[a-m]\+/i.test(x.n) } : { k: 'x', s: t };
+  });
+  if (clefs > 1) return null;   // Schlüsselwechsel: die Antiphon stünde im falschen Schlüssel
+  const S = ntAntSeg(tok); if (!S || !S.verses.some(v => v.cue && v.cue.k !== 'v')) return null;
+  const mem = {}, zahl = k => { if (!mem[k]) { const r = clParseGabc(head + '\n' + body.slice(0, k ? gs[k - 1].e : 0)); mem[k] = [r.rawNotes, r.events.filter(e => e.k === 'note').length]; } return mem[k]; };
+  const teil = (x, y) => ({ s: gs[x].s, e: gs[y - 1].e, ra: zahl(x)[0], rb: zahl(y)[0], ea: zahl(x)[1], eb: zahl(y)[1] }), parts = [teil(0, S.b0 + 1)];
+  S.verses.forEach(v => {
+    parts.push(teil(v.from, v.to)); const c = v.cue; if (!c) return;
+    if (c.k === 'v') parts.push(teil(c.from, c.to)); else parts.push(Object.assign(teil(S.a, S.b0 + 1), { stich: [zahl(c.from)[1], zahl(c.to)[1]] }));
+  });
+  const raw = zahl(gs.length)[0];
+  // ausgeschrieben ab der gedruckten Note ab (0 = ganzes Stück); back: Nummer der gedruckten Note zur gespielten
+  return { parts, raw, schreiben: ab => {
+    let l = parts.map(x => Object.assign({}, x)), j = ab ? l.findIndex(x => !x.stich && x.rb > ab) : 0;
+    if (ab) { const q = l.findIndex((x, n) => x.stich && n && l[n - 1].rb <= ab && (!l[n + 1] || l[n + 1].ra > ab)); if (q >= 0) j = q; }   // Stichwort angeklickt: dort beginnt die Antiphon
+    l = l.slice(Math.max(0, j));
+    if (ab && l.length && !l[0].stich && l[0].ra < ab) { const q = gs.findIndex((x, n) => zahl(n + 1)[0] > ab); l[0] = Object.assign(l[0], { s: gs[q].s, ra: zahl(q)[0] }); }
+    const cl = gs.find(x => /^\s*[cf]b?[1-5]/.test(x.n)), cum = []; let n = 0; l.forEach(x => { cum.push(n); n += x.rb - x.ra; });
+    return { gabc: head + '\n' + (cl ? '(' + cl.n + ') ' : '') + l.map(x => body.slice(x.s, x.e).replace(/^\s*\([cf]b?[1-5][^)]*\)/, '')).join(' '), back: k => { let q = l.length - 1; while (q > 0 && cum[q] > k) q--; return l[q].ra + k - cum[q]; } };
+  } };
+}
+
+// ── Dialog (aus «Strophen …») ──
+function gregAntTok(entries) {
+  return entries.map(e => {
+    if (e.type === 'divisio') return { k: e.div === '::' ? 'b' : 'o' };
+    if (e.type === 'linebreak') return { k: 'l' };
+    if (e.type === 'note') return { k: 'n', s: gregVsClean(e.syllable), c: gregVsCont(e), p: (e.pitches || []).join('').toLowerCase().replace(/[^a-m]/g, '') };
+    if (e.type === 'textonly' && gregVsNz(e.text)) return { k: 'x', s: gregVsClean(e.text) };
+    return { k: 'o', cu: e.type === 'raw' && /^\([a-m]\+\)$/i.test(e.gabc || '') };
+  });
+}
+const gregAntText = l => gregSylsToText(gregVsTplSyls(gregVerseSlots(l)));
+function gregAntAuto() {
+  if (gregEntries.some(e => e.vsCopy || e.vsTpl || (e.verses && e.verses.some(Boolean)))) return null;
+  const S = ntAntSeg(gregAntTok(gregEntries)); return S && S.verses.some(v => v.cue) ? S : null;
+}
+// Ist der Aufbau überhaupt möglich (Noten nach einem Doppelstrich)?
+function gregAntMoeglich() { const S = ntAntSeg(gregAntTok(gregEntries)); return !!(S && S.verses.length); }
+function gregAntShow(at) {
+  const tok = gregAntTok(gregEntries), S = ntAntSeg(tok, at);
+  if (!S || !S.verses.length) { gregGst('Kein Vers nach der Antiphon gefunden – nach der Antiphon muss ein Doppelstrich (::) stehen.'); return; }
+  const ant = gregEntries.slice(0, S.b0), cues = S.verses.map(v => v.cue).filter(Boolean), viele = k => cues.filter(c => k.includes(c.k)).length;
+  const t0 = (cues.find(c => c.k === 'x') || {}).t || gregVsShortText(gregVsTplSyls(gregVerseSlots(ant)), false).split(' ')[0].replace(/^(\p{Lu})(\p{Lu}+)/u, (m, x, y) => x + y.toLowerCase()).replace(/[^\p{L}]*$/u, '.');
+  const nl0 = S.verses.slice(1).every(v => tok.slice(v.from, v.to).findIndex(x => x.k === 'l') >= 0 && tok.slice(v.from, v.to).findIndex(x => x.k === 'l') < tok.slice(v.from, v.to).findIndex(x => x.k === 'n')) && S.verses.length > 1;
+  const weg = new Set(); let mode = viele(['v']) > viele(['x', 'n']) ? 'voll' : 'kurz';
+  const enden = []; tok.forEach((x, i) => { if (x.k === 'b' && tok.slice(0, i).some(y => y.k === 'n') && tok.slice(i + 1).some(y => y.k === 'n') && enden.length < 6) enden.push(i); });
+  const kurz = (t, n) => { const w = t.split(' '); return w.length > n ? w.slice(0, 2).join(' ') + ' … ' + w.slice(-2).join(' ') : t; };
+  showModal('📜 Antiphon mit Versen', '', []);
+  const body = document.getElementById('modal-body'), card = 'font-size:12px;margin-bottom:8px;padding:6px 8px;background:#f3eedd;border-radius:4px;line-height:1.7';
+  body.innerHTML = '<div style="' + card + '"><b>Antiphon</b> (Kehrvers) bis <select id="va-at" style="max-width:100%;font-size:12px">' +
+    enden.map(i => '<option value="' + i + '"' + (i === S.b0 ? ' selected' : '') + '>«' + ntEscAttr(gregAntText(gregEntries.slice(0, i)).split(' ').slice(-3).join(' ')) + '»</option>').join('') + '</select>' +
+    '<div style="font-size:14px;line-height:1.4;margin-top:3px">' + ntEscAttr(gregAntText(ant)) + '</div></div>' +
+    '<div style="' + card + '"><b>Nach jedem Vers</b><br>' +
+    '<label><input type="radio" name="va-m" value="kurz"> nur das Stichwort:</label> <input id="va-t" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:13px;width:130px;font-family:inherit"><br>' +
+    '<label><input type="radio" name="va-m" value="voll"> die ganze Antiphon ausschreiben</label><br>' +
+    '<label><input type="radio" name="va-m" value="ohne"> nichts</label></div>' +
+    '<div style="' + card + '"><label><input type="checkbox" id="va-nl"> Jeder Vers beginnt auf neuer Zeile</label><br>' +
+    '<label><input type="checkbox" id="va-rep"> Wiedergabe: beim Stichwort die ganze Antiphon spielen</label></div>' +
+    '<div id="va-list"></div><button class="b" id="va-str" style="font-size:11px" title="Gleich lange Strophen auf dieselbe Melodie">Stattdessen als Strophen bearbeiten …</button>';
+  const $ = id => document.getElementById(id), radio = () => document.querySelectorAll('input[name="va-m"]').forEach(r => { r.checked = r.value === mode; r.onchange = () => { mode = r.value; }; });
+  radio(); $('va-t').value = t0; $('va-t').onfocus = () => { mode = 'kurz'; radio(); };
+  $('va-nl').checked = nl0; $('va-rep').checked = ntAntRepOn(gregHdrExtra);
+  $('va-at').onchange = () => gregAntShow(+$('va-at').value); $('va-str').onclick = () => { closeModal(); gregVersesShow(true); };
+  const liste = () => {
+    $('va-list').innerHTML = S.verses.map((v, i) => '<div style="display:flex;gap:6px;align-items:baseline;border:1px solid #c8bfa0;border-radius:4px;padding:5px 7px;margin-bottom:5px;font-size:13px' + (weg.has(i) ? ';opacity:.45;text-decoration:line-through' : '') + '"><b style="white-space:nowrap">Vers ' + (i + 1) + '</b><span style="flex:1">' +
+      ntEscAttr(kurz(gregAntText(gregEntries.slice(v.from, v.to)), 9)) + '</span><span style="font-size:11px;white-space:nowrap;color:' + (v.cue ? '#3d6b35' : '#8a5a00') + '">' + (!v.cue ? 'ohne Kehrvers' : v.cue.k === 'v' ? '✓ ganze Antiphon' : '✓ Stichwort' + (v.cue.k === 'n' ? ' mit Noten' : '')) + '</span>' +
+      '<button class="b va-del" data-i="' + i + '" style="font-size:11px;padding:1px 6px" title="' + (weg.has(i) ? 'Vers behalten' : 'Vers entfernen') + '">' + (weg.has(i) ? '↺' : '🗑') + '</button></div>').join('');
+    document.querySelectorAll('.va-del').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (weg.has(i)) weg.delete(i); else weg.add(i); liste(); });
+  };
+  liste();
+  const bEl = $('modal-btns'), mk = (t, fn, css) => { const b = document.createElement('button'); b.className = 'b'; b.textContent = t; if (css) b.style.cssText = css; b.onclick = fn; bEl.appendChild(b); };
+  mk('Abbrechen', closeModal);
+  mk('✓ Übernehmen', () => {
+    const t = $('va-t').value.replace(/[()|<>{}]/g, '').trim() || t0, nl = $('va-nl').checked;
+    gregPush();
+    gregHdrExtra = String(gregHdrExtra || '').split('\n').filter(l => l.trim() && !/^\s*notator-antiphon-repeat:/i.test(l)).concat($('va-rep').checked ? [] : ['notator-antiphon-repeat: off;']).join('\n');
+    gregEntries = gregAntApply(gregEntries, S, { mode, t, t0, nl, nl0, weg });
+    gregSelectedIndices.clear(); gregRefreshList(); gregBlockSync(); closeModal();
+    gregGst('Antiphon mit ' + (S.verses.length - weg.size) + ' Versen – bitte im Notenbild prüfen.');
+  }, 'background:#3d6b35;color:#fff;border-color:#3d6b35');
+}
+// Neue Eintragsliste. Was schon passt (Stichwort mit gleichem Text, ausgeschriebene Antiphon), bleibt unverändert stehen.
+function gregAntApply(ents, S, o) {
+  const out = ents.slice(0, S.b0 + 1), strich = e => !!e && e.type === 'divisio' && e.div === '::', letzter = () => { let k = out.length - 1; while (k >= 0 && (out[k].type === 'comment' || out[k].type === 'linebreak')) k--; return out[k]; };
+  const note = ents.slice(S.a, S.b0).find(e => e.type === 'note' && (e.pitches || []).length), wechsel = ents.some(e => e.type === 'raw' && /^\([cf]b?[1-5]/.test(e.gabc || ''));
+  let off = ents.reduce((m, e) => Math.max(m, typeof e.mappingIdx === 'number' ? e.mappingIdx : -1), -1) + 1, schritt = off + 1;
+  const ganz = () => {   // ohne «Ant.», Asteriskus (jetzt singen alle) und Zeilenumbrüche; «LU-MEN» → «Lu-men»
+    let wort = true; const k = ents.slice(S.a, S.b0 + 1).filter(e => !['comment', 'linebreak'].includes(e.type) && !(e.type === 'special' && /^\s*\*+\s*$/.test(e.text || ''))).map(e => {
+      const c = JSON.parse(JSON.stringify(e)); if (typeof c.mappingIdx === 'number') c.mappingIdx += off;
+      if (wort && c.type === 'note' && c.syllable) { const erste = e === ents[S.a]; if (/\p{Lu}{2}|^\p{Lu}+$/u.test(c.syllable) && !/\p{Ll}/u.test(c.syllable.replace(/<[^>]*>/g, ''))) c.syllable = c.syllable.toLowerCase().replace(/^\P{L}*\p{L}/u, x => erste ? x.toUpperCase() : x); if (!gregVsCont(e)) wort = false; }
+      return c; });
+    off += schritt; return k;
+  };
+  S.verses.forEach((v, i) => {
+    if (o.weg.has(i)) return;
+    let l = ents.slice(v.from, v.to), lb = null; const n0 = l.findIndex(e => e.type === 'note');
+    l = l.filter((e, k) => { if (e.type === 'linebreak' && k < n0) { lb = lb || e; return false; } return true; });
+    const neu = i === 0 ? (o.nl === o.nl0 ? !!lb : o.nl) : o.nl === o.nl0 && !o.nl ? !!lb : o.nl;
+    if (neu) out.push(lb || { type: 'linebreak', justify: true }); else if (!strich(letzter())) out.push({ type: 'divisio', div: '::' });
+    out.push(...l); if (!strich(letzter())) out.push({ type: 'divisio', div: '::' });
+    const c = v.cue, alt = c ? ents.slice(c.from, c.to) : [];
+    if (o.mode === 'kurz') {
+      if (c && c.k !== 'v' && o.t === o.t0) out.push(...alt);
+      else { out.push({ type: 'textonly', text: o.t }); if (note && !wechsel) out.push({ type: 'raw', gabc: '(' + String(note.pitches[0]).toLowerCase().charAt(0) + '+)', label: 'Custos' }); }
+    } else if (o.mode === 'voll') out.push(...(c && c.k === 'v' ? alt : ganz()));
+  });
+  const last = S.verses[S.verses.length - 1];
+  return out.concat(ents.slice(last.cue ? last.cue.to : last.to).filter(e => e.type !== 'linebreak'));
+}
 // ── Gloria Patri: Vorlagen und Ersatz der gekürzten Fassung (E u o u a e) ──
 function ntGpDoIdx(clef) { const m = /^([cf])b?([1-5])/.exec(clef || 'c4') || ['', 'c', '4']; const n = +m[2]; return m[1] === 'c' ? 1 + 2 * n : 4 + 2 * n; }
 function ntGpShiftNotes(notes, k) {

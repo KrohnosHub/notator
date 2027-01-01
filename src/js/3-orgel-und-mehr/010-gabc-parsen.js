@@ -76,6 +76,7 @@ function gregVsShortRow(base, cont, nz, raw) {
 //         {k:'bar', t:'minima'|'minor'|'maior'|'finalis'}
 //         {k:'text', text}   (Silbe ohne Noten, z.B. "iij.", "Ant.", "*")
 const CL_MARK_ONLY_RE = /^\s*(?:(?:[VR]\s*\/|[℣℟])\.?|i{1,3}j\.|Ps\.|Ant\.|\*)\s*$/;
+const CL_LABEL_RE = /^(?:Ant|Cant|Resp|Vers|Intr|Grad|Tract|Seq|Off|Comm?|Hymn|Inv|Psal|All|Cho|Chor|Sch|Sac|Cel|Omn|bis|ter|i+j)$/i;   // Beschriftungen mit Punkt ab drei Buchstaben
 const CL_VR_RE = /^\s*(?:[VR]\s*\/|[℣℟])/;
 function clParseGabc(gabc, popts) {
   const flatToBar = !!(popts && popts.flatToBar); // ♭ gilt bis zum nächsten Trennstrich statt bis Wortende
@@ -174,7 +175,9 @@ function clParseGabc(gabc, popts) {
       const dm = rest.match(/^(::|:|;|,|`)(\??'?[0-9]*)/);
       if (dm) {
         const t = dm[1] === '::' ? 'finalis' : dm[1] === ':' ? 'maior' : dm[1] === ';' ? 'minor' : 'minima';
-        if (textHere && !hadNote && sylNotesStart) { out.events.push({ k: 'text', bar: true, text: pendingText ? pendingText + ' ' + textHere : textHere }); pendingText = ''; sylNotesStart = false; }
+        // «Lumen. *» vor dem Doppelstrich: der Stern gehört zum Stichwort davor, nicht zum nächsten Vers (Build 532)
+        if (t === 'finalis' && /^\*+$/.test(textHere) && !hadNote && sylNotesStart && !pendingText && (out.events[out.events.length - 1] || {}).k === 'note') { out.events.push({ k: 'text', alone: true, text: textHere }); sylNotesStart = false; }
+        else if (textHere && !hadNote && sylNotesStart) { out.events.push({ k: 'text', bar: true, text: pendingText ? pendingText + ' ' + textHere : textHere }); pendingText = ''; sylNotesStart = false; }
         else if (pendingText) { out.events.push({ k: 'text', text: pendingText }); pendingText = ''; } // notenloser Text vor dem Strich (z.B. "Ende()" oder "te.()") nicht verlieren
         out.events.push({ k: 'bar', t });
         accReset();
@@ -266,7 +269,9 @@ function clParseGabc(gabc, popts) {
       const lbl = String(textHere).replace(/<[^>]*>/g, '').replace(/_/g, '').trim();
       // Dahinter darf noch eine Nummer stehen («Ps. 94.», «Ant. 2», «℣. II.»; Build 499)
       const lw = lbl.split(/\s+/), l0 = lw[0];
-      const isLabel = /\.$/.test(l0) && l0.replace(/[^\p{L}℣℟]/gu, '').length <= 5 && lw.slice(1).every(x => /^(\d+|[IVXLC]+)[.,]?$/.test(x));
+      // Nur bekannte Abkürzungen oder Kursives: «Lumen.» (Stichwort der Antiphon, fünf Buchstaben) rutschte sonst vor den nächsten Vers (Build 532)
+      const lz = l0.replace(/[^\p{L}℣℟]/gu, '');
+      const isLabel = /\.$/.test(l0) && lz.length <= 5 && (lz.length < 3 || /<i>/i.test(s.raw) || /_/.test(s.raw) || CL_LABEL_RE.test(lz)) && lw.slice(1).every(x => /^(\d+|[IVXLC]+)[.,]?$/.test(x));
       if (!pendingText && !isLabel && lastEv && (lastEv.k === 'bar' || (lastEv.k === 'text' && lastEv.alone))) {
         out.events.push({ k: 'text', alone: true, text: textHere });
       } else if (!pendingText && isLabel && lastEv && lastEv.k === 'bar') {
