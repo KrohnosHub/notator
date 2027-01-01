@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-InhcLzJC0j2lpAti3Hzzr/ahRQGEXfWztYuldrKDbwo=' 'sha256-bJfsNeh04ItEmagF5exG/kQYHPmdd0FE6FlCntnRDTA=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-YBFsUthGhATqtfG/qxyemd6N7xheKe4yQHJzGM5WR9M=' 'sha256-KnXpDyUmZyUupeOmwVIMp8BPPYmGs7P8oB89zvQNxRo='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-InhcLzJC0j2lpAti3Hzzr/ahRQGEXfWztYuldrKDbwo=' 'sha256-dR9cnOr86T/hTFxZalMn6bcG6KIuUdaLJCdFoGI8CHg=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-nxFBCcrQe5rqafowRUwFbYqqu5abm19lQQWEn1alMH4=' 'sha256-KnXpDyUmZyUupeOmwVIMp8BPPYmGs7P8oB89zvQNxRo='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -10102,7 +10102,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '525';
+const NOTATOR_BUILD_ID = '526';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
@@ -18516,7 +18516,8 @@ if(typeof window!=='undefined'){window.exsurge=exsurge;}else if(typeof globalThi
 //  - Punctum mora (.) verdoppelt den Wert -> Viertel (.. -> +2).
 //  - Wiederholte Töne gleicher Höhe ohne Trennung (Bi-/Tristropha,
 //    Bi-/Trivirga, Pressus) = EIN Ton mit summierter Dauer (2/3 Pulse).
-//  - Horizontales Episem = leichte Dehnung, KEINE Verdopplung -> Tenuto.
+//  - Horizontales Episem = leichte Dehnung; gesetzt als Viertel (seit Build 289), liqueszent als Tenuto.
+//    Gehäuft hinter der letzten Note («fhg___») gilt es für ebenso viele Noten davor (Build 526).
 //  - Quilisma: die VORANGEHENDE Note wird leicht gedehnt -> Tenuto dort;
 //    die Quilisma-Note selbst ist eine normale Note.
 //  - Liqueszenz: kleine Note mit normalem Wert.
@@ -18647,6 +18648,7 @@ function clParseGabc(gabc, popts) {
     let sepSinceLast = true;     // Trennung zum vorigen Ton (für Tonwiederholungs-Verschmelzung)
     let prevInGroup = null;
     let hadNote = false;
+    let run = [];                // gedruckte Noten seit der letzten Trennung (für gehäufte Episemata «fhg___»)
     const textHere = s.text;
 
     const startSyllableIfNeeded = ev => {
@@ -18668,11 +18670,12 @@ function clParseGabc(gabc, popts) {
     while (i < n.length) {
       const c = n[i];
       const rest = n.slice(i);
+      if (!/[a-mA-M\[\-@]/.test(c)) run = [];   // «/», «!», Leerzeichen, Striche … trennen
       // Schlüssel
       const cm = rest.match(/^(c|f)(b?)([1-5])(?:@[cf]b?[1-5])?/); // Doppelschlüssel: erster Teil gilt
       if (cm && (i === 0 || /[\s:;,]/.test(n[i - 1]))) {
         clefType = cm[1]; clefFlat = cm[2] === 'b'; clefLine = parseInt(cm[3], 10);
-        i += cm[0].length; continue;
+        run = []; i += cm[0].length; continue;
       }
       // Divisiones
       const dm = rest.match(/^(::|:|;|,|`)(\??'?[0-9]*)/);
@@ -18702,19 +18705,24 @@ function clParseGabc(gabc, popts) {
         if (nx === 'x' || nx === 'y' || nx === '#') {
           const D = DofLetter(c);
           activeAcc[D] = nx === 'x' ? -1 : nx === '#' ? 1 : 0;
-          i += 2;
+          run = []; i += 2;
           while (n[i] === '?' || n[i] === '#' && nx === '#') i++;
           continue;
         }
-        if (nx === '+') { i += 2; continue; } // Custos
+        if (nx === '+') { run = []; i += 2; continue; } // Custos
         // Note mit Modifikatoren
         const D = DofLetter(c);
         let j = i + 1;
-        let mora = 0, ten = false, liq = false, quil = false, sv = 0;   // sv: «jvv» / «jss» = zwei Noten auf derselben Höhe, «jsss» drei (GregoBase, Build 506)
+        let mora = 0, ten = false, epi = 0, liq = false, quil = false, sv = 0;   // sv: «jvv» / «jss» = zwei Noten auf derselben Höhe, «jsss» drei (GregoBase, Build 506)
         while (j < n.length) {
           const d = n[j];
           if (d === '.') { mora++; j++; }
-          else if (d === '_') { ten = true; j++; while (/[0-5]/.test(n[j] || '')) j++; }
+          else if (d === '_') {
+            // Gehäufte Episemata gehören wie im Choral (exsurge, GregoBase) zu den Noten davor: «fhg___» = f_h_g_ (Build 526). Mit Ausrichtung
+            // (3–5) bleibt das nächste auf derselben Note.
+            ten = true; j++; let z = ''; while (/[0-5]/.test(n[j] || '')) z += n[j++];
+            if (epi || !/[3-5]/.test(z) || /0/.test(z)) epi++;
+          }
           else if (d === "'") { j++; while (/[01]/.test(n[j] || '')) j++; }
           else if (d === '~' || d === '<' || d === '>') { liq = true; j++; }
           else if (d === 'w' || d === 'W') { quil = true; j++; }
@@ -18726,11 +18734,13 @@ function clParseGabc(gabc, popts) {
         }
         i = j;
         const alt = altFor(D), rep = Math.max(1, sv), src = out.rawNotes; out.rawNotes += rep;
+        run.slice(1 - epi).forEach(x => { if (epi > 1) x.ten = true; });
         // Tonwiederholung ohne Trennung -> verschmelzen (Stropha, Pressus, Bivirga)
         if (prevInGroup && !sepSinceLast && prevInGroup.D === D && prevInGroup.alt === alt && !prevInGroup.liq) {
           prevInGroup.dur += rep + mora; prevInGroup.srcN += rep;
           if (ten) prevInGroup.ten = true;
           if (liq) prevInGroup.liq = true;
+          for (let r = 0; r < rep; r++) run.push(prevInGroup);
           sepSinceLast = false;
           continue;
         }
@@ -18743,6 +18753,7 @@ function clParseGabc(gabc, popts) {
         const ev = { k: 'note', D, alt, dur: rep + mora, ten, liq, src, srcN: rep };
         startSyllableIfNeeded(ev);
         out.events.push(ev);
+        for (let r = 0; r < rep; r++) run.push(ev);
         prevInGroup = ev; lastNoteEv = ev; hadNote = true;
         sepSinceLast = false;
         continue;

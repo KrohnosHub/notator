@@ -16,6 +16,13 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
   for (const [g, soll] of [['a(jvv)', '2x2'], ['a(jvvIHGE)', '2x2 1x1 1x1 1x1 1x1'], ['a(jvv.)', '3x2'], ['a(jss)', '2x2'], ['a(jsss)', '3x3'], ['a(jvjv)', '2x2'], ['a(jv)', '1x1'], ['a(js)b(js)', '1x1 1x1'], ['a(hjss)', '1x1 2x2'], ['a(jjvv)', '3x3'], ['a(j/j)', '1x1 1x1']])
     { const ist = await dauer(g); ok(g + ' → ' + soll, ist === soll, ist); }
 
+  // Episemata: gehäuft hinter der letzten Note gelten sie auch für die Noten davor, wie im Choral (Build 526, Vidérunt omnes «De-i»)
+  const epis = g => p.evaluate(g => { gregImportGABCString('%%\n(c4) ' + g + ' (::)'); const ch = gregEntries.filter(e => e.type === 'note').flatMap(e => e.notes.map(n => n.episema ? 1 : 0)).join('');
+    return [ch, clParseGabc('%%\n(c4) ' + g + ' (::)').events.filter(e => e.k === 'note').map(e => e.ten ? 1 : 0).join('')]; }, g);
+  for (const [g, soll] of [['De(f_d/fvEC/fhg___)', '10000111'], ['a(fhg__)', '011'], ['a(fhg_)', '001'], ['a(d_[oh:h]e_[oh:h]d_[oh:h])', '111'], ['a(f//gh___)', '011'], ['a(f!gh___)', '011'], ['a(fg/h__)', '001'], ['a(gh_0__)', '11'], ['a(gh!ivHG__)', '00011']])
+    { const r = await epis(g); ok('Episema ' + g + ' → ' + soll, r[0] === soll && r[1] === soll, r); }
+  { const r = await p.evaluate(() => /\(F2A2G2\) F /.test(clGabcToAbc([{ gabc: '%%\n(c4) De(fhg___) i(f) (::)' }], { accomp: false }).abc)); ok('… und stehen in der Orgel als Viertel', r, r); }
+
   // gespielte Note → Nummer des Notenkopfs im Bild (ohne Ton)
   await p.evaluate(() => { window._run = ntPlayRun; ntPlayRun = t => { window._t = t; }; });
   const lade = async g => { await p.evaluate(g => { ntPlayStop(); if (window._gregMultiSection) gregCollapseSections(); gregImportGABCString('%%\n' + g); }, g); await p.waitForTimeout(400); };

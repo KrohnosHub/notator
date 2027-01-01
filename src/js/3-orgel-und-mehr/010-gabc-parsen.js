@@ -8,7 +8,8 @@
 //  - Punctum mora (.) verdoppelt den Wert -> Viertel (.. -> +2).
 //  - Wiederholte Töne gleicher Höhe ohne Trennung (Bi-/Tristropha,
 //    Bi-/Trivirga, Pressus) = EIN Ton mit summierter Dauer (2/3 Pulse).
-//  - Horizontales Episem = leichte Dehnung, KEINE Verdopplung -> Tenuto.
+//  - Horizontales Episem = leichte Dehnung; gesetzt als Viertel (seit Build 289), liqueszent als Tenuto.
+//    Gehäuft hinter der letzten Note («fhg___») gilt es für ebenso viele Noten davor (Build 526).
 //  - Quilisma: die VORANGEHENDE Note wird leicht gedehnt -> Tenuto dort;
 //    die Quilisma-Note selbst ist eine normale Note.
 //  - Liqueszenz: kleine Note mit normalem Wert.
@@ -139,6 +140,7 @@ function clParseGabc(gabc, popts) {
     let sepSinceLast = true;     // Trennung zum vorigen Ton (für Tonwiederholungs-Verschmelzung)
     let prevInGroup = null;
     let hadNote = false;
+    let run = [];                // gedruckte Noten seit der letzten Trennung (für gehäufte Episemata «fhg___»)
     const textHere = s.text;
 
     const startSyllableIfNeeded = ev => {
@@ -160,11 +162,12 @@ function clParseGabc(gabc, popts) {
     while (i < n.length) {
       const c = n[i];
       const rest = n.slice(i);
+      if (!/[a-mA-M\[\-@]/.test(c)) run = [];   // «/», «!», Leerzeichen, Striche … trennen
       // Schlüssel
       const cm = rest.match(/^(c|f)(b?)([1-5])(?:@[cf]b?[1-5])?/); // Doppelschlüssel: erster Teil gilt
       if (cm && (i === 0 || /[\s:;,]/.test(n[i - 1]))) {
         clefType = cm[1]; clefFlat = cm[2] === 'b'; clefLine = parseInt(cm[3], 10);
-        i += cm[0].length; continue;
+        run = []; i += cm[0].length; continue;
       }
       // Divisiones
       const dm = rest.match(/^(::|:|;|,|`)(\??'?[0-9]*)/);
@@ -194,19 +197,24 @@ function clParseGabc(gabc, popts) {
         if (nx === 'x' || nx === 'y' || nx === '#') {
           const D = DofLetter(c);
           activeAcc[D] = nx === 'x' ? -1 : nx === '#' ? 1 : 0;
-          i += 2;
+          run = []; i += 2;
           while (n[i] === '?' || n[i] === '#' && nx === '#') i++;
           continue;
         }
-        if (nx === '+') { i += 2; continue; } // Custos
+        if (nx === '+') { run = []; i += 2; continue; } // Custos
         // Note mit Modifikatoren
         const D = DofLetter(c);
         let j = i + 1;
-        let mora = 0, ten = false, liq = false, quil = false, sv = 0;   // sv: «jvv» / «jss» = zwei Noten auf derselben Höhe, «jsss» drei (GregoBase, Build 506)
+        let mora = 0, ten = false, epi = 0, liq = false, quil = false, sv = 0;   // sv: «jvv» / «jss» = zwei Noten auf derselben Höhe, «jsss» drei (GregoBase, Build 506)
         while (j < n.length) {
           const d = n[j];
           if (d === '.') { mora++; j++; }
-          else if (d === '_') { ten = true; j++; while (/[0-5]/.test(n[j] || '')) j++; }
+          else if (d === '_') {
+            // Gehäufte Episemata gehören wie im Choral (exsurge, GregoBase) zu den Noten davor: «fhg___» = f_h_g_ (Build 526). Mit Ausrichtung
+            // (3–5) bleibt das nächste auf derselben Note.
+            ten = true; j++; let z = ''; while (/[0-5]/.test(n[j] || '')) z += n[j++];
+            if (epi || !/[3-5]/.test(z) || /0/.test(z)) epi++;
+          }
           else if (d === "'") { j++; while (/[01]/.test(n[j] || '')) j++; }
           else if (d === '~' || d === '<' || d === '>') { liq = true; j++; }
           else if (d === 'w' || d === 'W') { quil = true; j++; }
@@ -218,11 +226,13 @@ function clParseGabc(gabc, popts) {
         }
         i = j;
         const alt = altFor(D), rep = Math.max(1, sv), src = out.rawNotes; out.rawNotes += rep;
+        run.slice(1 - epi).forEach(x => { if (epi > 1) x.ten = true; });
         // Tonwiederholung ohne Trennung -> verschmelzen (Stropha, Pressus, Bivirga)
         if (prevInGroup && !sepSinceLast && prevInGroup.D === D && prevInGroup.alt === alt && !prevInGroup.liq) {
           prevInGroup.dur += rep + mora; prevInGroup.srcN += rep;
           if (ten) prevInGroup.ten = true;
           if (liq) prevInGroup.liq = true;
+          for (let r = 0; r < rep; r++) run.push(prevInGroup);
           sepSinceLast = false;
           continue;
         }
@@ -235,6 +245,7 @@ function clParseGabc(gabc, popts) {
         const ev = { k: 'note', D, alt, dur: rep + mora, ten, liq, src, srcN: rep };
         startSyllableIfNeeded(ev);
         out.events.push(ev);
+        for (let r = 0; r < rep; r++) run.push(ev);
         prevInGroup = ev; lastNoteEv = ev; hadNote = true;
         sepSinceLast = false;
         continue;

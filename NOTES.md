@@ -1,4 +1,4 @@
-# Notator – Stand Build 525 (30.12.2026)
+# Notator – Stand Build 526 (01.01.2027)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 526 (01.01.2027)
+- **Orgel, Episema auf mehreren Noten (Meldung Matthias, Vidérunt omnes, «De-i»):** Stehen die Episemata gehäuft hinter der letzten Note («fhg___», GregoBase-Schreibweise), werden jetzt alle betroffenen Noten als Viertel gesetzt, nicht nur die letzte. Gilt auch für Begleitsatz, Wiedergabe und MusicXML.
 
 ## Build 525 (30.12.2026)
 - «Klassisch», Text vom Blatt: Silben, durch die ein Bindebogen, ein Notenhals oder Handschrift läuft, landen auf der richtigen Note (Meldung «Mater amabilis»). Strophen desselben Systems stützen sich gegenseitig; ein übersehener Trennstrich («vi-dica») wird nach den Nachbarstrophen ergänzt.

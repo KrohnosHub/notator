@@ -635,6 +635,9 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 - **Credo I, Modus IV (Build 514, 26.12.2026, Meldung Matthias):** Einzelne b ergeben bei Finalis E keine Vorzeichnung (die Regel aus Build 484 machte «E lokrisch» daraus). Regeln und NOH-Auszählung in `docs/begleitsatz-regelwerk.md`, Abschnitt 14. Die NOH ist selbst nicht einheitlich: Credo I 2♯, Credo II 1♯.
   Die Vorzeichnung allein genügte nicht: Danach schlossen viele Phrasen auf fis-Moll/A-Dur, was in der NOH nie vorkommt. **Lehre:** Psalmton-Erkennung («zwei Phrasen rezitieren») braucht einen Anteil – im langen Credo II lief sonst das ganze Stück als Psalmton (jetzt mindestens jede fünfte Phrase).
 
+- **Gehäufte Episemata (Build 526, 01.01.2027, Meldung Matthias, Vidérunt omnes):** exsurge verteilt «fhg___» rückwärts auf so viele Noten, wie «_» stehen (bis zur letzten Trennung «/», «!», Leerzeichen); `clParseGabc` las sie nur an der letzten Note. Notators Export behält diese Schreibweise (`gabcSuf`), anders als bei der Mora («ed..» → «e.d.»).
+  **Offen:** «gfe..» verliert beim Einlesen einen Mora-Punkt («gf/e.»), weil exsurge dort zwei Neumen bildet und der Import nur innerhalb einer Neume zurückverteilt.
+
 - **Schutz fremder Stücke (Build 488, 23.12.2026):** `src/js/2-choral/232-eigene-ablage.js`. Massgebend ist der Eigentümer (`ownedByMe`), nicht die
   Schreibberechtigung – ein Mitleser mit Schreibfreigabe hätte sonst Originale ersetzt. Fehlt `ownedByMe` (z. B. geteilte Ablagen), gilt die Datei als
   fremd. Das Konto kommt je Token aus `about`, nicht aus dem Hinweis im localStorage (der kann noch das vorige Konto nennen). Uploads desselben
