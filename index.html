@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-QfnL4qQDulTTzxZG9Ozb5IdcJhvkv4ur+EDAahwsmSE=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-7Y4B9IvCIRJlLF3HIenw3iVDj1vRhhv5ZQ9AyCZLYWk=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-2BcAlVJ8qVgxOIx2rjb1nC2vcyDKy/zKTPx/KpsN5qs=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-gIdZhQC1BFiv/iXuDs+mIObU1BHOuzbJdnesD8pbRvs=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -10146,7 +10146,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '532';
+const NOTATOR_BUILD_ID = '533';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
@@ -18991,6 +18991,8 @@ function clAbcEscapeLyric(t) {
 }
 
 // Unsichtbare Markerzeichen für die Platzierung notenloser Texte
+// FREE: trennt die Lage «@0,0» vom Text – sonst liest abcjs «@0,0» + «3x wiederholen» als «@0,03» und die Ziffer fehlt (Build 533)
+const CL_MARK_FREE = '\u2062';
 const CL_MARK_SYL = '\u2060', CL_MARK_BAR = '\u200B', CL_MARK_VTX = '\u2063', CL_MARK_VTR = '\u2064';   // VTR: Kurzform unter der ersten Kehrvers-Silbe (Build 510);   // VTX: Kehrvers-Kurzform am Ende der Strophenzeilen (Build 501)
 
 // T:-Zeilen für Titel + (mehrzeiligen) Untertitel. abcjs zeigt die erste
@@ -19673,6 +19675,15 @@ function clGabcToAbc(gabcList, opts) {
         line._w = w; line._forced = !!u.lbWant; // fester Umbruch (Build 479: auch bei «fast voller» Schätzung – die Messung nach dem Zeichnen korrigiert)
         lines.push(line); line = []; w = 0;
       }
+      // Text ohne Noten, der nicht mehr in die Zeile passt: das letzte Wort davor geht mit auf die neue Zeile (Build 533)
+      if (u.kind === 'ann' && w + uw > cap * 1.25) {
+        let j = line.length - 1; while (j > 0 && !(line[j].kind === 'syl' && line[j].text && (line[j - 1].kind !== 'syl' || !line[j - 1].hyphen))) j--;
+        if (j > 0 && line.slice(0, j).some(x => x.kind === 'syl') && !line[j]._abText) {
+          const rest = line.splice(j); rest[0]._abText = true;
+          const br = x => x.kind === 'syl' ? Math.max(x.notes.reduce((a, n) => a + (n.dur >= 2 ? 2.2 : 1.8), 0), (x.text || '').length * 0.9) + 1 : x.kind === 'ann' ? (x.ann || []).join(' ').length * 0.9 + 1 : 2;
+          const wr = rest.reduce((a, x) => a + br(x), 0); line._w = w - wr; line._forced = false; lines.push(line); line = rest; w = wr;
+        }
+      }
       line.push(u); w += uw;
     });
     if (line.length) { line._w = w; lines.push(line); }
@@ -19739,6 +19750,7 @@ function clGabcToAbc(gabcList, opts) {
               const pv = segs[segs.length - 2];
               if (pv && !pv.endBar && pv.line === cur.line && pv === segs[segs.length - 2]) {
                 const mv = cur.notes[0]; pv.notes.push(mv); pv.pulses += mv.dur; mv._seg = pv; segs.pop(); cur = pv;
+                mv._autoBoundary = false;   // sonst hielt das Menü den Wechsel hier für automatisch und «Neuer Akkord ab dieser Note» bewirkte nichts (Build 533)
               }
             }
             const leap = lastNt ? Math.abs(clSemi(nt.pitch.D, nt.pitch.alt) - clSemi(lastNt.pitch.D, lastNt.pitch.alt)) : 0;
@@ -19904,7 +19916,7 @@ function clGabcToAbc(gabcList, opts) {
             annTxt = '"@0,0' + CL_MARK_SYL + annJoined + '"y' + Math.max(1, Math.round((tw + 12) / 8));
           } else if (u.kind === 'ann' && u.free) {
             // freier Text in der Textzeile: steht an seiner eigenen Stelle
-            annTxt = '"@0,0' + annJoined + '"y' + Math.max(1, Math.round((tw + 14) / 8));
+            annTxt = '"@0,0' + CL_MARK_FREE + annJoined + '"y' + String(Math.max(1, Math.round((tw + 14) / 8))).padStart(4, '0');   // vierstellig: clFixFreeText() stellt nach
           } else {
             const px = tw / 2 + lastLyricLen * 4 + 6;
             annTxt = '"@0,0' + CL_MARK_BAR + annJoined + '"y' + Math.max(1, Math.round(px / 8));
@@ -20046,7 +20058,7 @@ function clRenderAbc(el, abc, liqChars, staffwidth, onNoteClick, pbRanges) {
     // «y####» am Zeilenende ist nur geschätzt und wird von abcjs mitgestreckt – deshalb messen und höchstens viermal nachstellen.
     const padHist = {};
     for (let it = 0; it < 4; it++) {
-      const fixed = clFixForcedPads(part, tunes, abcOpts, padHist);
+      const fixed = clFixFreeText(clFixForcedPads(part, tunes, abcOpts, padHist), part, tunes, div);
       if (!fixed) break;
       part = fixed; el.removeChild(div); div.innerHTML = ''; el.appendChild(div);
       tunes = ABCJS.renderAbc(div, part, abcOpts);
@@ -20100,6 +20112,7 @@ function clRenderAbc(el, abc, liqChars, staffwidth, onNoteClick, pbRanges) {
     // nach clTightenHeader ist das SVG niedriger -> sonst Leerraum zwischen
     // den Abschnitten (Höhe folgt jetzt dem SVG).
     div.style.height = 'auto';
+    tunes.forEach(t => { t._ntOff = st; });
     all.push(...tunes);
   });
   return all;
@@ -20182,6 +20195,7 @@ function clPlaceLyricAnnotations(svg, grand) {
     a.querySelectorAll('tspan').forEach(sp => { if (sp.hasAttribute('x')) sp.setAttribute('x', x); });
   };
   svg.querySelectorAll('text.abcjs-annotation').forEach(a => {
+    if ((a.textContent || '').indexOf(CL_MARK_FREE) >= 0) (a.querySelector('tspan') ? a.querySelectorAll('tspan') : [a]).forEach(s => { s.textContent = s.textContent.split(CL_MARK_FREE).join(''); });
     const l = lineOf(a);
     const lys = l !== null ? lyricsByLine[l] : null;
     if (!lys || !lys.length) return;
@@ -20269,6 +20283,37 @@ function clLineSpacing(line) {
   return rs[rs.length >> 1];
 }
 // Liefert den Abschnitt mit korrigierten Platzhaltern oder null, wenn alles passt. hist: je Zeilennummer die letzte Messung {y, a}
+// Text ohne Noten («3x wiederholen»): abcjs staucht in vollen Zeilen auch den Platzhalter, der Text ragte über das Zeilenende hinaus oder in die
+// nächste Silbe (Build 533). Messen und den Platzhalter (in allen Stimmen der Zeile) vergrössern. fixed = schon geänderter Satz oder null
+function clFixFreeText(fixed, part, tunes, div) {
+  const texte = Array.from(div.querySelectorAll('text.abcjs-annotation')).filter(a => (a.textContent || '').indexOf(CL_MARK_FREE) >= 0);
+  if (!texte.length) return fixed;
+  let out = fixed || part, neu = false, pos = -1;
+  texte.forEach(a => {
+    pos = part.indexOf(CL_MARK_FREE, pos + 1); if (pos < 0) return;
+    const y = /"y(\d{4})/.exec(part.slice(pos)); if (!y) return;
+    const at = pos + y.index + 1; let kind = null, next = null, ende = 0;
+    (tunes || []).forEach(t => (t.lines || []).forEach(l => l.staffGroup && l.staffGroup.voices.forEach(v => v.children.forEach((c, i) => {
+      const e = c.abcelem; if (kind || !e || e.startChar == null || !(e.startChar <= at && e.endChar >= at)) return;
+      kind = c; next = v.children[i + 1]; ende = l.staffGroup.w;
+      if (next && next.abcelem && /^\s*y\d{4}\s*$/.test(part.slice(next.abcelem.startChar, next.abcelem.endChar))) next = null;   // Platzhalter am Zeilenende: dort ist ohnehin leer
+    }))));
+    let b; try { b = a.getBBox(); } catch (e) { return; }
+    if (!kind || !b || !b.width) return;
+    const grenze = next ? next.x : ende, fehlt = b.x + b.width + 6 - grenze, hat = Math.max(8, grenze - kind.x);
+    if (fehlt <= 0) return;
+    const wert = 'y' + String(Math.min(9999, Math.ceil(+y[1] * (hat + fehlt) / hat * 1.1) + 1)).padStart(4, '0');
+    // gleiche Stelle in den Unterstimmen: der k-te vierstellige Platzhalter ihrer Zeile
+    const za = part.lastIndexOf('\n', at) + 1, k = (part.slice(za, at).match(/y\d{4}/g) || []).length; let z = za;
+    while (z < part.length) {
+      let ze = part.indexOf('\n', z); if (ze < 0) ze = part.length; const s = part.slice(z, ze);
+      if (z > za && (/^\[V:S\]/.test(s) || !/^(\[V:|w:)/.test(s))) break;
+      if (!/^w:/.test(s)) { const m = [...s.matchAll(/y\d{4}/g)][k]; if (m) { out = out.slice(0, z + m.index) + wert + out.slice(z + m.index + 5); neu = true; } }
+      z = ze + 1;
+    }
+  });
+  return neu ? out : fixed;
+}
 function clFixForcedPads(part, tunes, opts, hist) {
   const nat = clNaturalSpacing(opts); if (!nat) return null;
   let out = part, changed = false;
@@ -24893,7 +24938,7 @@ function clMigrateOverrides(r) {
 }
 
 // ── Akkord per Klick ändern ──────────────────────────────────────
-function clChordClick(absChar, ev, absEnd) {
+function clChordClick(absChar, ev, absEnd, neu) {
   if (!clLast) { clClearNoteSel(); return; }
   // abcjs zählt vorangehende Leerzeichen/Bogenklammern "(" teils zur Note:
   // daher Überlappung des ganzen Noten-Textbereichs prüfen, nicht nur den Anfang.
@@ -24917,6 +24962,7 @@ function clChordClick(absChar, ev, absEnd) {
   h.textContent = 'Akkord: ' + inf.currentName;
   h.style.cssText = 'font-weight:bold;margin-bottom:4px;color:#e0d4b0';
   m.appendChild(h);
+  if (neu) { const d = document.createElement('div'); d.className = 'cl-neu'; d.textContent = '✂ Neuer Akkord ab hier – jetzt wählen:'; d.style.cssText = 'font-size:11px;margin-bottom:4px;color:#a8d080'; m.appendChild(d); }
   const mk = (label, onClick, active) => {
     const bt = document.createElement('button');
     bt.className = 'b'; bt.textContent = label;
@@ -25000,7 +25046,7 @@ function clChordClick(absChar, ev, absEnd) {
     sep2.textContent = 'Akkordwechsel';
     sep2.style.cssText = 'font-weight:bold;margin:6px 0 2px;color:#e0d4b0;border-top:1px solid #3a4a30;padding-top:4px';
     m.appendChild(sep2);
-    if (!nt.segStart) mk('✂ Neuer Akkord ab dieser Note', () => setBrk(nt.auto ? null : true));
+    if (!nt.segStart) mk('✂ Neuer Akkord ab dieser Note', () => { setBrk(nt.auto ? null : true); clChordMenuAgain(nt.anchor, ev); });
     else if (nt.mergeable) mk('⤺ Akkord der vorigen Note weiterklingen', () => setBrk(nt.auto ? false : null));
     if (brk[nt.anchor] != null) mk('↺ Wechsel wie automatisch', () => setBrk(null, true));
   }
@@ -25008,6 +25054,15 @@ function clChordClick(absChar, ev, absEnd) {
   document.body.appendChild(m);
   ntPlacePopup(m, x, y);
   setTimeout(() => document.addEventListener('mousedown', clMenuOutside), 0);
+}
+// Nach «Neuer Akkord ab dieser Note» bleibt das Menü offen: Die Automatik wählt oft denselben Akkord wie davor und bindet ihn an, das sah aus wie
+// «nichts passiert» (Build 533, Meldung Matthias, Attende Domine; an 214 von 542 geprüften Stellen)
+function clChordMenuAgain(anchor, ev) {
+  const r = clLast && (clLast.segRanges || []).find(x => x.note && x.note.anchor === anchor); if (!r || !r.note.segStart) return;
+  clChordClick(r.start, ev, r.end, true);
+  (window._clTuneObjs || []).some(t => { let n = null;
+    (t.lines || []).forEach(l => (l.staff || []).forEach(st => (st.voices || []).forEach(v => v.forEach(e => { if (!n && e.el_type === 'note' && !e.rest && e.abselem && e.startChar != null && t._ntOff != null && e.startChar + t._ntOff < r.end && e.endChar + t._ntOff > r.start) n = e; }))));
+    if (!n) return false; try { n.abselem.highlight(undefined, '#ff0000'); (t.engraver.selected = t.engraver.selected || []).push(n.abselem); } catch (e) {} return true; });
 }
 // Zeilenumbruch vor der angetippten Silbe setzen/entfernen
 function clLineBreakItems(m, mk, lb) {

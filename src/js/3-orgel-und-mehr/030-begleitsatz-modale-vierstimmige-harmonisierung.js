@@ -615,6 +615,15 @@ function clGabcToAbc(gabcList, opts) {
         line._w = w; line._forced = !!u.lbWant; // fester Umbruch (Build 479: auch bei «fast voller» Schätzung – die Messung nach dem Zeichnen korrigiert)
         lines.push(line); line = []; w = 0;
       }
+      // Text ohne Noten, der nicht mehr in die Zeile passt: das letzte Wort davor geht mit auf die neue Zeile (Build 533)
+      if (u.kind === 'ann' && w + uw > cap * 1.25) {
+        let j = line.length - 1; while (j > 0 && !(line[j].kind === 'syl' && line[j].text && (line[j - 1].kind !== 'syl' || !line[j - 1].hyphen))) j--;
+        if (j > 0 && line.slice(0, j).some(x => x.kind === 'syl') && !line[j]._abText) {
+          const rest = line.splice(j); rest[0]._abText = true;
+          const br = x => x.kind === 'syl' ? Math.max(x.notes.reduce((a, n) => a + (n.dur >= 2 ? 2.2 : 1.8), 0), (x.text || '').length * 0.9) + 1 : x.kind === 'ann' ? (x.ann || []).join(' ').length * 0.9 + 1 : 2;
+          const wr = rest.reduce((a, x) => a + br(x), 0); line._w = w - wr; line._forced = false; lines.push(line); line = rest; w = wr;
+        }
+      }
       line.push(u); w += uw;
     });
     if (line.length) { line._w = w; lines.push(line); }
@@ -681,6 +690,7 @@ function clGabcToAbc(gabcList, opts) {
               const pv = segs[segs.length - 2];
               if (pv && !pv.endBar && pv.line === cur.line && pv === segs[segs.length - 2]) {
                 const mv = cur.notes[0]; pv.notes.push(mv); pv.pulses += mv.dur; mv._seg = pv; segs.pop(); cur = pv;
+                mv._autoBoundary = false;   // sonst hielt das Menü den Wechsel hier für automatisch und «Neuer Akkord ab dieser Note» bewirkte nichts (Build 533)
               }
             }
             const leap = lastNt ? Math.abs(clSemi(nt.pitch.D, nt.pitch.alt) - clSemi(lastNt.pitch.D, lastNt.pitch.alt)) : 0;
@@ -846,7 +856,7 @@ function clGabcToAbc(gabcList, opts) {
             annTxt = '"@0,0' + CL_MARK_SYL + annJoined + '"y' + Math.max(1, Math.round((tw + 12) / 8));
           } else if (u.kind === 'ann' && u.free) {
             // freier Text in der Textzeile: steht an seiner eigenen Stelle
-            annTxt = '"@0,0' + annJoined + '"y' + Math.max(1, Math.round((tw + 14) / 8));
+            annTxt = '"@0,0' + CL_MARK_FREE + annJoined + '"y' + String(Math.max(1, Math.round((tw + 14) / 8))).padStart(4, '0');   // vierstellig: clFixFreeText() stellt nach
           } else {
             const px = tw / 2 + lastLyricLen * 4 + 6;
             annTxt = '"@0,0' + CL_MARK_BAR + annJoined + '"y' + Math.max(1, Math.round(px / 8));

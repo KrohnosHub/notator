@@ -22,6 +22,8 @@ function clAbcEscapeLyric(t) {
 }
 
 // Unsichtbare Markerzeichen für die Platzierung notenloser Texte
+// FREE: trennt die Lage «@0,0» vom Text – sonst liest abcjs «@0,0» + «3x wiederholen» als «@0,03» und die Ziffer fehlt (Build 533)
+const CL_MARK_FREE = '\u2062';
 const CL_MARK_SYL = '\u2060', CL_MARK_BAR = '\u200B', CL_MARK_VTX = '\u2063', CL_MARK_VTR = '\u2064';   // VTR: Kurzform unter der ersten Kehrvers-Silbe (Build 510);   // VTX: Kehrvers-Kurzform am Ende der Strophenzeilen (Build 501)
 
 // T:-Zeilen für Titel + (mehrzeiligen) Untertitel. abcjs zeigt die erste

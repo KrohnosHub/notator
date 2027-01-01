@@ -1,5 +1,5 @@
 // ── Akkord per Klick ändern ──────────────────────────────────────
-function clChordClick(absChar, ev, absEnd) {
+function clChordClick(absChar, ev, absEnd, neu) {
   if (!clLast) { clClearNoteSel(); return; }
   // abcjs zählt vorangehende Leerzeichen/Bogenklammern "(" teils zur Note:
   // daher Überlappung des ganzen Noten-Textbereichs prüfen, nicht nur den Anfang.
@@ -23,6 +23,7 @@ function clChordClick(absChar, ev, absEnd) {
   h.textContent = 'Akkord: ' + inf.currentName;
   h.style.cssText = 'font-weight:bold;margin-bottom:4px;color:#e0d4b0';
   m.appendChild(h);
+  if (neu) { const d = document.createElement('div'); d.className = 'cl-neu'; d.textContent = '✂ Neuer Akkord ab hier – jetzt wählen:'; d.style.cssText = 'font-size:11px;margin-bottom:4px;color:#a8d080'; m.appendChild(d); }
   const mk = (label, onClick, active) => {
     const bt = document.createElement('button');
     bt.className = 'b'; bt.textContent = label;
@@ -106,7 +107,7 @@ function clChordClick(absChar, ev, absEnd) {
     sep2.textContent = 'Akkordwechsel';
     sep2.style.cssText = 'font-weight:bold;margin:6px 0 2px;color:#e0d4b0;border-top:1px solid #3a4a30;padding-top:4px';
     m.appendChild(sep2);
-    if (!nt.segStart) mk('✂ Neuer Akkord ab dieser Note', () => setBrk(nt.auto ? null : true));
+    if (!nt.segStart) mk('✂ Neuer Akkord ab dieser Note', () => { setBrk(nt.auto ? null : true); clChordMenuAgain(nt.anchor, ev); });
     else if (nt.mergeable) mk('⤺ Akkord der vorigen Note weiterklingen', () => setBrk(nt.auto ? false : null));
     if (brk[nt.anchor] != null) mk('↺ Wechsel wie automatisch', () => setBrk(null, true));
   }
@@ -114,6 +115,15 @@ function clChordClick(absChar, ev, absEnd) {
   document.body.appendChild(m);
   ntPlacePopup(m, x, y);
   setTimeout(() => document.addEventListener('mousedown', clMenuOutside), 0);
+}
+// Nach «Neuer Akkord ab dieser Note» bleibt das Menü offen: Die Automatik wählt oft denselben Akkord wie davor und bindet ihn an, das sah aus wie
+// «nichts passiert» (Build 533, Meldung Matthias, Attende Domine; an 214 von 542 geprüften Stellen)
+function clChordMenuAgain(anchor, ev) {
+  const r = clLast && (clLast.segRanges || []).find(x => x.note && x.note.anchor === anchor); if (!r || !r.note.segStart) return;
+  clChordClick(r.start, ev, r.end, true);
+  (window._clTuneObjs || []).some(t => { let n = null;
+    (t.lines || []).forEach(l => (l.staff || []).forEach(st => (st.voices || []).forEach(v => v.forEach(e => { if (!n && e.el_type === 'note' && !e.rest && e.abselem && e.startChar != null && t._ntOff != null && e.startChar + t._ntOff < r.end && e.endChar + t._ntOff > r.start) n = e; }))));
+    if (!n) return false; try { n.abselem.highlight(undefined, '#ff0000'); (t.engraver.selected = t.engraver.selected || []).push(n.abselem); } catch (e) {} return true; });
 }
 // Zeilenumbruch vor der angetippten Silbe setzen/entfernen
 function clLineBreakItems(m, mk, lb) {

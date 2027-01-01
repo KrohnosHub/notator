@@ -1,4 +1,4 @@
-# Notator – Stand Build 532 (01.01.2027)
+# Notator – Stand Build 533 (01.01.2027)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,10 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 533 (01.01.2027)
+- **Orgel, «Neuer Akkord ab dieser Note» (Meldung Matthias, Attende Domine):** wirkte nicht auf einer Achtel vor einer längeren Note. Behoben; das Menü bleibt danach offen, damit der Akkord gleich gewählt werden kann.
+- **Orgel, Text ohne Noten (Meldung Matthias, Parce Domine):** «3x wiederholen» erschien als «x wiederholen» – behoben. Der Text ragt nicht mehr über das Zeilenende; ist er viel zu lang, geht das letzte Wort mit ihm auf die neue Zeile.
 
 ## Build 532 (01.01.2027)
 - **Antiphon mit Versen (Meldung Matthias, Lumen ad revelationem):** «📜 Strophen …» erkennt den Aufbau Antiphon – Vers – Stichwort («Lumen.») und zeigt einen eigenen Dialog: nach jedem Vers Stichwort, ganze Antiphon oder nichts; Vers auf neuer Zeile; Verse entfernen; Antiphon-Ende wählbar. Ohne Stichwort über den Knopf «Antiphon mit Versen …» im Strophen-Dialog.

@@ -29,7 +29,7 @@ function clRenderAbc(el, abc, liqChars, staffwidth, onNoteClick, pbRanges) {
     // «y####» am Zeilenende ist nur geschätzt und wird von abcjs mitgestreckt – deshalb messen und höchstens viermal nachstellen.
     const padHist = {};
     for (let it = 0; it < 4; it++) {
-      const fixed = clFixForcedPads(part, tunes, abcOpts, padHist);
+      const fixed = clFixFreeText(clFixForcedPads(part, tunes, abcOpts, padHist), part, tunes, div);
       if (!fixed) break;
       part = fixed; el.removeChild(div); div.innerHTML = ''; el.appendChild(div);
       tunes = ABCJS.renderAbc(div, part, abcOpts);
@@ -83,6 +83,7 @@ function clRenderAbc(el, abc, liqChars, staffwidth, onNoteClick, pbRanges) {
     // nach clTightenHeader ist das SVG niedriger -> sonst Leerraum zwischen
     // den Abschnitten (Höhe folgt jetzt dem SVG).
     div.style.height = 'auto';
+    tunes.forEach(t => { t._ntOff = st; });
     all.push(...tunes);
   });
   return all;
@@ -165,6 +166,7 @@ function clPlaceLyricAnnotations(svg, grand) {
     a.querySelectorAll('tspan').forEach(sp => { if (sp.hasAttribute('x')) sp.setAttribute('x', x); });
   };
   svg.querySelectorAll('text.abcjs-annotation').forEach(a => {
+    if ((a.textContent || '').indexOf(CL_MARK_FREE) >= 0) (a.querySelector('tspan') ? a.querySelectorAll('tspan') : [a]).forEach(s => { s.textContent = s.textContent.split(CL_MARK_FREE).join(''); });
     const l = lineOf(a);
     const lys = l !== null ? lyricsByLine[l] : null;
     if (!lys || !lys.length) return;
@@ -252,6 +254,37 @@ function clLineSpacing(line) {
   return rs[rs.length >> 1];
 }
 // Liefert den Abschnitt mit korrigierten Platzhaltern oder null, wenn alles passt. hist: je Zeilennummer die letzte Messung {y, a}
+// Text ohne Noten («3x wiederholen»): abcjs staucht in vollen Zeilen auch den Platzhalter, der Text ragte über das Zeilenende hinaus oder in die
+// nächste Silbe (Build 533). Messen und den Platzhalter (in allen Stimmen der Zeile) vergrössern. fixed = schon geänderter Satz oder null
+function clFixFreeText(fixed, part, tunes, div) {
+  const texte = Array.from(div.querySelectorAll('text.abcjs-annotation')).filter(a => (a.textContent || '').indexOf(CL_MARK_FREE) >= 0);
+  if (!texte.length) return fixed;
+  let out = fixed || part, neu = false, pos = -1;
+  texte.forEach(a => {
+    pos = part.indexOf(CL_MARK_FREE, pos + 1); if (pos < 0) return;
+    const y = /"y(\d{4})/.exec(part.slice(pos)); if (!y) return;
+    const at = pos + y.index + 1; let kind = null, next = null, ende = 0;
+    (tunes || []).forEach(t => (t.lines || []).forEach(l => l.staffGroup && l.staffGroup.voices.forEach(v => v.children.forEach((c, i) => {
+      const e = c.abcelem; if (kind || !e || e.startChar == null || !(e.startChar <= at && e.endChar >= at)) return;
+      kind = c; next = v.children[i + 1]; ende = l.staffGroup.w;
+      if (next && next.abcelem && /^\s*y\d{4}\s*$/.test(part.slice(next.abcelem.startChar, next.abcelem.endChar))) next = null;   // Platzhalter am Zeilenende: dort ist ohnehin leer
+    }))));
+    let b; try { b = a.getBBox(); } catch (e) { return; }
+    if (!kind || !b || !b.width) return;
+    const grenze = next ? next.x : ende, fehlt = b.x + b.width + 6 - grenze, hat = Math.max(8, grenze - kind.x);
+    if (fehlt <= 0) return;
+    const wert = 'y' + String(Math.min(9999, Math.ceil(+y[1] * (hat + fehlt) / hat * 1.1) + 1)).padStart(4, '0');
+    // gleiche Stelle in den Unterstimmen: der k-te vierstellige Platzhalter ihrer Zeile
+    const za = part.lastIndexOf('\n', at) + 1, k = (part.slice(za, at).match(/y\d{4}/g) || []).length; let z = za;
+    while (z < part.length) {
+      let ze = part.indexOf('\n', z); if (ze < 0) ze = part.length; const s = part.slice(z, ze);
+      if (z > za && (/^\[V:S\]/.test(s) || !/^(\[V:|w:)/.test(s))) break;
+      if (!/^w:/.test(s)) { const m = [...s.matchAll(/y\d{4}/g)][k]; if (m) { out = out.slice(0, z + m.index) + wert + out.slice(z + m.index + 5); neu = true; } }
+      z = ze + 1;
+    }
+  });
+  return neu ? out : fixed;
+}
 function clFixForcedPads(part, tunes, opts, hist) {
   const nat = clNaturalSpacing(opts); if (!nat) return null;
   let out = part, changed = false;
