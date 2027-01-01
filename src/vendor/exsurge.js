@@ -3441,6 +3441,9 @@ var exsurge = (() => {
     positionNotationElement(ctxt2, prevWithLyrics, prev, curr, rightNotationBoundary) {
       var i2;
       curr.bounds.x = prev.bounds.right() + prev.trailingSpace + (curr.leadingSpace || 0);
+      // Notator (Build 537): Text ohne Noten nach einem Trennstrich («‖ Repetitur: Crucem tuam.») beginnt rechts vom Strich, nicht zentriert darunter
+      if (curr.constructor === TextOnly && curr.hasLyrics() && prev.isDivider)
+        curr.bounds.x += Math.max(0, prev.bounds.right() + ctxt2.intraNeumeSpacing * 3 - ntLyricsLeft(curr));
       if (prevWithLyrics === null) {
         this._ntNr = ntLineNumbers(ctxt2, this, curr);
         var ntW = this._ntNr ? this._ntNr.w : 0;

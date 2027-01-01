@@ -317,6 +317,14 @@ function unitTests(env) {
       return true;
     });
   }
+  // Build 537 (Meldung Matthias, Kyrie XVIII; NOH 1233): Modus IV auf H notiert
+  t('Modus IV auf H: auf Fis 1♯ wie die NOH, Beginn e-/h-Moll, Doppelstriche auf h-Moll, davor kein a-Moll in Grundstellung', () => {
+    const g = 'mode: 4;\n%%\n(c3) Ho(hhg)die(fg) no(f)bis(e) lu(f_)cet(g) lux.(g.) (::) Ve(i)ni(ij) lux(ih) cla(i\')ra(i) lux.(g.) (::) Ho(g!hwi)die(fg) lux(fe) ve(ih/ijIH)ni(i\')et(i) lux.(g.) (::)';
+    const r = cl.clGabcToAbc([{ gabc: g }], { accomp: true, targetPc: 6 }), s = []; r.models[0].lines.forEach(l => l.forEach(u => { if (u.kind === 'syl') u.notes.forEach(n => { if (n._seg.notes[0] === n) s.push(n._seg); }); }));
+    const nm = x => cl.clChordName(x.chord) + (x.inv ? '6' : ''), e = s.map((x, i) => i).filter(i => i === s.length - 1 || s[i].endBar);
+    if (r.info.sigFifths !== 1 || /lokrisch/.test(r.info.modeName)) return r.info.sigFifths + r.info.modeName;
+    return (['e-Moll', 'h-Moll'].includes(nm(s[0])) && e.length === 3 && e.every(i => nm(s[i]) === 'h-Moll' && nm(s[i - 1]) !== 'a-Moll')) || s.map(nm).join(' ');
+  });
   t('Beschriftung «Ps.» nach Doppelstrich vor der Folgesilbe (Build 478)', () => {
     const r = cl.clGabcToAbc([{ gabc: '(c4) Sal(f)va(g)tó(h)rem.(g) (::) <i>Ps.</i>() Cæ(f)li(gh) e(h)nár(h)rant(h) (::)' }], {});
     const abc = r.abc || r.abcAll || '';
@@ -346,7 +354,7 @@ function unitTests(env) {
   const C1 = '%%\n(c4) CRe(g)do(e) in(f) u(d)num(e) De(g)um,(h.) (::) (ix)Pa(hi)trem(h) o(h)mni(g)pot(f)én(g)tem,(g.) (;) fa(ef)ctó(g)rem(g) cae(g)li(f) et(h) ter(g.)rae,(g.) (,) vi(e)si(f)bí(g)li(g)um(h) ó(g)mni(f)um,(e.d.) (,) (ix)et(hi) in(h)vi(g)si(f)bí(h)li(gf)um.(g.) (::) (ix)Fí(hi)li(h)um(h) De(h)i(h) u(g)ni(f)gé(h)ni(gf)tum.(g.) (::) A(hg/ef)men.(e.) (::)';
   t('Tonart: Finalis E mit einzelnen b (Credo I, E → Fis) = 2♯ phrygisch, b im Schlüssel gilt weiter', () => {
     const o = g => { const i = harmonize(env, g, { targetPc: 6 }).res.info; return i.sigText + ' ' + i.modeName; };
-    return eq([o('annotation: 4;\n' + C1), o('annotation: 4;\n' + C1.replace('(c4)', '(cb4)'))], ['2♯ phrygisch', '1♯ lokrisch']);
+    return eq([o('annotation: 4;\n' + C1), o('annotation: 4;\n' + C1.replace('(c4)', '(cb4)'))], ['2♯ phrygisch', '1♯ III./IV. Ton']);
   });
   t('Modus IV: Teilschlüsse auf A = D-Dur oder a-Moll, auf H = h-Moll oder G-Dur, auf E = e-Moll (nie fis-Moll/A-Dur)', () => {
     const s = harmonize(env, 'annotation: 4;\n' + C1, { targetPc: 6 }).segs, ok = { A: ['D-Dur', 'a-Moll'], H: ['h-Moll', 'G-Dur'], E: ['e-Moll'], Fis: ['h-Moll', 'D-Dur'] };

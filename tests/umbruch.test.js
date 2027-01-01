@@ -46,6 +46,15 @@ const path = require('path'), fs = require('fs');
     window._gregForcedCanvasWidth = null; gregRender(); return out;
   });
   for (const [m, r] of Object.entries(ver)) ok('Choral ' + m + ': Beschriftung immer direkt vor «Et» (' + r.neueZeile + ' von ' + r.n + ' Breiten mit neuer Zeile)', r.neueZeile > 2 && !r.schlecht.length && r.gleich, r);
+  // Text ohne Noten nach einem Trennstrich beginnt rechts davon (Build 537, Meldung Matthias, Crucem tuam)
+  const txt = await p.evaluate(async () => {
+    const o = {}; for (const [m, x] of [['(::) Repetitur: Crucem tuam.()', /^Repetitur/], ['(::) <i>Repetitur:</i> Antiphona.()', /^Repetitur/], ['(:) alle:() nos(g) (::)', /^alle/], ['(::) V/.() nos(g) (::)', /^V\./]]) {
+      document.querySelectorAll('#greg-svg-wrap svg').forEach(s => s.setAttribute('data-alt', '1')); gregImportGABCString('%%\n(c4) á(gf)tur(gh) no(g)stri.(e.) ' + m, {}); gregRender();
+      for (let i = 0; i < 200; i++) { await new Promise(r => setTimeout(r, 5)); const g = document.querySelector('#greg-svg-wrap svg'); if (g && !g.hasAttribute('data-alt')) break; }
+      const t = [...document.querySelectorAll('#greg-svg-wrap svg text')].find(y => x.test(y.textContent.trim())), n = (m[1] === ':' && m[2] === ':') ? 2 : 1, d = [...document.querySelectorAll('#greg-svg-wrap svg .dividerLine')].slice(0, n).pop();
+      o[m] = t && d ? Math.round(t.getBoundingClientRect().left - d.getBoundingClientRect().right) : null;
+    } return o; });
+  ok('Choral: Text ohne Noten steht rechts vom Trennstrich', Object.values(txt).every(x => x != null && x >= 4 && x < 30), txt);
   // Orgel
   if (!abcjs) { console.log('  – Orgel übersprungen (abcjs fehlt)'); }
   else {

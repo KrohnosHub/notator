@@ -1,4 +1,4 @@
-# Notator – Stand Build 536 (01.01.2027)
+# Notator – Stand Build 537 (01.01.2027)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,10 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 537 (01.01.2027)
+- **Orgel, Modus IV (Meldung Matthias, Kyrie XVIII):** Beginn, Doppelstriche und der Akkord vor dem Schluss folgen jetzt der NOH (Regelwerk, Abschnitt 19). Die Vorzeichnung 1♯ stimmt; «lokrisch» heisst neu «III./IV. Ton».
+- **Choral, Text ohne Noten (Meldung Matthias, Crucem tuam):** steht nach einem Trennstrich rechts davon, nicht mehr zentriert darunter.
 
 ## Build 536 (01.01.2027)
 - **Orgel, Grundton bei Introitus und Responsorium (Meldung Matthias, Nos autem):** kommt jetzt aus der Antiphon, nicht aus dem Psalmton oder dem wiederholten Anfang am Schluss. Damit gelten die Regeln des richtigen Modus; die vielen aufgelösten Vorzeichen in der Begleitung fallen weg (Regelwerk, Abschnitt 18).

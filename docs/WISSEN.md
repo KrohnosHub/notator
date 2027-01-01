@@ -649,6 +649,9 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 - **Gehäufte Episemata (Build 526, 01.01.2027, Meldung Matthias, Vidérunt omnes):** exsurge verteilt «fhg___» rückwärts auf so viele Noten, wie «_» stehen (bis zur letzten Trennung «/», «!», Leerzeichen); `clParseGabc` las sie nur an der letzten Note. Notators Export behält diese Schreibweise (`gabcSuf`), anders als bei der Mora («ed..» → «e.d.»).
   **Offen:** «gfe..» verliert beim Einlesen einen Mora-Punkt («gf/e.»), weil exsurge dort zwei Neumen bildet und der Import nur innerhalb einer Neume zurückverteilt.
 
+- **Modus III/IV auf H (Build 537, 01.01.2027, Meldung Matthias, Kyrie XVIII):** Die Vorzeichnung ohne fis ist gewollt (NOH Kyrie XV auf Fis: 1♯). **Lehre:** erst die NOH ansehen, dann die Tonart «korrigieren» – die naheliegende Vermutung «2♯» war falsch. Regelwerk, Abschnitt 19.
+- **Text ohne Noten im Choral (Build 537):** exsurge zentriert jeden Text am Vokal über seiner Notation, auch ohne Note; nach einem Trennstrich lag der Anfang deshalb links davon. Patch in `positionNotationElement`. Text **unter** dem Strich («Repetitur.(::)») bleibt zentriert.
+
 - **Grundton ≠ letzte Note (Build 536, 01.01.2027, Meldung Matthias, Nos autem):** Viele Introiten enden mit Psalmton oder wiederholtem Anfang; bei 42 % war der Grundton falsch und damit der ganze Satz. Auszählung und Regel: `docs/begleitsatz-regelwerk.md`, Abschnitt 18. **Lehre:** Bei «Akkorde passen nicht» zuerst die Zeile «transponiert X → Y» ansehen – stimmt X mit der Finalis des Modus überein?
   `targetPc` und `chordOverrides` sind relativ zum Grundton gespeichert: Wer `clFinalis` ändert, muss sie umrechnen (`clFinalMigrate`, auch in `ntRecDiff`). Korpus für solche Messungen: `github.com/bacor/gregobasecorpus` (SQL-Abzug 2019, CC0; Spalten `mode`, `office-part`, `gabc`), in der Cloud-Umgebung per git erreichbar.
 

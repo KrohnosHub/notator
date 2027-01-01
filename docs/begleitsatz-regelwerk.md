@@ -407,3 +407,22 @@ Im Modus V/VI gilt jetzt die b-Regel (3.4, Abschnitt 12). Die NOH macht es gleic
 **Wiederholter Anfang** («Nos autem.» am Schluss, `clStichwort`): dieselben Akkorde wie am Anfang, wie in beiden NOH-Fassungen. **Beginn im Modus IV:** Dreiklang auf dem Anfangston oder Schlussakkord statt des phrygischen e-Moll [auf Fis: fis-Moll].
 
 **Gespeicherte Stücke:** Grundton und gewählte Akkorde werden beim Laden einmal umgerechnet (`clFinalMigrate`, `finV: 2`); Tonhöhe und Handvorgaben bleiben. Automatische Akkorde ändern sich. **Klanglich nicht geprüft.**
+
+## 19. Modus IV auf H notiert; Beginn und Schlüsse (Build 537, 01.01.2027)
+
+Anlass: Matthias, Kyrie XVIII auf Fis: «Tonart und Akkorde passen nicht so richtig.»
+
+**Vorzeichnung: richtig.** 30 Stücke im Modus III/IV stehen im Druck auf H statt E (Kyrie XV und XVIII, Sanctus und Agnus I, Dilexisti …), weil ihr fünfter Ton oft f ist. Die NOH behält dieses f: Kyrie XVIII auf A mit 2♭, Kyrie XV auf Fis mit **1♯** – nicht 2♯. Nur die Bezeichnung «lokrisch» war irreführend; die Auswahl zeigt jetzt «III./IV. Ton».
+
+**NOH 1233 (Kyrie XVIII), auf Fis umgerechnet:**
+
+| Stelle | NOH | Notator vorher | jetzt |
+|---|---|---|---|
+| Beginn «Kýrie» (g g fis) | e-Moll, 5 von 5 | C-Dur | e-Moll |
+| Schluss der Anrufung | h-Moll, 9 von 9 | h-Moll | h-Moll |
+| Akkord davor | C-Dur⁶, a-Moll⁶, G-Dur⁶ oder Bass liegt auf H; a-Moll in Grundstellung **0** | a-Moll in Grundstellung, 4 von 4 | e-Moll⁶, a-Moll⁶ |
+
+**Regeln (nur Modus IV angegeben):** Beginn mit dem Akkord unter der Finalis (untransponiert d-Moll) oder dem Schlussakkord; ersetzt «Dreiklang auf dem Anfangston» aus Abschnitt 18. Am Doppelstrich auf der Finalis der Schlussakkord statt C-Dur (`strich`). Vor dem Schlussakkord nicht der Molldreiklang eine Stufe tiefer in Grundstellung (`stufe`).
+Die bewegliche Stufe für Zusatzvorschläge im Akkordmenü ist bei Finalis H f/fis statt h/b.
+
+**Wirkung** (286 Stücke im Modus IV): auf E 444 von 12 288 Akkorden anders, auf H 35 von 391; andere Modi unverändert. **Klanglich nicht geprüft.**

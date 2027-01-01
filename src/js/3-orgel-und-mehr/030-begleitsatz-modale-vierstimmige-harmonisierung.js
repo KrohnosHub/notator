@@ -213,7 +213,7 @@ function clMakeChord(rootStep, rootPc, minor, kind) {
 const CL_HALB = { terz: 1.5, sonst: 4, danach: 2 };
 // Teilschlüsse im Modus IV (Build 514, Meldung Matthias, Credo I; NOH-Auszählung Credo I und II, Regelwerk Abschnitt 14).
 // Schlusston → Grundton des Akkords, je als Abstand zur Finalis (untransponiert: 0 = E, 2 = G, 3 = A, 6 = D) mit Zusatzkosten; alles andere: sonst
-const CL_PHRYG = { 0: { 3: 0, 5: 0 }, 2: { 5: 0 }, 3: { 3: 0, 1: 0.8, 6: 1.5 }, 6: { 6: 0 }, sonst: 4, moll: 0.4, h: 3 };
+const CL_PHRYG = { 0: { 3: 0, 5: 0 }, 2: { 5: 0 }, 3: { 3: 0, 1: 0.8, 6: 1.5 }, 6: { 6: 0 }, sonst: 4, moll: 0.4, h: 3, stufe: 3, strich: 2.5 };
 function clHarmonize(segs, ctx) {
   if (!segs.length) return;
   // Schlussakkord: Finalis-Akkord; phrygisch (Halbton über der Finalis, Modus
@@ -245,7 +245,9 @@ function clHarmonize(segs, ctx) {
   if (f4) { let ph = []; segs.forEach((sg, i) => { ph.push(sg); if (sg.endBar || i === nLast) { if (ph.some(x => x.notes.some(n => clMod(n.pitch.D, 7) === ctx.bVar.step && n.pitch.alt === ctx.bVar.alt))) ph.forEach(x => mitB.add(x)); ph = []; } }); }
   const phrygClose = (seg, ch) => {
     const rel = clMod(seg.notes[seg.notes.length - 1].pitch.D - fS, 7), tab = CL_PHRYG[rel]; if (!tab) return null;
-    const r = clMod(ch.root - fS, 7); if (tab[r] != null) return tab[r];
+    const r = clMod(ch.root - fS, 7);
+    if (rel === 0 && r === 5 && seg.endBar === 'finalis') return CL_PHRYG.strich;   // am Doppelstrich wie am Stückschluss (NOH Kyrie XVIII: 9 von 9; Build 537)
+    if (tab[r] != null) return tab[r];
     // Schluss auf G nach einem b in der Melodie: auch g-Moll (NOH 11 von 30)
     if (rel === 2 && r === 2 && ch.alt2 && mitB.has(seg)) return CL_PHRYG.moll - 2.5;
     return CL_PHRYG.sonst;
@@ -313,8 +315,8 @@ function clHarmonize(segs, ctx) {
       if (mitB.has(seg) && !ch.alt2 && ch.steps.some((x, i) => x === ctx.bVar.step && ch.alts[i] !== ctx.bVar.alt)) hc += CL_PHRYG.h;   // kein h im Satz, wo die Melodie b singt
       if (ch.kind) hc -= ch.bonus;
       if (isLast && ch.root !== endRoot) hc += 20;
-      // Modus IV: Beginn mit dem Dreiklang auf dem Anfangston (NOH Nos autem, zweimal: D → d-Moll) oder dem Schlussakkord, nicht mit dem phrygischen e-Moll (Build 536)
-      if (si === 0 && (phryg && ctx.f4 ? ch.root !== finalRoot && (ch.root !== clMod(seg.notes[0].pitch.D, 7) || ch.root === fS) : ch.root !== (ctx.tonus ? finalRoot : ctx.finalisStep))) hc += 1;
+      // Modus IV: Beginn mit dem Akkord unter der Finalis (d-Moll; NOH Nos autem, Kyrie XVIII) oder dem Schlussakkord, nicht mit dem phrygischen e-Moll (Build 536/537)
+      if (si === 0 && (phryg && ctx.f4 ? ch.root !== finalRoot && ch.root !== clMod(fS + 6, 7) : ch.root !== (ctx.tonus ? finalRoot : ctx.finalisStep))) hc += 1;
       // Rezitationsakkord: mindestens zwei Töne, überwiegend (und zuerst) auf dem Rezitationston
       const onTen = n => clMod(n.oD, 7) === CL_TONUS[ctx.tonus.mode][1];
       if (ctx.tonus && !ov && onTen(seg.notes[0]) && onTen(seg.notes[1] || {}) && seg.notes.filter(onTen).length >= 0.6 * seg.notes.length) hc += clTonusCost(ctx.tonus, ch) * (seg.pulses >= CL_REC_MIN ? 3 : 1);   // Liegeakkord: deutlich, kurze Stelle: Neigung
@@ -358,6 +360,9 @@ function clHarmonize(segs, ctx) {
         // nach Atemzeichen/Viertelstrich hält die Orgel durch -> danach ein
         // hörbar anderer Akkord, damit klar ist, dass es weitergeht
         if ((pSeg.endBar === 'minima' || pSeg.endBar === 'minor') && p.ch && s.ch && p.ch.root === s.ch.root) t += (p.inv === s.inv ? 3 : 1.2);
+        // Modus IV: vor dem Schlussakkord nicht der Moll-Akkord eine Stufe tiefer in Grundstellung (a-Moll → h-Moll auf Fis, zwei gleiche Dreiklänge nebeneinander;
+        // NOH Kyrie XVIII: keiner von neun Schlüssen), sondern als Sextakkord oder ein anderer (Build 537)
+        if (phryg && ctx.f4 && (cSeg.endBar || k === nLast) && p.ch && s.ch && p.ch.minor && !p.inv && !s.inv && s.ch.root === finalRoot && p.ch.root === clMod(fS + 2, 7)) t += CL_PHRYG.stufe;
         if (t < bc) { bc = t; bp = j; }
       });
       best[k][i].cost = bc + s.cost; best[k][i].prev = bp;
@@ -485,7 +490,9 @@ function clGabcToAbc(gabcList, opts) {
     keyTonic = clKeyName(tgt.step, tgt.alt);
     // Choral-«b» (h/b ist im Choral wählbar): Stufe im Zielton und die jeweils
     // andere Form (b statt h bzw. h statt b) für zusätzliche Akkordvorschläge
-    { const bs = clMod(6 + d, 7); bVar = { step: bs, alt: keyAlt[bs] + (baseFifths < 0 ? 1 : -1) }; }
+    // Auf H notierter III./IV. Ton (Kyrie XVIII): h ist die Finalis, die bewegliche Stufe ist dort f/fis (Build 537)
+    if (clMod(fin.D, 7) === 6 && !fin.alt && !baseFifths) { const bs = clMod(3 + d, 7); bVar = { step: bs, alt: keyAlt[bs] + 1 }; }
+    else { const bs = clMod(6 + d, 7); bVar = { step: bs, alt: keyAlt[bs] + (baseFifths < 0 ? 1 : -1) }; }
     // K: bewusst als Dur-Tonart mit identischer Vorzeichnung (nicht als
     // Modusname) -- so ist garantiert, dass die von abcjs gezeichnete
     // Vorzeichnung exakt der hier berechneten (keyAlt) entspricht.

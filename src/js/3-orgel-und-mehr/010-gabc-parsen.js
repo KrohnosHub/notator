@@ -29,7 +29,7 @@ const CL_LETTERS = ['C','D','E','F','G','A','B'];
 const CL_NAT_PC  = [0,2,4,5,7,9,11];
 const CL_FIFTHS  = [0,2,4,-1,1,3,5]; // Quintenzirkel-Position der Stammtöne
 const CL_MODE_NAMES = ['ion','dor','phr','lyd','mix','aeo','loc'];
-const CL_MODE_DE = ['ionisch','dorisch','phrygisch','lydisch','mixolydisch','äolisch','lokrisch'];
+const CL_MODE_DE = ['ionisch','dorisch','phrygisch','lydisch','mixolydisch','äolisch','III./IV. Ton'];   // auf H notierter III./IV. Ton (Kyrie XVIII); «lokrisch» ist kein Kirchenton (Build 537)
 
 function clMod(a, n) { return ((a % n) + n) % n; }
 

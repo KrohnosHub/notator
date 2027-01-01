@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-XucHuEPNf33pKFQwjkW0Cap6Nb9Xkfrt3sqfM7M1j4c=' 'sha256-8uCcU+EcXHEd1B/BrZgbYNjk8My0iGeEPtah9s+WkBI=' 'sha256-wsCLu4DWH0nwQPWENEAiO3toqLM/W3zml8pA/CoLPq4=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-s/AKV3GoGGBcp66ksZJdWWS/WLhM07g/PGN7mrtu+uk=' 'sha256-lrs365J4wyx9OYap/VkssNOSIKMg4Sy/N9Gbrb1t0MQ=' 'sha256-u5WHPAm5QnEh04CBvskNB4yTG+lYt5Djiy+O87kArWM=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -10146,7 +10146,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '536';
+const NOTATOR_BUILD_ID = '537';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
@@ -15975,6 +15975,9 @@ var exsurge = (() => {
     positionNotationElement(ctxt2, prevWithLyrics, prev, curr, rightNotationBoundary) {
       var i2;
       curr.bounds.x = prev.bounds.right() + prev.trailingSpace + (curr.leadingSpace || 0);
+      // Notator (Build 537): Text ohne Noten nach einem Trennstrich («‖ Repetitur: Crucem tuam.») beginnt rechts vom Strich, nicht zentriert darunter
+      if (curr.constructor === TextOnly && curr.hasLyrics() && prev.isDivider)
+        curr.bounds.x += Math.max(0, prev.bounds.right() + ctxt2.intraNeumeSpacing * 3 - ntLyricsLeft(curr));
       if (prevWithLyrics === null) {
         this._ntNr = ntLineNumbers(ctxt2, this, curr);
         var ntW = this._ntNr ? this._ntNr.w : 0;
@@ -18659,7 +18662,7 @@ const CL_LETTERS = ['C','D','E','F','G','A','B'];
 const CL_NAT_PC  = [0,2,4,5,7,9,11];
 const CL_FIFTHS  = [0,2,4,-1,1,3,5]; // Quintenzirkel-Position der Stammtöne
 const CL_MODE_NAMES = ['ion','dor','phr','lyd','mix','aeo','loc'];
-const CL_MODE_DE = ['ionisch','dorisch','phrygisch','lydisch','mixolydisch','äolisch','lokrisch'];
+const CL_MODE_DE = ['ionisch','dorisch','phrygisch','lydisch','mixolydisch','äolisch','III./IV. Ton'];   // auf H notierter III./IV. Ton (Kyrie XVIII); «lokrisch» ist kein Kirchenton (Build 537)
 
 function clMod(a, n) { return ((a % n) + n) % n; }
 
@@ -19388,7 +19391,7 @@ function clMakeChord(rootStep, rootPc, minor, kind) {
 const CL_HALB = { terz: 1.5, sonst: 4, danach: 2 };
 // Teilschlüsse im Modus IV (Build 514, Meldung Matthias, Credo I; NOH-Auszählung Credo I und II, Regelwerk Abschnitt 14).
 // Schlusston → Grundton des Akkords, je als Abstand zur Finalis (untransponiert: 0 = E, 2 = G, 3 = A, 6 = D) mit Zusatzkosten; alles andere: sonst
-const CL_PHRYG = { 0: { 3: 0, 5: 0 }, 2: { 5: 0 }, 3: { 3: 0, 1: 0.8, 6: 1.5 }, 6: { 6: 0 }, sonst: 4, moll: 0.4, h: 3 };
+const CL_PHRYG = { 0: { 3: 0, 5: 0 }, 2: { 5: 0 }, 3: { 3: 0, 1: 0.8, 6: 1.5 }, 6: { 6: 0 }, sonst: 4, moll: 0.4, h: 3, stufe: 3, strich: 2.5 };
 function clHarmonize(segs, ctx) {
   if (!segs.length) return;
   // Schlussakkord: Finalis-Akkord; phrygisch (Halbton über der Finalis, Modus
@@ -19420,7 +19423,9 @@ function clHarmonize(segs, ctx) {
   if (f4) { let ph = []; segs.forEach((sg, i) => { ph.push(sg); if (sg.endBar || i === nLast) { if (ph.some(x => x.notes.some(n => clMod(n.pitch.D, 7) === ctx.bVar.step && n.pitch.alt === ctx.bVar.alt))) ph.forEach(x => mitB.add(x)); ph = []; } }); }
   const phrygClose = (seg, ch) => {
     const rel = clMod(seg.notes[seg.notes.length - 1].pitch.D - fS, 7), tab = CL_PHRYG[rel]; if (!tab) return null;
-    const r = clMod(ch.root - fS, 7); if (tab[r] != null) return tab[r];
+    const r = clMod(ch.root - fS, 7);
+    if (rel === 0 && r === 5 && seg.endBar === 'finalis') return CL_PHRYG.strich;   // am Doppelstrich wie am Stückschluss (NOH Kyrie XVIII: 9 von 9; Build 537)
+    if (tab[r] != null) return tab[r];
     // Schluss auf G nach einem b in der Melodie: auch g-Moll (NOH 11 von 30)
     if (rel === 2 && r === 2 && ch.alt2 && mitB.has(seg)) return CL_PHRYG.moll - 2.5;
     return CL_PHRYG.sonst;
@@ -19488,8 +19493,8 @@ function clHarmonize(segs, ctx) {
       if (mitB.has(seg) && !ch.alt2 && ch.steps.some((x, i) => x === ctx.bVar.step && ch.alts[i] !== ctx.bVar.alt)) hc += CL_PHRYG.h;   // kein h im Satz, wo die Melodie b singt
       if (ch.kind) hc -= ch.bonus;
       if (isLast && ch.root !== endRoot) hc += 20;
-      // Modus IV: Beginn mit dem Dreiklang auf dem Anfangston (NOH Nos autem, zweimal: D → d-Moll) oder dem Schlussakkord, nicht mit dem phrygischen e-Moll (Build 536)
-      if (si === 0 && (phryg && ctx.f4 ? ch.root !== finalRoot && (ch.root !== clMod(seg.notes[0].pitch.D, 7) || ch.root === fS) : ch.root !== (ctx.tonus ? finalRoot : ctx.finalisStep))) hc += 1;
+      // Modus IV: Beginn mit dem Akkord unter der Finalis (d-Moll; NOH Nos autem, Kyrie XVIII) oder dem Schlussakkord, nicht mit dem phrygischen e-Moll (Build 536/537)
+      if (si === 0 && (phryg && ctx.f4 ? ch.root !== finalRoot && ch.root !== clMod(fS + 6, 7) : ch.root !== (ctx.tonus ? finalRoot : ctx.finalisStep))) hc += 1;
       // Rezitationsakkord: mindestens zwei Töne, überwiegend (und zuerst) auf dem Rezitationston
       const onTen = n => clMod(n.oD, 7) === CL_TONUS[ctx.tonus.mode][1];
       if (ctx.tonus && !ov && onTen(seg.notes[0]) && onTen(seg.notes[1] || {}) && seg.notes.filter(onTen).length >= 0.6 * seg.notes.length) hc += clTonusCost(ctx.tonus, ch) * (seg.pulses >= CL_REC_MIN ? 3 : 1);   // Liegeakkord: deutlich, kurze Stelle: Neigung
@@ -19533,6 +19538,9 @@ function clHarmonize(segs, ctx) {
         // nach Atemzeichen/Viertelstrich hält die Orgel durch -> danach ein
         // hörbar anderer Akkord, damit klar ist, dass es weitergeht
         if ((pSeg.endBar === 'minima' || pSeg.endBar === 'minor') && p.ch && s.ch && p.ch.root === s.ch.root) t += (p.inv === s.inv ? 3 : 1.2);
+        // Modus IV: vor dem Schlussakkord nicht der Moll-Akkord eine Stufe tiefer in Grundstellung (a-Moll → h-Moll auf Fis, zwei gleiche Dreiklänge nebeneinander;
+        // NOH Kyrie XVIII: keiner von neun Schlüssen), sondern als Sextakkord oder ein anderer (Build 537)
+        if (phryg && ctx.f4 && (cSeg.endBar || k === nLast) && p.ch && s.ch && p.ch.minor && !p.inv && !s.inv && s.ch.root === finalRoot && p.ch.root === clMod(fS + 2, 7)) t += CL_PHRYG.stufe;
         if (t < bc) { bc = t; bp = j; }
       });
       best[k][i].cost = bc + s.cost; best[k][i].prev = bp;
@@ -19660,7 +19668,9 @@ function clGabcToAbc(gabcList, opts) {
     keyTonic = clKeyName(tgt.step, tgt.alt);
     // Choral-«b» (h/b ist im Choral wählbar): Stufe im Zielton und die jeweils
     // andere Form (b statt h bzw. h statt b) für zusätzliche Akkordvorschläge
-    { const bs = clMod(6 + d, 7); bVar = { step: bs, alt: keyAlt[bs] + (baseFifths < 0 ? 1 : -1) }; }
+    // Auf H notierter III./IV. Ton (Kyrie XVIII): h ist die Finalis, die bewegliche Stufe ist dort f/fis (Build 537)
+    if (clMod(fin.D, 7) === 6 && !fin.alt && !baseFifths) { const bs = clMod(3 + d, 7); bVar = { step: bs, alt: keyAlt[bs] + 1 }; }
+    else { const bs = clMod(6 + d, 7); bVar = { step: bs, alt: keyAlt[bs] + (baseFifths < 0 ? 1 : -1) }; }
     // K: bewusst als Dur-Tonart mit identischer Vorzeichnung (nicht als
     // Modusname) -- so ist garantiert, dass die von abcjs gezeichnete
     // Vorzeichnung exakt der hier berechneten (keyAlt) entspricht.
