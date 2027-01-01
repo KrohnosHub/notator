@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-CgXNSL3fXcrVfxwkMvas89lrBRc56XrqZJFCDZh/E5M=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-r73K+nwBt+F0tfHS55YuSEYZWLCx/NIzaRpBUBudKCU=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-MOn5NkeQy4WGGNTLnpiRfl0eX8EEE6BeU+5XvW7mN5Y=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-ivcjMzQ1ZWPjHML0gDD2jXfha/chBKexM4m8a670EIk=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -10146,7 +10146,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '530';
+const NOTATOR_BUILD_ID = '531';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
@@ -18912,11 +18912,20 @@ function clBaseKeyFifths(gabc, parsed) {
   if (clMod(clFinalis(parsed).D, 7) === 2 && !clFinalis(parsed).alt) return clefBase;
   if (flat >= 3 && flat > 2 * nat) return -1;
   if (nat >= 3 && nat > 2 * flat) return 0;
+  // Modus II (Finalis D) ohne h in der Melodie: 1♭, auch wenn die Stufe nur einzeln als b oder gar nicht vorkommt (Build 531, Sanctus XII: auf Fis 3♯ statt 4♯).
+  // Die NOH setzt das b dort in die Vorzeichnung (14 von 22 Stücken) oder einzeln vor die Note; im Modus I bleibt sie dorisch (19 von 20) – Regelwerk, Abschnitt 17.
+  if (clIsD2(parsed) && nat === 0) return -1;
   // Modus V/VI (Finalis F), in dem die b/h-Stufe nicht oder nicht überwiegend als h vorkommt: Der Satz verwendet dort b (4. Stufe als Dur-Akkord,
   // wie die NOH) – die lydische Vorzeichnung (D: 3♯) wäre überall wieder aufzulösen. Also 1♭ → D-Dur mit 2♯ (Build 500, Gloria VIII)
   // Ist ein anderer Modus angegeben, endet das Stück nur zufällig auf F (Ausschnitt, Psalmton-Differenz): dann nicht
   if (clIsF56(parsed) && (nat === 0 || flat > nat)) return -1;
   return clefBase;
+}
+
+// Modus II: Finalis D und der Modus ist angegeben (ohne Angabe nicht von Modus I zu unterscheiden)
+function clIsD2(parsed) {
+  const f = clFinalis(parsed);
+  return clModeNumber(parsed) === 2 && clMod(f.D, 7) === 1 && !f.alt;
 }
 
 // Modus V/VI: Finalis F und kein anderer Modus angegeben

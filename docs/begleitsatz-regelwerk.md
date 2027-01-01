@@ -363,3 +363,22 @@ Bei Adorate Deum hat auch der Choral keinen. **Cogitationes ist der Sonderfall:*
 **Umsetzung:** kein Automatismus, sondern ein Schalter je Stück (`clState.starBar`, `clStarBars` in `010-gabc-parsen.js`), Vorgabe aus. Er wirkt nur am ersten «\*» eines Stücks bzw. nach einem Doppelstrich, vor dem ersten halben/ganzen Strich und nur, wenn kein Strich dasteht. Er gilt wie eine Divisio minima, hebt aber ein ♭ nicht auf.
 
 **Grenzen:** Choraldrucke nur bei einem Teil der 31 Stücke verglichen; klanglich nicht geprüft.
+
+## 17. Vorzeichnung im Modus II (01.01.2027, Build 531)
+
+Anlass: Matthias, Sanctus XII auf Fis: Notator 4♯ (dorisch), seine NOH-Vorlage 3♯. Die h-Stufe kommt im Stück nur einmal vor, als b.
+
+**NOH, 42 Stücke mit Finalis D angesehen** (Vorzeichen gegen Schlusston):
+
+| | b in der Vorzeichnung | dorisch |
+|---|---|---|
+| Modus II ohne h in der Melodie | **14**: Sanctus XI, Sanctus XII, Agnus XII, Stabat Mater, Salve sancta Parens, Terribilis, Vultum tuum, Me exspectaverunt, Jerusalem surge, Veni et ostende, Fac mecum, Cum invocarem, Mihi autem nimis, Multitudo | 8: Dominus dixit, Ecce advenit, Cibavit, Dominus illuminatio, Dies sanctificatus (Alleluja), Aufer a me, Mihi autem absit, Ipse invocabit |
+| Modus I (mit und ohne b) | 1: Ego autem cum justitia | **19**, auch wo die Melodie nur b hat (Dedit mihi, Panis quem ego, De ventre …) |
+
+In den acht «dorisch» notierten Stücken des Modus II setzt die NOH das b meist einzeln vor die Note – der Satz klingt also auch dort mit b.
+
+**Umsetzung** (`clIsD2` in `clBaseKeyFifths`): Modus 2 angegeben, Finalis D, kein h in der Melodie → 1♭. Modus I bleibt wie bisher (ab drei b und deutlicher Mehrheit 1♭, Build 484). Ohne Modusangabe gilt die Regel nicht, weil I und II dann nicht zu unterscheiden sind.
+
+**Wirkung:** Der Satz verwendet jetzt B-Dur und g-Moll statt G-Dur und h-Stufe. In fünf Stücken von Matthias ändern sich automatische Akkorde (Sanctus XII 6 von 48, Agnus XII 16 von 44, Sanctus XI 24 von 60, Dominus dixit 14 von 63, Dies sanctificatus 14 von 44); alle 42 Handvorgaben bleiben. Einzelne Vorzeichen: Dominus dixit 11 → 0, Dies sanctificatus 10 → 0.
+
+**Offen:** Modus I mit vielen b und ohne h (in der NOH je ein Beleg dafür und dagegen). **Klanglich nicht geprüft.**

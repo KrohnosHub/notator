@@ -1,4 +1,4 @@
-# Notator – Stand Build 530 (01.01.2027)
+# Notator – Stand Build 531 (01.01.2027)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,9 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 531 (01.01.2027)
+- **Orgel, Vorzeichnung im 2. Modus (Meldung Matthias, Sanctus XII):** Kommt in der Melodie kein h vor, steht das b in der Vorzeichnung (D: 1♭, Fis: 3♯ statt 4♯), wie meist in der NOH. Die automatischen Akkorde verwenden dort b statt h; von Hand gewählte bleiben. Der 1. Modus ist unverändert.
 
 ## Build 530 (01.01.2027)
 - **GregoBase-Import, Modus doppelt in der Annotation (Meldung Matthias, Unus militum: «Comm. / 7. / 7»):** Bringt das Stück schon eine Annotation mit dem Modus mit («7.», «VII», «Intr. 6to.»), ergänzt Notator ihn nicht mehr. Fehlt er dort, kommt er wie bisher dazu. Gespeicherte Stücke bleiben unverändert.

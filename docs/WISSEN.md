@@ -654,6 +654,9 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 - **Asteriskus ist keine Pause (Build 529, 01.01.2027, Frage Matthias, Cogitationes):** Er zeigt den Einsatz des Chors an, Pausen stehen in den Strichen. Die NOH setzt am «\*» der Intonation meist einen Strich, weil dort meist auch im Choral einer steht, aber nicht immer. Deshalb Schalter je Stück, Vorgabe aus
   (`clState.starBar`; Belege und Auszählung: `docs/begleitsatz-regelwerk.md`, Abschnitt 16). Nachträglich eingefügte Ereignisse in `clParseGabc` dürfen `rawNotes`/`src` nicht verschieben (Mitlesen im Choral).
 
+- **Modus II ohne h: 1♭ (Build 531, 01.01.2027, Meldung Matthias, Sanctus XII):** auf Fis 3♯ statt 4♯, wie die NOH. Gilt nur mit angegebenem Modus 2 und Finalis D; im Modus I notiert die NOH fast immer dorisch (19 von 20), dort nichts ändern. Auszählung: `docs/begleitsatz-regelwerk.md`, Abschnitt 17.
+  Die NOH-Blätter zu einem Stück findet man über die Nummer in `noh/data.js` (Drive-Titel `NOH_<Nummer>_…`). GABC ohne GregoBase-Zugang: CC0-Abzug `github.com/bacor/gregobasecorpus` (Stand 2019; Akzente und Trennung weichen vom heutigen GregoBase ab).
+
 - **Schutz fremder Stücke (Build 488, 23.12.2026):** `src/js/2-choral/232-eigene-ablage.js`. Massgebend ist der Eigentümer (`ownedByMe`), nicht die
   Schreibberechtigung – ein Mitleser mit Schreibfreigabe hätte sonst Originale ersetzt. Fehlt `ownedByMe` (z. B. geteilte Ablagen), gilt die Datei als
   fremd. Das Konto kommt je Token aus `about`, nicht aus dem Hinweis im localStorage (der kann noch das vorige Konto nennen). Uploads desselben

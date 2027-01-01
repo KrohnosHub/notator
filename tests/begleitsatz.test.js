@@ -332,6 +332,14 @@ function unitTests(env) {
     const f = n => !!harmonize(env, 'mode: 4;\n%%\n(c4) ' + r + ph.repeat(n) + r + 'a(f)men.(e.) (::)').hctx.tonus;
     return eq([f(1), f(12)], [true, false]);
   });
+  // Build 531 (Meldung Matthias, Sanctus XII): Modus II ohne h → 1♭, auf Fis 3♯ wie NOH 1214; Modus I und Modus II mit h bleiben dorisch
+  t('Modus II ohne h in der Melodie: auf Fis 3♯ (Sanctus XII, Agnus XII); mit h, im Modus I und ohne Modusangabe unverändert 4♯', () => {
+    const o = g => harmonize(env, g, { targetPc: 6 }).res;
+    const S = "%%\n(f3) SAn(fhGF'Ef)ctus,(f.) *(,) San(kxfh!jjk)ctus,(j.) (,) San(jh/i_fhvGF'Ef)ctus(f.) (;) Dó(c)mi(ef)nus(f) De(hg)us(f') Sá(e)ba(ef)oth.(f.) (::)";
+    const A = "%%\n(f3) A(ce)gnus(fh) De(ghG'F)i,(f.) *(,) qui(g) tol(ihi)lis(hg) pec(fj)cá(jji)ta(hg) mun(fg~)di :(g.) (;) mi(g)se(gfh)ré(hg)re(ef) no(f.)bis.(f.) (::)";
+    const s = o('mode: 2;\n' + S), frei = s.abc.split('\n').filter(l => /^\[V:/.test(l)).join('').replace(/"[^"]*"/g, '');
+    return eq([s.info.sigText, /[=_^][A-Ga-g]/.test(frei), o('annotation: 2;\n' + A).info.sigText, o('mode: 2;\n' + A.replace('(ce)', '(cde)')).info.sigText, o('mode: 1;\n' + S).info.sigText, o(S).info.sigText], ['3♯', false, '3♯', '4♯', '4♯', '4♯']);
+  });
   // Build 500 (Meldung Matthias, Gloria VIII): Modus V/VI ohne h in der Melodie → 1♭ (in D: 2♯); Teilschluss auf dem Tenor = Halbschluss, danach Finalis
   const G5 = (h) => '%%\n(c4) Lau(m)dá(lk)mus(k) te.(j.) (::) Be(m)ne(l)dí(k)ci(j)mus(k) te.(j.) (;) Ad(j)o(j)rá(hgf)mus(gh) te.(f.) (::) Quó(m)ni(l)am(k) tu(j) san(' + h + ')ctus.(j.) (::) A(jhgf)men.(gf.) (::)';
   t('Modus V ohne h: D-Dur mit 2♯ statt lydisch 3♯', () => {

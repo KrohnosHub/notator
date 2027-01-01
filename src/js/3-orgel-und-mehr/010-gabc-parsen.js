@@ -352,11 +352,20 @@ function clBaseKeyFifths(gabc, parsed) {
   if (clMod(clFinalis(parsed).D, 7) === 2 && !clFinalis(parsed).alt) return clefBase;
   if (flat >= 3 && flat > 2 * nat) return -1;
   if (nat >= 3 && nat > 2 * flat) return 0;
+  // Modus II (Finalis D) ohne h in der Melodie: 1♭, auch wenn die Stufe nur einzeln als b oder gar nicht vorkommt (Build 531, Sanctus XII: auf Fis 3♯ statt 4♯).
+  // Die NOH setzt das b dort in die Vorzeichnung (14 von 22 Stücken) oder einzeln vor die Note; im Modus I bleibt sie dorisch (19 von 20) – Regelwerk, Abschnitt 17.
+  if (clIsD2(parsed) && nat === 0) return -1;
   // Modus V/VI (Finalis F), in dem die b/h-Stufe nicht oder nicht überwiegend als h vorkommt: Der Satz verwendet dort b (4. Stufe als Dur-Akkord,
   // wie die NOH) – die lydische Vorzeichnung (D: 3♯) wäre überall wieder aufzulösen. Also 1♭ → D-Dur mit 2♯ (Build 500, Gloria VIII)
   // Ist ein anderer Modus angegeben, endet das Stück nur zufällig auf F (Ausschnitt, Psalmton-Differenz): dann nicht
   if (clIsF56(parsed) && (nat === 0 || flat > nat)) return -1;
   return clefBase;
+}
+
+// Modus II: Finalis D und der Modus ist angegeben (ohne Angabe nicht von Modus I zu unterscheiden)
+function clIsD2(parsed) {
+  const f = clFinalis(parsed);
+  return clModeNumber(parsed) === 2 && clMod(f.D, 7) === 1 && !f.alt;
 }
 
 // Modus V/VI: Finalis F und kein anderer Modus angegeben
