@@ -37,6 +37,19 @@ const path = require('path'), fs = require('fs');
   await lade('%%\n(c4) A(f)ve(g) Ma(h)rí(g)a,(f) grá(g)ti(h)a(g) ple(f)na.(f.) (::) Dó(h)mi(h)nus(g) te(f)cum.(f.) (::) alle singen gemeinsam weiter() be(f)ne(g)dí(h)cta(g) tu(f) in(g) mu(h)li(g)é(f)ri(g)bus.(f.) (::)', 900);
   const mitte = await p.evaluate(() => { const a = [...document.querySelectorAll('#cl-score text.abcjs-annotation')].pop().getBoundingClientRect(); return [...document.querySelectorAll('#cl-score text.abcjs-lyric')].map(x => [x.textContent, x.getBoundingClientRect()]).filter(([t, r]) => t.trim() && Math.abs(r.top - a.top) < 6 && r.left < a.right && r.right > a.left).map(x => x[0]); });
   ok('Text mitten im Stück überdeckt keine Silbe', !mitte.length, mitte);
+  // 3. Gespeicherte Stücke mit altem Grundton (letzte Note): gleiche Tonhöhe, gleiche gewählte Akkorde nach dem Laden (Build 536, Nos autem)
+  const mig = await p.evaluate(async () => {
+    const G = 'mode: 4;\n%%\n(c4) Ve(dfe)ni(efgf) no(f)bis(ff.) (,) lux(fh) de(g) cae(gh)lo(g.) (;) et(d) ma(g)ne(g) sem(ixhi)per(h.) (:) ho(g)di(f)e(e.) <i>Ps.</i>(::) Lau(hg)dá(gh)te(h) Dó(h)mi(h)num(h) (::) Ve(dfe)ni.(efgf) (::)';
+    const bild = () => { const r = clBuild(), N = r.models[0].lines.flat().filter(u => u.kind === 'syl').flatMap(u => u.notes); return { ton: N.map(n => clSemi(n.pitch.D, n.pitch.alt)).join(), akk: Object.keys(clState.chordOverrides).map(k => { const s = N.map(n => n._seg).find(s => clOvLookup({ [k]: 1 }, s) != null); return s && clChordName(s.chord); }).join(), info: r.info.finalisOrig + r.info.finalisTarget }; };
+    switchTab('greg'); gregImportGABCString(G, {}); switchTab('classic');
+    const echt = clFinalis; clFinalis = clFinalisLetzte; clState.targetPc = 7; const inf = clBuild().segInfo, K = Object.keys(inf);
+    [2, 5, 8].forEach((i, j) => { const c = inf[K[i]].candidates, z = c[c.length - 1]; clState.chordOverrides[K[i]] = j ? { d: z.deg, i: null, x: z.x } : { d: c[0].deg, i: null }; });
+    const alt = bild(), st = gregBuildStateObject(); delete st.classic.finV; clFinalis = echt;
+    const s1 = JSON.parse(JSON.stringify(st)); gregApplyLoadedState(s1); const neu = bild(), pc = clState.targetPc, diff = ntRecDiff('ch', st, gregBuildStateObject());
+    const s2 = gregBuildStateObject(); gregApplyLoadedState(JSON.parse(JSON.stringify(s2))); return { alt, neu, pc, diff, nochmals: bild(), pc2: clState.targetPc };
+  });
+  ok('älteres Stück: Tonhöhe und gewählte Akkorde bleiben, Grundton jetzt E → F♯', mig.alt.info === 'FG' && mig.neu.info === 'EF♯' && mig.pc === 6 && mig.alt.ton === mig.neu.ton && mig.alt.akk === mig.neu.akk, mig);
+  ok('… gilt nicht als Änderung, zweites Laden ändert nichts', !(mig.diff || []).length && mig.pc2 === 6 && mig.nochmals.ton === mig.neu.ton && mig.nochmals.akk === mig.neu.akk, mig);
   ok('keine Seitenfehler', !errs.length, errs);
   await b.close(); console.log(bad ? bad + ' fehlgeschlagen' : 'Alles ok.'); process.exit(bad ? 1 : 0);
 })();

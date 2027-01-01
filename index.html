@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-XKCCxiuYk8qiSZuRy1kiRq0Z++RgHefa28dKI4LrLPw=' 'sha256-8uCcU+EcXHEd1B/BrZgbYNjk8My0iGeEPtah9s+WkBI=' 'sha256-NNrLBASLVgWDHMQmR4hlTnIYoxA0ZnaM1QBnT2Y9wB4=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-XucHuEPNf33pKFQwjkW0Cap6Nb9Xkfrt3sqfM7M1j4c=' 'sha256-8uCcU+EcXHEd1B/BrZgbYNjk8My0iGeEPtah9s+WkBI=' 'sha256-wsCLu4DWH0nwQPWENEAiO3toqLM/W3zml8pA/CoLPq4=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -10146,7 +10146,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '535';
+const NOTATOR_BUILD_ID = '536';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
@@ -10263,7 +10263,7 @@ function ntRecDiff(k, alt, neu) {
     if (a && b && typeof a === 'object' && typeof b === 'object') new Set(Object.keys(a).concat(Object.keys(b))).forEach(x => w(a[x], b[x], p + '.' + x)); else o.add(art(p));
   };
   if (k === 'kl') w(J(klNorm(alt.klassisch)), J(klNorm(neu.klassisch)), '');
-  else { [alt, neu] = [J(alt), J(neu)]; [alt, neu].forEach(z => [z].concat(z.sections || []).forEach(q => { if (q && q.entries) { gregFixDoubleAsterisk(q.entries); gregVsShortFix(q.entries); } }));
+  else { [alt, neu] = [J(alt), J(neu)]; [alt, neu].forEach(z => [z].concat(z.sections || []).forEach(q => { if (q && q.entries) { gregFixDoubleAsterisk(q.entries); gregVsShortFix(q.entries); } })); [alt, neu].forEach(clFinalMigrate);
     const merk = clState; try { [alt, neu].forEach(z => { clState = Object.assign({}, z.classic); clNormalizeState(); z.classic = J(clState); }); } finally { clState = merk; }   // Vorgabewerte wie beim Laden
     if (alt.pageW == null && neu.pageW && Math.abs(neu.pageW - (+alt.canvasWidth || 0)) < 1) delete neu.pageW;   // ältere Dateien: Breite kommt beim Laden aus canvasWidth
     w(alt, neu, ''); }
@@ -10526,6 +10526,7 @@ function gregApplyLoadedState(state) {
     gregFixDoubleAsterisk(state.entries);
     gregVsShortFix(state.entries); (state.sections || []).forEach(sec => gregVsShortFix(sec && sec.entries));   // Kehrvers-Kurzform hinter den Trennstrich (Build 509)
     (state.sections || []).forEach(sec => gregFixDoubleAsterisk(sec && sec.entries));
+    clFinalMigrate(state);   // Grundton aus der Antiphon statt der letzten Note (Build 536)
   }
   if (typeof clState !== 'undefined') { clState = Object.assign({}, (state && state.classic) || {}); clNormalizeState(); clUndoReset(); }
   gregMeta = ntMetaNorm(state && state.meta);
@@ -18950,7 +18951,52 @@ function clSpellTranspose(D, alt, d, semi) {
   return { D: nD, alt: alt + (semi - natDiff) };
 }
 
+// Build 536 (Meldung Matthias, Nos autem): Introitus und Responsorien enden im Druck oft nicht auf der Finalis, sondern mit dem Psalmton oder dem
+// wiederholten Anfang («Nos autem.» auf F, Modus IV). Gibt es vor «Ps.»/℣ eine Antiphon, die auf der Finalis des angegebenen Modus schliesst, gilt
+// diese – aber nur, wenn die letzte Note des Stücks eine andere ist. Messung an 8278 GregoBase-Stücken: Regelwerk, Abschnitt 18.
+const CL_PS_RE = /^\s*(?:<[^>]*>)*\s*(?:Ps\b|Vs\.|V\/|℣)/;
 function clFinalis(parsed) {
+  if (parsed._fin) return parsed._fin;
+  const l = clFinalisLetzte(parsed), m = clModeNumber(parsed), soll = m ? CL_TONUS[m][0] : -1; let r = l;
+  if (m && !(clMod(l.D, 7) === soll && !l.alt)) {
+    let last = null, n = 0;
+    for (const e of parsed.events) {
+      if (CL_PS_RE.test(e.text || '') && n > 5) { if (clMod(last.D, 7) === soll && !last.alt) r = { D: last.D, alt: last.alt }; break; }
+      if (e.k === 'note') { last = e; n++; }
+    }
+  }
+  return parsed._fin = r;
+}
+// Wiederholter Anfang am Schluss («Nos autem.»): Zahl seiner Noten, sonst 0 – gleiche Töne und gleicher Text wie der Stückanfang, kürzer als die Antiphon
+function clStichwort(parsed) {
+  const ev = parsed.events, N = ev.filter(e => e.k === 'note'), nz = t => String(t || '').toLowerCase().replace(/<[^>]*>/g, '').normalize('NFD').replace(/[^a-z]/g, '');
+  let q = ev.length - 1; while (q >= 0 && ev[q].k !== 'note') q--;
+  let a = q; while (a >= 0 && !(ev[a].k === 'bar' && ev[a].t === 'finalis')) a--;
+  const S = ev.slice(a + 1, q + 1).filter(e => e.k === 'note'), n = S.length; if (a < 0 || n < 2 || n * 3 > N.length) return 0;
+  return S.every((e, i) => e.D === N[i].D && e.alt === N[i].alt && (nz(e.text) === nz(N[i].text) || (!i && nz(N[i].text).endsWith(nz(e.text))))) ? n : 0;
+}
+// Ältere Dateien: Grundton und gewählte Akkorde waren auf die letzte Note bezogen. Beim Laden einmal umrechnen, damit Tonhöhe und Akkorde gleich bleiben.
+function clFinalMigrate(state) {
+  const c = state && state.classic; if (!c || typeof c !== 'object' || c.finV === 2) return;
+  const secs = state.multiSection && Array.isArray(state.sections) && state.sections.length > 1 ? state.sections : [state], ovs = c.chordOverrides || {};
+  secs.forEach((sec, i) => {
+    const cfg = i ? (c.secs || {})[sec && sec.id ? sec.id : 'i' + i] : c, keys = Object.keys(ovs).filter(k => k.startsWith(i + ':'));
+    if (!sec || !Array.isArray(sec.entries) || !((cfg && cfg.targetPc != null) || keys.length)) return;
+    try {
+      const p = clParseGabc(gregBuildGABCFor(sec), {}), o = clFinalisLetzte(p), n = clFinalis(p), ds = clMod(o.D - n.D, 7), dp = clMod(clPcOf(clMod(o.D, 7), o.alt) - clPcOf(clMod(n.D, 7), n.alt), 12);
+      if (!ds && !dp) return;
+      if (cfg && cfg.targetPc != null) cfg.targetPc = clMod(cfg.targetPc - dp, 12);
+      keys.forEach(k => {
+        const v = ovs[k]; if (typeof v === 'number') { ovs[k] = clMod(v + ds, 7); return; }
+        if (!v || typeof v !== 'object') return;
+        if (v.d != null) v.d = clMod(v.d + ds, 7);
+        if (v.x) { v.x.d = clMod(v.x.d + ds, 7); v.x.s = clMod(v.x.s + dp, 12); }
+      });
+    } catch (e) { console.warn('Grundton umrechnen:', e); }
+  });
+  c.finV = 2;
+}
+function clFinalisLetzte(parsed) {
   // Endet das Stück mit der Kurzform des Kehrverses («‖ ℟. In cordis.», eigene Noten je Strophe), schliesst der Gesang mit dem Kehrvers weiter
   // vorne: dessen letzte Note ist der Schlusston (Build 509, Puer natus: D statt E der letzten Strophe)
   const evs = parsed.events, RESP = /^\s*(?:℟|R\/)\.?\s*/, nz = t => String(t || '').replace(RESP, '').toLowerCase().replace(/[^\p{L}]/gu, '');
@@ -19350,6 +19396,9 @@ function clHarmonize(segs, ctx) {
   const fS = ctx.finalisStep, nLast = segs.length - 1;
   const phryg = clMod(clPcOf(clMod(fS + 1, 7), ctx.keyAlt[clMod(fS + 1, 7)]) - clPcOf(fS, ctx.keyAlt[fS]), 12) === 1;
   let finalRoot = phryg ? clMod(fS + 3, 7) : fS;
+  // Letzte Note nicht auf der Finalis (Psalmton, wiederholter Anfang; Build 536): Der Schlussakkord enthält sie, sonst steht er auf ihr
+  const lS = clMod(segs[nLast].notes[segs[nLast].notes.length - 1].pitch.D, 7);
+  const lastRoot = lS === fS || [finalRoot, clMod(finalRoot + 2, 7), clMod(finalRoot + 4, 7)].includes(lS) ? null : lS;
   // Psalmton mit Differenz ausserhalb der Finalis («1 f», «7 b», «5 a»): Finalis-Akkord des Modus, wenn der Schlusston darin liegt
   // (NOH-Beleg Gaudeamus: Schluss auf F → d-Moll, Regelwerk Abschnitt 8); sonst wie bisher Akkord auf dem Schlusston
   if (ctx.tonus) {
@@ -19357,6 +19406,7 @@ function clHarmonize(segs, ctx) {
     if ([r, clMod(r + 2, 7), clMod(r + 4, 7)].includes(fS)) finalRoot = r;
   }
   ctx.finalRoot = finalRoot;
+  const endRoot = lastRoot == null ? finalRoot : lastRoot;
   // Modus V/VI (übermässige Quarte über der Finalis): die NOH harmonisiert mit b
   // (4. Stufe als Dur-Akkord), solange die Melodie das h nicht selbst bringt
   const lyd = !!ctx.bVar && clMod(fS + 3, 7) === ctx.bVar.step && clMod(clPcOf(ctx.bVar.step, ctx.keyAlt[ctx.bVar.step]) - clPcOf(fS, ctx.keyAlt[fS]), 12) === 6;
@@ -19413,8 +19463,8 @@ function clHarmonize(segs, ctx) {
     // direkt vor dem Schlussakkord, Moll-Septakkord der 5. Stufe davor
     const add = (c, bonus) => { if (c && !chords.some(x => x.kind === c.kind && x.root === c.root)) { c.bonus = bonus; chords = chords.concat([c]); } };
     if (!ov && !seg.endBar && nLast >= 1 && (si === nLast - 1 || (si === nLast - 2 && !segs[nLast - 1].endBar))) {
-      if (si === nLast - 1) add(clCadenceChord(seg, ctx.keyAlt, finalRoot, 'sus'), 1.2);
-      add(clCadenceChord(seg, ctx.keyAlt, clMod(finalRoot + 4, 7), '7'), si === nLast - 1 ? 0.8 : 0.6);
+      if (si === nLast - 1) add(clCadenceChord(seg, ctx.keyAlt, endRoot, 'sus'), 1.2);
+      add(clCadenceChord(seg, ctx.keyAlt, clMod(endRoot + 4, 7), '7'), si === nLast - 1 ? 0.8 : 0.6);
     }
     // Binnenkadenz: Quartvorhalt auch vor dem Schlussakkord einer Phrase (halber/
     // ganzer Strich) – der Folgeakkord muss dann derselbe Grundton sein (clTransCost).
@@ -19437,8 +19487,9 @@ function clHarmonize(segs, ctx) {
       if (ch.hNat) hc += 1.5;
       if (mitB.has(seg) && !ch.alt2 && ch.steps.some((x, i) => x === ctx.bVar.step && ch.alts[i] !== ctx.bVar.alt)) hc += CL_PHRYG.h;   // kein h im Satz, wo die Melodie b singt
       if (ch.kind) hc -= ch.bonus;
-      if (isLast && ch.root !== finalRoot) hc += 20;
-      if (si === 0 && ch.root !== (ctx.tonus ? finalRoot : ctx.finalisStep)) hc += 1;
+      if (isLast && ch.root !== endRoot) hc += 20;
+      // Modus IV: Beginn mit dem Dreiklang auf dem Anfangston (NOH Nos autem, zweimal: D → d-Moll) oder dem Schlussakkord, nicht mit dem phrygischen e-Moll (Build 536)
+      if (si === 0 && (phryg && ctx.f4 ? ch.root !== finalRoot && (ch.root !== clMod(seg.notes[0].pitch.D, 7) || ch.root === fS) : ch.root !== (ctx.tonus ? finalRoot : ctx.finalisStep))) hc += 1;
       // Rezitationsakkord: mindestens zwei Töne, überwiegend (und zuerst) auf dem Rezitationston
       const onTen = n => clMod(n.oD, 7) === CL_TONUS[ctx.tonus.mode][1];
       if (ctx.tonus && !ov && onTen(seg.notes[0]) && onTen(seg.notes[1] || {}) && seg.notes.filter(onTen).length >= 0.6 * seg.notes.length) hc += clTonusCost(ctx.tonus, ch) * (seg.pulses >= CL_REC_MIN ? 3 : 1);   // Liegeakkord: deutlich, kurze Stelle: Neigung
@@ -19851,13 +19902,22 @@ function clGabcToAbc(gabcList, opts) {
         ? { mode, shift: d, finStep: clMod(ton[0] + d, 7), phryg: ton[0] === 2 } : null;
       const hctx = overrides => ({ tonus, f56: clIsF56(parsed), f4: clModeNumber(parsed) === 4, keyAlt, finalisStep: tgt.step, finalisPc, bVar, pedal: !!opts.pedal, overrides });
       const ovs = opts.chordOverrides || {}, brk = opts.chordBreaks || {}, pins = new Map();
+      // Wiederholter Anfang am Schluss: gleiche Akkorde wie am Anfang (so auch die NOH; Build 536)
+      const nSt = clStichwort(parsed), alle = lines.flatMap(l => l.flatMap(u => u.kind === 'syl' ? u.notes : [])), stich = new Map();
+      const satz = (b, o) => { const r = teile(b); clHarmonize(r, hctx(o)); return r; };
+      if (nSt && alle.length >= 3 * nSt) {
+        const ovAlt = hasOv; hasOv = () => false; satz({}, {}); hasOv = ovAlt;
+        const von = alle.length - nSt, vor = alle.slice(0, nSt).map(n => ({ n, sg: n._seg }));
+        vor.forEach(({ n, sg }, i) => { if (sg && sg.chord && sg.notes.every(x => alle.indexOf(x) < nSt)) stich.set(alle[von + i], { ch: sg.chord, inv: sg.inv, v: sg.voicing, first: sg.notes[0] === n, n: sg.notes.length }); });
+      }
+      const heft = l => l.forEach(sg => { const p = stich.get(sg.notes[0]); if (p && p.first && !(brk[sg.key] === true && clOvLookup(ovs, sg) != null)) { sg.pin = p; sg.pinSame = p.n === sg.notes.length; } });
       if (Object.keys(ovs).length || Object.keys(brk).length) {
         // Satz ohne Vorgaben als Grundlage: eine Änderung an einer Stelle lässt alle anderen Akkorde stehen (Build 504, Meldung Matthias, Tui sunt caeli)
         const ovAlt = hasOv; hasOv = () => false;
-        const basis = teile({}); clHarmonize(basis, hctx({})); hasOv = ovAlt;
+        const basis = teile({}); heft(basis); clHarmonize(basis, hctx({})); hasOv = ovAlt;
         basis.forEach(sg => sg.notes.forEach((n, i) => pins.set(n, { ch: sg.chord, inv: sg.inv, v: sg.voicing, first: i === 0, n: sg.notes.length })));
       }
-      segs = teile(brk);
+      segs = teile(brk); heft(segs);
       segs.forEach(sg => {
         const p = pins.get(sg.notes[0]); if (!p || (!p.first && brk[sg.key] === true)) return;   // von Hand neu begonnener Akkord: frei wählen
         sg.pin = p; sg.pinSame = p.first && p.n === sg.notes.length;
@@ -20426,9 +20486,9 @@ const CL_ABCJS_URL = 'https://cdn.jsdelivr.net/npm/abcjs@6.7.1/dist/abcjs-basic-
 //  manualAbcAcc: handbearbeiteter Quelltext der Fassung MIT Begleitsatz
 //  left/right: Kopfzeile links ("Ton 8") / rechts (Transpositionshinweis …);
 //        null = automatisch, sonst eigener Text (auch leer = ausgeblendet)
-var clState = { targetPc: null, octave: 0, manualAbc: null, width: null, head: null, left: null, right: null, texts: [] };
+var clState = { finV: 2, targetPc: null, octave: 0, manualAbc: null, width: null, head: null, left: null, right: null, texts: [] };
 function clNormalizeState() {
-  clState = Object.assign({ targetPc: null, octave: 0, manualAbc: null, manualAbcAcc: null, width: null, head: null, left: null, right: null, texts: [], accomp: true, pedal: false, flatToBar: true, starBar: false, chordOverrides: {}, chordBreaks: {}, lineBreaks: {} }, clState || {}); // b gilt standardmässig bis zur nächsten Divisio (Nutzerentscheid 2026-10-10) // Begleitsatz standardmässig an
+  clState = Object.assign({ finV: 2, targetPc: null, octave: 0, manualAbc: null, manualAbcAcc: null, width: null, head: null, left: null, right: null, texts: [], accomp: true, pedal: false, flatToBar: true, starBar: false, chordOverrides: {}, chordBreaks: {}, lineBreaks: {} }, clState || {}); // b gilt standardmässig bis zur nächsten Divisio (Nutzerentscheid 2026-10-10) // Begleitsatz standardmässig an
   if (!Array.isArray(clState.texts)) clState.texts = [];
   if (!clState.chordOverrides || typeof clState.chordOverrides !== 'object') clState.chordOverrides = {};
   if (!clState.lineBreaks || typeof clState.lineBreaks !== 'object') clState.lineBreaks = {};

@@ -11,9 +11,9 @@ const CL_ABCJS_URL = 'https://cdn.jsdelivr.net/npm/abcjs@6.7.1/dist/abcjs-basic-
 //  manualAbcAcc: handbearbeiteter Quelltext der Fassung MIT Begleitsatz
 //  left/right: Kopfzeile links ("Ton 8") / rechts (Transpositionshinweis …);
 //        null = automatisch, sonst eigener Text (auch leer = ausgeblendet)
-var clState = { targetPc: null, octave: 0, manualAbc: null, width: null, head: null, left: null, right: null, texts: [] };
+var clState = { finV: 2, targetPc: null, octave: 0, manualAbc: null, width: null, head: null, left: null, right: null, texts: [] };
 function clNormalizeState() {
-  clState = Object.assign({ targetPc: null, octave: 0, manualAbc: null, manualAbcAcc: null, width: null, head: null, left: null, right: null, texts: [], accomp: true, pedal: false, flatToBar: true, starBar: false, chordOverrides: {}, chordBreaks: {}, lineBreaks: {} }, clState || {}); // b gilt standardmässig bis zur nächsten Divisio (Nutzerentscheid 2026-10-10) // Begleitsatz standardmässig an
+  clState = Object.assign({ finV: 2, targetPc: null, octave: 0, manualAbc: null, manualAbcAcc: null, width: null, head: null, left: null, right: null, texts: [], accomp: true, pedal: false, flatToBar: true, starBar: false, chordOverrides: {}, chordBreaks: {}, lineBreaks: {} }, clState || {}); // b gilt standardmässig bis zur nächsten Divisio (Nutzerentscheid 2026-10-10) // Begleitsatz standardmässig an
   if (!Array.isArray(clState.texts)) clState.texts = [];
   if (!clState.chordOverrides || typeof clState.chordOverrides !== 'object') clState.chordOverrides = {};
   if (!clState.lineBreaks || typeof clState.lineBreaks !== 'object') clState.lineBreaks = {};

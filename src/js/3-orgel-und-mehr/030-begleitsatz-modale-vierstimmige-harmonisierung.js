@@ -221,6 +221,9 @@ function clHarmonize(segs, ctx) {
   const fS = ctx.finalisStep, nLast = segs.length - 1;
   const phryg = clMod(clPcOf(clMod(fS + 1, 7), ctx.keyAlt[clMod(fS + 1, 7)]) - clPcOf(fS, ctx.keyAlt[fS]), 12) === 1;
   let finalRoot = phryg ? clMod(fS + 3, 7) : fS;
+  // Letzte Note nicht auf der Finalis (Psalmton, wiederholter Anfang; Build 536): Der Schlussakkord enthält sie, sonst steht er auf ihr
+  const lS = clMod(segs[nLast].notes[segs[nLast].notes.length - 1].pitch.D, 7);
+  const lastRoot = lS === fS || [finalRoot, clMod(finalRoot + 2, 7), clMod(finalRoot + 4, 7)].includes(lS) ? null : lS;
   // Psalmton mit Differenz ausserhalb der Finalis («1 f», «7 b», «5 a»): Finalis-Akkord des Modus, wenn der Schlusston darin liegt
   // (NOH-Beleg Gaudeamus: Schluss auf F → d-Moll, Regelwerk Abschnitt 8); sonst wie bisher Akkord auf dem Schlusston
   if (ctx.tonus) {
@@ -228,6 +231,7 @@ function clHarmonize(segs, ctx) {
     if ([r, clMod(r + 2, 7), clMod(r + 4, 7)].includes(fS)) finalRoot = r;
   }
   ctx.finalRoot = finalRoot;
+  const endRoot = lastRoot == null ? finalRoot : lastRoot;
   // Modus V/VI (übermässige Quarte über der Finalis): die NOH harmonisiert mit b
   // (4. Stufe als Dur-Akkord), solange die Melodie das h nicht selbst bringt
   const lyd = !!ctx.bVar && clMod(fS + 3, 7) === ctx.bVar.step && clMod(clPcOf(ctx.bVar.step, ctx.keyAlt[ctx.bVar.step]) - clPcOf(fS, ctx.keyAlt[fS]), 12) === 6;
@@ -284,8 +288,8 @@ function clHarmonize(segs, ctx) {
     // direkt vor dem Schlussakkord, Moll-Septakkord der 5. Stufe davor
     const add = (c, bonus) => { if (c && !chords.some(x => x.kind === c.kind && x.root === c.root)) { c.bonus = bonus; chords = chords.concat([c]); } };
     if (!ov && !seg.endBar && nLast >= 1 && (si === nLast - 1 || (si === nLast - 2 && !segs[nLast - 1].endBar))) {
-      if (si === nLast - 1) add(clCadenceChord(seg, ctx.keyAlt, finalRoot, 'sus'), 1.2);
-      add(clCadenceChord(seg, ctx.keyAlt, clMod(finalRoot + 4, 7), '7'), si === nLast - 1 ? 0.8 : 0.6);
+      if (si === nLast - 1) add(clCadenceChord(seg, ctx.keyAlt, endRoot, 'sus'), 1.2);
+      add(clCadenceChord(seg, ctx.keyAlt, clMod(endRoot + 4, 7), '7'), si === nLast - 1 ? 0.8 : 0.6);
     }
     // Binnenkadenz: Quartvorhalt auch vor dem Schlussakkord einer Phrase (halber/
     // ganzer Strich) – der Folgeakkord muss dann derselbe Grundton sein (clTransCost).
@@ -308,8 +312,9 @@ function clHarmonize(segs, ctx) {
       if (ch.hNat) hc += 1.5;
       if (mitB.has(seg) && !ch.alt2 && ch.steps.some((x, i) => x === ctx.bVar.step && ch.alts[i] !== ctx.bVar.alt)) hc += CL_PHRYG.h;   // kein h im Satz, wo die Melodie b singt
       if (ch.kind) hc -= ch.bonus;
-      if (isLast && ch.root !== finalRoot) hc += 20;
-      if (si === 0 && ch.root !== (ctx.tonus ? finalRoot : ctx.finalisStep)) hc += 1;
+      if (isLast && ch.root !== endRoot) hc += 20;
+      // Modus IV: Beginn mit dem Dreiklang auf dem Anfangston (NOH Nos autem, zweimal: D → d-Moll) oder dem Schlussakkord, nicht mit dem phrygischen e-Moll (Build 536)
+      if (si === 0 && (phryg && ctx.f4 ? ch.root !== finalRoot && (ch.root !== clMod(seg.notes[0].pitch.D, 7) || ch.root === fS) : ch.root !== (ctx.tonus ? finalRoot : ctx.finalisStep))) hc += 1;
       // Rezitationsakkord: mindestens zwei Töne, überwiegend (und zuerst) auf dem Rezitationston
       const onTen = n => clMod(n.oD, 7) === CL_TONUS[ctx.tonus.mode][1];
       if (ctx.tonus && !ov && onTen(seg.notes[0]) && onTen(seg.notes[1] || {}) && seg.notes.filter(onTen).length >= 0.6 * seg.notes.length) hc += clTonusCost(ctx.tonus, ch) * (seg.pulses >= CL_REC_MIN ? 3 : 1);   // Liegeakkord: deutlich, kurze Stelle: Neigung
@@ -722,13 +727,22 @@ function clGabcToAbc(gabcList, opts) {
         ? { mode, shift: d, finStep: clMod(ton[0] + d, 7), phryg: ton[0] === 2 } : null;
       const hctx = overrides => ({ tonus, f56: clIsF56(parsed), f4: clModeNumber(parsed) === 4, keyAlt, finalisStep: tgt.step, finalisPc, bVar, pedal: !!opts.pedal, overrides });
       const ovs = opts.chordOverrides || {}, brk = opts.chordBreaks || {}, pins = new Map();
+      // Wiederholter Anfang am Schluss: gleiche Akkorde wie am Anfang (so auch die NOH; Build 536)
+      const nSt = clStichwort(parsed), alle = lines.flatMap(l => l.flatMap(u => u.kind === 'syl' ? u.notes : [])), stich = new Map();
+      const satz = (b, o) => { const r = teile(b); clHarmonize(r, hctx(o)); return r; };
+      if (nSt && alle.length >= 3 * nSt) {
+        const ovAlt = hasOv; hasOv = () => false; satz({}, {}); hasOv = ovAlt;
+        const von = alle.length - nSt, vor = alle.slice(0, nSt).map(n => ({ n, sg: n._seg }));
+        vor.forEach(({ n, sg }, i) => { if (sg && sg.chord && sg.notes.every(x => alle.indexOf(x) < nSt)) stich.set(alle[von + i], { ch: sg.chord, inv: sg.inv, v: sg.voicing, first: sg.notes[0] === n, n: sg.notes.length }); });
+      }
+      const heft = l => l.forEach(sg => { const p = stich.get(sg.notes[0]); if (p && p.first && !(brk[sg.key] === true && clOvLookup(ovs, sg) != null)) { sg.pin = p; sg.pinSame = p.n === sg.notes.length; } });
       if (Object.keys(ovs).length || Object.keys(brk).length) {
         // Satz ohne Vorgaben als Grundlage: eine Änderung an einer Stelle lässt alle anderen Akkorde stehen (Build 504, Meldung Matthias, Tui sunt caeli)
         const ovAlt = hasOv; hasOv = () => false;
-        const basis = teile({}); clHarmonize(basis, hctx({})); hasOv = ovAlt;
+        const basis = teile({}); heft(basis); clHarmonize(basis, hctx({})); hasOv = ovAlt;
         basis.forEach(sg => sg.notes.forEach((n, i) => pins.set(n, { ch: sg.chord, inv: sg.inv, v: sg.voicing, first: i === 0, n: sg.notes.length })));
       }
-      segs = teile(brk);
+      segs = teile(brk); heft(segs);
       segs.forEach(sg => {
         const p = pins.get(sg.notes[0]); if (!p || (!p.first && brk[sg.key] === true)) return;   // von Hand neu begonnener Akkord: frei wählen
         sg.pin = p; sg.pinSame = p.first && p.n === sg.notes.length;

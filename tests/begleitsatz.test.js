@@ -34,7 +34,7 @@ function loadHarmonizer() {
   if (a < 0 || b < 0 || b < a) throw new Error('Begleitsatz-Code in index.html nicht gefunden (Marken geändert?)');
   // const/let der obersten Ebene sind in vm nicht am Kontextobjekt sichtbar ->
   // die gebrauchten Namen am Ende ausdrücklich exportieren.
-  const names = ['clModeNumber', 'clCadenceChord', 'clGabcToAbc', 'clHarmonize', 'clParseGabc', 'clSemi', 'clPcOf', 'clMod', 'clChordName', 'clGermanNote', 'clTransCost', 'clSegChords', 'clVoicings', 'clOvParse', 'clOvLookup', 'clMakeChord'];
+  const names = ['clModeNumber', 'clCadenceChord', 'clGabcToAbc', 'clHarmonize', 'clParseGabc', 'clSemi', 'clPcOf', 'clMod', 'clChordName', 'clGermanNote', 'clTransCost', 'clSegChords', 'clVoicings', 'clOvParse', 'clOvLookup', 'clMakeChord', 'clFinalis'];
   const src = html.slice(a, b) + '\n;globalThis.__cl = {' + names.join(',') + '};';
   const ctx = vm.createContext({ console });
   vm.runInContext(src, ctx, { filename: 'index.html#begleitsatz' });
@@ -291,6 +291,32 @@ function unitTests(env) {
     const tx = ev.find(e => e.k === 'text');
     return (tx && tx.alone && /Roráte/.test(tx.text) && ne && !/Roráte/.test(ne.text)) || JSON.stringify(ev.filter(e => e.k !== 'note' || e.sylStart).map(e => e.k + ':' + (e.text || '')));
   });
+  // Build 536 (Meldung Matthias, Nos autem): Grundton aus der Antiphon, nicht aus Psalmton oder wiederholtem Anfang
+  {
+    const ANT = '(c4) Ve(dfe)ni(efgf) no(f)bis(ff.) (,) lux(fh) de(g) cae(gh)lo(g.) (;) et(d) ma(g)ne(g) sem(ixhi)per(h.) (:) ho(g)di(f)e(e.) ', PS = '(::) Lau(hg)dá(gh)te(h) Dó(h)mi(h)num(h) o(h)mnes(h) gen(h)tes:(h.) *(:) lau(hg)dá(gh)te(h) e(h)um(h) o(gf)mnes(gh) pó(g)pu(g)li.(g.) (::) ', ST = 'Ve(dfe)ni(efgf) no(f)bis.(ff.) (::)';
+    const lies = g => cl.clParseGabc(g), fin = g => { const f = cl.clFinalis(lies(g)); return 'CDEFGAH'[((f.D % 7) + 7) % 7]; };
+    const akk = (g, o) => { const r = cl.clGabcToAbc([{ gabc: g }], Object.assign({ accomp: true }, o)), a = []; r.models[0].lines.forEach(l => l.forEach(u => { if (u.kind === 'syl') u.notes.forEach(n => { if (n._seg.notes[0] === n) a.push([u.text, cl.clChordName(n._seg.chord) + (n._seg.inv ? '6' : '')]); }); })); return { a, r }; };
+    t('Modus IV mit Psalm und wiederholtem Anfang: Grundton E, nicht F (Build 536)', () => {
+      for (const m of ['<i>Ps.</i>', 'V/.', '<sp>V/</sp>.']) { const g = 'mode: 4;\n%%\n' + ANT + m + PS + ST; if (fin(g) !== 'E') throw new Error(m + ' ' + fin(g)); }
+      if (fin('mode: 4;\n%%\n' + ANT + '(::) <i>Ps.</i>() ' + PS.slice(4)) !== 'E') throw new Error('Ps. nach dem Strich');
+      return true;
+    });
+    t('… nur mit passender Modusangabe; ohne Modus, ohne Psalm oder mit Schluss auf der Finalis wie bisher', () => {
+      const a = [fin('%%\n' + ANT + '<i>Ps.</i>' + PS + ST), fin('mode: 1;\n%%\n' + ANT + '<i>Ps.</i>' + PS + ST), fin('mode: 4;\n%%\n' + ANT + PS + ST), fin('mode: 8;\n%%\n' + ANT + '<i>Ps.</i>' + PS)];
+      return a.join() === 'F,F,F,G' || a.join();
+    });
+    t('… auf Fis: 2♯, keine fremden Vorzeichen in der Begleitung ohne b in der Phrase, Anfang nicht mit fis-Moll', () => {
+      const x = akk('mode: 4;\n%%\n' + ANT + '<i>Ps.</i>' + PS + ST, { targetPc: 6 });
+      if (x.r.info.sigFifths !== 2 || x.a[0][1] === 'fis-Moll') throw new Error(x.r.info.sigFifths + ' ' + x.a[0]);
+      const i = x.a.findIndex(y => y[0] === 'et'), vor = x.a.slice(0, i).concat(x.a.slice(x.a.findIndex(y => /Lau/.test(y[0]))));
+      return !vor.some(y => /^(C-Dur|a-Moll|F-Dur)/.test(y[1])) || vor.join(' ');
+    });
+    t('… wiederholter Anfang bekommt dieselben Akkorde wie am Anfang, auch mit Vorgaben anderswo', () => {
+      const g = 'mode: 4;\n%%\n' + ANT + '<i>Ps.</i>' + PS + ST, x = akk(g, {}), k = Object.keys(x.r.segInfo)[5], n = 2;
+      for (const y of [x, akk(g, { chordOverrides: { [k]: { d: x.r.segInfo[k].candidates[0].deg, i: null } } })]) { const e = y.a.findIndex((z, i) => i > 3 && z[0] === 'Ve'), m = y.a.slice(e); if (e < 0 || m.length < 2 || m.some((z, i) => z[1] !== y.a[i][1])) throw new Error(JSON.stringify([y.a.slice(0, m.length), m])); }
+      return true;
+    });
+  }
   t('Beschriftung «Ps.» nach Doppelstrich vor der Folgesilbe (Build 478)', () => {
     const r = cl.clGabcToAbc([{ gabc: '(c4) Sal(f)va(g)tó(h)rem.(g) (::) <i>Ps.</i>() Cæ(f)li(gh) e(h)nár(h)rant(h) (::)' }], {});
     const abc = r.abc || r.abcAll || '';

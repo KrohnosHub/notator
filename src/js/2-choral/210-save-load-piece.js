@@ -105,6 +105,7 @@ function gregApplyLoadedState(state) {
     gregFixDoubleAsterisk(state.entries);
     gregVsShortFix(state.entries); (state.sections || []).forEach(sec => gregVsShortFix(sec && sec.entries));   // Kehrvers-Kurzform hinter den Trennstrich (Build 509)
     (state.sections || []).forEach(sec => gregFixDoubleAsterisk(sec && sec.entries));
+    clFinalMigrate(state);   // Grundton aus der Antiphon statt der letzten Note (Build 536)
   }
   if (typeof clState !== 'undefined') { clState = Object.assign({}, (state && state.classic) || {}); clNormalizeState(); clUndoReset(); }
   gregMeta = ntMetaNorm(state && state.meta);

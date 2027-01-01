@@ -382,3 +382,28 @@ In den acht «dorisch» notierten Stücken des Modus II setzt die NOH das b meis
 **Wirkung:** Der Satz verwendet jetzt B-Dur und g-Moll statt G-Dur und h-Stufe. In fünf Stücken von Matthias ändern sich automatische Akkorde (Sanctus XII 6 von 48, Agnus XII 16 von 44, Sanctus XI 24 von 60, Dominus dixit 14 von 63, Dies sanctificatus 14 von 44); alle 42 Handvorgaben bleiben. Einzelne Vorzeichen: Dominus dixit 11 → 0, Dies sanctificatus 10 → 0.
 
 **Offen:** Modus I mit vielen b und ohne h (in der NOH je ein Beleg dafür und dagegen). **Klanglich nicht geprüft.**
+
+## 18. Grundton bei Stücken mit Psalmvers (Build 536, 01.01.2027)
+
+Anlass: Matthias, Nos autem (Modus IV): viele aufgelöste cis. Oben rechts stand «transponiert F → G». Notator nahm die letzte Note des Stücks als Grundton; das war das F des wiederholten «Nos autem». Die Modus-IV-Regeln (Abschnitt 14) griffen deshalb nicht.
+
+**Regel** (`clFinalis`): Ist ein Modus angegeben und die letzte Note nicht dessen Finalis, gilt die letzte Note vor «Ps.»/℣ – wenn sie die Finalis ist. Sonst wie bisher die letzte Note.
+
+**Messung** (GregoBase-Abzug 2019, 8278 Stücke mit Modus): Bei 269 von 646 Introiten ist die letzte Note nicht die Finalis (Psalmton, E u o u a e, wiederholter Anfang), in 248 davon liefert die Regel sie; Responsorien 146 von 201. Andere Gattungen kaum betroffen.
+
+| Modus (Introitus, Responsorium) | Stücke | fremde Vorzeichen in der Begleitung vorher | jetzt |
+|---|---|---|---|
+| I | 78 | 416 | 40 |
+| II | 20 | 136 | 0 |
+| III | 140 | 38 | 17 |
+| IV | 42 | 521 | 19 |
+| V / VI | 49 / 22 | 62 / 7 | 281 / 68 |
+| VII / VIII | 19 / 24 | 0 / 19 | 0 / 0 |
+
+Im Modus V/VI gilt jetzt die b-Regel (3.4, Abschnitt 12). Die NOH macht es gleich: Justi decantaverunt und Domine in tua misericordia (beide auf Es, 2♭) haben einzelne As in der Begleitung, wo die Melodie keines hat.
+
+**Nos autem gegen die NOH** (zwei Fassungen, 0270 auf Fis mit 2♯, 0632 untransponiert): gleiche Vorzeichnung. Die fünf ♮ der Melodie (Dómini, Christi, salus, resurrectio, liberati) stehen im Choral als b und bleiben. In der Begleitung setzt die NOH selbst einzelne ♮.
+
+**Wiederholter Anfang** («Nos autem.» am Schluss, `clStichwort`): dieselben Akkorde wie am Anfang, wie in beiden NOH-Fassungen. **Beginn im Modus IV:** Dreiklang auf dem Anfangston oder Schlussakkord statt des phrygischen e-Moll [auf Fis: fis-Moll].
+
+**Gespeicherte Stücke:** Grundton und gewählte Akkorde werden beim Laden einmal umgerechnet (`clFinalMigrate`, `finV: 2`); Tonhöhe und Handvorgaben bleiben. Automatische Akkorde ändern sich. **Klanglich nicht geprüft.**

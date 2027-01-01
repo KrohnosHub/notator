@@ -321,7 +321,52 @@ function clSpellTranspose(D, alt, d, semi) {
   return { D: nD, alt: alt + (semi - natDiff) };
 }
 
+// Build 536 (Meldung Matthias, Nos autem): Introitus und Responsorien enden im Druck oft nicht auf der Finalis, sondern mit dem Psalmton oder dem
+// wiederholten Anfang («Nos autem.» auf F, Modus IV). Gibt es vor «Ps.»/℣ eine Antiphon, die auf der Finalis des angegebenen Modus schliesst, gilt
+// diese – aber nur, wenn die letzte Note des Stücks eine andere ist. Messung an 8278 GregoBase-Stücken: Regelwerk, Abschnitt 18.
+const CL_PS_RE = /^\s*(?:<[^>]*>)*\s*(?:Ps\b|Vs\.|V\/|℣)/;
 function clFinalis(parsed) {
+  if (parsed._fin) return parsed._fin;
+  const l = clFinalisLetzte(parsed), m = clModeNumber(parsed), soll = m ? CL_TONUS[m][0] : -1; let r = l;
+  if (m && !(clMod(l.D, 7) === soll && !l.alt)) {
+    let last = null, n = 0;
+    for (const e of parsed.events) {
+      if (CL_PS_RE.test(e.text || '') && n > 5) { if (clMod(last.D, 7) === soll && !last.alt) r = { D: last.D, alt: last.alt }; break; }
+      if (e.k === 'note') { last = e; n++; }
+    }
+  }
+  return parsed._fin = r;
+}
+// Wiederholter Anfang am Schluss («Nos autem.»): Zahl seiner Noten, sonst 0 – gleiche Töne und gleicher Text wie der Stückanfang, kürzer als die Antiphon
+function clStichwort(parsed) {
+  const ev = parsed.events, N = ev.filter(e => e.k === 'note'), nz = t => String(t || '').toLowerCase().replace(/<[^>]*>/g, '').normalize('NFD').replace(/[^a-z]/g, '');
+  let q = ev.length - 1; while (q >= 0 && ev[q].k !== 'note') q--;
+  let a = q; while (a >= 0 && !(ev[a].k === 'bar' && ev[a].t === 'finalis')) a--;
+  const S = ev.slice(a + 1, q + 1).filter(e => e.k === 'note'), n = S.length; if (a < 0 || n < 2 || n * 3 > N.length) return 0;
+  return S.every((e, i) => e.D === N[i].D && e.alt === N[i].alt && (nz(e.text) === nz(N[i].text) || (!i && nz(N[i].text).endsWith(nz(e.text))))) ? n : 0;
+}
+// Ältere Dateien: Grundton und gewählte Akkorde waren auf die letzte Note bezogen. Beim Laden einmal umrechnen, damit Tonhöhe und Akkorde gleich bleiben.
+function clFinalMigrate(state) {
+  const c = state && state.classic; if (!c || typeof c !== 'object' || c.finV === 2) return;
+  const secs = state.multiSection && Array.isArray(state.sections) && state.sections.length > 1 ? state.sections : [state], ovs = c.chordOverrides || {};
+  secs.forEach((sec, i) => {
+    const cfg = i ? (c.secs || {})[sec && sec.id ? sec.id : 'i' + i] : c, keys = Object.keys(ovs).filter(k => k.startsWith(i + ':'));
+    if (!sec || !Array.isArray(sec.entries) || !((cfg && cfg.targetPc != null) || keys.length)) return;
+    try {
+      const p = clParseGabc(gregBuildGABCFor(sec), {}), o = clFinalisLetzte(p), n = clFinalis(p), ds = clMod(o.D - n.D, 7), dp = clMod(clPcOf(clMod(o.D, 7), o.alt) - clPcOf(clMod(n.D, 7), n.alt), 12);
+      if (!ds && !dp) return;
+      if (cfg && cfg.targetPc != null) cfg.targetPc = clMod(cfg.targetPc - dp, 12);
+      keys.forEach(k => {
+        const v = ovs[k]; if (typeof v === 'number') { ovs[k] = clMod(v + ds, 7); return; }
+        if (!v || typeof v !== 'object') return;
+        if (v.d != null) v.d = clMod(v.d + ds, 7);
+        if (v.x) { v.x.d = clMod(v.x.d + ds, 7); v.x.s = clMod(v.x.s + dp, 12); }
+      });
+    } catch (e) { console.warn('Grundton umrechnen:', e); }
+  });
+  c.finV = 2;
+}
+function clFinalisLetzte(parsed) {
   // Endet das Stück mit der Kurzform des Kehrverses («‖ ℟. In cordis.», eigene Noten je Strophe), schliesst der Gesang mit dem Kehrvers weiter
   // vorne: dessen letzte Note ist der Schlusston (Build 509, Puer natus: D statt E der letzten Strophe)
   const evs = parsed.events, RESP = /^\s*(?:℟|R\/)\.?\s*/, nz = t => String(t || '').replace(RESP, '').toLowerCase().replace(/[^\p{L}]/gu, '');

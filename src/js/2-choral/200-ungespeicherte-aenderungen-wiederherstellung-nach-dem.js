@@ -45,7 +45,7 @@ function ntRecDiff(k, alt, neu) {
     if (a && b && typeof a === 'object' && typeof b === 'object') new Set(Object.keys(a).concat(Object.keys(b))).forEach(x => w(a[x], b[x], p + '.' + x)); else o.add(art(p));
   };
   if (k === 'kl') w(J(klNorm(alt.klassisch)), J(klNorm(neu.klassisch)), '');
-  else { [alt, neu] = [J(alt), J(neu)]; [alt, neu].forEach(z => [z].concat(z.sections || []).forEach(q => { if (q && q.entries) { gregFixDoubleAsterisk(q.entries); gregVsShortFix(q.entries); } }));
+  else { [alt, neu] = [J(alt), J(neu)]; [alt, neu].forEach(z => [z].concat(z.sections || []).forEach(q => { if (q && q.entries) { gregFixDoubleAsterisk(q.entries); gregVsShortFix(q.entries); } })); [alt, neu].forEach(clFinalMigrate);
     const merk = clState; try { [alt, neu].forEach(z => { clState = Object.assign({}, z.classic); clNormalizeState(); z.classic = J(clState); }); } finally { clState = merk; }   // Vorgabewerte wie beim Laden
     if (alt.pageW == null && neu.pageW && Math.abs(neu.pageW - (+alt.canvasWidth || 0)) < 1) delete neu.pageW;   // ältere Dateien: Breite kommt beim Laden aus canvasWidth
     w(alt, neu, ''); }
