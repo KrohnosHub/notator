@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-InhcLzJC0j2lpAti3Hzzr/ahRQGEXfWztYuldrKDbwo=' 'sha256-/KjbIOc7tol2+evuBUAC0MADdICteiMUZwOrpsR1lrI=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-N5ucrgVppZNh1TVqVHDfyT4TZsp/qF8p/vUXpKfYO5M=' 'sha256-KnXpDyUmZyUupeOmwVIMp8BPPYmGs7P8oB89zvQNxRo='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-VZwV6F7B41ddIB21/nBc8dHhtzpBvH/Lazosm/4bI4k=' 'sha256-aX89ekYY5FjgkGaH9iBEVHACMl+/+UNy6nmq3EW5+l4=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-5CeoBawuaj8yLKjLBE4Fx8HtzK4BsfIXem5ALd614Do=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -385,6 +385,29 @@ body.nt-comfort #greg-entry-list [data-idx] input[type=checkbox]{width:15px;heig
 
 /* Build 475: Abschnittsrahmen in der Seitenansicht in den Blattrand legen – Notenbild gleich gross wie bei einem Abschnitt */
 body.nt-paper #greg-sections-container > [id^="greg-secbox-"]{width:calc(100% + 26px) !important;margin-left:-13px}
+/* ── Tonhöhe der Choral-Wiedergabe und Ansicht «Üben» (Build 528) ── */
+.nt-ton{display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:260px}
+.nt-ton .b{min-width:30px;min-height:28px;font-size:14px;padding:2px 8px}
+.nt-ton-z{display:inline-block;min-width:2.2em;text-align:center;font-variant-numeric:tabular-nums}
+.nt-ton-info{font-size:11px;opacity:.85}
+body.nt-ueben #hdr,body.nt-ueben #greg-mobile-bar,body.nt-ueben #greg-input-panel,body.nt-ueben #greg-drag-handle,body.nt-ueben #greg-quickbar,body.nt-ueben #greg-statusbar,
+body.nt-ueben #kl-viewbar,body.nt-ueben #kl-toolbar,body.nt-ueben #klassisch-panel>div:last-child,body.nt-ueben .nt-paper-h,body.nt-ueben .nt-paper-lab,body.nt-ueben #nt-fs-exit,
+body.nt-ueben .greg-comment-text,body.nt-ueben .greg-comment-hit{display:none !important}
+body.nt-ueben #greg-panel>div{min-height:0 !important}
+body.nt-ueben #greg-svg-wrap svg,body.nt-ueben #kl-score{cursor:pointer}
+body.nt-ueben.nt-paper #greg-mobile-scale-outer{min-height:0}
+#nt-ue{flex-shrink:0;background:#1a2414;color:#e0e8c0;border-top:1px solid #5a8a40;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;font:14px system-ui,sans-serif}
+.nt-ue-z{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;width:100%}
+.nt-ue-g{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.nt-ue-l{font-size:12px;color:#a8c890}
+.nt-ue-b{min-width:42px;min-height:42px;padding:4px 12px;font:600 15px system-ui,sans-serif;color:#e0e8c0;background:#2a3a20;border:1px solid #5a7a48;border-radius:6px;cursor:pointer}
+.nt-ue-b:hover{background:#34482a}.nt-ue-b:disabled{opacity:.4;cursor:default}
+.nt-ue-b.gross{min-width:72px;font-size:19px;background:#3d6b35;color:#fff;border-color:#6a9a58}
+#nt-ue select{min-height:42px;max-width:190px;font-size:14px;padding:4px 6px;color:#e0e8c0;background:#0a1406;border:1px solid #5a7a48;border-radius:6px}
+#nt-ue-tempo{display:inline-block;min-width:2em;text-align:center;font-variant-numeric:tabular-nums}
+#nt-ue-info{font-size:12px;color:#a8c890;text-align:center;min-height:1.3em}#nt-ue-info.fehler{color:#ffb4a0;font-size:14px}
+@media (max-width:700px){#nt-ue{padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:6px}.nt-ue-z{gap:6px 8px}.nt-ue-b{min-width:38px;min-height:40px;padding:4px 9px;font-size:14px}.nt-ue-b.gross{min-width:60px}#nt-ue select{max-width:132px;min-height:40px}}
+@media (max-height:480px){#nt-ue{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:4px 10px;padding:4px 8px}.nt-ue-z{width:auto}.nt-ue-b,#nt-ue select{min-height:34px}#nt-ue-info{display:none}#nt-ue-info.fehler{display:block}}
 </style>
 <style>
 /* ── Bereich «Klassisch» (Build 491) ── */
@@ -1074,6 +1097,16 @@ window.addEventListener('DOMContentLoaded',()=>{
   loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
   setTimeout(() => switchTab('greg'), 100);
 });
+// ── Ansicht «Üben» (Build 528): Notator nur zum Anhören und Mitsingen ──
+// Aufruf: …/notator/#ueben=<Drive-ID>&titel=<Titel>, z. B. vom Schola-Planer (dort in einem Rahmen). Oberfläche: 280-ueben.js.
+// Der Schalter steht so früh fest, weil in dieser Ansicht nichts gespeichert, wiederhergestellt, abgeglichen oder nachgefragt werden darf –
+// der Rahmen teilt sich localStorage und sessionStorage mit dem offenen Planer und mit anderen Notator-Tabs.
+window._ntUeben = (() => {
+  const h = location.hash || '', m = /[#&]ueben=([\w-]{15,})/.exec(h); if (!m) return null;
+  let t = ''; try { t = decodeURIComponent((/[#&]titel=([^&]*)/.exec(h) || [])[1] || '').slice(0, 200); } catch (e) {}
+  document.body.classList.add('nt-ueben');
+  return { id: m[1], titel: t };
+})();
 </script>
 <script>
 // ════════════════════════════════════════════════════════════════
@@ -2912,7 +2945,7 @@ function gregHandleClick(svgEl, clientX, clientY) {
   const pt = svgEl.createSVGPoint();
   pt.x = clientX; pt.y = clientY;
   const svgP = pt.matrixTransform(svgEl.getScreenCTM().inverse());
-  if (typeof ntPlay !== 'undefined' && ntPlay.pick === 'greg') {
+  if (typeof ntPlay !== 'undefined' && (ntPlay.pick === 'greg' || window._ntUeben)) {
     ntPlayFromChoralEntry(gregFindEntryAtNativePoint(_gregScore, gregEntries, svgP.x, svgP.y, ctxt));
     return;
   }
@@ -5640,7 +5673,7 @@ function gregTouchAim(svgEl) {
     aim = null; cancelHold();
     if (ev.touches.length !== 1 || !_gregScore || !_gregCtxtRef) return;
     const panel = document.getElementById('greg-panel'); if (!panel || panel.classList.contains('greg-view')) return;
-    if (typeof ntPlay !== 'undefined' && ntPlay.pick === 'greg') return;
+    if (window._ntUeben || (typeof ntPlay !== 'undefined' && ntPlay.pick === 'greg')) return;
     const t = ev.touches[0], Q = pt(t.clientX, t.clientY);
     if (!_gregPending && gregFindEntryAtNativePoint(_gregScore, gregEntries, Q.x, Q.y, _gregCtxtRef) != null) return; // bestehende Note: Tippen öffnet sie
     const si = _gregCtxtRef.staffInterval, lines = _gregScore.lines || [];
@@ -10102,7 +10135,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '527';
+const NOTATOR_BUILD_ID = '528';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
@@ -10111,7 +10144,7 @@ const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 // Zurückkehren zur App und alle 15 Min.; «Neu laden» übernimmt das aktuelle
 // Stück in die Wiederherstellung der neuen Version.
 function ntCheckForUpdate() {
-  if (!/^https?:/.test(location.protocol) || document.getElementById('nt-update-bar')) return;
+  if (window._ntUeben || !/^https?:/.test(location.protocol) || document.getElementById('nt-update-bar')) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'index.html', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
     const m = /NOTATOR_BUILD_ID = '(\d+)'/.exec(t);
     if (!m || +m[1] <= +NOTATOR_BUILD_ID || document.getElementById('nt-update-bar')) return;
@@ -10159,6 +10192,7 @@ setInterval(ntCheckForUpdate, 15 * 60 * 1000);
 setTimeout(ntCheckForUpdate, 20000);
 
 function gregAutosaveNow() {
+  if (window._ntUeben) return;
   try {
     const state = gregBuildStateObject();
     if (!window._ntMappeBusy) ntRecoveryWrite(state);
@@ -10180,7 +10214,7 @@ function gregAutosaveNow() {
 // Tabs, und ein Tab ohne Änderungen löschte sie. Ein Tab hält eine Sperre mit seiner Nummer, solange er offen ist; angeboten werden nur
 // Sicherungen ohne solche Sperre, also von geschlossenen oder abgestürzten Tabs.
 const NT_REC = { greg: 'notatorRecovery_v1', kl: 'notatorKlRecovery_v1' }, NT_TAB_ID = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), NT_LOCK = 'notator-tab:';
-let _ntVorTab = null; try { _ntVorTab = sessionStorage.getItem('notatorTabId'); sessionStorage.setItem('notatorTabId', NT_TAB_ID); } catch (e) {}
+let _ntVorTab = null; if (!window._ntUeben) try { _ntVorTab = sessionStorage.getItem('notatorTabId'); sessionStorage.setItem('notatorTabId', NT_TAB_ID); } catch (e) {}
 const ntRecKey = (k, id) => NT_REC[k] + ':' + (id || NT_TAB_ID);
 function ntRecPut(k, rec) { try { localStorage.setItem(ntRecKey(k), rec); } catch (e) { ntRecTidy(true); try { localStorage.setItem(ntRecKey(k), rec); } catch (x) {} } }
 function ntRecDel(k) { try { localStorage.removeItem(ntRecKey(k)); } catch (e) {} }
@@ -10193,7 +10227,7 @@ function ntRecAll() {
 }
 const ntRecGut = x => !!x.rec && (x.k === 'kl' ? klIsState(x.rec.state) && klHasNotes(klNorm(x.rec.state.klassisch)) : ntStateHasContent(x.rec.state));
 // höchstens 12 Sicherungen und 30 Tage; bei vollem Speicher nur die drei neusten
-async function ntRecTidy(eng) { const offen = await ntOffeneTabs(); let n = 0; ntRecAll().forEach(x => { if (x.id === NT_TAB_ID || (offen && offen.has(x.id))) return; if (++n > (eng ? 3 : 12) || !x.rec || Date.now() - (x.rec.savedAt || 0) > 30 * 864e5) try { localStorage.removeItem(x.key); } catch (e) {} }); }
+async function ntRecTidy(eng) { if (window._ntUeben) return; const offen = await ntOffeneTabs(); let n = 0; ntRecAll().forEach(x => { if (x.id === NT_TAB_ID || (offen && offen.has(x.id))) return; if (++n > (eng ? 3 : 12) || !x.rec || Date.now() - (x.rec.savedAt || 0) > 30 * 864e5) try { localStorage.removeItem(x.key); } catch (e) {} }); }
 // Nach dem Neuladen ist der Stand schon aus der Sitzung da: die Sicherung des Vorgängers wird durch die eigene ersetzt
 async function ntRecVorgaenger(k) { if (!_ntVorTab) return; const offen = await ntOffeneTabs(); if (offen && !offen.has(_ntVorTab)) try { localStorage.removeItem(ntRecKey(k, _ntVorTab)); } catch (e) {} }
 // Sicherung in diesen Tab laden; sie bleibt liegen, bis die eigene geschrieben ist
@@ -10226,6 +10260,7 @@ function ntRecDiff(k, alt, neu) {
 }
 // Leiste mit den Sicherungen geschlossener Tabs. Ist in diesem Tab schon etwas offen, geht die nächste in einen neuen Tab
 async function ntRecLeiste() {
+  if (window._ntUeben) return;
   if (/[#&](n|song|drive|blatt)=/.test(location.hash || '')) return;
   const w = /[#&]wieder=([\w:.-]+)/.exec(location.hash || ''), alle = ntRecAll();
   if (w) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} const x = alle.find(q => q.key === w[1]); if (x && ntRecGut(x)) { ntRecLaden(x); return; } }
@@ -10266,10 +10301,12 @@ function ntStateSig(st) {
   return ntHash(JSON.stringify(c));
 }
 function ntMarkClean(st) {
+  if (window._ntUeben) return;
   try { _ntBaseSig = ntStateSig(st || gregBuildStateObject()); sessionStorage.setItem('notatorBaseSig', _ntBaseSig); } catch (e) {}
   ntRecDel('greg');
 }
 function ntIsDirty(st) {
+  if (window._ntUeben) return false;
   try { st = st || gregBuildStateObject(); return ntStateHasContent(st) && ntStateSig(st) !== _ntBaseSig; } catch (e) { return false; }
 }
 // Rückfrage vor dem Verwerfen ungespeicherter Änderungen -> Promise<boolean>
@@ -10310,7 +10347,7 @@ function ntInitDirtyTracking(restoredFromSession) {
   if (restoredFromSession === 'sauber') ntMarkCleanKeepRecovery(); else if (restoredFromSession && base) _ntBaseSig = base; else if (!restoredFromSession) ntMarkCleanKeepRecovery();
   if (restoredFromSession) ntRecVorgaenger('greg');
 }
-function ntMarkCleanKeepRecovery() { try { _ntBaseSig = ntStateSig(gregBuildStateObject()); sessionStorage.setItem('notatorBaseSig', _ntBaseSig); } catch (e) {} }
+function ntMarkCleanKeepRecovery() { if (window._ntUeben) return; try { _ntBaseSig = ntStateSig(gregBuildStateObject()); sessionStorage.setItem('notatorBaseSig', _ntBaseSig); } catch (e) {} }
 
 // Debounced wrapper — called from gregRender(), which itself already runs
 // after most edits (some already debounced upstream, some not), so this
@@ -10331,6 +10368,7 @@ function gregScheduleAutosave() {
 // (gregClear) naturally overwrites the autosave on the next
 // gregScheduleAutosave() call, so it never traps the user on old content.
 function gregTryRestoreAutosave() {
+  if (window._ntUeben) return false;
   // Nur beim Neuladen / Zurück im selben Tab: ein neu geöffneter (oder vom
   // Browser kopierter) Tab startet leer (Nutzerwunsch 2026-10-21).
   let force = false; try { force = sessionStorage.getItem('notatorForceRestore') === '1'; sessionStorage.removeItem('notatorForceRestore'); } catch (e) {}
@@ -10793,6 +10831,7 @@ function gdPracticeBusy() {
   return false;
 }
 function gdAutoConnectInit() {
+  if (window._ntUeben) return;   // «Üben»: Anmeldung nur über den eigenen Knopf
   if (!GD.hint() || !gdConfigured()) return; // noch nie verbunden: erst über die Bibliothek anmelden
   GD.loadGis().catch(() => {}); // Google-Skript schon laden, damit die Erneuerung im Klick sofort geht
   const onAct = () => {
@@ -11455,6 +11494,7 @@ function ntNetClick() {
   ]);
 }
 function ntNetInit() {
+  if (window._ntUeben) return;
   ntNetShow(); ntNetCheck();
   window.addEventListener('online', ntNetCheck);
   window.addEventListener('offline', () => { NT_NET.ok = false; ntNetShow(); });
@@ -11940,8 +11980,9 @@ function ntFileTitleRefresh(force) {
   const id = typeof gregLibCurrentId !== 'undefined' ? gregLibCurrentId : null;
   if (!force && window._ntFileTitleId === id) return;
   window._ntFileTitleId = id;
+  window._ntFileDriveId = null;
   if (id == null) { window._ntFileTitle = null; ntFileTitleShow(); return; }
-  gregLibGet(id).then(r => { if (window._ntFileTitleId === id) { window._ntFileTitle = r ? r.title : null; ntFileTitleShow(); } }).catch(() => {});
+  gregLibGet(id).then(r => { if (window._ntFileTitleId === id) { window._ntFileTitle = r ? r.title : null; window._ntFileDriveId = (r && r.driveId) || null; ntFileTitleShow(); } }).catch(() => {});
 }
 function ntFileTitleShow() {
   const f = window._ntFileTitle;
@@ -12163,7 +12204,7 @@ function gregSetMode(mode) {
   if (mode === 'view' || (mob && mode === 'edit')) gregScheduleMobileScale();
   const sideNow = !panel.classList.contains('greg-noside') && mode !== 'view';
   if (!mob && (wasView !== (mode === 'view') || wasSide !== sideNow) && typeof gregRender === 'function') setTimeout(gregRender, 60);
-  if (!mob) { try { localStorage.setItem('notatorGregMode', mode); localStorage.setItem('notatorGregView', mode === 'view' ? 'view' : 'edit'); } catch (e) {} }
+  if (!mob && !window._ntUeben) { try { localStorage.setItem('notatorGregMode', mode); localStorage.setItem('notatorGregView', mode === 'view' ? 'view' : 'edit'); } catch (e) {} }
   if (mode === 'view') { gregCloseEditForm && gregCloseEditForm(); }
   // Details öffnen: immer mit dem Reiter «Stück» beginnen
   if (mode === 'details' && window._gregLastMode !== 'details' && typeof gregSideTab === 'function') gregSideTab('piece');
@@ -12335,7 +12376,7 @@ function gregMobileInit() {
   // Ansicht/Bearbeiten: Handy und Tablet starten in der Anzeige (Choral und Orgel), PC im zuletzt gewählten Modus (Standard: Bearbeiten)
   let gv = null; try { gv = localStorage.getItem('notatorGregView'); } catch (e) {}
   gregSideRestructure();
-  if (ntStartsInView()) gregSetMode('view');
+  if (ntStartsInView() || window._ntUeben) gregSetMode('view');
   else { let m = null; try { m = localStorage.getItem('notatorGregMode'); } catch (e) {} gregSetMode(m || (gv === 'view' ? 'view' : 'details')); }
   if (ntIsTablet()) { const u = clUi(); if (!u.view) { u.view = true; clSaveUi(u); } }
   try { if (localStorage.getItem('notatorQbSigns') === '1') gregQbSignsToggle(true); } catch (e) {}
@@ -12344,7 +12385,7 @@ function gregMobileInit() {
   // einer vorherigen Sitzung), gleich die Bibliotheksliste zeigen statt
   // eines leeren Editors — auf dem PC bleibt das Verhalten unverändert.
   // Nicht bei eingehendem Link (#song=… / #drive=… / #n=…): dort öffnet ntSongCheckIncoming das Stück.
-  const incomingLink = /[#&](song|drive|n|blatt|wieder)=/.test(location.hash || '');
+  const incomingLink = !!window._ntUeben || /[#&](song|drive|n|blatt|wieder)=/.test(location.hash || '');
   if (ntStartsInView() && gregEntries.length === 0 && !incomingLink) {
     setTimeout(function() {
       const open = document.getElementById('modal-bg') && document.getElementById('modal-bg').classList.contains('open');
@@ -20826,6 +20867,72 @@ function ntPlayStop() {
 
 // Audio muss im Klick selbst "entsperrt" werden (Handy-Browser) -- darum
 // wird der AudioContext synchron hier angelegt, bevor geladen wird.
+// ── Tonhöhe der Choral-Wiedergabe (Build 528, Auftrag Matthias) ──────────
+// Nur der Klang wird um Halbtöne verschoben; Notenbild, Mitlesen und die gespeicherte Datei bleiben gleich. Je Stück auf diesem Gerät gemerkt.
+// Standard: im Choral wie geschrieben (Do = c'), in der Ansicht «Üben» wie die Orgelfassung – so üben die Sänger in der Lage, in der begleitet wird.
+const NT_TON_KEY = 'notatorChoralTon', NT_TON_MAX = 12;
+let _ntTonFrei = null;   // noch nicht gespeichertes Stück ohne Titel: nur für diese Sitzung
+function ntChoralTonId() {
+  if (window._ntUeben) return 'd:' + window._ntUeben.id;
+  if (typeof gregLibCurrentId !== 'undefined' && gregLibCurrentId != null) return window._ntFileDriveId && window._ntFileTitleId === gregLibCurrentId ? 'd:' + window._ntFileDriveId : 'l:' + gregLibCurrentId;
+  const t = ((document.getElementById('greg-title') || {}).value || '').trim(); return t ? 't:' + t : '';
+}
+function ntChoralTonAlle() { let o = null; try { o = JSON.parse(localStorage.getItem(NT_TON_KEY) || 'null'); } catch (e) {} return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
+function ntChoralTonWahl() {   // bewusst gewählte Tonhöhe oder null
+  const id = ntChoralTonId(), e = id ? ntChoralTonAlle()[id] : _ntTonFrei, t = Array.isArray(e) ? e[0] : e;
+  return Number.isInteger(t) && Math.abs(t) <= NT_TON_MAX ? t : null;
+}
+function ntChoralTonVorgabe() { return window._ntUeben ? ntChoralOrgelTon() : 0; }
+function ntChoralTon() { const t = ntChoralTonWahl(); return t == null ? ntChoralTonVorgabe() : t; }
+function ntChoralTonSet(t) {   // null = zurück zur Vorgabe
+  if (t != null) t = Math.max(-NT_TON_MAX, Math.min(NT_TON_MAX, Math.round(t)));
+  const id = ntChoralTonId(); if (!id) { _ntTonFrei = t; ntPlayNeu(); return; }
+  const o = ntChoralTonAlle(); if (t == null || t === ntChoralTonVorgabe()) delete o[id]; else o[id] = [t, Date.now()];
+  const k = Object.keys(o); if (k.length > 300) k.sort((a, b) => (o[a][1] || 0) - (o[b][1] || 0)).slice(0, k.length - 300).forEach(x => delete o[x]);
+  try { localStorage.setItem(NT_TON_KEY, JSON.stringify(o)); } catch (e) {}
+  ntPlayNeu();
+}
+// Erster Ton (Halbtöne, 60 = c') wie geschrieben bzw. in der Orgelfassung (Grundton und Oktave aus dem Reiter «Orgel»)
+function ntChoralErster(orgel) {
+  try {
+    const l = clCollectGabc(), i = ntPlay.sec >= 0 && ntPlay.sec < l.length ? ntPlay.sec : Math.max(0, l.findIndex(x => clHasNotes([x]))), x = l[i]; if (!x || !clHasNotes([x])) return null;
+    const c = orgel ? clCfg(x.si || 0) : {}, r = clGabcToAbc([x], { targetPc: c.targetPc == null ? null : c.targetPc, octave: c.octave || 0, accomp: false, charsPerLine: 400, flatToBar: clState.flatToBar !== false });
+    for (const ln of r.models[0].lines) for (const u of ln) if (u.kind === 'syl' && u.notes && u.notes.length) return clSemi(u.notes[0].pitch.D, u.notes[0].pitch.alt) + 12;
+  } catch (e) { console.warn('Anfangston:', e); }
+  return null;
+}
+// Gleiche Tonart wie die Orgelfassung, in der nächsten Lage (−6 … +5): Ganze Oktaven sind für die Sänger ohne Belang
+function ntChoralOrgelTon() { const a = ntChoralErster(false), b = ntChoralErster(true); return a == null || b == null ? 0 : ((b - a + 6) % 12 + 12) % 12 - 6; }
+const ntTonName = m => ['C', 'Cis', 'D', 'Es', 'E', 'F', 'Fis', 'G', 'As', 'A', 'B', 'H'][((m % 12) + 12) % 12];
+const ntTonZahl = t => t > 0 ? '+' + t : t < 0 ? '−' + -t : '0';
+// Bedienung «Tonhöhe − +2 + · beginnt auf A», gemeinsam für das Menü «Tempo und Klang» und die Ansicht «Üben»
+function ntChoralTonUi(box, klasse) {
+  const mk = (t, title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = klasse || 'b'; b.textContent = t; b.title = title; b.onclick = fn; return b; };
+  const z = document.createElement('b'), info = document.createElement('span'), org = mk('wie Orgel', '', () => { ntChoralTonSet(ntChoralOrgelTon()); zeig(); });
+  z.className = 'nt-ton-z'; info.className = 'nt-ton-info';
+  const ab = mk('−', 'Einen Halbton tiefer', () => { ntChoralTonSet(ntChoralTon() - 1); zeig(); }), auf = mk('+', 'Einen Halbton höher', () => { ntChoralTonSet(ntChoralTon() + 1); zeig(); });
+  ab.setAttribute('aria-label', 'Tiefer'); auf.setAttribute('aria-label', 'Höher');
+  const zeig = () => {
+    const t = ntChoralTon(), e = ntChoralErster(false), o = ntChoralOrgelTon();
+    z.textContent = ntTonZahl(t); info.textContent = (e == null ? '' : 'beginnt auf ' + ntTonName(e + t)) + (o && t === o ? ' (wie Orgel)' : '');
+    org.style.display = o && t !== o ? '' : 'none'; org.title = 'Tonhöhe der Orgelfassung: ' + ntTonZahl(o) + ' Halbtöne';
+    ab.disabled = t <= -NT_TON_MAX; auf.disabled = t >= NT_TON_MAX;
+  };
+  box.append(ab, z, auf, org, info); zeig(); return zeig;
+}
+// Tempo, Klang oder Tonhöhe während der Wiedergabe geändert: an derselben Stelle mit den neuen Werten weiterspielen
+let _ntNeuT = 0;
+function ntPlayNeu() {
+  clearTimeout(_ntNeuT);
+  _ntNeuT = setTimeout(() => {
+    const l = ntPlay.lauf; if (!l || l.token !== ntPlay.token || ntPlay.state === 'stop' || ntPlay.source === 'tone') return;
+    const ab = ntPlay.synth && l.total ? Math.max(0, Math.min(1, ntPlay.synth.zeit() / l.total)) : l.ab;
+    try { if (ntPlay.synth) ntPlay.synth.stop(); } catch (e) {}
+    ntPlay.synth = null; ntPlay.token++;
+    if (ntPlay.source === 'kl') l.tunes.forEach(t => { t.qpm = kl.sc.tempo; });
+    ntPlayRun(l.tunes, l.i, ntPlay.token, ab);
+  }, 250);
+}
 // ── Klangerzeugung (Build 511, Meldung Matthias: Bassnoten fehlen) ──────────
 // Ersetzt den Synthesizer von abcjs. Dessen Klangdateien sind nur 3.16 s lang; ein länger gehaltener Ton (Bass, Tenor, Alt über mehrere
 // Melodienoten) verstummte danach. Hier wird der gehaltene Teil jeder Datei nahtlos wiederholt, solange der Ton dauert. Töne werden laufend
@@ -21043,7 +21150,7 @@ function ntPlayToggle(source, from) {
       const r = clGabcToAbc(list, { targetPc: null, octave: 0, accomp: false, charsPerLine: 400, playRests: true, flatToBar: (typeof clState === 'undefined' || clState.flatToBar !== false) });
       r.abc.split(/(?=^X:)/m).filter(x => x.trim()).forEach((part, k) => {
         const objs = ABCJS.renderAbc('*', part);
-        if (objs && objs[0]) tunes.push({ obj: objs[0], highlight: true, scroll: 'greg-canvas-wrap', els: ntChoralFollow(objs[0], r.models[k], list) });
+        if (objs && objs[0]) tunes.push({ obj: objs[0], highlight: true, choral: true, scroll: 'greg-canvas-wrap', els: ntChoralFollow(objs[0], r.models[k], list) });
       });
     }
     if (!tunes.length) { gregGst('Keine Noten zum Abspielen.'); ntPlayStop(); return; }
@@ -21227,9 +21334,9 @@ function ntPlayStartTone(src) {
   const pitches = [clAbcPitch(first.pitch.D, first.pitch.alt, true)];
   const vc = src === 'cl' && clState.accomp && first._seg && first._seg.voicing;
   if (vc) ['A', 'T', 'B'].forEach(v => { if (vc[v]) pitches.push(clAbcPitch(vc[v].D, vc[v].alt, true)); });
-  ntPlayTone(pitches.length > 1 ? '[' + pitches.join('') + ']' : pitches[0]);
+  ntPlayTone(pitches.length > 1 ? '[' + pitches.join('') + ']' : pitches[0], src === 'greg');
 }
-function ntPlayTone(notes) {
+function ntPlayTone(notes, choral) {
   const abc = 'X:1\nM:none\nL:1/8\nK:C\n' + notes + '6|]\n';
   ntPlayStop();
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -21241,7 +21348,7 @@ function ntPlayTone(notes) {
   clEnsureAbcjs(() => {
     if (token !== ntPlay.token) return;
     const objs = ABCJS.renderAbc('*', abc);
-    if (objs && objs[0]) ntPlayRun([{ obj: objs[0], highlight: false }], 0, token);
+    if (objs && objs[0]) ntPlayRun([{ obj: objs[0], highlight: false, choral }], 0, token);
   });
 }
 // Mitlesen: gespielte Zeile im sichtbaren Bereich halten
@@ -21261,17 +21368,19 @@ function ntPlayTracks(tune, qpm, program, instr) {
   const sek = tune.obj.millisecondsPerMeasure(f.tempo) / 1000 / (m.den ? m.num / m.den : 1);
   return { sek, total: f.totalDuration, tracks: f.tracks.map((l, i) => l.filter(e => e.cmd === 'note' && e.duration > 0 && e.volume !== 0).map(e => ({ pitch: e.pitch, start: e.start, end: e.start + e.duration - Math.min(e.gap || 0, e.duration * 2 / 3), volume: tune.takt ? e.volume : vol[i ? 1 : 0], cents: e.cents }))) };
 }
-function ntPlayRun(tunes, i, token) {
+// ab: Anteil der Gesamtdauer (0–1), ab dem gespielt wird – beim Fortsetzen mit geändertem Tempo, Klang oder Ton (ntPlayNeu)
+function ntPlayRun(tunes, i, token, ab) {
   if (token !== ntPlay.token) return;
+  const lauf = ntPlay.lauf = { tunes, i, token, ab: ab == null ? null : ab, total: 0 };
   if (i >= tunes.length) { ntPlayStop(); gregGst('Wiedergabe beendet.'); return; }
-  const pref = ntPlayPrefs(), tune = tunes[i], program = ntPlayProgram(pref.instr);
+  const pref = ntPlayPrefs(), tune = tunes[i], program = ntPlayProgram(pref.instr), ton = tune.choral ? ntChoralTon() : 0;
   const qpm = tune.qpm || Math.max(20, Math.round(pref.tempo / 2)); // Tempo-Angabe in Achteln/min (Klassisch: Viertel, je Stück)
   gregGst('Lade Klänge …');
   let startSec = 0;
   const vorbereiten = () => {
     const x = ntPlayTracks(tune, qpm, program, pref.instr); ntLegato(x.tracks, qpm, program);
     // «Orgel – sanft»: Samples einer echten Pfeifenorgel (VSCO 2 CE, leise Registrierung), aufbereitet in sf/ (siehe sf/LIESMICH.txt)
-    const eigen = pref.instr === 1074, laut = (eigen ? 1 : 3) / 96, notes = [].concat(...x.tracks).map(n => ({ t: n.start * x.sek, d: (n.end - n.start) * x.sek, pitch: n.pitch, v: n.volume * laut, cents: n.cents }));
+    const eigen = pref.instr === 1074, laut = (eigen ? 1 : 3) / 96, notes = [].concat(...x.tracks).map(n => ({ t: n.start * x.sek, d: (n.end - n.start) * x.sek, pitch: n.pitch + ton, v: n.volume * laut, cents: n.cents }));
     let events = [];
     if (tune.seq) {
       const ach = x.sek / 8; startSec = (tune.seq.startAb || 0) * ach;
@@ -21288,6 +21397,7 @@ function ntPlayRun(tunes, i, token) {
         if (tune.scroll) ntPlayFollow(tune.scroll);
       } }));
     }
+    lauf.total = x.total * x.sek; if (ab != null) startSec = ab * lauf.total;
     return ntSynthMake({ ac: ntPlay.ac, notes, events, program, url: eigen ? new URL('sf/', location.href).href : NT_SF_URL, total: x.total * x.sek,
       fade: eigen ? 0.15 : pref.instr >= 1000 ? 0.05 : 0.2, onEnded: () => { if (token === ntPlay.token) { ntClearHighlight(); ntPlayRun(tunes, i + 1, token); } } });
   };
@@ -21296,7 +21406,7 @@ function ntPlayRun(tunes, i, token) {
     if (token !== ntPlay.token) return;
     ntPlay.synth = synth; synth.start(startSec);
     if (ntPlay.state === 'pause') synth.pause();   // schon beim Laden auf Pause gedrückt
-    gregGst('Wiedergabe' + (tunes.length > 1 ? ' (Abschnitt ' + (i + 1) + ' von ' + tunes.length + ')' : '') + ' – ' + ((NT_INSTRUMENTS.find(x => x.p === pref.instr) || {}).n || '') + ', ' + (tune.what || '♪ = ' + pref.tempo) + (synth.fehlend ? ' (' + synth.fehlend + ' Klänge nicht geladen, durch Nachbartöne ersetzt)' : ''));
+    gregGst('Wiedergabe' + (tunes.length > 1 ? ' (Abschnitt ' + (i + 1) + ' von ' + tunes.length + ')' : '') + ' – ' + ((NT_INSTRUMENTS.find(x => x.p === pref.instr) || {}).n || '') + ', ' + (tune.what || '♪ = ' + pref.tempo) + (ton ? ', Tonhöhe ' + ntTonZahl(ton) : '') + (synth.fehlend ? ' (' + synth.fehlend + ' Klänge nicht geladen, durch Nachbartöne ersetzt)' : ''));
   }).catch(err => {
     if (token !== ntPlay.token) return;
     gregGst('Wiedergabe nicht möglich: ' + (err && err.message ? err.message : err) + ' (Klänge werden beim ersten Mal aus dem Internet geladen)');
@@ -24120,13 +24230,14 @@ function ntRefreshOrganIfVisible() {
 // ── Anzeige-Skalierung (🔍) für Choral und Orgel ──
 // Nur Bildschirm: kleiner = mehr Noten pro Zeile (Neu-Umbruch), PDF und
 // gespeichertes Stück bleiben unverändert. Pro Gerät gespeichert.
+const NT_VS_KEY = window._ntUeben ? 'notatorUebenScale' : 'notatorViewScale';   // «Üben»: eigene Grösse
 function ntViewScale(src) {
   if (ntViewScale._override) return 1;
-  let o = null; try { o = JSON.parse(localStorage.getItem('notatorViewScale') || 'null'); } catch (e) {}
+  let o = null; try { o = JSON.parse(localStorage.getItem(NT_VS_KEY) || 'null'); } catch (e) {}
   const v = o && o[src];
   if (typeof v === 'number' && v >= 0.15 && v <= 3) return v;
   // Handy: Choral standardmässig grösser (Neumen lassen sich so besser setzen)
-  return (src === 'greg' && typeof gregIsMobileViewport === 'function' && gregIsMobileViewport()) ? NT_MOBILE_GREG_SCALE : 1;
+  return (src === 'greg' && typeof gregIsMobileViewport === 'function' && gregIsMobileViewport()) ? NT_MOBILE_GREG_SCALE * (window._ntUeben ? 1.5 : 1) : 1;   // «Üben» auf dem Handy: gut lesbar statt viele Noten je Zeile
 }
 const NT_MOBILE_GREG_SCALE = 0.5;
 // Basis für die %-Anzeige: Handy-Choral 100 % = Skalierung 0,5 (Nutzerwunsch 2026-10-28)
@@ -24134,8 +24245,8 @@ function ntVsBase(src) { return (src === 'greg' && typeof gregIsMobileViewport =
 // einmalig: alte Handy-Einstellung verwerfen, damit die neue Grundgrösse gilt
 try {
   if (!localStorage.getItem('notatorVsMig2') && window.matchMedia && matchMedia('(max-width: 700px)').matches) {
-    const o = JSON.parse(localStorage.getItem('notatorViewScale') || 'null');
-    if (o && 'greg' in o) { delete o.greg; localStorage.setItem('notatorViewScale', JSON.stringify(o)); }
+    const o = JSON.parse(localStorage.getItem(NT_VS_KEY) || 'null');
+    if (o && 'greg' in o) { delete o.greg; localStorage.setItem(NT_VS_KEY, JSON.stringify(o)); }
   }
   localStorage.setItem('notatorVsMig2', '1');
 } catch (e) {}
@@ -24145,21 +24256,21 @@ try {
 // PDF/Druck (ntViewScale._override) bleibt unverändert.
 function ntFit(src) {
   if (ntViewScale._override) return false;
-  let o = null; try { o = JSON.parse(localStorage.getItem('notatorViewScale') || 'null'); } catch (e) {}
+  let o = null; try { o = JSON.parse(localStorage.getItem(NT_VS_KEY) || 'null'); } catch (e) {}
   const f = o && o.fit && o.fit[src];
   return typeof f === 'boolean' ? f : (typeof gregIsMobileViewport === 'function' && gregIsMobileViewport());
 }
 function ntSetFit(src, on) {
-  let o = null; try { o = JSON.parse(localStorage.getItem('notatorViewScale') || 'null'); } catch (e) {}
+  let o = null; try { o = JSON.parse(localStorage.getItem(NT_VS_KEY) || 'null'); } catch (e) {}
   o = o || {}; o.fit = o.fit || {}; o.fit[src] = !!on;
-  try { localStorage.setItem('notatorViewScale', JSON.stringify(o)); } catch (e) {}
+  try { localStorage.setItem(NT_VS_KEY, JSON.stringify(o)); } catch (e) {}
   if (src === 'greg') gregRender(); else if (src === 'kl') klRender(); else clRender();
 }
 let _ntVsTimer = null;
 function ntSetViewScale(src, v) {
-  let o = null; try { o = JSON.parse(localStorage.getItem('notatorViewScale') || 'null'); } catch (e) {}
+  let o = null; try { o = JSON.parse(localStorage.getItem(NT_VS_KEY) || 'null'); } catch (e) {}
   o = o || {}; o[src] = Math.round(v * 100) / 100;
-  try { localStorage.setItem('notatorViewScale', JSON.stringify(o)); } catch (e) {}
+  try { localStorage.setItem(NT_VS_KEY, JSON.stringify(o)); } catch (e) {}
   ntViewScaleUpdateButtons();
   clearTimeout(_ntVsTimer);
   _ntVsTimer = setTimeout(() => { if (src === 'greg') gregRender(); else if (src === 'kl') klRender(); else clRender(); }, 180);
@@ -24321,10 +24432,12 @@ function ntPlaySettings(btn) {
   d.innerHTML = '<label style="display:flex;align-items:center;gap:6px">Tempo ♪ <input id="nt-pp-tempo" type="range" min="60" max="300" step="10" value="' + p.tempo + '" style="flex:1;accent-color:#5a8a40"> <span id="nt-pp-tv">' + p.tempo + '</span></label>' +
     '<label style="display:flex;align-items:center;gap:6px">Klang <select id="nt-pp-instr" style="flex:1;font-size:12px;background:#0a1406;color:#c0d890;border:1px solid #3a4a30">' +
     NT_INSTRUMENTS.map(x => '<option value="' + x.p + '"' + (x.p === p.instr ? ' selected' : '') + '>' + x.n + '</option>').join('') + '</select></label>' +
-    '<span style="font-size:10px;color:#8b9a70">Änderungen gelten ab dem nächsten Start.</span>';
+    (window._ntTab === 'editor' ? '' : '<div class="nt-ton" title="Nur der Klang des Chorals, das Notenbild bleibt. Gilt für dieses Stück auf diesem Gerät."><span>Tonhöhe</span></div>') +
+    '<span style="font-size:10px;color:#8b9a70">Änderungen gelten sofort, auch während der Wiedergabe.</span>';
   document.body.appendChild(d);
-  d.querySelector('#nt-pp-tempo').oninput = e => { p.tempo = parseInt(e.target.value, 10); d.querySelector('#nt-pp-tv').textContent = p.tempo; ntPlaySavePrefs(p); };
-  d.querySelector('#nt-pp-instr').onchange = e => { p.instr = parseInt(e.target.value, 10); ntPlaySavePrefs(p); };
+  { const t = d.querySelector('.nt-ton'); if (t) ntChoralTonUi(t); }
+  d.querySelector('#nt-pp-tempo').oninput = e => { p.tempo = parseInt(e.target.value, 10); d.querySelector('#nt-pp-tv').textContent = p.tempo; ntPlaySavePrefs(p); ntPlayNeu(); };
+  d.querySelector('#nt-pp-instr').onchange = e => { p.instr = parseInt(e.target.value, 10); ntPlaySavePrefs(p); ntPlayNeu(); };
   setTimeout(() => document.addEventListener('mousedown', function h(e) { if (!d.contains(e.target) && e.target !== btn) { d.remove(); document.removeEventListener('mousedown', h); } }), 0);
 }
 
@@ -25305,6 +25418,83 @@ function getExsurgeCtxt() {
 
 function gst(t) { const e=document.getElementById('gabc-status'); if(e) e.textContent=t; }
 
+// ── Ansicht «Üben» (Build 528, Auftrag Matthias; Idee aus der App Square Note) ──
+// Nur Noten und Wiedergabe: Abspielen mit Mitlesen, ab angetippter Note, Anfangston, Tempo, Tonhöhe, Klang, Grösse. Es wird nichts
+// gespeichert (Schalter window._ntUeben, 1-start/020). Die Datei kommt direkt aus Google Drive, nicht über die Bibliothek – sonst entstünden
+// auf den Geräten der Schola-Mitglieder lokale Kopien mit Rückfragen zu ungespeicherten Änderungen.
+const ntUe = { kl: false, bereit: false };
+function ntUeSrc() { return ntUe.kl ? 'kl' : 'greg'; }
+function ntUeMeld(t, art) { const e = document.getElementById('nt-ue-info'); if (e) { e.textContent = t || ''; e.classList.toggle('fehler', art === 'fehler'); } }
+function ntUeKnopf(t, title, fn, klasse) { const b = document.createElement('button'); b.type = 'button'; b.className = 'nt-ue-b' + (klasse ? ' ' + klasse : ''); b.textContent = t; b.title = title; if (fn) b.onclick = fn; return b; }
+function ntUeGruppe(name, ...n) { const g = document.createElement('div'); g.className = 'nt-ue-g'; if (name) { const l = document.createElement('span'); l.className = 'nt-ue-l'; l.textContent = name; g.append(l); } g.append(...n); return g; }
+function ntUeTempo(d) {
+  if (ntUe.kl) { kl.sc.tempo = Math.max(30, Math.min(200, kl.sc.tempo + d * 4)); }
+  else { const p = ntPlayPrefs(); p.tempo = Math.max(60, Math.min(300, p.tempo + d * 10)); ntPlaySavePrefs(p); }
+  ntUeZeig(); ntPlayNeu();
+}
+function ntUeGroesse(d) {
+  const s = ntUeSrc(), b = ntVsBase(s), v = Math.max(0.4 * b, Math.min(3 * b, Math.round((ntViewScale(s) / b + d * 0.1) * 20) / 20 * b)); ntSetViewScale(s, v);
+}
+function ntUeZeig() { const t = document.getElementById('nt-ue-tempo'); if (t) t.textContent = ntUe.kl ? kl.sc.tempo : ntPlayPrefs().tempo; }
+function ntUeLeiste() {
+  const alt = document.getElementById('nt-ue'); if (alt) alt.remove();
+  const L = document.createElement('div'); L.id = 'nt-ue';
+  const play = ntUeKnopf('▶', 'Abspielen', () => ntPlayToggle(ntUeSrc()), 'nt-play-btn gross'); play.setAttribute('data-src', ntUeSrc()); play.setAttribute('aria-label', 'Abspielen oder Pause');
+  const stop = ntUeKnopf('■', 'Stopp', () => ntPlayStop()); stop.setAttribute('aria-label', 'Stopp');
+  const tempo = document.createElement('b'); tempo.id = 'nt-ue-tempo';
+  const klang = document.createElement('select'); klang.title = 'Klang'; klang.setAttribute('aria-label', 'Klang');
+  NT_INSTRUMENTS.forEach(x => klang.add(new Option(x.n.replace(/ \(.*\)$/, ''), x.p))); klang.value = String(ntPlayPrefs().instr);
+  klang.onchange = () => { const p = ntPlayPrefs(); p.instr = +klang.value; ntPlaySavePrefs(p); ntPlayNeu(); };
+  const abschnitt = document.createElement('select'); abschnitt.className = 'nt-play-sec'; abschnitt.style.display = 'none'; abschnitt.title = 'Alle Abschnitte oder nur einen'; abschnitt.onchange = () => { ntPlaySecSet(abschnitt.value); if (tonZeig) tonZeig(); };
+  const ton = ntUeGruppe('Tonhöhe'); let tonZeig = null;
+  const info = document.createElement('div'); info.id = 'nt-ue-info'; info.setAttribute('role', 'status');
+  const z1 = document.createElement('div'), z2 = document.createElement('div'); z1.className = z2.className = 'nt-ue-z';
+  z1.append(play, stop, ntUeKnopf('♩ Anfangston', 'Ersten Ton zum Anstimmen spielen', () => ntPlayStartTone(ntUeSrc())), klang, abschnitt);
+  z2.append(ntUeGruppe('Tempo', ntUeKnopf('−', 'Langsamer', () => ntUeTempo(-1)), tempo, ntUeKnopf('+', 'Schneller', () => ntUeTempo(1))));
+  z2.append(ntUeGruppe('Grösse', ntUeKnopf('−', 'Noten kleiner', () => ntUeGroesse(-1)), ntUeKnopf('+', 'Noten grösser', () => ntUeGroesse(1))));
+  if (!ntUe.kl) { tonZeig = ntChoralTonUi(ton, 'nt-ue-b'); z2.append(ton); }
+  L.append(z1, z2, info); document.getElementById('shell').append(L); ntUeZeig(); ntPlayUpdateButtons();
+}
+function ntUeAnmelden(text) {
+  ntUeMeld(text, 'fehler'); const i = document.getElementById('nt-ue-info');
+  i.append(' ', ntUeKnopf('Mit Google anmelden', '', () => { gdGetToken(true).then(ntUeLaden).catch(e => ntUeAnmelden('Anmeldung nicht möglich (' + e.message + ').')); }));
+}
+async function ntUeLaden() {
+  const u = window._ntUeben; ntUeMeld('Lade Noten …'); let st = null, hinweis = '';
+  try {
+    if (!gdHasToken()) { ntUeAnmelden('Zum Laden der Noten ist die Google-Anmeldung nötig.'); return; }
+    st = await gdDownload(u.id, false);
+  } catch (e) {
+    try { const l = await gregLibFindByDriveId(u.id); if (l && l.state) { st = l.state; hinweis = 'Offline-Kopie von diesem Gerät. '; } } catch (x) {}
+    if (!st) {
+      const m = String((e && e.message) || e);
+      if (/abgelaufen|Nicht bei Google/.test(m)) ntUeAnmelden('Die Google-Anmeldung ist abgelaufen.');
+      else ntUeMeld(/Drive-Fehler (403|404)/.test(m) ? 'Diese Notator-Datei ist gelöscht oder für dein Google-Konto nicht freigegeben.' : 'Noten nicht geladen (' + m + '). Ist das Gerät online?', 'fehler');
+      return;
+    }
+  }
+  try {
+    if (klIsState(st)) { ntUe.kl = true; await klApplyRecord({ id: null, title: u.titel || klTxt(st.title, 200), state: st }, 'Üben'); kl.libId = null; kl.file = null; klSetMode('view'); }
+    else if (ntStateHasContent(st)) { ntUe.kl = false; gregApplyLoadedState(st); gregLibCurrentId = null; gregSetMode('view'); gregRender(); }
+    else { ntUeMeld('Diese Datei enthält keine Noten.', 'fehler'); return; }
+    ntUeLeiste(); ntUe.bereit = true; ntUeMeld(hinweis + '▶ spielt ab Anfang. Eine Note antippen spielt ab dort.');
+  } catch (e) { console.warn(e); ntUeMeld('Diese Datei lässt sich nicht anzeigen (' + e.message + ').', 'fehler'); }
+}
+if (window._ntUeben) {
+  // Angetippte Note = ab hier spielen; «Klassisch» prüft denselben Schalter wie ▶|
+  document.addEventListener('pointerdown', ev => { if (ntUe.bereit && ntUe.kl && ev.target.closest && ev.target.closest('#kl-score')) ntPlay.pick = 'kl'; }, true);
+  // Keine Tastenkürzel zum Bearbeiten, nur die Leertaste
+  window.addEventListener('keydown', ev => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.key === 'Tab' || /^F\d/.test(ev.key)) { ev.stopImmediatePropagation(); return; }
+    const t = ev.target && ev.target.tagName; ev.stopImmediatePropagation();
+    if (ev.key === ' ' && t !== 'BUTTON' && t !== 'SELECT') { ev.preventDefault(); if (ntUe.bereit) ntPlayToggle(ntUeSrc()); }
+    if (ev.key === 'Escape' && window.parent !== window) { try { window.parent.postMessage('notator-ueben-zu', location.origin); } catch (e) {} }
+  }, true);
+  // Meldungen der Wiedergabe («Lade Klänge …», Fehler) in der eigenen Zeile zeigen
+  ['greg-status', 'kl-status'].forEach(id => { const e = document.getElementById(id); if (e) new MutationObserver(() => { if (ntUe.bereit && /Wiedergabe|Kl[aä]ng|[Aa]nfangston|Keine Note/.test(e.textContent) && (id === 'kl-status') === ntUe.kl) ntUeMeld(e.textContent, /nicht möglich|nicht geladen \(/.test(e.textContent) ? 'fehler' : ''); }).observe(e, { childList: true, characterData: true, subtree: true }); });
+  window._ntIncomingHandled = true;
+  ntNachLaden(() => { document.title = (window._ntUeben.titel || 'Üben') + ' – Notator'; switchTab('greg'); ntUeLeiste(); ntUeLaden(); }, 800);
+}
 </script>
 <script>
 // ── Klassisch 1: Notenmodell ────────────────────────────────────────
@@ -27519,6 +27709,7 @@ function klMarkClean() { kl.base = klSig(kl.sc); ntRecDel('kl'); klAutosaveNow()
 let _klAutoT = null;
 function klScheduleAutosave() { clearTimeout(_klAutoT); _klAutoT = setTimeout(klAutosaveNow, 500); }
 function klAutosaveNow() {
+  if (window._ntUeben) return;
   clearTimeout(_klAutoT);
   try {
     const rec = JSON.stringify({ savedAt: Date.now(), state: klState(), libId: kl.libId, base: kl.base, tab: window._ntTab === 'klassisch' });
@@ -27659,6 +27850,7 @@ function klBlattStart() {
 function klRecPut(r) { const sauber = !!r.base && klSig(r.state.klassisch) === r.base; klLoadScore(r.state.klassisch, { meta: r.state.meta }); kl.base = sauber ? klSig(kl.sc) : r.base || null;   // gespeichert bleibt gespeichert, auch wenn eine neue Fassung Felder ergänzt (Build 515)
   if (r.libId != null) { kl.libId = r.libId; gregLibGet(r.libId).then(x => { if (kl.libId !== r.libId) return; if (x) kl.file = x.title; else kl.libId = null; klTitle(); }).catch(() => {}); } }
 function klStart() {
+  if (window._ntUeben) return;
   let nav = null; try { nav = performance.getEntriesByType('navigation')[0]; } catch (e) {}
   const read = (s, k) => { try { const r = JSON.parse(s.getItem(k) || 'null'); return r && klIsState(r.state) && klHasNotes(klNorm(r.state.klassisch)) ? r : null; } catch (e) { return null; } };
   const re = window._klForce || (nav && (nav.type === 'reload' || nav.type === 'back_forward')), a = re ? read(sessionStorage, KL_AUTO) : null;

@@ -156,6 +156,7 @@ function gdPracticeBusy() {
   return false;
 }
 function gdAutoConnectInit() {
+  if (window._ntUeben) return;   // «Üben»: Anmeldung nur über den eigenen Knopf
   if (!GD.hint() || !gdConfigured()) return; // noch nie verbunden: erst über die Bibliothek anmelden
   GD.loadGis().catch(() => {}); // Google-Skript schon laden, damit die Erneuerung im Klick sofort geht
   const onAct = () => {

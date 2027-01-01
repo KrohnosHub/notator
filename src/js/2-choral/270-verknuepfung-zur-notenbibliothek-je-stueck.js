@@ -164,7 +164,7 @@ function gregSetMode(mode) {
   if (mode === 'view' || (mob && mode === 'edit')) gregScheduleMobileScale();
   const sideNow = !panel.classList.contains('greg-noside') && mode !== 'view';
   if (!mob && (wasView !== (mode === 'view') || wasSide !== sideNow) && typeof gregRender === 'function') setTimeout(gregRender, 60);
-  if (!mob) { try { localStorage.setItem('notatorGregMode', mode); localStorage.setItem('notatorGregView', mode === 'view' ? 'view' : 'edit'); } catch (e) {} }
+  if (!mob && !window._ntUeben) { try { localStorage.setItem('notatorGregMode', mode); localStorage.setItem('notatorGregView', mode === 'view' ? 'view' : 'edit'); } catch (e) {} }
   if (mode === 'view') { gregCloseEditForm && gregCloseEditForm(); }
   // Details öffnen: immer mit dem Reiter «Stück» beginnen
   if (mode === 'details' && window._gregLastMode !== 'details' && typeof gregSideTab === 'function') gregSideTab('piece');
@@ -336,7 +336,7 @@ function gregMobileInit() {
   // Ansicht/Bearbeiten: Handy und Tablet starten in der Anzeige (Choral und Orgel), PC im zuletzt gewählten Modus (Standard: Bearbeiten)
   let gv = null; try { gv = localStorage.getItem('notatorGregView'); } catch (e) {}
   gregSideRestructure();
-  if (ntStartsInView()) gregSetMode('view');
+  if (ntStartsInView() || window._ntUeben) gregSetMode('view');
   else { let m = null; try { m = localStorage.getItem('notatorGregMode'); } catch (e) {} gregSetMode(m || (gv === 'view' ? 'view' : 'details')); }
   if (ntIsTablet()) { const u = clUi(); if (!u.view) { u.view = true; clSaveUi(u); } }
   try { if (localStorage.getItem('notatorQbSigns') === '1') gregQbSignsToggle(true); } catch (e) {}
@@ -345,7 +345,7 @@ function gregMobileInit() {
   // einer vorherigen Sitzung), gleich die Bibliotheksliste zeigen statt
   // eines leeren Editors — auf dem PC bleibt das Verhalten unverändert.
   // Nicht bei eingehendem Link (#song=… / #drive=… / #n=…): dort öffnet ntSongCheckIncoming das Stück.
-  const incomingLink = /[#&](song|drive|n|blatt|wieder)=/.test(location.hash || '');
+  const incomingLink = !!window._ntUeben || /[#&](song|drive|n|blatt|wieder)=/.test(location.hash || '');
   if (ntStartsInView() && gregEntries.length === 0 && !incomingLink) {
     setTimeout(function() {
       const open = document.getElementById('modal-bg') && document.getElementById('modal-bg').classList.contains('open');

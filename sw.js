@@ -5,15 +5,16 @@
 //  - Bibliotheken von CDNs (abcjs, jsPDF, pdf.js) und Orgelklänge: aus dem
 //    Cache, im Hintergrund aktualisiert.
 //  - Google-Anmeldung/Drive, GregoBase-Proxy, KI-Schnittstelle: nie cachen.
-const CACHE = 'notator-v300';
+const CACHE = 'notator-v301';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 const CDN_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'paulrosen.github.io'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
+// Nur eigene alte Caches löschen: Schola-Planer und Gesangs-App liegen auf derselben Adresse und haben eigene (Build 528)
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('notator-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;

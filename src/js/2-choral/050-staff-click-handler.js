@@ -14,7 +14,7 @@ function gregHandleClick(svgEl, clientX, clientY) {
   const pt = svgEl.createSVGPoint();
   pt.x = clientX; pt.y = clientY;
   const svgP = pt.matrixTransform(svgEl.getScreenCTM().inverse());
-  if (typeof ntPlay !== 'undefined' && ntPlay.pick === 'greg') {
+  if (typeof ntPlay !== 'undefined' && (ntPlay.pick === 'greg' || window._ntUeben)) {
     ntPlayFromChoralEntry(gregFindEntryAtNativePoint(_gregScore, gregEntries, svgP.x, svgP.y, ctxt));
     return;
   }

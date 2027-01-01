@@ -1,13 +1,14 @@
 // ── Anzeige-Skalierung (🔍) für Choral und Orgel ──
 // Nur Bildschirm: kleiner = mehr Noten pro Zeile (Neu-Umbruch), PDF und
 // gespeichertes Stück bleiben unverändert. Pro Gerät gespeichert.
+const NT_VS_KEY = window._ntUeben ? 'notatorUebenScale' : 'notatorViewScale';   // «Üben»: eigene Grösse
 function ntViewScale(src) {
   if (ntViewScale._override) return 1;
-  let o = null; try { o = JSON.parse(localStorage.getItem('notatorViewScale') || 'null'); } catch (e) {}
+  let o = null; try { o = JSON.parse(localStorage.getItem(NT_VS_KEY) || 'null'); } catch (e) {}
   const v = o && o[src];
   if (typeof v === 'number' && v >= 0.15 && v <= 3) return v;
   // Handy: Choral standardmässig grösser (Neumen lassen sich so besser setzen)
-  return (src === 'greg' && typeof gregIsMobileViewport === 'function' && gregIsMobileViewport()) ? NT_MOBILE_GREG_SCALE : 1;
+  return (src === 'greg' && typeof gregIsMobileViewport === 'function' && gregIsMobileViewport()) ? NT_MOBILE_GREG_SCALE * (window._ntUeben ? 1.5 : 1) : 1;   // «Üben» auf dem Handy: gut lesbar statt viele Noten je Zeile
 }
 const NT_MOBILE_GREG_SCALE = 0.5;
 // Basis für die %-Anzeige: Handy-Choral 100 % = Skalierung 0,5 (Nutzerwunsch 2026-10-28)
@@ -15,8 +16,8 @@ function ntVsBase(src) { return (src === 'greg' && typeof gregIsMobileViewport =
 // einmalig: alte Handy-Einstellung verwerfen, damit die neue Grundgrösse gilt
 try {
   if (!localStorage.getItem('notatorVsMig2') && window.matchMedia && matchMedia('(max-width: 700px)').matches) {
-    const o = JSON.parse(localStorage.getItem('notatorViewScale') || 'null');
-    if (o && 'greg' in o) { delete o.greg; localStorage.setItem('notatorViewScale', JSON.stringify(o)); }
+    const o = JSON.parse(localStorage.getItem(NT_VS_KEY) || 'null');
+    if (o && 'greg' in o) { delete o.greg; localStorage.setItem(NT_VS_KEY, JSON.stringify(o)); }
   }
   localStorage.setItem('notatorVsMig2', '1');
 } catch (e) {}
@@ -26,21 +27,21 @@ try {
 // PDF/Druck (ntViewScale._override) bleibt unverändert.
 function ntFit(src) {
   if (ntViewScale._override) return false;
-  let o = null; try { o = JSON.parse(localStorage.getItem('notatorViewScale') || 'null'); } catch (e) {}
+  let o = null; try { o = JSON.parse(localStorage.getItem(NT_VS_KEY) || 'null'); } catch (e) {}
   const f = o && o.fit && o.fit[src];
   return typeof f === 'boolean' ? f : (typeof gregIsMobileViewport === 'function' && gregIsMobileViewport());
 }
 function ntSetFit(src, on) {
-  let o = null; try { o = JSON.parse(localStorage.getItem('notatorViewScale') || 'null'); } catch (e) {}
+  let o = null; try { o = JSON.parse(localStorage.getItem(NT_VS_KEY) || 'null'); } catch (e) {}
   o = o || {}; o.fit = o.fit || {}; o.fit[src] = !!on;
-  try { localStorage.setItem('notatorViewScale', JSON.stringify(o)); } catch (e) {}
+  try { localStorage.setItem(NT_VS_KEY, JSON.stringify(o)); } catch (e) {}
   if (src === 'greg') gregRender(); else if (src === 'kl') klRender(); else clRender();
 }
 let _ntVsTimer = null;
 function ntSetViewScale(src, v) {
-  let o = null; try { o = JSON.parse(localStorage.getItem('notatorViewScale') || 'null'); } catch (e) {}
+  let o = null; try { o = JSON.parse(localStorage.getItem(NT_VS_KEY) || 'null'); } catch (e) {}
   o = o || {}; o[src] = Math.round(v * 100) / 100;
-  try { localStorage.setItem('notatorViewScale', JSON.stringify(o)); } catch (e) {}
+  try { localStorage.setItem(NT_VS_KEY, JSON.stringify(o)); } catch (e) {}
   ntViewScaleUpdateButtons();
   clearTimeout(_ntVsTimer);
   _ntVsTimer = setTimeout(() => { if (src === 'greg') gregRender(); else if (src === 'kl') klRender(); else clRender(); }, 180);
@@ -202,10 +203,12 @@ function ntPlaySettings(btn) {
   d.innerHTML = '<label style="display:flex;align-items:center;gap:6px">Tempo ♪ <input id="nt-pp-tempo" type="range" min="60" max="300" step="10" value="' + p.tempo + '" style="flex:1;accent-color:#5a8a40"> <span id="nt-pp-tv">' + p.tempo + '</span></label>' +
     '<label style="display:flex;align-items:center;gap:6px">Klang <select id="nt-pp-instr" style="flex:1;font-size:12px;background:#0a1406;color:#c0d890;border:1px solid #3a4a30">' +
     NT_INSTRUMENTS.map(x => '<option value="' + x.p + '"' + (x.p === p.instr ? ' selected' : '') + '>' + x.n + '</option>').join('') + '</select></label>' +
-    '<span style="font-size:10px;color:#8b9a70">Änderungen gelten ab dem nächsten Start.</span>';
+    (window._ntTab === 'editor' ? '' : '<div class="nt-ton" title="Nur der Klang des Chorals, das Notenbild bleibt. Gilt für dieses Stück auf diesem Gerät."><span>Tonhöhe</span></div>') +
+    '<span style="font-size:10px;color:#8b9a70">Änderungen gelten sofort, auch während der Wiedergabe.</span>';
   document.body.appendChild(d);
-  d.querySelector('#nt-pp-tempo').oninput = e => { p.tempo = parseInt(e.target.value, 10); d.querySelector('#nt-pp-tv').textContent = p.tempo; ntPlaySavePrefs(p); };
-  d.querySelector('#nt-pp-instr').onchange = e => { p.instr = parseInt(e.target.value, 10); ntPlaySavePrefs(p); };
+  { const t = d.querySelector('.nt-ton'); if (t) ntChoralTonUi(t); }
+  d.querySelector('#nt-pp-tempo').oninput = e => { p.tempo = parseInt(e.target.value, 10); d.querySelector('#nt-pp-tv').textContent = p.tempo; ntPlaySavePrefs(p); ntPlayNeu(); };
+  d.querySelector('#nt-pp-instr').onchange = e => { p.instr = parseInt(e.target.value, 10); ntPlaySavePrefs(p); ntPlayNeu(); };
   setTimeout(() => document.addEventListener('mousedown', function h(e) { if (!d.contains(e.target) && e.target !== btn) { d.remove(); document.removeEventListener('mousedown', h); } }), 0);
 }
 

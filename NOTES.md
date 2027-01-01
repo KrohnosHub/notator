@@ -1,4 +1,4 @@
-# Notator – Stand Build 527 (01.01.2027)
+# Notator – Stand Build 528 (01.01.2027)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,11 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 528 (01.01.2027)
+- **Ansicht «Üben» (Auftrag Matthias, Idee aus Square Note):** `#ueben=<Drive-ID>&titel=…`, aufgerufen vom Schola-Planer (Knopf «♪ Üben», dort in einem Rahmen). Nur Noten, Abspielen mit Mitlesen, Note antippen = ab dort, Anfangston, Tempo, Tonhöhe, Klang, Grösse. Speichert nichts. Auch für mehrstimmige Stücke («Klassisch»), dort ohne Tonhöhe. Test `tests/ueben.test.js`.
+- **Tonhöhe der Choral-Wiedergabe:** unter «Tempo und Klang» (♪) in Halbtönen, mit Angabe des Anfangstons und «wie Orgel». Nur der Klang, je Stück auf dem Gerät gemerkt. Tempo, Klang und Tonhöhe wirken jetzt sofort, auch während der Wiedergabe.
+- Service Worker löscht nur noch eigene alte Caches (vorher auch den Offline-Speicher der Schola-Planer-Oberfläche).
 
 ## Build 527 (01.01.2027)
 - **Psalmton-Assistent, neue Art «Graduale (1955)» (Auftrag Matthias, Vidérunt omnes):** verzierter Ton («Ton plus orné») aus «Graduels, Versets de l'Alleluia et Traits», Töne 1, 2, 3, 5 und 7. Eine Zeile = Graduale, zweite Zeile = ℣. Alle 14 Stellen des Buches stimmen Ton für Ton mit dem Druck überein (`tests/psalmton.test.js`).

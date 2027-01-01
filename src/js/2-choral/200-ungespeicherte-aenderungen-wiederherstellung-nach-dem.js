@@ -7,7 +7,7 @@
 // Tabs, und ein Tab ohne Änderungen löschte sie. Ein Tab hält eine Sperre mit seiner Nummer, solange er offen ist; angeboten werden nur
 // Sicherungen ohne solche Sperre, also von geschlossenen oder abgestürzten Tabs.
 const NT_REC = { greg: 'notatorRecovery_v1', kl: 'notatorKlRecovery_v1' }, NT_TAB_ID = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), NT_LOCK = 'notator-tab:';
-let _ntVorTab = null; try { _ntVorTab = sessionStorage.getItem('notatorTabId'); sessionStorage.setItem('notatorTabId', NT_TAB_ID); } catch (e) {}
+let _ntVorTab = null; if (!window._ntUeben) try { _ntVorTab = sessionStorage.getItem('notatorTabId'); sessionStorage.setItem('notatorTabId', NT_TAB_ID); } catch (e) {}
 const ntRecKey = (k, id) => NT_REC[k] + ':' + (id || NT_TAB_ID);
 function ntRecPut(k, rec) { try { localStorage.setItem(ntRecKey(k), rec); } catch (e) { ntRecTidy(true); try { localStorage.setItem(ntRecKey(k), rec); } catch (x) {} } }
 function ntRecDel(k) { try { localStorage.removeItem(ntRecKey(k)); } catch (e) {} }
@@ -20,7 +20,7 @@ function ntRecAll() {
 }
 const ntRecGut = x => !!x.rec && (x.k === 'kl' ? klIsState(x.rec.state) && klHasNotes(klNorm(x.rec.state.klassisch)) : ntStateHasContent(x.rec.state));
 // höchstens 12 Sicherungen und 30 Tage; bei vollem Speicher nur die drei neusten
-async function ntRecTidy(eng) { const offen = await ntOffeneTabs(); let n = 0; ntRecAll().forEach(x => { if (x.id === NT_TAB_ID || (offen && offen.has(x.id))) return; if (++n > (eng ? 3 : 12) || !x.rec || Date.now() - (x.rec.savedAt || 0) > 30 * 864e5) try { localStorage.removeItem(x.key); } catch (e) {} }); }
+async function ntRecTidy(eng) { if (window._ntUeben) return; const offen = await ntOffeneTabs(); let n = 0; ntRecAll().forEach(x => { if (x.id === NT_TAB_ID || (offen && offen.has(x.id))) return; if (++n > (eng ? 3 : 12) || !x.rec || Date.now() - (x.rec.savedAt || 0) > 30 * 864e5) try { localStorage.removeItem(x.key); } catch (e) {} }); }
 // Nach dem Neuladen ist der Stand schon aus der Sitzung da: die Sicherung des Vorgängers wird durch die eigene ersetzt
 async function ntRecVorgaenger(k) { if (!_ntVorTab) return; const offen = await ntOffeneTabs(); if (offen && !offen.has(_ntVorTab)) try { localStorage.removeItem(ntRecKey(k, _ntVorTab)); } catch (e) {} }
 // Sicherung in diesen Tab laden; sie bleibt liegen, bis die eigene geschrieben ist
@@ -53,6 +53,7 @@ function ntRecDiff(k, alt, neu) {
 }
 // Leiste mit den Sicherungen geschlossener Tabs. Ist in diesem Tab schon etwas offen, geht die nächste in einen neuen Tab
 async function ntRecLeiste() {
+  if (window._ntUeben) return;
   if (/[#&](n|song|drive|blatt)=/.test(location.hash || '')) return;
   const w = /[#&]wieder=([\w:.-]+)/.exec(location.hash || ''), alle = ntRecAll();
   if (w) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} const x = alle.find(q => q.key === w[1]); if (x && ntRecGut(x)) { ntRecLaden(x); return; } }
@@ -93,10 +94,12 @@ function ntStateSig(st) {
   return ntHash(JSON.stringify(c));
 }
 function ntMarkClean(st) {
+  if (window._ntUeben) return;
   try { _ntBaseSig = ntStateSig(st || gregBuildStateObject()); sessionStorage.setItem('notatorBaseSig', _ntBaseSig); } catch (e) {}
   ntRecDel('greg');
 }
 function ntIsDirty(st) {
+  if (window._ntUeben) return false;
   try { st = st || gregBuildStateObject(); return ntStateHasContent(st) && ntStateSig(st) !== _ntBaseSig; } catch (e) { return false; }
 }
 // Rückfrage vor dem Verwerfen ungespeicherter Änderungen -> Promise<boolean>
@@ -137,7 +140,7 @@ function ntInitDirtyTracking(restoredFromSession) {
   if (restoredFromSession === 'sauber') ntMarkCleanKeepRecovery(); else if (restoredFromSession && base) _ntBaseSig = base; else if (!restoredFromSession) ntMarkCleanKeepRecovery();
   if (restoredFromSession) ntRecVorgaenger('greg');
 }
-function ntMarkCleanKeepRecovery() { try { _ntBaseSig = ntStateSig(gregBuildStateObject()); sessionStorage.setItem('notatorBaseSig', _ntBaseSig); } catch (e) {} }
+function ntMarkCleanKeepRecovery() { if (window._ntUeben) return; try { _ntBaseSig = ntStateSig(gregBuildStateObject()); sessionStorage.setItem('notatorBaseSig', _ntBaseSig); } catch (e) {} }
 
 // Debounced wrapper — called from gregRender(), which itself already runs
 // after most edits (some already debounced upstream, some not), so this
@@ -158,6 +161,7 @@ function gregScheduleAutosave() {
 // (gregClear) naturally overwrites the autosave on the next
 // gregScheduleAutosave() call, so it never traps the user on old content.
 function gregTryRestoreAutosave() {
+  if (window._ntUeben) return false;
   // Nur beim Neuladen / Zurück im selben Tab: ein neu geöffneter (oder vom
   // Browser kopierter) Tab startet leer (Nutzerwunsch 2026-10-21).
   let force = false; try { force = sessionStorage.getItem('notatorForceRestore') === '1'; sessionStorage.removeItem('notatorForceRestore'); } catch (e) {}

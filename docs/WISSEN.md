@@ -565,6 +565,12 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   **Lehre zum Build-Erhöhen:** `NOTATOR_BUILD_ID` steht in `190-autosave.js` zweimal (Konstante und Suchmuster der Update-Prüfung) –
   nur die Zeile `const NOTATOR_BUILD_ID = '…'` ersetzen (ein `sed` auf das Muster hatte in Build 473 den Update-Hinweis abgeschaltet).
 
+- **Ansicht «Üben» und Tonhöhe (Build 528, 01.01.2027, Auftrag Matthias):** Der Planer zeigt Notator in einem Rahmen gleicher Herkunft – localStorage **und** sessionStorage
+  sind gemeinsam. Darum `window._ntUeben` (1-start/020): keine Sicherung, kein Wiederherstellen, keine Bibliothekskopie, eigene Anzeigegrösse (`notatorUebenScale`). Neue
+  Startroutinen, die speichern oder nachfragen, müssen den Schalter beachten (`tests/ueben.test.js` prüft es). Tonhöhe: `ntChoralTon()` verschiebt nur die Spieltöne (`tune.choral`
+  in `ntPlayRun`); Vorgabe im Choral 0, in «Üben» wie die Orgelfassung (nächste Lage, −6 … +5). `ntPlayNeu()` startet an derselben Stelle neu. Gemeinsame Adresse: `caches.keys()` liefert auch
+  die Caches von Planer und Gesangs-App – nie pauschal löschen. Zurückgestellt (Entscheid Matthias): Mitlesen ohne Ton, Üben-Liste, Suche im Gesangstext.
+
 - **Dateiname bei `#drive=…&song=…` (Build 482, 21.12.2026, Meldung Matthias):** Der Schola-Planer öffnet Stücke mit `#drive=ID&song=<Registername>`. `ntOpenSongDriveFirst` nahm `song=` als Dateinamen; Speichern benannte die Drive-Datei dann um (Kyrie 1, Sanctus, Agnus hiessen alle «Messe XVII.notator», Abgleich im Planer verwechselte sie). Jetzt wird der Name per `files.get` aus Drive gelesen (Fallback: alter Weg). Schon umbenannte Dateien müssen von Hand zurückbenannt werden (Bibliothek ✎ oder Drive).
 
 - **Vorzeichnung aus der Melodie (Build 484, 21.12.2026, Meldung Matthias, Credo III):** `clBaseKeyFifths` las nur den Schlüssel (cb → 1♭).

@@ -11,6 +11,7 @@ function klMarkClean() { kl.base = klSig(kl.sc); ntRecDel('kl'); klAutosaveNow()
 let _klAutoT = null;
 function klScheduleAutosave() { clearTimeout(_klAutoT); _klAutoT = setTimeout(klAutosaveNow, 500); }
 function klAutosaveNow() {
+  if (window._ntUeben) return;
   clearTimeout(_klAutoT);
   try {
     const rec = JSON.stringify({ savedAt: Date.now(), state: klState(), libId: kl.libId, base: kl.base, tab: window._ntTab === 'klassisch' });
@@ -151,6 +152,7 @@ function klBlattStart() {
 function klRecPut(r) { const sauber = !!r.base && klSig(r.state.klassisch) === r.base; klLoadScore(r.state.klassisch, { meta: r.state.meta }); kl.base = sauber ? klSig(kl.sc) : r.base || null;   // gespeichert bleibt gespeichert, auch wenn eine neue Fassung Felder ergänzt (Build 515)
   if (r.libId != null) { kl.libId = r.libId; gregLibGet(r.libId).then(x => { if (kl.libId !== r.libId) return; if (x) kl.file = x.title; else kl.libId = null; klTitle(); }).catch(() => {}); } }
 function klStart() {
+  if (window._ntUeben) return;
   let nav = null; try { nav = performance.getEntriesByType('navigation')[0]; } catch (e) {}
   const read = (s, k) => { try { const r = JSON.parse(s.getItem(k) || 'null'); return r && klIsState(r.state) && klHasNotes(klNorm(r.state.klassisch)) ? r : null; } catch (e) { return null; } };
   const re = window._klForce || (nav && (nav.type === 'reload' || nav.type === 'back_forward')), a = re ? read(sessionStorage, KL_AUTO) : null;

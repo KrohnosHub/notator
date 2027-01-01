@@ -92,6 +92,7 @@ function ntNetClick() {
   ]);
 }
 function ntNetInit() {
+  if (window._ntUeben) return;
   ntNetShow(); ntNetCheck();
   window.addEventListener('online', ntNetCheck);
   window.addEventListener('offline', () => { NT_NET.ok = false; ntNetShow(); });

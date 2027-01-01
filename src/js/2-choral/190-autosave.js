@@ -20,7 +20,7 @@
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '527';
+const NOTATOR_BUILD_ID = '528';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
@@ -29,7 +29,7 @@ const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 // Zurückkehren zur App und alle 15 Min.; «Neu laden» übernimmt das aktuelle
 // Stück in die Wiederherstellung der neuen Version.
 function ntCheckForUpdate() {
-  if (!/^https?:/.test(location.protocol) || document.getElementById('nt-update-bar')) return;
+  if (window._ntUeben || !/^https?:/.test(location.protocol) || document.getElementById('nt-update-bar')) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'index.html', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
     const m = /NOTATOR_BUILD_ID = '(\d+)'/.exec(t);
     if (!m || +m[1] <= +NOTATOR_BUILD_ID || document.getElementById('nt-update-bar')) return;
@@ -77,6 +77,7 @@ setInterval(ntCheckForUpdate, 15 * 60 * 1000);
 setTimeout(ntCheckForUpdate, 20000);
 
 function gregAutosaveNow() {
+  if (window._ntUeben) return;
   try {
     const state = gregBuildStateObject();
     if (!window._ntMappeBusy) ntRecoveryWrite(state);

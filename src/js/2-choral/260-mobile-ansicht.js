@@ -60,8 +60,9 @@ function ntFileTitleRefresh(force) {
   const id = typeof gregLibCurrentId !== 'undefined' ? gregLibCurrentId : null;
   if (!force && window._ntFileTitleId === id) return;
   window._ntFileTitleId = id;
+  window._ntFileDriveId = null;
   if (id == null) { window._ntFileTitle = null; ntFileTitleShow(); return; }
-  gregLibGet(id).then(r => { if (window._ntFileTitleId === id) { window._ntFileTitle = r ? r.title : null; ntFileTitleShow(); } }).catch(() => {});
+  gregLibGet(id).then(r => { if (window._ntFileTitleId === id) { window._ntFileTitle = r ? r.title : null; window._ntFileDriveId = (r && r.driveId) || null; ntFileTitleShow(); } }).catch(() => {});
 }
 function ntFileTitleShow() {
   const f = window._ntFileTitle;

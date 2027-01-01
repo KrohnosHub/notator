@@ -18,7 +18,7 @@ function gregTouchAim(svgEl) {
     aim = null; cancelHold();
     if (ev.touches.length !== 1 || !_gregScore || !_gregCtxtRef) return;
     const panel = document.getElementById('greg-panel'); if (!panel || panel.classList.contains('greg-view')) return;
-    if (typeof ntPlay !== 'undefined' && ntPlay.pick === 'greg') return;
+    if (window._ntUeben || (typeof ntPlay !== 'undefined' && ntPlay.pick === 'greg')) return;
     const t = ev.touches[0], Q = pt(t.clientX, t.clientY);
     if (!_gregPending && gregFindEntryAtNativePoint(_gregScore, gregEntries, Q.x, Q.y, _gregCtxtRef) != null) return; // bestehende Note: Tippen öffnet sie
     const si = _gregCtxtRef.staffInterval, lines = _gregScore.lines || [];

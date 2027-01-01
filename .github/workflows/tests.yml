@@ -70,6 +70,8 @@ jobs:
         run: node tests/mitlesen.test.js
       - name: Wiedergabe der Orgel (gehaltene Töne, Strophen, Markierung)
         run: node tests/wiedergabe.test.js
+      - name: Ansicht «Üben» und Tonhöhe der Choral-Wiedergabe
+        run: node tests/ueben.test.js
       - name: KI-Proxy (Zugang, Kostengrenzen, Zusammenspiel mit der App)
         run: node tests/ki-proxy.test.js
       - name: Schutz fremder Stücke, eigener Ordner je Nutzer
