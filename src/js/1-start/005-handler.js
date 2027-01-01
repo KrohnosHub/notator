@@ -32,6 +32,7 @@ const NT_INLINE_HANDLERS = {
     "clToggleMenu()": function (event) { clToggleMenu() },
     "clTogglePedal()": function (event) { clTogglePedal() },
     "clToggleSource()": function (event) { clToggleSource() },
+    "clToggleStarBar()": function (event) { clToggleStarBar() },
     "clToggleView()": function (event) { clToggleView() },
     "clUndo()": function (event) { clUndo() },
     "clWidthAuto()": function (event) { clWidthAuto() },

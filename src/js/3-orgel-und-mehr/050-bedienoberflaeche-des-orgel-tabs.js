@@ -13,7 +13,7 @@ const CL_ABCJS_URL = 'https://cdn.jsdelivr.net/npm/abcjs@6.7.1/dist/abcjs-basic-
 //        null = automatisch, sonst eigener Text (auch leer = ausgeblendet)
 var clState = { targetPc: null, octave: 0, manualAbc: null, width: null, head: null, left: null, right: null, texts: [] };
 function clNormalizeState() {
-  clState = Object.assign({ targetPc: null, octave: 0, manualAbc: null, manualAbcAcc: null, width: null, head: null, left: null, right: null, texts: [], accomp: true, pedal: false, flatToBar: true, chordOverrides: {}, chordBreaks: {}, lineBreaks: {} }, clState || {}); // b gilt standardmässig bis zur nächsten Divisio (Nutzerentscheid 2026-10-10) // Begleitsatz standardmässig an
+  clState = Object.assign({ targetPc: null, octave: 0, manualAbc: null, manualAbcAcc: null, width: null, head: null, left: null, right: null, texts: [], accomp: true, pedal: false, flatToBar: true, starBar: false, chordOverrides: {}, chordBreaks: {}, lineBreaks: {} }, clState || {}); // b gilt standardmässig bis zur nächsten Divisio (Nutzerentscheid 2026-10-10) // Begleitsatz standardmässig an
   if (!Array.isArray(clState.texts)) clState.texts = [];
   if (!clState.chordOverrides || typeof clState.chordOverrides !== 'object') clState.chordOverrides = {};
   if (!clState.lineBreaks || typeof clState.lineBreaks !== 'object') clState.lineBreaks = {};
@@ -28,6 +28,15 @@ function clToggleAccomp() {
 function clToggleFlatScope() {
   clState.flatToBar = !clState.flatToBar;
   clRender();
+}
+// Atemzeichen beim «*» der Intonation (je Stück; Vorgabe aus, weil der Asteriskus nach den Regeln keine Pause bedeutet; Build 529)
+function clToggleStarBar() {
+  clState.starBar = !clState.starBar;
+  clRender();
+}
+// Gibt es im Stück einen «*» der Intonation ohne Strich? Nur dann steht der Knopf da
+function clHasStar() {
+  try { return clCollectGabc(true).some(x => clParseGabc(x.gabc, { starBar: true }).events.some(e => e.star)); } catch (e) { return false; }
 }
 function clTogglePedal() {
   clState.pedal = !clState.pedal;
@@ -146,7 +155,7 @@ function clBuild(extra) {
   const sw = clScoreWidth();
   const headers = list.map(x => Object.assign({}, clEffectiveHead(x.si), { left: clCfg(x.si).left, right: clCfg(x.si).right }));
   const sectionOpts = list.map(x => ({ targetPc: clCfg(x.si).targetPc, octave: clCfg(x.si).octave || 0 }));
-  return clGabcToAbc(list, { sectionOpts, targetPc: clState.targetPc, octave: clState.octave, charsPerLine: Math.max(10, Math.round(sw / 11.5)), headers, accomp: !!clState.accomp, pedal: !!clState.pedal, flatToBar: !!clState.flatToBar, chordOverrides: clState.chordOverrides, pageBreaks: clState.pageBreaks || {}, chordBreaks: clState.chordBreaks, lineBreaks: clState.lineBreaks, playRests: !!(extra && extra.playRests) });
+  return clGabcToAbc(list, { sectionOpts, targetPc: clState.targetPc, octave: clState.octave, charsPerLine: Math.max(10, Math.round(sw / 11.5)), headers, accomp: !!clState.accomp, pedal: !!clState.pedal, flatToBar: !!clState.flatToBar, starBar: !!clState.starBar, chordOverrides: clState.chordOverrides, pageBreaks: clState.pageBreaks || {}, chordBreaks: clState.chordBreaks, lineBreaks: clState.lineBreaks, playRests: !!(extra && extra.playRests) });
 }
 
 function clFillTargetSelect() {
@@ -180,6 +189,8 @@ function clSyncControls() {
   if (ab) { ab.innerHTML = clState.accomp ? '&#127929; Begleitsatz: an' : '&#127929; Begleitsatz: aus'; ab.style.background = clState.accomp ? '#2a4a6a' : ''; ab.style.color = clState.accomp ? '#fff' : ''; }
   const fb = document.getElementById('cl-flat-btn');
   if (fb) { fb.innerHTML = clState.flatToBar ? '♭ gilt bis Trennstrich' : '♭ gilt bis Wortende (Solesmes)'; fb.style.background = clState.flatToBar ? '' : '#6a4a2a'; fb.style.color = clState.flatToBar ? '' : '#fff'; }
+  const sb = document.getElementById('cl-star-btn');
+  if (sb) { sb.style.display = clHasStar() ? '' : 'none'; sb.textContent = clState.starBar ? '* mit Atempause' : '* ohne Pause'; sb.style.background = clState.starBar ? '#2a4a6a' : ''; sb.style.color = clState.starBar ? '#fff' : ''; }
   const pb = document.getElementById('cl-pedal-btn');
   if (pb) { pb.style.display = clState.accomp ? '' : 'none'; pb.innerHTML = clState.pedal ? 'Pedal: eigenes System' : 'Pedal: im Bass-System'; pb.style.background = clState.pedal ? '#2a4a6a' : ''; pb.style.color = clState.pedal ? '#fff' : ''; }
   // Abschnittswahl (nur bei mehreren Abschnitten)

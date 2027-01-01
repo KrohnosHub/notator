@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-VZwV6F7B41ddIB21/nBc8dHhtzpBvH/Lazosm/4bI4k=' 'sha256-aX89ekYY5FjgkGaH9iBEVHACMl+/+UNy6nmq3EW5+l4=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-5CeoBawuaj8yLKjLBE4Fx8HtzK4BsfIXem5ALd614Do=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-3b2unH6fvHL/ZTAcC3rzBWR4ur9q5sVBzD/Ezg7ppyA=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-r73K+nwBt+F0tfHS55YuSEYZWLCx/NIzaRpBUBudKCU=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -847,7 +847,7 @@ body.nt-ueben.nt-paper #greg-mobile-scale-outer{min-height:0}
     <button class="b" data-onclick="clSetOctave(-1)" style="font-size:11px;padding:2px 8px" title="Eine Oktave tiefer">&minus;</button>
     <span id="cl-oct" style="font-size:11px;color:#c0d890;min-width:18px;text-align:center">0</span>
     <button class="b" data-onclick="clSetOctave(1)" style="font-size:11px;padding:2px 8px" title="Eine Oktave höher">+</button></span></span>
-<span class="cl-g cl-grp cl-ess" data-l="Satz"><button class="b cl-ess" id="cl-accomp-btn" data-onclick="clToggleAccomp()" style="font-size:11px;padding:3px 8px" title="Zwischen Fassung mit und ohne Begleitsatz umschalten">&#127929; Begleitsatz: aus</button><button class="b" id="cl-pedal-btn" data-onclick="clTogglePedal()" style="font-size:11px;padding:3px 8px;display:none" title="Bass als eigenes Pedalsystem (Orgelsatz mit 3 Systemen) oder im unteren Manualsystem">Pedal: im Bass-System</button><button class="b" id="cl-flat-btn" data-onclick="clToggleFlatScope()" style="font-size:11px;padding:3px 8px" title="Gültigkeit eines b-Vorzeichens aus dem Choral: bis zum nächsten Trennstrich (Standard – auch über Wortgrenzen) oder streng nach Solesmes nur bis Wortende">♭ gilt bis Trennstrich</button><button class="b" data-onclick="clResetChords()" style="font-size:11px;padding:3px 8px" title="Von Hand gewählte Akkorde zurücksetzen">&#8634; Akkorde</button></span>
+<span class="cl-g cl-grp cl-ess" data-l="Satz"><button class="b cl-ess" id="cl-accomp-btn" data-onclick="clToggleAccomp()" style="font-size:11px;padding:3px 8px" title="Zwischen Fassung mit und ohne Begleitsatz umschalten">&#127929; Begleitsatz: aus</button><button class="b" id="cl-pedal-btn" data-onclick="clTogglePedal()" style="font-size:11px;padding:3px 8px;display:none" title="Bass als eigenes Pedalsystem (Orgelsatz mit 3 Systemen) oder im unteren Manualsystem">Pedal: im Bass-System</button><button class="b" id="cl-star-btn" data-onclick="clToggleStarBar()" style="font-size:11px;padding:3px 8px;display:none" title="Asteriskus (*) am Ende der Intonation ohne Trennstrich: dort in Orgelfassung und Wiedergabe ein Atemzeichen setzen. Im Choral ändert sich nichts.">* ohne Pause</button><button class="b" id="cl-flat-btn" data-onclick="clToggleFlatScope()" style="font-size:11px;padding:3px 8px" title="Gültigkeit eines b-Vorzeichens aus dem Choral: bis zum nächsten Trennstrich (Standard – auch über Wortgrenzen) oder streng nach Solesmes nur bis Wortende">♭ gilt bis Trennstrich</button><button class="b" data-onclick="clResetChords()" style="font-size:11px;padding:3px 8px" title="Von Hand gewählte Akkorde zurücksetzen">&#8634; Akkorde</button></span>
 <span class="cl-g cl-grp" data-l="Einfügen"><button class="b" data-onclick="clAddText()" style="font-size:11px;padding:3px 8px" title="Notiz (freier Text) einfügen – danach mit der Maus verschieben, Doppelklick zum Bearbeiten/Löschen">&#128172; Notiz</button></span>
 <span class="cl-ess cl-grp cl-grp-w" title="Layoutbreite: bestimmt Zeilenumbruch und Druckgrösse (breiter = kleinere Noten, mehr pro Zeile im PDF)"><span style="font-size:11px;color:#a8d878">Breite</span>
     <button class="b" data-onclick="clWidthStep(-20)" style="font-size:11px;padding:2px 7px" title="Breite verkleinern (weniger Noten pro Zeile)">&minus;</button>
@@ -930,6 +930,7 @@ const NT_INLINE_HANDLERS = {
     "clToggleMenu()": function (event) { clToggleMenu() },
     "clTogglePedal()": function (event) { clTogglePedal() },
     "clToggleSource()": function (event) { clToggleSource() },
+    "clToggleStarBar()": function (event) { clToggleStarBar() },
     "clToggleView()": function (event) { clToggleView() },
     "clUndo()": function (event) { clUndo() },
     "clWidthAuto()": function (event) { clWidthAuto() },
@@ -10135,7 +10136,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '528';
+const NOTATOR_BUILD_ID = '529';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
@@ -18566,6 +18567,7 @@ if(typeof window!=='undefined'){window.exsurge=exsurge;}else if(typeof globalThi
 //    bzw. streng nach Solesmes bis Wortende; y hebt auf.
 //  - Divisio minima -> Atemzeichen, minor -> Taktstrich, maior ->
 //    Doppelstrich, finalis -> Doppelstrich (am Schluss Schlussstrich).
+//  - Asteriskus (Ende der Intonation) ist selbst keine Pause; Atemzeichen dort nur auf Wunsch (opts.starBar, Build 529).
 //  - Noten einer Silbe werden gebalkt und bei Melisma mit Bogen verbunden.
 // Tonhöhe: Do-Schlüssel-Linie = C, Fa-Schlüssel-Linie = F; Oktavlage wird
 // automatisch so gewählt, dass die Melodie mittig im Violinschlüssel liegt.
@@ -18831,7 +18833,29 @@ function clParseGabc(gabc, popts) {
     if (!s.wordContinues && hadNote && !flatToBar) accReset();
   });
   if (pendingText) out.events.push({ k: 'text', text: pendingText }); // notenloser Text ganz am Schluss
+  if (popts && popts.starBar) clStarBars(out.events);
   return out;
+}
+
+// Atemzeichen beim Asteriskus der Intonation, wenn im Choral dort kein Strich steht (Schalter «* Pause», Build 529; Regeln: docs/begleitsatz-regelwerk.md,
+// Abschnitt 16). Nur der erste «*» eines Stücks bzw. nach einem Doppelstrich und nur vor dem ersten halben/ganzen Strich: Ein späterer «*» zeigt
+// den Wiedereinsatz des Chors an («pedum * tuórum»), «**» den gemeinsamen Schluss – dort setzt auch die NOH keinen Strich.
+function clStarBars(evs) {
+  let offen = true, nachher = false, last = -1;   // last: Stelle der letzten Note, −1 nach einem Strich
+  for (let i = 0; i < evs.length; i++) {
+    const e = evs[i], t = String(e.text || '').trim();
+    if (e.k === 'bar') { last = -1; nachher = false; offen = e.t === 'finalis' || (offen && e.t === 'minima'); continue; }
+    if (e.k === 'text') { if (/(^|[^*])\*$/.test(t)) nachher = true; continue; }
+    if (e.k !== 'note') continue;
+    if (e.sylStart) {
+      if (nachher || /^\*(?!\*)/.test(t)) {
+        if (offen && last >= 0) { evs.splice(last + 1, 0, { k: 'bar', t: 'minima', star: true }); i++; }
+        offen = false;
+      }
+      nachher = /[^*]\*$/.test(t);
+    }
+    last = i;
+  }
 }
 
 // ── 2. Transposition ──────────────────────────────────────────
@@ -20266,7 +20290,7 @@ const CL_ABCJS_URL = 'https://cdn.jsdelivr.net/npm/abcjs@6.7.1/dist/abcjs-basic-
 //        null = automatisch, sonst eigener Text (auch leer = ausgeblendet)
 var clState = { targetPc: null, octave: 0, manualAbc: null, width: null, head: null, left: null, right: null, texts: [] };
 function clNormalizeState() {
-  clState = Object.assign({ targetPc: null, octave: 0, manualAbc: null, manualAbcAcc: null, width: null, head: null, left: null, right: null, texts: [], accomp: true, pedal: false, flatToBar: true, chordOverrides: {}, chordBreaks: {}, lineBreaks: {} }, clState || {}); // b gilt standardmässig bis zur nächsten Divisio (Nutzerentscheid 2026-10-10) // Begleitsatz standardmässig an
+  clState = Object.assign({ targetPc: null, octave: 0, manualAbc: null, manualAbcAcc: null, width: null, head: null, left: null, right: null, texts: [], accomp: true, pedal: false, flatToBar: true, starBar: false, chordOverrides: {}, chordBreaks: {}, lineBreaks: {} }, clState || {}); // b gilt standardmässig bis zur nächsten Divisio (Nutzerentscheid 2026-10-10) // Begleitsatz standardmässig an
   if (!Array.isArray(clState.texts)) clState.texts = [];
   if (!clState.chordOverrides || typeof clState.chordOverrides !== 'object') clState.chordOverrides = {};
   if (!clState.lineBreaks || typeof clState.lineBreaks !== 'object') clState.lineBreaks = {};
@@ -20281,6 +20305,15 @@ function clToggleAccomp() {
 function clToggleFlatScope() {
   clState.flatToBar = !clState.flatToBar;
   clRender();
+}
+// Atemzeichen beim «*» der Intonation (je Stück; Vorgabe aus, weil der Asteriskus nach den Regeln keine Pause bedeutet; Build 529)
+function clToggleStarBar() {
+  clState.starBar = !clState.starBar;
+  clRender();
+}
+// Gibt es im Stück einen «*» der Intonation ohne Strich? Nur dann steht der Knopf da
+function clHasStar() {
+  try { return clCollectGabc(true).some(x => clParseGabc(x.gabc, { starBar: true }).events.some(e => e.star)); } catch (e) { return false; }
 }
 function clTogglePedal() {
   clState.pedal = !clState.pedal;
@@ -20399,7 +20432,7 @@ function clBuild(extra) {
   const sw = clScoreWidth();
   const headers = list.map(x => Object.assign({}, clEffectiveHead(x.si), { left: clCfg(x.si).left, right: clCfg(x.si).right }));
   const sectionOpts = list.map(x => ({ targetPc: clCfg(x.si).targetPc, octave: clCfg(x.si).octave || 0 }));
-  return clGabcToAbc(list, { sectionOpts, targetPc: clState.targetPc, octave: clState.octave, charsPerLine: Math.max(10, Math.round(sw / 11.5)), headers, accomp: !!clState.accomp, pedal: !!clState.pedal, flatToBar: !!clState.flatToBar, chordOverrides: clState.chordOverrides, pageBreaks: clState.pageBreaks || {}, chordBreaks: clState.chordBreaks, lineBreaks: clState.lineBreaks, playRests: !!(extra && extra.playRests) });
+  return clGabcToAbc(list, { sectionOpts, targetPc: clState.targetPc, octave: clState.octave, charsPerLine: Math.max(10, Math.round(sw / 11.5)), headers, accomp: !!clState.accomp, pedal: !!clState.pedal, flatToBar: !!clState.flatToBar, starBar: !!clState.starBar, chordOverrides: clState.chordOverrides, pageBreaks: clState.pageBreaks || {}, chordBreaks: clState.chordBreaks, lineBreaks: clState.lineBreaks, playRests: !!(extra && extra.playRests) });
 }
 
 function clFillTargetSelect() {
@@ -20433,6 +20466,8 @@ function clSyncControls() {
   if (ab) { ab.innerHTML = clState.accomp ? '&#127929; Begleitsatz: an' : '&#127929; Begleitsatz: aus'; ab.style.background = clState.accomp ? '#2a4a6a' : ''; ab.style.color = clState.accomp ? '#fff' : ''; }
   const fb = document.getElementById('cl-flat-btn');
   if (fb) { fb.innerHTML = clState.flatToBar ? '♭ gilt bis Trennstrich' : '♭ gilt bis Wortende (Solesmes)'; fb.style.background = clState.flatToBar ? '' : '#6a4a2a'; fb.style.color = clState.flatToBar ? '' : '#fff'; }
+  const sb = document.getElementById('cl-star-btn');
+  if (sb) { sb.style.display = clHasStar() ? '' : 'none'; sb.textContent = clState.starBar ? '* mit Atempause' : '* ohne Pause'; sb.style.background = clState.starBar ? '#2a4a6a' : ''; sb.style.color = clState.starBar ? '#fff' : ''; }
   const pb = document.getElementById('cl-pedal-btn');
   if (pb) { pb.style.display = clState.accomp ? '' : 'none'; pb.innerHTML = clState.pedal ? 'Pedal: eigenes System' : 'Pedal: im Bass-System'; pb.style.background = clState.pedal ? '#2a4a6a' : ''; pb.style.color = clState.pedal ? '#fff' : ''; }
   // Abschnittswahl (nur bei mehreren Abschnitten)
@@ -21147,7 +21182,7 @@ function ntPlayToggle(source, from) {
       list = list.map(x => Object.assign({}, x, { gabc: ntVerseExpandGabc(x.gabc, 'full'), g0: x.gabc }));
       if (!from && ntPlay.sec >= 0 && ntPlaySecCount() > 1) list = list[ntPlay.sec] ? [list[ntPlay.sec]] : [];
       if (!clHasNotes(list)) { gregGst('Keine Noten zum Abspielen.'); ntPlayStop(); return; }
-      const r = clGabcToAbc(list, { targetPc: null, octave: 0, accomp: false, charsPerLine: 400, playRests: true, flatToBar: (typeof clState === 'undefined' || clState.flatToBar !== false) });
+      const r = clGabcToAbc(list, { targetPc: null, octave: 0, accomp: false, charsPerLine: 400, playRests: true, flatToBar: (typeof clState === 'undefined' || clState.flatToBar !== false), starBar: typeof clState !== 'undefined' && !!clState.starBar });
       r.abc.split(/(?=^X:)/m).filter(x => x.trim()).forEach((part, k) => {
         const objs = ABCJS.renderAbc('*', part);
         if (objs && objs[0]) tunes.push({ obj: objs[0], highlight: true, choral: true, scroll: 'greg-canvas-wrap', els: ntChoralFollow(objs[0], r.models[k], list) });
@@ -21326,7 +21361,7 @@ function ntPlayStartTone(src) {
   let model = null;
   try {
     if (src === 'cl' && !clState[clMK()]) { const r = clBuild(); const vk = clVisIdx().indexOf(k); model = r && r.models[vk >= 0 ? vk : 0]; }
-    else { const r = clGabcToAbc([list[k]], { targetPc: null, octave: 0, accomp: false, charsPerLine: 400, flatToBar: clState.flatToBar !== false }); model = r && r.models[0]; }
+    else { const r = clGabcToAbc([list[k]], { targetPc: null, octave: 0, accomp: false, charsPerLine: 400, flatToBar: clState.flatToBar !== false, starBar: !!clState.starBar }); model = r && r.models[0]; }
   } catch (e) { console.warn(e); }
   let first = null;
   (model && model.lines || []).some(ln => ln.some(u => { if (u.kind === 'syl' && u.notes && u.notes.length) { first = u.notes[0]; return true; } return false; }));

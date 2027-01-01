@@ -115,7 +115,7 @@ function ntPlayToggle(source, from) {
       list = list.map(x => Object.assign({}, x, { gabc: ntVerseExpandGabc(x.gabc, 'full'), g0: x.gabc }));
       if (!from && ntPlay.sec >= 0 && ntPlaySecCount() > 1) list = list[ntPlay.sec] ? [list[ntPlay.sec]] : [];
       if (!clHasNotes(list)) { gregGst('Keine Noten zum Abspielen.'); ntPlayStop(); return; }
-      const r = clGabcToAbc(list, { targetPc: null, octave: 0, accomp: false, charsPerLine: 400, playRests: true, flatToBar: (typeof clState === 'undefined' || clState.flatToBar !== false) });
+      const r = clGabcToAbc(list, { targetPc: null, octave: 0, accomp: false, charsPerLine: 400, playRests: true, flatToBar: (typeof clState === 'undefined' || clState.flatToBar !== false), starBar: typeof clState !== 'undefined' && !!clState.starBar });
       r.abc.split(/(?=^X:)/m).filter(x => x.trim()).forEach((part, k) => {
         const objs = ABCJS.renderAbc('*', part);
         if (objs && objs[0]) tunes.push({ obj: objs[0], highlight: true, choral: true, scroll: 'greg-canvas-wrap', els: ntChoralFollow(objs[0], r.models[k], list) });
@@ -294,7 +294,7 @@ function ntPlayStartTone(src) {
   let model = null;
   try {
     if (src === 'cl' && !clState[clMK()]) { const r = clBuild(); const vk = clVisIdx().indexOf(k); model = r && r.models[vk >= 0 ? vk : 0]; }
-    else { const r = clGabcToAbc([list[k]], { targetPc: null, octave: 0, accomp: false, charsPerLine: 400, flatToBar: clState.flatToBar !== false }); model = r && r.models[0]; }
+    else { const r = clGabcToAbc([list[k]], { targetPc: null, octave: 0, accomp: false, charsPerLine: 400, flatToBar: clState.flatToBar !== false, starBar: !!clState.starBar }); model = r && r.models[0]; }
   } catch (e) { console.warn(e); }
   let first = null;
   (model && model.lines || []).some(ln => ln.some(u => { if (u.kind === 'syl' && u.notes && u.notes.length) { first = u.notes[0]; return true; } return false; }));

@@ -17,6 +17,7 @@
 //    bzw. streng nach Solesmes bis Wortende; y hebt auf.
 //  - Divisio minima -> Atemzeichen, minor -> Taktstrich, maior ->
 //    Doppelstrich, finalis -> Doppelstrich (am Schluss Schlussstrich).
+//  - Asteriskus (Ende der Intonation) ist selbst keine Pause; Atemzeichen dort nur auf Wunsch (opts.starBar, Build 529).
 //  - Noten einer Silbe werden gebalkt und bei Melisma mit Bogen verbunden.
 // Tonhöhe: Do-Schlüssel-Linie = C, Fa-Schlüssel-Linie = F; Oktavlage wird
 // automatisch so gewählt, dass die Melodie mittig im Violinschlüssel liegt.
@@ -282,7 +283,29 @@ function clParseGabc(gabc, popts) {
     if (!s.wordContinues && hadNote && !flatToBar) accReset();
   });
   if (pendingText) out.events.push({ k: 'text', text: pendingText }); // notenloser Text ganz am Schluss
+  if (popts && popts.starBar) clStarBars(out.events);
   return out;
+}
+
+// Atemzeichen beim Asteriskus der Intonation, wenn im Choral dort kein Strich steht (Schalter «* Pause», Build 529; Regeln: docs/begleitsatz-regelwerk.md,
+// Abschnitt 16). Nur der erste «*» eines Stücks bzw. nach einem Doppelstrich und nur vor dem ersten halben/ganzen Strich: Ein späterer «*» zeigt
+// den Wiedereinsatz des Chors an («pedum * tuórum»), «**» den gemeinsamen Schluss – dort setzt auch die NOH keinen Strich.
+function clStarBars(evs) {
+  let offen = true, nachher = false, last = -1;   // last: Stelle der letzten Note, −1 nach einem Strich
+  for (let i = 0; i < evs.length; i++) {
+    const e = evs[i], t = String(e.text || '').trim();
+    if (e.k === 'bar') { last = -1; nachher = false; offen = e.t === 'finalis' || (offen && e.t === 'minima'); continue; }
+    if (e.k === 'text') { if (/(^|[^*])\*$/.test(t)) nachher = true; continue; }
+    if (e.k !== 'note') continue;
+    if (e.sylStart) {
+      if (nachher || /^\*(?!\*)/.test(t)) {
+        if (offen && last >= 0) { evs.splice(last + 1, 0, { k: 'bar', t: 'minima', star: true }); i++; }
+        offen = false;
+      }
+      nachher = /[^*]\*$/.test(t);
+    }
+    last = i;
+  }
 }
 
 // ── 2. Transposition ──────────────────────────────────────────

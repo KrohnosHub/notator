@@ -349,3 +349,17 @@ Septakkorde im Phraseninnern weglassen: 138 → 7 Septakkorde; Schrittweite in A
 
 **Umgesetzt (Build 522, 29.12.2026, Entscheid Matthias, versuchsweise):** `CL_SEPT_INNEN = false`. Vorher/nachher an 28 seiner Stücke: 396 von 3008 Akkorden anders (13 %), Septakkorde 176 → 11 (Schlussformeln); alle 71 Handvorgaben unverändert.
 Es ändern sich auch Nachbarakkorde, weil die Optimierung über das ganze Stück läuft. Prüfregeln (29 Stücke mit Noten aus seiner Ablage und dem Testset, 2232 Akkorde, ohne Vorgaben): «Quinte fehlt» 128 → 47, «langer Ton akkordfremd» 6 → 10, «Stimmüberschneidung» 16 → 20, «Terzverdopplung» 3 → 9, Griffe über der Grenze 0 → 3. Nicht angehört.
+
+## 16. Asteriskus (01.01.2027, Build 529)
+
+Frage Matthias (Introitus «Cogitatiónes \* Cordis ejus»): Ist «\*» als Pause zu werten?
+
+**Regeln:** Der Asteriskus zeigt einen Sängerwechsel an (Ende der Intonation, Einsatz des Chors; «\*\*» = alle). Pausen stehen in der Vaticana allein in den Divisiones (Vorrede zum Graduale). Ward, «Gregorian Chant»: beim Agnus Dei ausdrücklich keine Pause
+zwischen Kantoren und Chor. «The Technique of Gregorian Chironomy» (Esto mihi): Die Kantoren verdoppeln den letzten Ton, damit der Chor einsetzen kann; in der Wiederholung, wenn alle singen, nicht. Nur in der Psalmodie (Mittelzäsur) bedeutet «\*» selbst eine Pause, dort steht auch ein Strich.
+
+**NOH, 31 Stücke an der Intonation angesehen:** 26 mit Strich am «\*» (meist Viertelstrich, bei Resurrexi, Ad te Domine, Alleluja und Os justi halb), 5 ohne: Puer natus, Requiem aeternam, Laetare, Adorate Deum, Nemo te. Wo der Choraldruck vorlag und einen Strich hat, hat ihn auch die NOH (z. B. Dominus dixit, Gaudeamus, Ad te levavi, Terribilis).
+Bei Adorate Deum hat auch der Choral keinen. **Cogitationes ist der Sonderfall:** kein Strich in Matthias' Choraldruck, aber ein Viertelstrich in der NOH (S. 135), mit Vierteln im Akkord davor und neuem Akkord danach. Bei einem späteren «\*» (Wiedereinsatz des Chors, «pedum \* tuórum») und bei «\*\* sempitérnam» ohne Strich im Choral setzt sie keinen.
+
+**Umsetzung:** kein Automatismus, sondern ein Schalter je Stück (`clState.starBar`, `clStarBars` in `010-gabc-parsen.js`), Vorgabe aus. Er wirkt nur am ersten «\*» eines Stücks bzw. nach einem Doppelstrich, vor dem ersten halben/ganzen Strich und nur, wenn kein Strich dasteht. Er gilt wie eine Divisio minima, hebt aber ein ♭ nicht auf.
+
+**Grenzen:** Choraldrucke nur bei einem Teil der 31 Stücke verglichen; klanglich nicht geprüft.
