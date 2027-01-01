@@ -649,6 +649,8 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 - **Gehäufte Episemata (Build 526, 01.01.2027, Meldung Matthias, Vidérunt omnes):** exsurge verteilt «fhg___» rückwärts auf so viele Noten, wie «_» stehen (bis zur letzten Trennung «/», «!», Leerzeichen); `clParseGabc` las sie nur an der letzten Note. Notators Export behält diese Schreibweise (`gabcSuf`), anders als bei der Mora («ed..» → «e.d.»).
   **Offen:** «gfe..» verliert beim Einlesen einen Mora-Punkt («gf/e.»), weil exsurge dort zwei Neumen bildet und der Import nur innerhalb einer Neume zurückverteilt.
 
+- **GregoBase-Kopf ist uneinheitlich (Build 530, 01.01.2027):** Viele Stücke haben nur `mode:`, manche zusätzlich eigene `annotation:`-Zeilen («Comm.», «7.», auch «Intr. 6to.»). `gregMapGregoBaseHeaderFields` ergänzt den Modus deshalb nur, wenn `gregAnnHasMode` ihn nicht findet.
+
 - **Asteriskus ist keine Pause (Build 529, 01.01.2027, Frage Matthias, Cogitationes):** Er zeigt den Einsatz des Chors an, Pausen stehen in den Strichen. Die NOH setzt am «\*» der Intonation meist einen Strich, weil dort meist auch im Choral einer steht, aber nicht immer. Deshalb Schalter je Stück, Vorgabe aus
   (`clState.starBar`; Belege und Auszählung: `docs/begleitsatz-regelwerk.md`, Abschnitt 16). Nachträglich eingefügte Ereignisse in `clParseGabc` dürfen `rawNotes`/`src` nicht verschieben (Mitlesen im Choral).
 

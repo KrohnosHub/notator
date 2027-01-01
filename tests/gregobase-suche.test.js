@@ -37,6 +37,13 @@ const page = L => '<!DOCTYPE html><html><body><ul>' + ({
   ok('Alleluja = Alleluia', (await suche('Alleluja Ostende')).includes('2000'));
   ok('Nur Nummer: klare Meldung statt «keine Ergebnisse»', /Kein Titel/.test(await suche('518')), await suche('518'));
   ok('ID aus neuem Link-Format', await p.evaluate(() => gregGbParseId('https://gregobase.net/chant/518') === '518' && gregGbParseId('#518') === '518' && gregGbParseId('gregobase.selapa.net/chant.php?id=518') === '518' && gregGbParseId('Salve') === null));
+  // Annotation aus dem Modus nur, wenn das Stück sie nicht selbst mitbringt (Build 530, Meldung Matthias, Unus militum: «Comm. / 7. / 7»)
+  const ann = h => p.evaluate(h => { gregImportGABCString(gregMapGregoBaseHeaderFields('name: Test;\n' + h + '\n%%\n(c4) A(f)men.(f) (::)'), {}); return document.getElementById('greg-annotation').value.replace(/\n/g, '|'); }, h);
+  for (const [h, want] of [
+    ['mode: 7;\nannotation: Comm.;\nannotation: 7.;', 'Comm.|7.'], ['annotation: Comm.;\nannotation: 7;\nmode: 7;', 'Comm.|7'], ['mode: 7;\r\nannotation: Comm.;\r\nannotation: 7.;\r', 'Comm.|7.'],
+    ['mode: 7;\nannotation: Intr. VII;', 'Intr. VII'], ['mode: 6;\nannotation: Intr. 6to. ;', 'Intr. 6to.'], ['mode: 1;\nannotation: Ant. 1 f;', 'Ant. 1 f'], ['mode: 7;\nannotation: 7c2;', '7c2'],
+    ['mode: 7;', '7'], ['mode: 7;\nannotation: Comm.;', 'Comm.|7'], ['mode: 7;\nannotation: ;', '7'], ['mode: 5;\nannotation: In festo;', 'In festo|5'], ['annotation: Comm.;\nannotation: 7.;', 'Comm.|7.'], ['mode: ;', ''],
+  ]) { const r = await ann(h); ok('Annotation: ' + h.replace(/\r/g, '').replace(/\n/g, ' ') + ' → ' + want, r === want, r); }
   // Ablauf: Suche ohne Treffer → im Feld «518» eintragen → «Mit diesem Titel erneut suchen» lädt GregoBase-ID 518
   p.evaluate(() => { gregImportSongFromGregoBase('Xylophon'); });
   await p.waitForTimeout(500);

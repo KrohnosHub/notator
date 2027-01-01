@@ -77,6 +77,14 @@ function gregPickPieceModal(pieces) {
 
 
 
+// Steht der Modus schon in der Annotation? «7.», «VII», «Intr. 6to.», «1 f», «7c2» – Ziffer oder römische Zahl als eigenes Wort
+function gregAnnHasMode(ann, mode) {
+  const R = { i: '1', ii: '2', iii: '3', iv: '4', v: '5', vi: '6', vii: '7', viii: '8' };
+  const nr = t => { t = t.toLowerCase(); const m = /^([1-8])(?!\d)/.exec(t); return m ? m[1] : R[t] || t; };
+  const w = s => String(s || '').split(/[\s.,;:()*]+/).filter(Boolean).map(nr), m = w(mode)[0];
+  return !!m && w(ann).includes(m);
+}
+
 // GregoBase's exported GABC header uses its OWN keys (mode/office-part/
 // book/transcriber/...), none of which Notator's importer recognises (it
 // only understands annotation:/notator-subtitle:/name:/drop-cap:). Maps the
@@ -91,7 +99,9 @@ function gregMapGregoBaseHeaderFields(gabcStr) {
   const modeM = header.match(/^\s*mode\s*:\s*(.*?);?\s*$/im);
   const bookM = header.match(/^\s*book\s*:\s*(.*?);?\s*$/im);
   let extra = '';
-  if (modeM && modeM[1].trim()) extra += 'annotation: ' + modeM[1].trim() + ';\n';
+  // Manche Stücke bringen eigene Annotationen mit («Comm.» + «7.»): den Modus nur ergänzen, wenn er dort noch nicht steht (Build 530)
+  const anns = [...header.matchAll(/^[ \t]*annotation[ \t]*:[ \t]*(.*?);?[ \t]*$/gim)].map(x => x[1].trim()).filter(Boolean);
+  if (modeM && modeM[1].trim() && !anns.some(a => gregAnnHasMode(a, modeM[1].trim()))) extra += 'annotation: ' + modeM[1].trim() + ';\n';
   if (bookM && bookM[1].trim()) extra += 'notator-subtitle: ' + bookM[1].trim() + ';\n';
   // GregoBase's plain gabc export never includes "drop-cap: auto" even when
   // the piece is printed with one (confirmed: this test piece's real page

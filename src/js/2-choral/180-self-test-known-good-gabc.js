@@ -281,14 +281,14 @@ function gregImportGABCString(gabcStr, opts) {
   const hdrExtraLines = [];
   if (gabcStr.includes('%%')) {
     const si = gabcStr.indexOf('%%');
-    const hl = gabcStr.substring(0, si).trim().split('\n');
+    const hl = gabcStr.substring(0, si).trim().split(/\r?\n/);
     body = gabcStr.substring(si + 2).trim();
     const annotationLines = [];
     for (const l of hl) {
       const m = l.match(/^([^:]+):\s*(.*)$/);
       if (!m) continue;
-      const k = m[1].trim().toLowerCase(), v = m[2].trim().replace(/;$/,'');
-      if (k === 'annotation') annotationLines.push(v);
+      const k = m[1].trim().toLowerCase(), v = m[2].trim().replace(/\s*;$/,'');
+      if (k === 'annotation' && v) annotationLines.push(v);   // «annotation: ;» zählt nicht (Build 530)
       if (k === 'name') titleStr = v;
       if (k === 'notator-subtitle') subtitleStr = v.replace(/\\n/g, '\n');
       if (k === 'drop-cap' && v === 'auto') useDropCap = true;

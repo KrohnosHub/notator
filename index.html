@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-3b2unH6fvHL/ZTAcC3rzBWR4ur9q5sVBzD/Ezg7ppyA=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-r73K+nwBt+F0tfHS55YuSEYZWLCx/NIzaRpBUBudKCU=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-CgXNSL3fXcrVfxwkMvas89lrBRc56XrqZJFCDZh/E5M=' 'sha256-kSqkvj8aFr0U9/UkyWxEQxFwzO4C/p9x7oPXTiD0YE8=' 'sha256-r73K+nwBt+F0tfHS55YuSEYZWLCx/NIzaRpBUBudKCU=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -6099,6 +6099,14 @@ function gregPickPieceModal(pieces) {
 
 
 
+// Steht der Modus schon in der Annotation? «7.», «VII», «Intr. 6to.», «1 f», «7c2» – Ziffer oder römische Zahl als eigenes Wort
+function gregAnnHasMode(ann, mode) {
+  const R = { i: '1', ii: '2', iii: '3', iv: '4', v: '5', vi: '6', vii: '7', viii: '8' };
+  const nr = t => { t = t.toLowerCase(); const m = /^([1-8])(?!\d)/.exec(t); return m ? m[1] : R[t] || t; };
+  const w = s => String(s || '').split(/[\s.,;:()*]+/).filter(Boolean).map(nr), m = w(mode)[0];
+  return !!m && w(ann).includes(m);
+}
+
 // GregoBase's exported GABC header uses its OWN keys (mode/office-part/
 // book/transcriber/...), none of which Notator's importer recognises (it
 // only understands annotation:/notator-subtitle:/name:/drop-cap:). Maps the
@@ -6113,7 +6121,9 @@ function gregMapGregoBaseHeaderFields(gabcStr) {
   const modeM = header.match(/^\s*mode\s*:\s*(.*?);?\s*$/im);
   const bookM = header.match(/^\s*book\s*:\s*(.*?);?\s*$/im);
   let extra = '';
-  if (modeM && modeM[1].trim()) extra += 'annotation: ' + modeM[1].trim() + ';\n';
+  // Manche Stücke bringen eigene Annotationen mit («Comm.» + «7.»): den Modus nur ergänzen, wenn er dort noch nicht steht (Build 530)
+  const anns = [...header.matchAll(/^[ \t]*annotation[ \t]*:[ \t]*(.*?);?[ \t]*$/gim)].map(x => x[1].trim()).filter(Boolean);
+  if (modeM && modeM[1].trim() && !anns.some(a => gregAnnHasMode(a, modeM[1].trim()))) extra += 'annotation: ' + modeM[1].trim() + ';\n';
   if (bookM && bookM[1].trim()) extra += 'notator-subtitle: ' + bookM[1].trim() + ';\n';
   // GregoBase's plain gabc export never includes "drop-cap: auto" even when
   // the piece is printed with one (confirmed: this test piece's real page
@@ -8920,14 +8930,14 @@ function gregImportGABCString(gabcStr, opts) {
   const hdrExtraLines = [];
   if (gabcStr.includes('%%')) {
     const si = gabcStr.indexOf('%%');
-    const hl = gabcStr.substring(0, si).trim().split('\n');
+    const hl = gabcStr.substring(0, si).trim().split(/\r?\n/);
     body = gabcStr.substring(si + 2).trim();
     const annotationLines = [];
     for (const l of hl) {
       const m = l.match(/^([^:]+):\s*(.*)$/);
       if (!m) continue;
-      const k = m[1].trim().toLowerCase(), v = m[2].trim().replace(/;$/,'');
-      if (k === 'annotation') annotationLines.push(v);
+      const k = m[1].trim().toLowerCase(), v = m[2].trim().replace(/\s*;$/,'');
+      if (k === 'annotation' && v) annotationLines.push(v);   // «annotation: ;» zählt nicht (Build 530)
       if (k === 'name') titleStr = v;
       if (k === 'notator-subtitle') subtitleStr = v.replace(/\\n/g, '\n');
       if (k === 'drop-cap' && v === 'auto') useDropCap = true;
@@ -10136,7 +10146,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '529';
+const NOTATOR_BUILD_ID = '530';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
