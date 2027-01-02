@@ -30,6 +30,7 @@ function ntUeLeiste() {
   const info = document.createElement('div'); info.id = 'nt-ue-info'; info.setAttribute('role', 'status');
   const z1 = document.createElement('div'), z2 = document.createElement('div'); z1.className = z2.className = 'nt-ue-z';
   z1.append(play, stop, ntUeKnopf('♩ Anfangston', 'Ersten Ton zum Anstimmen spielen', () => ntPlayStartTone(ntUeSrc())), klang, abschnitt);
+  ntUe.orgel = ntUe.geladen && ntUeHatOrgel(); if (ntUe.orgel) z1.insertBefore(ntUeOrgelUi(), klang);
   z2.append(ntUeGruppe('Tempo', ntUeKnopf('−', 'Langsamer', () => ntUeTempo(-1)), tempo, ntUeKnopf('+', 'Schneller', () => ntUeTempo(1))));
   z2.append(ntUeGruppe('Grösse', ntUeKnopf('−', 'Noten kleiner', () => ntUeGroesse(-1)), ntUeKnopf('+', 'Noten grösser', () => ntUeGroesse(1))));
   if (!ntUe.kl) { tonZeig = ntChoralTonUi(ton, 'nt-ue-b'); z2.append(ton); }
@@ -57,7 +58,7 @@ async function ntUeLaden() {
     if (klIsState(st)) { ntUe.kl = true; await klApplyRecord({ id: null, title: u.titel || klTxt(st.title, 200), state: st }, 'Üben'); kl.libId = null; kl.file = null; klSetMode('view'); }
     else if (ntStateHasContent(st)) { ntUe.kl = false; gregApplyLoadedState(st); gregLibCurrentId = null; gregSetMode('view'); gregRender(); }
     else { ntUeMeld('Diese Datei enthält keine Noten.', 'fehler'); return; }
-    ntUeLeiste(); ntUe.bereit = true; ntUeMeld(hinweis + '▶ spielt ab Anfang. Eine Note antippen spielt ab dort.');
+    ntUe.geladen = true; ntUeLeiste(); ntUe.bereit = true; ntUeMeld(hinweis + '▶ spielt ab Anfang. Eine Note antippen spielt ab dort.');
   } catch (e) { console.warn(e); ntUeMeld('Diese Datei lässt sich nicht anzeigen (' + e.message + ').', 'fehler'); }
 }
 if (window._ntUeben) {

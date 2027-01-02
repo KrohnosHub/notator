@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-/YU/M9ksiTfvcmsFoiOqHM2AlW3+h9tA2jHl5BACl0c=' 'sha256-CKPbPttNbOTXQ+tshH4dOgzTVmoYptap0efTDUGaDeI=' 'sha256-lrs365J4wyx9OYap/VkssNOSIKMg4Sy/N9Gbrb1t0MQ=' 'sha256-+lwnxYSBbFptpsD2/S3euOr3gHHdHcOaZjGM/E0d26g=' 'sha256-uN02qE3mxfNQdwKHW/Z2gzbQriMUFrgKVZs7gCfqwM4='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-/YU/M9ksiTfvcmsFoiOqHM2AlW3+h9tA2jHl5BACl0c=' 'sha256-sJj30SwE/mnjvPGVoxxcIgN1GPLg7ZT2Vr7ZQBmQbVg=' 'sha256-lrs365J4wyx9OYap/VkssNOSIKMg4Sy/N9Gbrb1t0MQ=' 'sha256-EGwn59pmWdZZI7jrF7lGJdOFkmXrfk+cfmVMOjk34+E=' 'sha256-uN02qE3mxfNQdwKHW/Z2gzbQriMUFrgKVZs7gCfqwM4='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -413,6 +413,7 @@ body.nt-ueben.nt-paper #greg-mobile-scale-outer{min-height:0}
 .nt-ue-b{min-width:42px;min-height:42px;padding:4px 12px;font:600 15px system-ui,sans-serif;color:#e0e8c0;background:#2a3a20;border:1px solid #5a7a48;border-radius:6px;cursor:pointer}
 .nt-ue-b:hover{background:#34482a}.nt-ue-b:disabled{opacity:.4;cursor:default}
 .nt-ue-b.gross{min-width:72px;font-size:19px;background:#3d6b35;color:#fff;border-color:#6a9a58}
+#nt-ue-orgel{gap:0;flex-wrap:nowrap}.nt-ue-w:first-child{border-radius:6px 0 0 6px}.nt-ue-w:last-child{border-radius:0 6px 6px 0;border-left:0}.nt-ue-w[aria-pressed=true]{background:#c8a040;color:#1a1400;border-color:#c8a040}
 #nt-ue select{min-height:42px;max-width:190px;font-size:14px;padding:4px 6px;color:#e0e8c0;background:#0a1406;border:1px solid #5a7a48;border-radius:6px}
 #nt-ue-tempo{display:inline-block;min-width:2em;text-align:center;font-variant-numeric:tabular-nums}
 #nt-ue-info{font-size:12px;color:#a8c890;text-align:center;min-height:1.3em}#nt-ue-info.fehler{color:#ffb4a0;font-size:14px}
@@ -10157,7 +10158,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '543';
+const NOTATOR_BUILD_ID = '544';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
@@ -21584,24 +21585,31 @@ function ntPlayToggle(source, from) {
         tunes = tunes[vt] ? [tunes[vt]] : [];
       }
     } else {
-      let list = from && from.list ? from.list : clCollectGabc();
-      list = list.map((x, k) => {
-        // Antiphon mit Versen: beim Stichwort die ganze Antiphon (Build 532); ab einer Stelle (off) nach dem ganzen Stück geplant
-        const ap = ntAntPlan(k === 0 && x.off != null ? gregBuildGABC() : x.gabc);
-        if (ap) { const s = ap.schreiben(x.off || 0); return Object.assign({}, x, { gabc: s.gabc, g0: x.gabc, antBack: s.back, antRaw: ap.raw }); }
-        return Object.assign({}, x, { gabc: ntVerseExpandGabc(x.gabc, 'full'), g0: x.gabc });
-      });
-      if (!from && ntPlay.sec >= 0 && ntPlaySecCount() > 1) list = list[ntPlay.sec] ? [list[ntPlay.sec]] : [];
-      if (!clHasNotes(list)) { gregGst('Keine Noten zum Abspielen.'); ntPlayStop(); return; }
-      const r = clGabcToAbc(list, { targetPc: null, octave: 0, accomp: false, charsPerLine: 400, playRests: true, flatToBar: (typeof clState === 'undefined' || clState.flatToBar !== false), starBar: typeof clState !== 'undefined' && !!clState.starBar });
-      r.abc.split(/(?=^X:)/m).filter(x => x.trim()).forEach((part, k) => {
-        const objs = ABCJS.renderAbc('*', part);
-        if (objs && objs[0]) tunes.push({ obj: objs[0], highlight: true, choral: true, scroll: 'greg-canvas-wrap', els: ntChoralFollow(objs[0], r.models[k], list) });
-      });
+      tunes = (window._ntUeben && ntUeMitOrgel()) ? ntUeOrgelTunes(from) : ntPlayChoralTunes(from);
     }
     if (!tunes.length) { gregGst('Keine Noten zum Abspielen.'); ntPlayStop(); return; }
     ntPlayRun(tunes, 0, token);
   });
+}
+
+// Choral einstimmig: je Abschnitt ein Stück, mit allen Strophen bzw. wiederholter Antiphon
+function ntPlayChoralTunes(from) {
+  const tunes = [];
+  let list = from && from.list ? from.list : clCollectGabc();
+  list = list.map((x, k) => {
+    // Antiphon mit Versen: beim Stichwort die ganze Antiphon (Build 532); ab einer Stelle (off) nach dem ganzen Stück geplant
+    const ap = ntAntPlan(k === 0 && x.off != null ? gregBuildGABC() : x.gabc);
+    if (ap) { const s = ap.schreiben(x.off || 0); return Object.assign({}, x, { gabc: s.gabc, g0: x.gabc, antBack: s.back, antRaw: ap.raw }); }
+    return Object.assign({}, x, { gabc: ntVerseExpandGabc(x.gabc, 'full'), g0: x.gabc });
+  });
+  if (!from && ntPlay.sec >= 0 && ntPlaySecCount() > 1) list = list[ntPlay.sec] ? [list[ntPlay.sec]] : [];
+  if (!clHasNotes(list)) return tunes;
+  const r = clGabcToAbc(list, { targetPc: null, octave: 0, accomp: false, charsPerLine: 400, playRests: true, flatToBar: (typeof clState === 'undefined' || clState.flatToBar !== false), starBar: typeof clState !== 'undefined' && !!clState.starBar });
+  r.abc.split(/(?=^X:)/m).filter(x => x.trim()).forEach((part, k) => {
+    const objs = ABCJS.renderAbc('*', part);
+    if (objs && objs[0]) { const it = list[r.models[k] ? r.models[k].li : k] || {}; tunes.push({ obj: objs[0], highlight: true, choral: true, si: it.si || 0, scroll: 'greg-canvas-wrap', els: ntChoralFollow(objs[0], r.models[k], list) }); }
+  });
+  return tunes;
 }
 
 // Mitlesen im Choral (Build 506, Wunsch Matthias): gespielte Note → Notenköpfe im Choralbild. Jede Melodienote kennt ihre gedruckten Noten
@@ -21632,12 +21640,14 @@ function ntChoralFollow(obj, model, list) {
   let back = it.antBack || (k => k);
   if (reps > 1) { const s0 = raw(ntVerseExpandGabc(it.g0, 'prefix')), L = (raw(it.gabc) - n0) / (reps - 1); back = k => k < s0 ? k : k < s0 + reps * L ? s0 + (k - s0) % L : k - (reps - 1) * L; }
   const m = new Map(); mel.forEach((el, k) => m.set(el.startChar, notes[k]));
-  return c => {
+  const els = c => {
     const nt = m.get(c); if (!nt) return [];
     const all = ntChoralNoteEls(it.si || 0); if (all.length !== n0 + off) return [];
     const res = []; for (let q = 0; q < nt.srcN; q++) { let i = off + back(nt.src + q); res.push(all[i]); if (/#None$/.test(all[i].getAttribute('xlink:href') || '') && i) res.push(all[i - 1]); }   // Porrectus: zwei Noten in einem Zeichen
     return res;
   };
+  els.folge = mel.map((el, k) => ({ c: el.startChar, i: off + back(notes[k].src) }));   // Spielfolge als Nummern der gedruckten Noten (Wechsel Choral ↔ Orgel beim Üben)
+  return els;
 }
 
 // Ordnet die Noten einer Abspiel-Fassung (mit zusätzlichen Pausen) den
@@ -21744,11 +21754,12 @@ function ntPlaySeq(model, gabc, visObj) {
   });
   if (!events.length) return null;
   const V = visObj ? ntPlayMelody(visObj) : [], G = visObj ? ntVisGroups(visObj) : [];
-  return { tracks: ['S'].concat(VS).map(v => tr[v]).filter(l => l.length), total: t, events, els: G,
+  const abK = k => { const e = events.find(x => x.k === k), z = statt.find(x => k >= x[0] && k < x[1]); return z ? z[2] : e ? e.t : 0; };   // Note eines Stichworts: dort beginnt die Antiphon
+  return { tracks: ['S'].concat(VS).map(v => tr[v]).filter(l => l.length), total: t, events, els: G, abK,
     // angeklickte Note (auch Unterstimme) → Zeit der Melodienote, mit der sie anschlägt
     stelle: el => {
       const hat = els => el.abselem && el.abselem.elemset.some(e => els.indexOf(e) >= 0); let k = V.indexOf(el); if (k < 0) k = G.findIndex(g => hat(g.an));
-      const e = events.find(x => x.k === k), z = statt.find(x => k >= x[0] && k < x[1]); return z ? z[2] : e ? e.t : 0;   // Note eines Stichworts: dort beginnt die Antiphon
+      return abK(k);
     } };
 }
 // Markierung: Notenköpfe ganz, vom Liedtext nur die Zeile der gespielten Strophe (Wunsch Matthias). Hat die Zeile hier keinen Text
@@ -21788,9 +21799,9 @@ function ntPlayStartTone(src) {
   const pitches = [clAbcPitch(first.pitch.D, first.pitch.alt, true)];
   const vc = src === 'cl' && clState.accomp && first._seg && first._seg.voicing;
   if (vc) ['A', 'T', 'B'].forEach(v => { if (vc[v]) pitches.push(clAbcPitch(vc[v].D, vc[v].alt, true)); });
-  ntPlayTone(pitches.length > 1 ? '[' + pitches.join('') + ']' : pitches[0], src === 'greg');
+  ntPlayTone(pitches.length > 1 ? '[' + pitches.join('') + ']' : pitches[0], src === 'greg', src === 'greg' && window._ntUeben && ntUeMitOrgel() ? ntUeOrgelLage() : 0);
 }
-function ntPlayTone(notes, choral) {
+function ntPlayTone(notes, choral, plus) {
   const abc = 'X:1\nM:none\nL:1/8\nK:C\n' + notes + '6|]\n';
   ntPlayStop();
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -21802,7 +21813,7 @@ function ntPlayTone(notes, choral) {
   clEnsureAbcjs(() => {
     if (token !== ntPlay.token) return;
     const objs = ABCJS.renderAbc('*', abc);
-    if (objs && objs[0]) ntPlayRun([{ obj: objs[0], highlight: false, choral }], 0, token);
+    if (objs && objs[0]) ntPlayRun([{ obj: objs[0], highlight: false, choral, plus: plus || 0 }], 0, token);
   });
 }
 // Mitlesen: gespielte Zeile im sichtbaren Bereich halten
@@ -21827,24 +21838,24 @@ function ntPlayRun(tunes, i, token, ab) {
   if (token !== ntPlay.token) return;
   const lauf = ntPlay.lauf = { tunes, i, token, ab: ab == null ? null : ab, total: 0 };
   if (i >= tunes.length) { ntPlayStop(); gregGst('Wiedergabe beendet.'); return; }
-  const pref = ntPlayPrefs(), tune = tunes[i], program = ntPlayProgram(pref.instr), ton = tune.choral ? ntChoralTon() : 0;
+  const pref = ntPlayPrefs(), tune = tunes[i], program = ntPlayProgram(pref.instr), ton = tune.choral ? ntChoralTon() : tune.orgel ? ntChoralTon() - ntChoralOrgelTon() : 0, hub = ton + (tune.plus || 0);
   const qpm = tune.qpm || Math.max(20, Math.round(pref.tempo / 2)); // Tempo-Angabe in Achteln/min (Klassisch: Viertel, je Stück)
   gregGst('Lade Klänge …');
   let startSec = 0;
   const vorbereiten = () => {
     const x = ntPlayTracks(tune, qpm, program, pref.instr); ntLegato(x.tracks, qpm, program);
     // «Orgel – sanft»: Samples einer echten Pfeifenorgel (VSCO 2 CE, leise Registrierung), aufbereitet in sf/ (siehe sf/LIESMICH.txt)
-    const eigen = pref.instr === 1074, laut = (eigen ? 1 : 3) / 96, notes = [].concat(...x.tracks).map(n => ({ t: n.start * x.sek, d: (n.end - n.start) * x.sek, pitch: n.pitch + ton, v: n.volume * laut, cents: n.cents }));
+    const eigen = pref.instr === 1074, laut = (eigen ? 1 : 3) / 96, notes = [].concat(...x.tracks).map(n => ({ t: n.start * x.sek, d: (n.end - n.start) * x.sek, pitch: n.pitch + hub, v: n.volume * laut, cents: n.cents }));
     let events = [];
     if (tune.seq) {
       const ach = x.sek / 8; startSec = (tune.seq.startAb || 0) * ach;
-      if (tune.highlight) events = tune.seq.events.map(e => ({ t: e.t * ach, fn: () => ntPlayMark((tune.seq.els[e.k] || {}).els || [], e.r) }));
+      if (tune.highlight) events = tune.seq.events.map((e, j) => ({ t: e.t * ach, fn: () => { lauf.j = j; if (tune.els) { ntPlayMark(tune.els(e.k), e.r); if (tune.scroll) ntPlayFollow(tune.scroll); } else ntPlayMark((tune.seq.els[e.k] || {}).els || [], e.r); } }));
     } else {
       const tm = (new ABCJS.TimingCallbacks(tune.obj, { qpm }).noteTimings || []).filter(e => e.type === 'event');
       if (tune.startChar != null) { const e = tm.find(e => (e.startCharArray || [e.startChar]).indexOf(tune.startChar) >= 0); if (e) startSec = Math.max(0, e.milliseconds / 1000); }
       if (tune.highlight && tune.els !== null) events = tm.map(e => ({ t: e.milliseconds / 1000, fn: () => {
         if (tune.els) {
-          const els = [].concat(...(e.startCharArray || [e.startChar]).map(c => tune.els(c)));
+          const cs = e.startCharArray || [e.startChar], els = [].concat(...cs.map(c => tune.els(c))), j = (tune.els.folge || []).findIndex(x => cs.indexOf(x.c) >= 0); if (j >= 0) lauf.j = j;
           if (!els.length) return;   // gehaltene Pause: Markierung stehen lassen
           ntClearHighlight(); els.forEach(el => el.classList.add('nt-playing'));
         } else { ntClearHighlight(); (e.elements || []).forEach(g => (g || []).forEach(el => { if (el && el.classList) el.classList.add('nt-playing'); })); }
@@ -21852,6 +21863,7 @@ function ntPlayRun(tunes, i, token, ab) {
       } }));
     }
     lauf.total = x.total * x.sek; if (ab != null) startSec = ab * lauf.total;
+    if (lauf.j == null && tune.start != null && ab == null) lauf.j = tune.start;
     return ntSynthMake({ ac: ntPlay.ac, notes, events, program, url: eigen ? new URL('sf/', location.href).href : NT_SF_URL, total: x.total * x.sek,
       fade: eigen ? 0.15 : pref.instr >= 1000 ? 0.05 : 0.2, onEnded: () => { if (token === ntPlay.token) { ntClearHighlight(); ntPlayRun(tunes, i + 1, token); } } });
   };
@@ -26157,6 +26169,70 @@ function getExsurgeCtxt() {
 
 function gst(t) { const e=document.getElementById('gabc-status'); if(e) e.textContent=t; }
 
+// ── «Üben» mit der Orgelfassung (Build 544, Auftrag Matthias) ──
+// Gezeigt und mitgelesen wird weiter der Choral, gespielt der gedruckte Orgelsatz (dasselbe Modell wie im Reiter «Orgel», samt Akkordvorgaben,
+// Grundton und Atemzeichen). Gemeinsame Zählung beider Fassungen: Nummer der gedruckten Choralnote (src aus clParseGabc).
+const NT_UE_ORGEL_KEY = 'notatorUebenOrgel';
+// Angeboten nur, wenn das Stück einen Begleitsatz hat; im Reiter «Orgel» ausgeschaltet = nur Melodie = keine Orgelfassung
+function ntUeHatOrgel() {
+  if (ntUe.kl || !clState.accomp) return false;
+  if (clState.manualAbcAcc) return true;
+  try { const r = clBuild(); return !!r && r.models.some(m => m.accomp && m.lines.some(ln => ln.some(u => u.kind === 'syl' && u.notes.some(n => n._seg && n._seg.voicing)))); } catch (e) { console.warn('Orgelfassung:', e); return false; }
+}
+function ntUeMitOrgel() { let w = null; try { w = localStorage.getItem(NT_UE_ORGEL_KEY); } catch (e) {} return ntUe.orgelWahl != null ? ntUe.orgel && ntUe.orgelWahl : !!ntUe.orgel && w === '1'; }
+// Oktavabstand zwischen dem verschobenen Choral (nächste Lage) und der Orgelmelodie: der Anfangston soll in der Lage der Orgel erklingen
+function ntUeOrgelLage() { const a = ntChoralErster(false), b = ntChoralErster(true); return a == null || b == null ? 0 : b - a - ntChoralOrgelTon(); }
+function ntUeOrgelTunes(from) {
+  const r = clBuild({ playRests: true }), gl = clCollectGabc(true); if (!r) return [];
+  const hand = clState[clMK()] ? clState[clMK()].split(/(?=^X:)/m).filter(x => /^X:/m.test(x)) : null;   // von Hand bearbeiteter Notentext: wie er dasteht
+  let tunes = r.models.map((m, ti) => {
+    const it = gl[ti], notes = [].concat(...m.lines.map(ln => [].concat(...ln.filter(u => u.kind === 'syl').map(u => u.notes)))), n0 = clParseGabc(it.gabc).rawNotes;
+    const koepfe = k => {
+      const nt = notes[k], all = nt ? ntChoralNoteEls(it.si || 0) : []; if (!nt || all.length !== n0) return [];
+      const res = []; for (let q = 0; q < nt.srcN; q++) { const i = nt.src + q; if (!all[i]) continue; res.push(all[i]); if (i && /#None$/.test(all[i].getAttribute('xlink:href') || '')) res.push(all[i - 1]); } return res;
+    };
+    const t = { highlight: true, orgel: true, si: it.si || 0, scroll: 'greg-canvas-wrap', notes };
+    if (!hand) { const q = ntPlaySeq(m, it.gabc, null); if (!q) return null; koepfe.folge = q.events.map(e => ({ t: e.t, i: notes[e.k].src })); return Object.assign(t, { seq: q, els: koepfe }); }
+    const o = hand[ti] && ABCJS.renderAbc('*', hand[ti]); if (!o || !o[0]) return null;
+    const mel = ntPlayMelody(o[0]); if (mel.length !== notes.length) return Object.assign(t, { obj: o[0], els: null });   // Noten geändert: spielen, aber nichts Falsches markieren
+    const nr = new Map(mel.map((el, k) => [el.startChar, k])), els = c => nr.has(c) ? koepfe(nr.get(c)) : []; els.folge = mel.map((el, k) => ({ c: el.startChar, i: notes[k].src }));
+    return Object.assign(t, { obj: o[0], els });
+  }).filter(Boolean);
+  if (from && from.list) {   // ab angetippter Note: list[0] = Rest des aktiven Abschnitts, off = Noten davor
+    const a = from.list[0], si = a.si || 0; tunes = tunes.filter(t => from.list.some(x => (x.si || 0) === t.si));
+    const t = tunes.find(x => x.si === si);
+    if (t) {
+      const k = t.notes.findIndex(n => n.src + n.srcN > (a.off || 0));
+      if (k < 0) tunes = tunes.filter(x => x !== t);
+      else if (t.seq) { t.seq.startAb = t.seq.abK(k); t.start = Math.max(0, t.els.folge.findIndex(e => e.t >= t.seq.startAb)); }
+      else if (t.els) { t.startChar = t.els.folge[k].c; t.start = k; }
+    }
+  } else if (ntPlay.sec >= 0 && ntPlaySecCount() > 1) tunes = tunes.filter(t => t.si === ntPlay.sec);
+  return tunes;
+}
+// Umschalten während der Wiedergabe: an derselben Note weiterspielen. Strophen und Wiederholungen: gleich viele Durchgänge bis zum Schluss
+function ntUeOrgelSet(an) {
+  if (an === ntUeMitOrgel()) return;
+  const l = ntPlay.lauf, laeuft = l && l.token === ntPlay.token && ntPlay.state !== 'stop' && ntPlay.source === 'greg';
+  ntUe.orgelWahl = an; try { localStorage.setItem(NT_UE_ORGEL_KEY, an ? '1' : '0'); } catch (e) {}
+  if (ntPlay.source === 'tone') ntPlayStop();
+  if (!laeuft) { if (ntPlay.source === 'greg' && ntPlay.state !== 'stop') { ntPlayStop(); ntPlayToggle('greg'); } return; }
+  const alt = l.tunes[l.i], neu = an ? ntUeOrgelTunes() : ntPlayChoralTunes(), i = neu.findIndex(t => t.si === alt.si);
+  if (i < 0) { ntPlayStop(); ntUeMeld('Dieser Abschnitt ist in der Orgelfassung ausgeblendet.'); return; }
+  const t = neu[i], F = alt.els && alt.els.folge, G = t.els && t.els.folge; let ab = null;
+  if (F && G && F[l.j || 0]) {
+    const j = l.j || 0, n = F[j].i, rest = F.slice(j).filter(x => x.i === n).length, P = []; G.forEach((x, k) => { if (x.i === n) P.push(k); });
+    const k = P.length ? P[Math.max(0, P.length - rest)] : 0; t.start = k; if (t.seq) t.seq.startAb = G[k].t; else t.startChar = G[k].c;
+  } else if (ntPlay.synth && l.total) ab = Math.max(0, Math.min(1, ntPlay.synth.zeit() / l.total));
+  try { if (ntPlay.synth) ntPlay.synth.stop(); } catch (e) {}
+  ntPlay.synth = null; ntPlay.token++; ntPlayRun(neu, i, ntPlay.token, ab);
+}
+function ntUeOrgelUi() {
+  const g = ntUeGruppe(''), mk = (t, title, an) => { const b = ntUeKnopf(t, title, () => { ntUeOrgelSet(an); zeig(); }, 'nt-ue-w'); b.dataset.an = an ? '1' : ''; return b; };
+  const zeig = () => { const o = ntUeMitOrgel(); g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(!!b.dataset.an === o))); };
+  g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Anhören'); g.id = 'nt-ue-orgel';
+  g.append(mk('Nur Choral', 'Einstimmige Melodie anhören', false), mk('Mit Orgel', 'Melodie mit der Begleitung aus der Orgelfassung anhören', true)); zeig(); return g;
+}
 // ── Ansicht «Üben» (Build 528, Auftrag Matthias; Idee aus der App Square Note) ──
 // Nur Noten und Wiedergabe: Abspielen mit Mitlesen, ab angetippter Note, Anfangston, Tempo, Tonhöhe, Klang, Grösse. Es wird nichts
 // gespeichert (Schalter window._ntUeben, 1-start/020). Die Datei kommt direkt aus Google Drive, nicht über die Bibliothek – sonst entstünden
@@ -26189,6 +26265,7 @@ function ntUeLeiste() {
   const info = document.createElement('div'); info.id = 'nt-ue-info'; info.setAttribute('role', 'status');
   const z1 = document.createElement('div'), z2 = document.createElement('div'); z1.className = z2.className = 'nt-ue-z';
   z1.append(play, stop, ntUeKnopf('♩ Anfangston', 'Ersten Ton zum Anstimmen spielen', () => ntPlayStartTone(ntUeSrc())), klang, abschnitt);
+  ntUe.orgel = ntUe.geladen && ntUeHatOrgel(); if (ntUe.orgel) z1.insertBefore(ntUeOrgelUi(), klang);
   z2.append(ntUeGruppe('Tempo', ntUeKnopf('−', 'Langsamer', () => ntUeTempo(-1)), tempo, ntUeKnopf('+', 'Schneller', () => ntUeTempo(1))));
   z2.append(ntUeGruppe('Grösse', ntUeKnopf('−', 'Noten kleiner', () => ntUeGroesse(-1)), ntUeKnopf('+', 'Noten grösser', () => ntUeGroesse(1))));
   if (!ntUe.kl) { tonZeig = ntChoralTonUi(ton, 'nt-ue-b'); z2.append(ton); }
@@ -26216,7 +26293,7 @@ async function ntUeLaden() {
     if (klIsState(st)) { ntUe.kl = true; await klApplyRecord({ id: null, title: u.titel || klTxt(st.title, 200), state: st }, 'Üben'); kl.libId = null; kl.file = null; klSetMode('view'); }
     else if (ntStateHasContent(st)) { ntUe.kl = false; gregApplyLoadedState(st); gregLibCurrentId = null; gregSetMode('view'); gregRender(); }
     else { ntUeMeld('Diese Datei enthält keine Noten.', 'fehler'); return; }
-    ntUeLeiste(); ntUe.bereit = true; ntUeMeld(hinweis + '▶ spielt ab Anfang. Eine Note antippen spielt ab dort.');
+    ntUe.geladen = true; ntUeLeiste(); ntUe.bereit = true; ntUeMeld(hinweis + '▶ spielt ab Anfang. Eine Note antippen spielt ab dort.');
   } catch (e) { console.warn(e); ntUeMeld('Diese Datei lässt sich nicht anzeigen (' + e.message + ').', 'fehler'); }
 }
 if (window._ntUeben) {

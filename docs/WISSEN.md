@@ -849,6 +849,9 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   `kl.vorschlag` schlägt «… – Orgelsatz» als Namen vor: Unter dem Namen des Chorals bot Speichern sonst an, dessen Datei zu überschreiben.
 - **Verworfen (Entscheid Matthias 02.01.2027):** Blättern per Bluetooth-Pedal, Anzeige «Bereit für offline», MIDI-Keyboard – nicht erneut vorschlagen.
 
+- **«Üben» mit Orgel (Build 544, 02.01.2027, Wunsch Matthias):** `278-ueben-mit-orgel.js`. Gemeinsame Zählung von Choral und Orgelsatz ist die Nummer der gedruckten Note (`src`; `els.folge` = Spielfolge). Beim Umschalten zählen die Durchgänge **vom Schluss her**, weil eine ab einer Note gestartete Choral-Wiedergabe vorne gekürzt ist.
+  «Orgelfassung vorhanden» = Begleitsatz eingeschaltet: Notator erzeugt ihn für jedes Stück, und der Datei ist nicht sicher anzusehen, ob er durchgesehen ist. Die Orgel spielt in ihrer Oktave, der Choral allein in der nächsten Lage (Build 528) – beim Umschalten kann die Melodie deshalb eine Oktave springen.
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein

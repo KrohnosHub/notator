@@ -111,24 +111,31 @@ function ntPlayToggle(source, from) {
         tunes = tunes[vt] ? [tunes[vt]] : [];
       }
     } else {
-      let list = from && from.list ? from.list : clCollectGabc();
-      list = list.map((x, k) => {
-        // Antiphon mit Versen: beim Stichwort die ganze Antiphon (Build 532); ab einer Stelle (off) nach dem ganzen Stück geplant
-        const ap = ntAntPlan(k === 0 && x.off != null ? gregBuildGABC() : x.gabc);
-        if (ap) { const s = ap.schreiben(x.off || 0); return Object.assign({}, x, { gabc: s.gabc, g0: x.gabc, antBack: s.back, antRaw: ap.raw }); }
-        return Object.assign({}, x, { gabc: ntVerseExpandGabc(x.gabc, 'full'), g0: x.gabc });
-      });
-      if (!from && ntPlay.sec >= 0 && ntPlaySecCount() > 1) list = list[ntPlay.sec] ? [list[ntPlay.sec]] : [];
-      if (!clHasNotes(list)) { gregGst('Keine Noten zum Abspielen.'); ntPlayStop(); return; }
-      const r = clGabcToAbc(list, { targetPc: null, octave: 0, accomp: false, charsPerLine: 400, playRests: true, flatToBar: (typeof clState === 'undefined' || clState.flatToBar !== false), starBar: typeof clState !== 'undefined' && !!clState.starBar });
-      r.abc.split(/(?=^X:)/m).filter(x => x.trim()).forEach((part, k) => {
-        const objs = ABCJS.renderAbc('*', part);
-        if (objs && objs[0]) tunes.push({ obj: objs[0], highlight: true, choral: true, scroll: 'greg-canvas-wrap', els: ntChoralFollow(objs[0], r.models[k], list) });
-      });
+      tunes = (window._ntUeben && ntUeMitOrgel()) ? ntUeOrgelTunes(from) : ntPlayChoralTunes(from);
     }
     if (!tunes.length) { gregGst('Keine Noten zum Abspielen.'); ntPlayStop(); return; }
     ntPlayRun(tunes, 0, token);
   });
+}
+
+// Choral einstimmig: je Abschnitt ein Stück, mit allen Strophen bzw. wiederholter Antiphon
+function ntPlayChoralTunes(from) {
+  const tunes = [];
+  let list = from && from.list ? from.list : clCollectGabc();
+  list = list.map((x, k) => {
+    // Antiphon mit Versen: beim Stichwort die ganze Antiphon (Build 532); ab einer Stelle (off) nach dem ganzen Stück geplant
+    const ap = ntAntPlan(k === 0 && x.off != null ? gregBuildGABC() : x.gabc);
+    if (ap) { const s = ap.schreiben(x.off || 0); return Object.assign({}, x, { gabc: s.gabc, g0: x.gabc, antBack: s.back, antRaw: ap.raw }); }
+    return Object.assign({}, x, { gabc: ntVerseExpandGabc(x.gabc, 'full'), g0: x.gabc });
+  });
+  if (!from && ntPlay.sec >= 0 && ntPlaySecCount() > 1) list = list[ntPlay.sec] ? [list[ntPlay.sec]] : [];
+  if (!clHasNotes(list)) return tunes;
+  const r = clGabcToAbc(list, { targetPc: null, octave: 0, accomp: false, charsPerLine: 400, playRests: true, flatToBar: (typeof clState === 'undefined' || clState.flatToBar !== false), starBar: typeof clState !== 'undefined' && !!clState.starBar });
+  r.abc.split(/(?=^X:)/m).filter(x => x.trim()).forEach((part, k) => {
+    const objs = ABCJS.renderAbc('*', part);
+    if (objs && objs[0]) { const it = list[r.models[k] ? r.models[k].li : k] || {}; tunes.push({ obj: objs[0], highlight: true, choral: true, si: it.si || 0, scroll: 'greg-canvas-wrap', els: ntChoralFollow(objs[0], r.models[k], list) }); }
+  });
+  return tunes;
 }
 
 // Mitlesen im Choral (Build 506, Wunsch Matthias): gespielte Note → Notenköpfe im Choralbild. Jede Melodienote kennt ihre gedruckten Noten
@@ -159,12 +166,14 @@ function ntChoralFollow(obj, model, list) {
   let back = it.antBack || (k => k);
   if (reps > 1) { const s0 = raw(ntVerseExpandGabc(it.g0, 'prefix')), L = (raw(it.gabc) - n0) / (reps - 1); back = k => k < s0 ? k : k < s0 + reps * L ? s0 + (k - s0) % L : k - (reps - 1) * L; }
   const m = new Map(); mel.forEach((el, k) => m.set(el.startChar, notes[k]));
-  return c => {
+  const els = c => {
     const nt = m.get(c); if (!nt) return [];
     const all = ntChoralNoteEls(it.si || 0); if (all.length !== n0 + off) return [];
     const res = []; for (let q = 0; q < nt.srcN; q++) { let i = off + back(nt.src + q); res.push(all[i]); if (/#None$/.test(all[i].getAttribute('xlink:href') || '') && i) res.push(all[i - 1]); }   // Porrectus: zwei Noten in einem Zeichen
     return res;
   };
+  els.folge = mel.map((el, k) => ({ c: el.startChar, i: off + back(notes[k].src) }));   // Spielfolge als Nummern der gedruckten Noten (Wechsel Choral ↔ Orgel beim Üben)
+  return els;
 }
 
 // Ordnet die Noten einer Abspiel-Fassung (mit zusätzlichen Pausen) den
@@ -271,11 +280,12 @@ function ntPlaySeq(model, gabc, visObj) {
   });
   if (!events.length) return null;
   const V = visObj ? ntPlayMelody(visObj) : [], G = visObj ? ntVisGroups(visObj) : [];
-  return { tracks: ['S'].concat(VS).map(v => tr[v]).filter(l => l.length), total: t, events, els: G,
+  const abK = k => { const e = events.find(x => x.k === k), z = statt.find(x => k >= x[0] && k < x[1]); return z ? z[2] : e ? e.t : 0; };   // Note eines Stichworts: dort beginnt die Antiphon
+  return { tracks: ['S'].concat(VS).map(v => tr[v]).filter(l => l.length), total: t, events, els: G, abK,
     // angeklickte Note (auch Unterstimme) → Zeit der Melodienote, mit der sie anschlägt
     stelle: el => {
       const hat = els => el.abselem && el.abselem.elemset.some(e => els.indexOf(e) >= 0); let k = V.indexOf(el); if (k < 0) k = G.findIndex(g => hat(g.an));
-      const e = events.find(x => x.k === k), z = statt.find(x => k >= x[0] && k < x[1]); return z ? z[2] : e ? e.t : 0;   // Note eines Stichworts: dort beginnt die Antiphon
+      return abK(k);
     } };
 }
 // Markierung: Notenköpfe ganz, vom Liedtext nur die Zeile der gespielten Strophe (Wunsch Matthias). Hat die Zeile hier keinen Text
@@ -315,9 +325,9 @@ function ntPlayStartTone(src) {
   const pitches = [clAbcPitch(first.pitch.D, first.pitch.alt, true)];
   const vc = src === 'cl' && clState.accomp && first._seg && first._seg.voicing;
   if (vc) ['A', 'T', 'B'].forEach(v => { if (vc[v]) pitches.push(clAbcPitch(vc[v].D, vc[v].alt, true)); });
-  ntPlayTone(pitches.length > 1 ? '[' + pitches.join('') + ']' : pitches[0], src === 'greg');
+  ntPlayTone(pitches.length > 1 ? '[' + pitches.join('') + ']' : pitches[0], src === 'greg', src === 'greg' && window._ntUeben && ntUeMitOrgel() ? ntUeOrgelLage() : 0);
 }
-function ntPlayTone(notes, choral) {
+function ntPlayTone(notes, choral, plus) {
   const abc = 'X:1\nM:none\nL:1/8\nK:C\n' + notes + '6|]\n';
   ntPlayStop();
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -329,7 +339,7 @@ function ntPlayTone(notes, choral) {
   clEnsureAbcjs(() => {
     if (token !== ntPlay.token) return;
     const objs = ABCJS.renderAbc('*', abc);
-    if (objs && objs[0]) ntPlayRun([{ obj: objs[0], highlight: false, choral }], 0, token);
+    if (objs && objs[0]) ntPlayRun([{ obj: objs[0], highlight: false, choral, plus: plus || 0 }], 0, token);
   });
 }
 // Mitlesen: gespielte Zeile im sichtbaren Bereich halten
@@ -354,24 +364,24 @@ function ntPlayRun(tunes, i, token, ab) {
   if (token !== ntPlay.token) return;
   const lauf = ntPlay.lauf = { tunes, i, token, ab: ab == null ? null : ab, total: 0 };
   if (i >= tunes.length) { ntPlayStop(); gregGst('Wiedergabe beendet.'); return; }
-  const pref = ntPlayPrefs(), tune = tunes[i], program = ntPlayProgram(pref.instr), ton = tune.choral ? ntChoralTon() : 0;
+  const pref = ntPlayPrefs(), tune = tunes[i], program = ntPlayProgram(pref.instr), ton = tune.choral ? ntChoralTon() : tune.orgel ? ntChoralTon() - ntChoralOrgelTon() : 0, hub = ton + (tune.plus || 0);
   const qpm = tune.qpm || Math.max(20, Math.round(pref.tempo / 2)); // Tempo-Angabe in Achteln/min (Klassisch: Viertel, je Stück)
   gregGst('Lade Klänge …');
   let startSec = 0;
   const vorbereiten = () => {
     const x = ntPlayTracks(tune, qpm, program, pref.instr); ntLegato(x.tracks, qpm, program);
     // «Orgel – sanft»: Samples einer echten Pfeifenorgel (VSCO 2 CE, leise Registrierung), aufbereitet in sf/ (siehe sf/LIESMICH.txt)
-    const eigen = pref.instr === 1074, laut = (eigen ? 1 : 3) / 96, notes = [].concat(...x.tracks).map(n => ({ t: n.start * x.sek, d: (n.end - n.start) * x.sek, pitch: n.pitch + ton, v: n.volume * laut, cents: n.cents }));
+    const eigen = pref.instr === 1074, laut = (eigen ? 1 : 3) / 96, notes = [].concat(...x.tracks).map(n => ({ t: n.start * x.sek, d: (n.end - n.start) * x.sek, pitch: n.pitch + hub, v: n.volume * laut, cents: n.cents }));
     let events = [];
     if (tune.seq) {
       const ach = x.sek / 8; startSec = (tune.seq.startAb || 0) * ach;
-      if (tune.highlight) events = tune.seq.events.map(e => ({ t: e.t * ach, fn: () => ntPlayMark((tune.seq.els[e.k] || {}).els || [], e.r) }));
+      if (tune.highlight) events = tune.seq.events.map((e, j) => ({ t: e.t * ach, fn: () => { lauf.j = j; if (tune.els) { ntPlayMark(tune.els(e.k), e.r); if (tune.scroll) ntPlayFollow(tune.scroll); } else ntPlayMark((tune.seq.els[e.k] || {}).els || [], e.r); } }));
     } else {
       const tm = (new ABCJS.TimingCallbacks(tune.obj, { qpm }).noteTimings || []).filter(e => e.type === 'event');
       if (tune.startChar != null) { const e = tm.find(e => (e.startCharArray || [e.startChar]).indexOf(tune.startChar) >= 0); if (e) startSec = Math.max(0, e.milliseconds / 1000); }
       if (tune.highlight && tune.els !== null) events = tm.map(e => ({ t: e.milliseconds / 1000, fn: () => {
         if (tune.els) {
-          const els = [].concat(...(e.startCharArray || [e.startChar]).map(c => tune.els(c)));
+          const cs = e.startCharArray || [e.startChar], els = [].concat(...cs.map(c => tune.els(c))), j = (tune.els.folge || []).findIndex(x => cs.indexOf(x.c) >= 0); if (j >= 0) lauf.j = j;
           if (!els.length) return;   // gehaltene Pause: Markierung stehen lassen
           ntClearHighlight(); els.forEach(el => el.classList.add('nt-playing'));
         } else { ntClearHighlight(); (e.elements || []).forEach(g => (g || []).forEach(el => { if (el && el.classList) el.classList.add('nt-playing'); })); }
@@ -379,6 +389,7 @@ function ntPlayRun(tunes, i, token, ab) {
       } }));
     }
     lauf.total = x.total * x.sek; if (ab != null) startSec = ab * lauf.total;
+    if (lauf.j == null && tune.start != null && ab == null) lauf.j = tune.start;
     return ntSynthMake({ ac: ntPlay.ac, notes, events, program, url: eigen ? new URL('sf/', location.href).href : NT_SF_URL, total: x.total * x.sek,
       fade: eigen ? 0.15 : pref.instr >= 1000 ? 0.05 : 0.2, onEnded: () => { if (token === ntPlay.token) { ntClearHighlight(); ntPlayRun(tunes, i + 1, token); } } });
   };

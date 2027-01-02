@@ -148,6 +148,7 @@ body.nt-ueben.nt-paper #greg-mobile-scale-outer{min-height:0}
 .nt-ue-b{min-width:42px;min-height:42px;padding:4px 12px;font:600 15px system-ui,sans-serif;color:#e0e8c0;background:#2a3a20;border:1px solid #5a7a48;border-radius:6px;cursor:pointer}
 .nt-ue-b:hover{background:#34482a}.nt-ue-b:disabled{opacity:.4;cursor:default}
 .nt-ue-b.gross{min-width:72px;font-size:19px;background:#3d6b35;color:#fff;border-color:#6a9a58}
+#nt-ue-orgel{gap:0;flex-wrap:nowrap}.nt-ue-w:first-child{border-radius:6px 0 0 6px}.nt-ue-w:last-child{border-radius:0 6px 6px 0;border-left:0}.nt-ue-w[aria-pressed=true]{background:#c8a040;color:#1a1400;border-color:#c8a040}
 #nt-ue select{min-height:42px;max-width:190px;font-size:14px;padding:4px 6px;color:#e0e8c0;background:#0a1406;border:1px solid #5a7a48;border-radius:6px}
 #nt-ue-tempo{display:inline-block;min-width:2em;text-align:center;font-variant-numeric:tabular-nums}
 #nt-ue-info{font-size:12px;color:#a8c890;text-align:center;min-height:1.3em}#nt-ue-info.fehler{color:#ffb4a0;font-size:14px}
