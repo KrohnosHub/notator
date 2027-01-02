@@ -166,6 +166,7 @@ function clPlaceLyricAnnotations(svg, grand) {
     a.querySelectorAll('tspan').forEach(sp => { if (sp.hasAttribute('x')) sp.setAttribute('x', x); });
   };
   svg.querySelectorAll('text.abcjs-annotation').forEach(a => {
+    if ((a.textContent || '').indexOf(CL_MARK_REG) >= 0) return;   // steht über der Note: clHintPlace()
     if ((a.textContent || '').indexOf(CL_MARK_FREE) >= 0) (a.querySelector('tspan') ? a.querySelectorAll('tspan') : [a]).forEach(s => { s.textContent = s.textContent.split(CL_MARK_FREE).join(''); });
     const l = lineOf(a);
     const lys = l !== null ? lyricsByLine[l] : null;

@@ -1,4 +1,4 @@
-# Notator – Stand Build 541 (02.01.2027)
+# Notator – Stand Build 542 (02.01.2027)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,10 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 542 (02.01.2027)
+- Orgel: **Registrierung und Spielhinweise** je Stück bzw. Abschnitt («🎛 Registrierung» in der Leiste): Block zwischen Kopfzeile und erstem System, mit Bausteinen und den zuletzt verwendeten Registrierungen. Registerwechsel und kurze Hinweise über einer Silbe per Klick auf die Note. Sichtbar in Anzeige, PDF, Mappe und MusicXML. Test `tests/registrierung.test.js`.
+- Orgel, Menü «Datei»: «PDF …» und «Teilen …» meinen jetzt die Orgelfassung (vorher den Choral), und der Export als ABC/MusicXML steht dort wieder.
 
 ## Build 541 (02.01.2027)
 - **Orgel, Antiphon im Modus I mit Psalmversen:** Das b der Psalmton-Mediante macht die Antiphon nicht mehr äolisch. Pueri Hebraeorum I und II stehen auf F mit 3♭ wie in der NOH (vorher 4♭). Nur bei Stücken mit Stichwort nach den Versen; andere Stücke unverändert.

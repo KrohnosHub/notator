@@ -143,6 +143,7 @@ function clLineBreakItems(m, mk, lb) {
   }
   if (lb.set === false) mk('↺ Umbruch wie im Choral', () => set(null));
   mk(lb.pb ? '⤺ Seitenumbruch hier entfernen' : '⤓ Neue Seite ab dieser Silbe', () => setPb(!lb.pb));
+  mk(lb.hint ? '🎛 Hinweis ändern: ' + lb.hint.slice(0, 24) : '🎛 Registerwechsel / Hinweis …', () => clHintAsk(lb.key));
 }
 function clLineBreakMenu(lr, ev) {
   const m = document.createElement('div');

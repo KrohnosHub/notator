@@ -842,6 +842,9 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 - **GregoBase-Proxy (Build 540):** Der laufende Code liegt nur bei Cloudflare; im Repo steht eine neu geschriebene Ersatzfassung gleicher Schnittstelle (`docs/gregobase-proxy.md`).
 - **Testlehre NOH (Build 540):** Die Seite setzt 50 ms nach dem Öffnen den Fokus in ein anderes Feld; ein Test, der sofort tippt, schlägt zufällig fehl. Auf den Fokus warten.
 
+- **Registrierung (Build 542, 02.01.2027, Wunsch Matthias):** `255-registrierung.js`. Felder `reg`/`hint` (je Abschnitt, `clCfg`) und `regAt` (Silbenanker wie `lineBreaks`) fehlen, solange sie leer sind – Vorgabewerte in `clNormalizeState` liessen alle gespeicherten Stücke als geändert erscheinen. Der Block wird nach abcjs gezeichnet:
+  Der Kopf rückt nach oben (viewBox wächst), die Noten behalten ihre Koordinaten. Hinweise über der Note sind abcjs-Anmerkungen mit `CL_MARK_REG`; `clPlaceLyricAnnotations` schiebt alle anderen Anmerkungen in die Textzeile.
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein

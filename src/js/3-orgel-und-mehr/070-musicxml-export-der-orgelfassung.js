@@ -3,6 +3,8 @@
 // ABC-Text): eine Stimme Melodie mit Text, bei Begleitsatz zusätzlich Alt
 // (System 1) sowie Tenor/Bass (System 2). Ohne Taktart (senza misura); ein
 // "Takt" reicht jeweils bis zum nächsten Trennstrich.
+// Registrierung und Hinweise über dem oberen System (Build 542)
+const clXmlWords = (t, accomp, schraeg) => '<direction placement="above"><direction-type><words' + (schraeg ? ' font-style="italic"' : '') + '>' + clXmlEsc(t) + '</words></direction-type>' + (accomp ? '<staff>1</staff>' : '') + '</direction>';
 function clXmlEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
 const CL_XML_TYPES = { 1: ['eighth', 0], 2: ['quarter', 0], 3: ['quarter', 1], 4: ['half', 0], 6: ['half', 1], 8: ['whole', 0], 12: ['whole', 1] };
@@ -64,6 +66,7 @@ function clBuildMusicXml(models) {
       const annXml = (u.ann || []).length ? '<direction placement="below"><direction-type><words>' + clXmlEsc(u.ann.join(' ')) + '</words></direction-type>' + (accomp ? '<staff>1</staff>' : '') + '</direction>' : '';
       if (u.kind === 'syl') {
         if (annXml) cur.s.push(annXml);
+        if (u.hint) cur.s.push(clXmlWords(u.hint, accomp, true));
         u.notes.forEach((nt, k) => {
           const multi = u.notes.length > 1;
           let lyric = '';
@@ -135,6 +138,7 @@ function clBuildMusicXml(models) {
       }
       body += '</attributes>';
       if (i > 0 && mm.title) body += '<direction placement="above"><direction-type><words font-weight="bold" font-size="12">' + clXmlEsc(mm.title) + '</words></direction-type></direction>';
+      if (mm.reg) body += clXmlWords(mm.reg, accomp);
     }
     body += ms.s.join('');
     if (accomp && ms.dur) {

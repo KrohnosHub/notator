@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-QS0NB2/MaR/ZxrK1fH2N4TsmUd4uxQbCy+Z2t8//Zew=' 'sha256-EWwKY/w+/DgqY9yoVxM7cOfVpOiXP4GNXkljmeGoF6g=' 'sha256-lrs365J4wyx9OYap/VkssNOSIKMg4Sy/N9Gbrb1t0MQ=' 'sha256-soAdxFr5YKpjtc0161T3Ke1CGADA/gn7MiyP7QjcjE8=' 'sha256-2FxE4q5Ga3iMgqe3nwTurs0pwsKAHW1+cnJQEID/0W4='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-/YU/M9ksiTfvcmsFoiOqHM2AlW3+h9tA2jHl5BACl0c=' 'sha256-sptybqQjtsdk7oXlUP+WbxfLF+NB2dJFpBfDbwW3jF4=' 'sha256-lrs365J4wyx9OYap/VkssNOSIKMg4Sy/N9Gbrb1t0MQ=' 'sha256-G8WlVJvU6Rw2pXrTQZOBfBGsgTl+mWgDHfDGtO09pD0=' 'sha256-2FxE4q5Ga3iMgqe3nwTurs0pwsKAHW1+cnJQEID/0W4='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -858,7 +858,7 @@ body.nt-ueben.nt-paper #greg-mobile-scale-outer{min-height:0}
     <span id="cl-oct" style="font-size:11px;color:#c0d890;min-width:18px;text-align:center">0</span>
     <button class="b" data-onclick="clSetOctave(1)" style="font-size:11px;padding:2px 8px" title="Eine Oktave höher">+</button></span></span>
 <span class="cl-g cl-grp cl-ess" data-l="Satz"><button class="b cl-ess" id="cl-accomp-btn" data-onclick="clToggleAccomp()" style="font-size:11px;padding:3px 8px" title="Zwischen Fassung mit und ohne Begleitsatz umschalten">&#127929; Begleitsatz: aus</button><button class="b" id="cl-pedal-btn" data-onclick="clTogglePedal()" style="font-size:11px;padding:3px 8px;display:none" title="Bass als eigenes Pedalsystem (Orgelsatz mit 3 Systemen) oder im unteren Manualsystem">Pedal: im Bass-System</button><button class="b" id="cl-star-btn" data-onclick="clToggleStarBar()" style="font-size:11px;padding:3px 8px;display:none" title="Asteriskus (*) am Ende der Intonation ohne Trennstrich: dort in Orgelfassung und Wiedergabe ein Atemzeichen setzen. Im Choral ändert sich nichts.">* ohne Pause</button><button class="b" id="cl-flat-btn" data-onclick="clToggleFlatScope()" style="font-size:11px;padding:3px 8px" title="Gültigkeit eines b-Vorzeichens aus dem Choral: bis zum nächsten Trennstrich (Standard – auch über Wortgrenzen) oder streng nach Solesmes nur bis Wortende">♭ gilt bis Trennstrich</button><button class="b" data-onclick="clResetChords()" style="font-size:11px;padding:3px 8px" title="Von Hand gewählte Akkorde zurücksetzen">&#8634; Akkorde</button></span>
-<span class="cl-g cl-grp" data-l="Einfügen"><button class="b" data-onclick="clAddText()" style="font-size:11px;padding:3px 8px" title="Notiz (freier Text) einfügen – danach mit der Maus verschieben, Doppelklick zum Bearbeiten/Löschen">&#128172; Notiz</button></span>
+<span class="cl-g cl-grp cl-ess" data-l="Einfügen"><button class="b cl-ess" id="cl-reg-btn" data-onclick="clRegDialog()" style="font-size:11px;padding:3px 8px" title="Registrierung und Spielhinweise: stehen unter der Kopfzeile, am Bildschirm und im PDF">&#127899; Registrierung</button><button class="b" data-onclick="clAddText()" style="font-size:11px;padding:3px 8px" title="Notiz (freier Text) einfügen – danach mit der Maus verschieben, Doppelklick zum Bearbeiten/Löschen">&#128172; Notiz</button></span>
 <span class="cl-ess cl-grp cl-grp-w" title="Layoutbreite: bestimmt Zeilenumbruch und Druckgrösse (breiter = kleinere Noten, mehr pro Zeile im PDF)"><span style="font-size:11px;color:#a8d878">Breite</span>
     <button class="b" data-onclick="clWidthStep(-20)" style="font-size:11px;padding:2px 7px" title="Breite verkleinern (weniger Noten pro Zeile)">&minus;</button>
     <input type="range" id="cl-width" min="500" max="1300" step="10" data-oninput="clSetWidth(this.value)" style="flex:1 1 110px;min-width:50px;max-width:200px;accent-color:#5a8a40">
@@ -930,6 +930,7 @@ const NT_INLINE_HANDLERS = {
     "clExportMenu(this)": function (event) { clExportMenu(this) },
     "clHeadFromChant()": function (event) { clHeadFromChant() },
     "clRedo()": function (event) { clRedo() },
+    "clRegDialog()": function (event) { clRegDialog() },
     "clRegenerate()": function (event) { clRegenerate() },
     "clResetChords()": function (event) { clResetChords() },
     "clSetOctave(-1)": function (event) { clSetOctave(-1) },
@@ -10156,7 +10157,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '541';
+const NOTATOR_BUILD_ID = '542';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
@@ -12412,7 +12413,7 @@ function ntFileMenu(btn) {
     d.appendChild(h); d.appendChild(box);
     const keep = d; build((l, t, fn) => { const b = document.createElement('button'); b.className = 'b'; b.textContent = l; b.title = t; b.style.cssText = 'text-align:left;font-size:13px;padding:6px 10px'; b.onclick = () => { keep.remove(); fn(); }; box.appendChild(b); });
   };
-  const tab = window._ntTab === 'classic' ? 'cl' : 'greg';
+  const tab = window._ntTab === 'editor' ? 'cl' : 'greg';
   item('✚ Neues Stück', 'Neues, leeres Stück (bei ungespeicherten Änderungen wird nachgefragt)', () => ntNewPiece());
   item('📂 Öffnen · Bibliothek …', 'Stück aus der Bibliothek, einem Drive-Ordner oder vom Gerät öffnen', () => gregLibShowModal());
   item('💾 Speichern unter …', 'Unter neuem Namen speichern: als neues Stück in der Bibliothek, als .notator-Datei auf dem Gerät oder in einem Drive-Ordner (das Original bleibt unverändert)', () => ntNotatorSave());
@@ -19281,7 +19282,7 @@ function clAbcEscapeLyric(t) {
 
 // Unsichtbare Markerzeichen für die Platzierung notenloser Texte
 // FREE: trennt die Lage «@0,0» vom Text – sonst liest abcjs «@0,0» + «3x wiederholen» als «@0,03» und die Ziffer fehlt (Build 533)
-const CL_MARK_FREE = '\u2062';
+const CL_MARK_FREE = '\u2062', CL_MARK_REG = '\u2061';   // REG: Hinweis über der Note (255-registrierung.js, Build 542)
 const CL_MARK_SYL = '\u2060', CL_MARK_BAR = '\u200B', CL_MARK_VTX = '\u2063', CL_MARK_VTR = '\u2064';   // VTR: Kurzform unter der ersten Kehrvers-Silbe (Build 510);   // VTX: Kehrvers-Kurzform am Ende der Strophenzeilen (Build 501)
 
 // T:-Zeilen für Titel + (mehrzeiligen) Untertitel. abcjs zeigt die erste
@@ -20181,7 +20182,7 @@ function clGabcToAbc(gabcList, opts) {
     const right = (hdr && hdr.right != null) ? hdr.right : autoRight;
     secInfo.autoLeft = autoLeft; secInfo.autoRight = autoRight;
     head += clAbcSideLines(left, right);
-    models.push({ li: si, title, subtitle, left, right, sigFifths, accomp: !!opts.accomp, pedal: !!(opts.accomp && opts.pedal), lines, segs });
+    models.push({ li: si, title, subtitle, left, right, reg: (hdr && hdr.reg) || '', sigFifths, accomp: !!opts.accomp, pedal: !!(opts.accomp && opts.pedal), lines, segs });
     head += 'M:none\nL:1/8\n%%stretchlast false\n';   // Build 480: letzte Zeile eines Abschnitts nie strecken (abcjs streckt sonst ab 66 % Füllung)
     if (opts.accomp) head += clAbcScoreHeader(!!opts.pedal);
     head += 'K:' + abcKey + ' clef=treble\n';
@@ -20255,6 +20256,7 @@ function clGabcToAbc(gabcList, opts) {
           music += ' ';
           if (annTxt) { music += annTxt + ' '; addLow(spacerOnly(annTxt)); lyr.push('*'); } // abcjs vergibt «*» auch an Platzhalter (y)
           if (u.vshort) music += '"@0,0' + CL_MARK_VTR + u.vshort.map(v => v.text.replace(/"/g, "'")).join(CL_MARK_VTX) + '"';   // clPlaceLyricAnnotations() setzt sie unter die Silbe
+          if ((opts.hints || {})[u.lbKey]) { u.hint = opts.hints[u.lbKey]; music += '"^' + CL_MARK_REG + u.hint + '"'; }   // Registerwechsel, Spielhinweis (Build 542)
           const multi = u.notes.length > 1;
           if (multi) music += '(';
           const sylStartPos = music.length;
@@ -20279,7 +20281,7 @@ function clGabcToAbc(gabcList, opts) {
             if (nt._seg) sRanges.push({ s: noteStart, e: music.length, key: nt._seg.key, note: { anchor: nt._anchor, segStart: nt._seg.notes[0] === nt, mergeable: !!nt._mergeable, auto: !!nt._autoBoundary } });
           });
           if (multi) music += ')';
-          lbRanges.push({ s: sylStartPos, e: music.length, lb: { key: u.lbKey, start: !!u.lbStart, want: !!u.lbWant, chBrk: !!u.chBrk, set: lbOpt[u.lbKey], pb: !!u.pbWant } });
+          lbRanges.push({ s: sylStartPos, e: music.length, lb: { key: u.lbKey, start: !!u.lbStart, want: !!u.lbWant, chBrk: !!u.chBrk, set: lbOpt[u.lbKey], pb: !!u.pbWant, hint: u.hint || '' } });
           // Lyrics: erste Note = Silbe, weitere Noten = "_" (Silbe gehalten)
           // Text nach den Strophen (z.B. «Amen») auf der untersten Strophenzeile
           const toLast = nVerse > 0 && !u.verses && ln.indexOf(u) > lastVerseU && !(vshortAt >= 0 && ln.indexOf(u) >= vshortAt);
@@ -20523,6 +20525,7 @@ function clPlaceLyricAnnotations(svg, grand) {
     a.querySelectorAll('tspan').forEach(sp => { if (sp.hasAttribute('x')) sp.setAttribute('x', x); });
   };
   svg.querySelectorAll('text.abcjs-annotation').forEach(a => {
+    if ((a.textContent || '').indexOf(CL_MARK_REG) >= 0) return;   // steht über der Note: clHintPlace()
     if ((a.textContent || '').indexOf(CL_MARK_FREE) >= 0) (a.querySelector('tspan') ? a.querySelectorAll('tspan') : [a]).forEach(s => { s.textContent = s.textContent.split(CL_MARK_FREE).join(''); });
     const l = lineOf(a);
     const lys = l !== null ? lyricsByLine[l] : null;
@@ -20781,7 +20784,7 @@ function clEffectiveHead(i) {
 function ntResetOrganForImport() {
   if (clSecCount() > 1) {
     const i = typeof gregActiveIdx !== 'undefined' ? gregActiveIdx : 0;
-    const c = clCfg(i); c.targetPc = null; c.octave = 0; c.head = null; c.left = null; c.right = null;
+    const c = clCfg(i); c.targetPc = null; c.octave = 0; c.head = null; c.left = null; c.right = null; delete c.reg; delete c.hint;
     return;
   }
   clState = {}; clNormalizeState(); clUndoReset();
@@ -20827,9 +20830,9 @@ function clBuild(extra) {
   if (extra && extra.verseMode) list = list.map(x => Object.assign({}, x, { gabc: ntVerseExpandGabc(x.gabc, extra.verseMode) }));
   if (!clHasNotes(list)) return null;
   const sw = clScoreWidth();
-  const headers = list.map(x => Object.assign({}, clEffectiveHead(x.si), { left: clCfg(x.si).left, right: clCfg(x.si).right }));
+  const headers = list.map(x => Object.assign({}, clEffectiveHead(x.si), { left: clCfg(x.si).left, right: clCfg(x.si).right, reg: [clCfg(x.si).reg, clCfg(x.si).hint].map(t => clRegTxt(t, 1200).trim()).filter(Boolean).join('\n') }));
   const sectionOpts = list.map(x => ({ targetPc: clCfg(x.si).targetPc, octave: clCfg(x.si).octave || 0 }));
-  return clGabcToAbc(list, { sectionOpts, targetPc: clState.targetPc, octave: clState.octave, charsPerLine: Math.max(10, Math.round(sw / 11.5)), headers, accomp: !!clState.accomp, pedal: !!clState.pedal, flatToBar: !!clState.flatToBar, starBar: !!clState.starBar, chordOverrides: clState.chordOverrides, pageBreaks: clState.pageBreaks || {}, chordBreaks: clState.chordBreaks, lineBreaks: clState.lineBreaks, playRests: !!(extra && extra.playRests) });
+  return clGabcToAbc(list, { sectionOpts, targetPc: clState.targetPc, octave: clState.octave, charsPerLine: Math.max(10, Math.round(sw / 11.5)), headers, accomp: !!clState.accomp, pedal: !!clState.pedal, flatToBar: !!clState.flatToBar, starBar: !!clState.starBar, hints: clHintMap(), chordOverrides: clState.chordOverrides, pageBreaks: clState.pageBreaks || {}, chordBreaks: clState.chordBreaks, lineBreaks: clState.lineBreaks, playRests: !!(extra && extra.playRests) });
 }
 
 function clFillTargetSelect() {
@@ -20991,6 +20994,7 @@ function clRenderInner() {
   window._clTuneObjs = clRenderAbc(el, abc, liq, sw, (!clState[clMK()] && clLast && !clUi().view) ? clChordClick : null,
     (!clState[clMK()] && clLast) ? (clLast.sylRanges || []).filter(r => r.lb && r.lb.pb) : []);
   try { clAlignVerseNums(el); } catch (e) { console.warn(e); }
+  try { clDrawReg(el); } catch (e) { console.warn(e); }
   if (vs !== 1) el.querySelectorAll('.cl-tune > svg').forEach(svg => {
     const w = parseFloat(svg.getAttribute('width')), h = parseFloat(svg.getAttribute('height'));
     if (!w || !h) return;
@@ -21045,6 +21049,8 @@ function clToggleMenu() { const u = clUi(); u.lvl = u.lvl === 2 ? 1 : u.lvl === 
 // ABC-Text): eine Stimme Melodie mit Text, bei Begleitsatz zusätzlich Alt
 // (System 1) sowie Tenor/Bass (System 2). Ohne Taktart (senza misura); ein
 // "Takt" reicht jeweils bis zum nächsten Trennstrich.
+// Registrierung und Hinweise über dem oberen System (Build 542)
+const clXmlWords = (t, accomp, schraeg) => '<direction placement="above"><direction-type><words' + (schraeg ? ' font-style="italic"' : '') + '>' + clXmlEsc(t) + '</words></direction-type>' + (accomp ? '<staff>1</staff>' : '') + '</direction>';
 function clXmlEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
 const CL_XML_TYPES = { 1: ['eighth', 0], 2: ['quarter', 0], 3: ['quarter', 1], 4: ['half', 0], 6: ['half', 1], 8: ['whole', 0], 12: ['whole', 1] };
@@ -21106,6 +21112,7 @@ function clBuildMusicXml(models) {
       const annXml = (u.ann || []).length ? '<direction placement="below"><direction-type><words>' + clXmlEsc(u.ann.join(' ')) + '</words></direction-type>' + (accomp ? '<staff>1</staff>' : '') + '</direction>' : '';
       if (u.kind === 'syl') {
         if (annXml) cur.s.push(annXml);
+        if (u.hint) cur.s.push(clXmlWords(u.hint, accomp, true));
         u.notes.forEach((nt, k) => {
           const multi = u.notes.length > 1;
           let lyric = '';
@@ -21177,6 +21184,7 @@ function clBuildMusicXml(models) {
       }
       body += '</attributes>';
       if (i > 0 && mm.title) body += '<direction placement="above"><direction-type><words font-weight="bold" font-size="12">' + clXmlEsc(mm.title) + '</words></direction-type></direction>';
+      if (mm.reg) body += clXmlWords(mm.reg, accomp);
     }
     body += ms.s.join('');
     if (accomp && ms.dur) {
@@ -25442,6 +25450,7 @@ function clLineBreakItems(m, mk, lb) {
   }
   if (lb.set === false) mk('↺ Umbruch wie im Choral', () => set(null));
   mk(lb.pb ? '⤺ Seitenumbruch hier entfernen' : '⤓ Neue Seite ab dieser Silbe', () => setPb(!lb.pb));
+  mk(lb.hint ? '🎛 Hinweis ändern: ' + lb.hint.slice(0, 24) : '🎛 Registerwechsel / Hinweis …', () => clHintAsk(lb.key));
 }
 function clLineBreakMenu(lr, ev) {
   const m = document.createElement('div');
@@ -25750,6 +25759,86 @@ function clEditText(id) {
   });
 }
 
+// ── Registrierung und Spielhinweise (Build 542, Wunsch Matthias 02.01.2027) ──
+// Je Abschnitt ein Block zwischen Kopfzeile und erstem System (clCfg(i).reg / .hint), dazu kurze Hinweise über einer Silbe, z. B. ein
+// Registerwechsel (clState.regAt[Silbenanker], gleicher Schlüssel wie die Zeilenumbrüche). Beides steht in der Orgelansicht, im PDF und im
+// MusicXML. Die Felder fehlen, solange nichts eingetragen ist – gespeicherte Stücke gelten sonst als geändert.
+const NT_REGS = 'notatorRegs';
+const clRegTxt = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f\u200b\u2060-\u2064]/g, '').slice(0, n);
+// Hinweis im ABC-Text: dort haben " % \ eine eigene Bedeutung
+const clHintClean = v => clRegTxt(v, 120).replace(/\s+/g, ' ').replace(/"/g, '″').replace(/%/g, '％').replace(/\\/g, '/').trim();
+function clHintMap() { const o = {}, a = clState.regAt; if (a && typeof a === 'object') Object.keys(a).forEach(k => { const t = clHintClean(a[k]); if (t) o[k] = t; }); return o; }
+function clHintAsk(key) {
+  const alt = clHintMap()[key] || '', v = prompt('Hinweis über dieser Silbe, z. B. «+ Prinzipal 8′», «II», «ohne Pedal» (leer = entfernen):', alt);
+  if (v === null) return;
+  const o = Object.assign({}, clState.regAt), t = clHintClean(v); if (t) o[key] = t; else delete o[key];
+  if (Object.keys(o).length) clState.regAt = o; else delete clState.regAt;
+  clRender(); gregScheduleAutosave();
+}
+
+// Zeilen des Blocks: [{ b: 'Registrierung: ' | '', t }]
+function clRegRows(i, breite) {
+  const c = clCfg(i), rows = [];
+  [['Registrierung: ', c.reg], ['', c.hint]].forEach(([b, txt]) => clRegTxt(txt, 1200).split(/\n/).map(x => x.trim()).filter(Boolean).forEach((z, n) => {
+    const kopf = n ? '' : b; let w = null; try { w = gregWordWrap(kopf + z, "13px 'Palatino Linotype', Palatino, serif", breite); } catch (e) {}
+    (w && w.length ? w : clWrapText(kopf + z, Math.max(20, Math.floor(breite / 6.5)))).forEach((t, m) => rows.push(!m && kopf && t.startsWith(kopf.trim()) ? { b: kopf, t: t.slice(kopf.trim().length).trim(), h: !b } : { b: '', t, h: !b }));
+  }));
+  return rows;
+}
+// Der Kopf rückt um die Blockhöhe nach oben, die Noten behalten ihre Koordinaten (wichtig für Notizen und Seitenumbrüche)
+function clDrawReg(el) {
+  const vis = clVisIdx();
+  el.querySelectorAll('.cl-tune').forEach((d, ti) => {
+    const svg = d.querySelector('svg'); if (!svg) return;
+    svg.querySelectorAll('text.abcjs-annotation').forEach(a => clHintPlace(svg, a));
+    const w = parseFloat(svg.getAttribute('width')) || svg.getBoundingClientRect().width, h = parseFloat(svg.getAttribute('height')) || svg.getBoundingClientRect().height, rows = clRegRows(vis[ti] || 0, w - 40);
+    if (!rows.length) return;
+    const Z = 17, bh = rows.length * Z + 8, vb = svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.height ? svg.viewBox.baseVal : { y: 0, width: w, height: h }, top = vb.y, meta = svg.querySelector('g.abcjs-meta-top');
+    let unten = top + 4;
+    if (meta) try { const b = meta.getBBox(), m = /translate\(0,\s*(-?[\d.]+)\)/.exec(meta.getAttribute('transform') || ''), dy = m ? +m[1] : 0; if (b.height) { unten = b.y + b.height + dy; meta.setAttribute('transform', 'translate(0,' + (dy - bh) + ')'); } } catch (e) {}
+    svg.setAttribute('viewBox', '0 ' + (top - bh) + ' ' + vb.width + ' ' + (vb.height + bh)); svg.setAttribute('width', w); svg.setAttribute('height', h + bh);
+    const t = document.createElementNS(CL_SVGNS, 'text'); t.setAttribute('class', 'cl-reg'); t.setAttribute('stroke', 'none'); t.setAttribute('fill', '#000'); t.setAttribute('font-family', "'Palatino Linotype', Palatino, serif"); t.setAttribute('font-size', '13');
+    rows.forEach((r, n) => {
+      const sp = (txt, att) => { const s = document.createElementNS(CL_SVGNS, 'tspan'); s.textContent = txt; Object.keys(att).forEach(k => s.setAttribute(k, att[k])); t.appendChild(s); };
+      const pos = { x: 12, y: unten - bh + Z * (n + 1) };
+      if (r.b) { sp(r.b.trim() + '\u00a0', Object.assign({ 'font-weight': 'bold' }, pos)); sp(r.t, {}); } else sp(r.t, Object.assign(r.h ? { 'font-style': 'italic' } : {}, pos));
+    });
+    if (!clUi().view) { t.style.cursor = 'pointer'; t.addEventListener('click', () => { clSel = vis[ti] || 0; clRegDialog(); }); }
+    svg.appendChild(t);
+  });
+}
+// Hinweis über der Note: schräg, am Zeilenende nach links gerückt statt abgeschnitten
+function clHintPlace(svg, a) {
+  if ((a.textContent || '').indexOf(CL_MARK_REG) < 0) return;
+  (a.querySelector('tspan') ? a.querySelectorAll('tspan') : [a]).forEach(s => { s.textContent = s.textContent.split(CL_MARK_REG).join(''); });
+  a.classList.add('cl-hint'); a.setAttribute('font-style', 'italic'); a.setAttribute('font-weight', 'bold'); a.setAttribute('font-size', '14');
+  const auf = n => { if (n.hasAttribute('y')) n.setAttribute('y', parseFloat(n.getAttribute('y')) - 5); }; auf(a); a.querySelectorAll('tspan').forEach(auf);   // abcjs setzt den Text bis an die Bindebögen
+  const w = (svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width) || parseFloat(svg.getAttribute('width')) || 0; let b = null; try { b = a.getBBox(); } catch (e) {}
+  const x = b && (b.x + b.width > w - 6 ? Math.max(4, w - 6 - b.width) : b.x);
+  if (b && w) { a.setAttribute('text-anchor', 'start'); a.setAttribute('x', x); a.querySelectorAll('tspan').forEach(s => { if (s.hasAttribute('x')) s.setAttribute('x', x); }); }
+}
+
+const clRegLast = () => { try { const a = JSON.parse(localStorage.getItem(NT_REGS) || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string' && x.trim()).slice(0, 12) : []; } catch (e) { return []; } };
+function clRegDialog() {
+  const c = clCfg(clSel), n = clSecCount(), el = (t, css, txt) => { const e = document.createElement(t); if (css) e.style.cssText = css; if (txt) e.textContent = txt; return e; };
+  const feld = (titel, wert, zeilen, platz) => { const l = el('label', 'display:block;font-size:12px;margin:8px 0 0;color:var(--ink2)', titel), t = el('textarea', 'display:block;width:100%;box-sizing:border-box;font-size:14px;line-height:1.35;padding:5px;margin-top:2px;resize:vertical'); t.rows = zeilen; t.maxLength = 1200; t.placeholder = platz; t.value = clRegTxt(wert, 1200); l.appendChild(t); return [l, t]; };
+  const [l1, reg] = feld('Registrierung (eine Zeile je Werk)', c.reg, 3, 'HW: Gedackt 8′, Flöte 4′\nPedal: Subbass 16′, Koppel HW'), [l2, hint] = feld('Spielhinweise', c.hint, 2, 'z. B. «Intonation ohne Orgel, ab * begleiten»');
+  reg.id = 'cl-reg-t'; hint.id = 'cl-reg-h';
+  const setz = t => { const a = reg.selectionStart, v = reg.value, vor = v.slice(0, a), leer = !vor || /[\s\n]$/.test(vor) ? '' : /:$/.test(vor) ? ' ' : /:$/.test(t) ? '\n' : ', '; reg.value = vor + leer + t + v.slice(reg.selectionEnd); reg.focus(); reg.selectionStart = reg.selectionEnd = (vor + leer + t).length; };
+  const chips = el('div', 'display:flex;flex-wrap:wrap;gap:4px;margin-top:5px');
+  ['HW:', 'SW:', 'Pedal:', 'Gedackt 8′', 'Flöte 8′', 'Salicional 8′', 'Prinzipal 8′', 'Flöte 4′', 'Oktave 4′', 'Subbass 16′', 'Oktavbass 8′', 'Koppel'].forEach(t => { const b = el('button', 'font-size:12px;padding:3px 7px', t); b.className = 'b'; b.type = 'button'; b.onclick = () => setz(t); chips.appendChild(b); });
+  const body = [el('p', 'font-size:12px;color:var(--ink2);margin:0', 'Steht unter der Kopfzeile der Orgelfassung, am Bildschirm und im PDF.' + (n > 1 ? ' Gilt für Abschnitt ' + (clSel + 1) + '.' : '') + ' Einen Registerwechsel mitten im Stück setzt du mit einem Klick auf die Note.'), l1, chips], last = clRegLast().filter(x => x !== reg.value);
+  if (last.length) { const s = el('select', 'width:100%;margin-top:6px;font-size:12px'); s.className = 'b'; s.appendChild(new Option('Zuletzt verwendet …', '')); last.forEach((x, i) => s.appendChild(new Option(x.replace(/\n/g, ' | ').slice(0, 90), i))); s.onchange = () => { if (s.value !== '') reg.value = last[+s.value]; s.value = ''; }; body.push(s); }
+  body.push(l2); let alle = null;
+  if (n > 1) { const l = el('label', 'display:flex;gap:6px;align-items:center;font-size:12px;margin-top:8px;color:var(--ink2)'); alle = el('input'); alle.type = 'checkbox'; l.append(alle, 'für alle ' + n + ' Abschnitte übernehmen'); body.push(l); }
+  const ablegen = (r, h) => {
+    for (let i = alle && alle.checked ? 0 : clSel; i <= (alle && alle.checked ? n - 1 : clSel); i++) { const q = clCfg(i); if (r) q.reg = r; else delete q.reg; if (h) q.hint = h; else delete q.hint; }
+    if (r) try { localStorage.setItem(NT_REGS, JSON.stringify([r].concat(clRegLast().filter(x => x !== r)).slice(0, 12))); } catch (e) {}
+    closeModal(); clRender(); gregScheduleAutosave();
+  };
+  showModal('🎛 Registrierung und Spielhinweise', '', [{ label: '✓ Übernehmen', fn: () => ablegen(reg.value.trim(), hint.value.trim()) }].concat(c.reg || c.hint ? [{ label: 'Entfernen', fn: () => ablegen('', '') }] : [], [{ label: 'Abbrechen', fn: closeModal }]));
+  document.getElementById('modal-body').replaceChildren(...body); reg.focus();
+}
 // ── PDF-Export: identische Pipeline wie beim Choral (gregAssemblePdf) ──
 function clExportPDF() {
   const {jsPDF} = window.jspdf || {};

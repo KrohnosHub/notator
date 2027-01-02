@@ -107,7 +107,7 @@ function clEffectiveHead(i) {
 function ntResetOrganForImport() {
   if (clSecCount() > 1) {
     const i = typeof gregActiveIdx !== 'undefined' ? gregActiveIdx : 0;
-    const c = clCfg(i); c.targetPc = null; c.octave = 0; c.head = null; c.left = null; c.right = null;
+    const c = clCfg(i); c.targetPc = null; c.octave = 0; c.head = null; c.left = null; c.right = null; delete c.reg; delete c.hint;
     return;
   }
   clState = {}; clNormalizeState(); clUndoReset();
@@ -153,9 +153,9 @@ function clBuild(extra) {
   if (extra && extra.verseMode) list = list.map(x => Object.assign({}, x, { gabc: ntVerseExpandGabc(x.gabc, extra.verseMode) }));
   if (!clHasNotes(list)) return null;
   const sw = clScoreWidth();
-  const headers = list.map(x => Object.assign({}, clEffectiveHead(x.si), { left: clCfg(x.si).left, right: clCfg(x.si).right }));
+  const headers = list.map(x => Object.assign({}, clEffectiveHead(x.si), { left: clCfg(x.si).left, right: clCfg(x.si).right, reg: [clCfg(x.si).reg, clCfg(x.si).hint].map(t => clRegTxt(t, 1200).trim()).filter(Boolean).join('\n') }));
   const sectionOpts = list.map(x => ({ targetPc: clCfg(x.si).targetPc, octave: clCfg(x.si).octave || 0 }));
-  return clGabcToAbc(list, { sectionOpts, targetPc: clState.targetPc, octave: clState.octave, charsPerLine: Math.max(10, Math.round(sw / 11.5)), headers, accomp: !!clState.accomp, pedal: !!clState.pedal, flatToBar: !!clState.flatToBar, starBar: !!clState.starBar, chordOverrides: clState.chordOverrides, pageBreaks: clState.pageBreaks || {}, chordBreaks: clState.chordBreaks, lineBreaks: clState.lineBreaks, playRests: !!(extra && extra.playRests) });
+  return clGabcToAbc(list, { sectionOpts, targetPc: clState.targetPc, octave: clState.octave, charsPerLine: Math.max(10, Math.round(sw / 11.5)), headers, accomp: !!clState.accomp, pedal: !!clState.pedal, flatToBar: !!clState.flatToBar, starBar: !!clState.starBar, hints: clHintMap(), chordOverrides: clState.chordOverrides, pageBreaks: clState.pageBreaks || {}, chordBreaks: clState.chordBreaks, lineBreaks: clState.lineBreaks, playRests: !!(extra && extra.playRests) });
 }
 
 function clFillTargetSelect() {

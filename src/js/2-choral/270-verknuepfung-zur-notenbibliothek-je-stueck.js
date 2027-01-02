@@ -198,7 +198,7 @@ function ntFileMenu(btn) {
     d.appendChild(h); d.appendChild(box);
     const keep = d; build((l, t, fn) => { const b = document.createElement('button'); b.className = 'b'; b.textContent = l; b.title = t; b.style.cssText = 'text-align:left;font-size:13px;padding:6px 10px'; b.onclick = () => { keep.remove(); fn(); }; box.appendChild(b); });
   };
-  const tab = window._ntTab === 'classic' ? 'cl' : 'greg';
+  const tab = window._ntTab === 'editor' ? 'cl' : 'greg';
   item('✚ Neues Stück', 'Neues, leeres Stück (bei ungespeicherten Änderungen wird nachgefragt)', () => ntNewPiece());
   item('📂 Öffnen · Bibliothek …', 'Stück aus der Bibliothek, einem Drive-Ordner oder vom Gerät öffnen', () => gregLibShowModal());
   item('💾 Speichern unter …', 'Unter neuem Namen speichern: als neues Stück in der Bibliothek, als .notator-Datei auf dem Gerät oder in einem Drive-Ordner (das Original bleibt unverändert)', () => ntNotatorSave());

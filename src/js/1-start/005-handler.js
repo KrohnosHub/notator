@@ -22,6 +22,7 @@ const NT_INLINE_HANDLERS = {
     "clExportMenu(this)": function (event) { clExportMenu(this) },
     "clHeadFromChant()": function (event) { clHeadFromChant() },
     "clRedo()": function (event) { clRedo() },
+    "clRegDialog()": function (event) { clRegDialog() },
     "clRegenerate()": function (event) { clRegenerate() },
     "clResetChords()": function (event) { clResetChords() },
     "clSetOctave(-1)": function (event) { clSetOctave(-1) },

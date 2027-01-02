@@ -832,7 +832,7 @@ function clGabcToAbc(gabcList, opts) {
     const right = (hdr && hdr.right != null) ? hdr.right : autoRight;
     secInfo.autoLeft = autoLeft; secInfo.autoRight = autoRight;
     head += clAbcSideLines(left, right);
-    models.push({ li: si, title, subtitle, left, right, sigFifths, accomp: !!opts.accomp, pedal: !!(opts.accomp && opts.pedal), lines, segs });
+    models.push({ li: si, title, subtitle, left, right, reg: (hdr && hdr.reg) || '', sigFifths, accomp: !!opts.accomp, pedal: !!(opts.accomp && opts.pedal), lines, segs });
     head += 'M:none\nL:1/8\n%%stretchlast false\n';   // Build 480: letzte Zeile eines Abschnitts nie strecken (abcjs streckt sonst ab 66 % Füllung)
     if (opts.accomp) head += clAbcScoreHeader(!!opts.pedal);
     head += 'K:' + abcKey + ' clef=treble\n';
@@ -906,6 +906,7 @@ function clGabcToAbc(gabcList, opts) {
           music += ' ';
           if (annTxt) { music += annTxt + ' '; addLow(spacerOnly(annTxt)); lyr.push('*'); } // abcjs vergibt «*» auch an Platzhalter (y)
           if (u.vshort) music += '"@0,0' + CL_MARK_VTR + u.vshort.map(v => v.text.replace(/"/g, "'")).join(CL_MARK_VTX) + '"';   // clPlaceLyricAnnotations() setzt sie unter die Silbe
+          if ((opts.hints || {})[u.lbKey]) { u.hint = opts.hints[u.lbKey]; music += '"^' + CL_MARK_REG + u.hint + '"'; }   // Registerwechsel, Spielhinweis (Build 542)
           const multi = u.notes.length > 1;
           if (multi) music += '(';
           const sylStartPos = music.length;
@@ -930,7 +931,7 @@ function clGabcToAbc(gabcList, opts) {
             if (nt._seg) sRanges.push({ s: noteStart, e: music.length, key: nt._seg.key, note: { anchor: nt._anchor, segStart: nt._seg.notes[0] === nt, mergeable: !!nt._mergeable, auto: !!nt._autoBoundary } });
           });
           if (multi) music += ')';
-          lbRanges.push({ s: sylStartPos, e: music.length, lb: { key: u.lbKey, start: !!u.lbStart, want: !!u.lbWant, chBrk: !!u.chBrk, set: lbOpt[u.lbKey], pb: !!u.pbWant } });
+          lbRanges.push({ s: sylStartPos, e: music.length, lb: { key: u.lbKey, start: !!u.lbStart, want: !!u.lbWant, chBrk: !!u.chBrk, set: lbOpt[u.lbKey], pb: !!u.pbWant, hint: u.hint || '' } });
           // Lyrics: erste Note = Silbe, weitere Noten = "_" (Silbe gehalten)
           // Text nach den Strophen (z.B. «Amen») auf der untersten Strophenzeile
           const toLast = nVerse > 0 && !u.verses && ln.indexOf(u) > lastVerseU && !(vshortAt >= 0 && ln.indexOf(u) >= vshortAt);

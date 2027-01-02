@@ -88,6 +88,7 @@ function clRenderInner() {
   window._clTuneObjs = clRenderAbc(el, abc, liq, sw, (!clState[clMK()] && clLast && !clUi().view) ? clChordClick : null,
     (!clState[clMK()] && clLast) ? (clLast.sylRanges || []).filter(r => r.lb && r.lb.pb) : []);
   try { clAlignVerseNums(el); } catch (e) { console.warn(e); }
+  try { clDrawReg(el); } catch (e) { console.warn(e); }
   if (vs !== 1) el.querySelectorAll('.cl-tune > svg').forEach(svg => {
     const w = parseFloat(svg.getAttribute('width')), h = parseFloat(svg.getAttribute('height'));
     if (!w || !h) return;
