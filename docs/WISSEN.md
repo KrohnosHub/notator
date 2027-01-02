@@ -677,6 +677,9 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 - **Asteriskus ist keine Pause (Build 529, 01.01.2027, Frage Matthias, Cogitationes):** Er zeigt den Einsatz des Chors an, Pausen stehen in den Strichen. Die NOH setzt am «\*» der Intonation meist einen Strich, weil dort meist auch im Choral einer steht, aber nicht immer. Deshalb Schalter je Stück, Vorgabe aus
   (`clState.starBar`; Belege und Auszählung: `docs/begleitsatz-regelwerk.md`, Abschnitt 16). Nachträglich eingefügte Ereignisse in `clParseGabc` dürfen `rawNotes`/`src` nicht verschieben (Mitlesen im Choral).
 
+- **Modus I mit Psalmversen: dorisch (Build 541, 02.01.2027, Pueri Hebraeorum I und II):** Jeder Vers bringt ein b in der Mediante; acht Verse ergaben «klare Mehrheit» (Build 484) und damit 4♭ statt 3♭. Zählt jetzt nicht, wenn die Antiphon selbst keine b/h-Stufe hat und ein Stichwort
+  nach den Versen steht (`clIsD1Psalm`). NOH-Rubrik dort: «Omnes versiculi incipiendi sunt in chorda tenoris» – nur der 1. Vers hat die Intonation.
+
 - **Modus II ohne h: 1♭ (Build 531, 01.01.2027, Meldung Matthias, Sanctus XII):** auf Fis 3♯ statt 4♯, wie die NOH. Gilt nur mit angegebenem Modus 2 und Finalis D; im Modus I notiert die NOH fast immer dorisch (19 von 20), dort nichts ändern. Auszählung: `docs/begleitsatz-regelwerk.md`, Abschnitt 17.
   Die NOH-Blätter zu einem Stück findet man über die Nummer in `noh/data.js` (Drive-Titel `NOH_<Nummer>_…`). GABC ohne GregoBase-Zugang: CC0-Abzug `github.com/bacor/gregobasecorpus` (Stand 2019; Akzente und Trennung weichen vom heutigen GregoBase ab).
 

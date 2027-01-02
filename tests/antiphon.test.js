@@ -50,6 +50,10 @@ const path = require('path'), fs = require('fs');
     ['gleicher Textanfang, andere Töne', 'A(f)gnus(g) De(h)i(g) qui(f) (::) no(f)bis(e) (::) A(h)gnus(i) De(h)i(g) (::)'], ['Agnus dreimal', 'A(f)gnus(g) De(h)i,(g) mi(f)se(e)ré(f)re.(e) (::) A(f)gnus(g) De(h)i,(g) do(f)na(e) pa(f)cem.(e) (::)']]) {
     await lade(s); const x = await p.evaluate(() => [!!gregAntAuto() && gregAntAuto().verses.some(v => v.cue.k !== 'v'), !!ntAntPlan(gregBuildGABC())]); ok('kein Stichwort: ' + n, !x[0] && !x[1], x);
   }
+  // Build 541: Modus I mit Psalmversen – das b der Mediante macht die Antiphon nicht äolisch (NOH: Pueri Hebraeorum auf F mit 3♭)
+  { const A = 'PÚ(d)e(f)ri(dc) He(f)bræ(g)ó(fh)rum.(d.) (::) ', B = 'Et(h) fun(h)dá(ixi)vit(h) é(g)um:(h.) *(:) præ(h)pa(h)rá(g)vit(f) é(gh)um.(gf..) (::) Púeri.(d+) (z) ', vz = (m, a) => p.evaluate(g => { const q = clParseGabc(g); return clBaseKeyFifths(g, q); }, (m ? 'mode:' + m + ';\n' : '') + '%%\n(c4) ' + a + B + B + B + B + a);
+    r = [await vz(1, A), await vz(1, A.replace('bræ(g)', 'bræ(ixi)')), await vz(2, A), await vz(0, A)];
+    ok('Modus I, b nur in den Versen: dorisch; b auch in der Antiphon, Modus II oder ohne Angabe: 1♭', JSON.stringify(r) === '[0,-1,-1,-1]', r); }
   // Wiedergabe
   if (!abcjs) console.log('  – Wiedergabe übersprungen (abcjs fehlt)');
   else {

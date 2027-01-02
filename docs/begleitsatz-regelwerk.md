@@ -381,7 +381,7 @@ In den acht «dorisch» notierten Stücken des Modus II setzt die NOH das b meis
 
 **Wirkung:** Der Satz verwendet jetzt B-Dur und g-Moll statt G-Dur und h-Stufe. In fünf Stücken von Matthias ändern sich automatische Akkorde (Sanctus XII 6 von 48, Agnus XII 16 von 44, Sanctus XI 24 von 60, Dominus dixit 14 von 63, Dies sanctificatus 14 von 44); alle 42 Handvorgaben bleiben. Einzelne Vorzeichen: Dominus dixit 11 → 0, Dies sanctificatus 10 → 0.
 
-**Offen:** Modus I mit vielen b und ohne h (in der NOH je ein Beleg dafür und dagegen). **Klanglich nicht geprüft.**
+**Offen:** Modus I mit vielen b und ohne h (in der NOH je ein Beleg dafür und dagegen). Entschieden ist seit Build 541 nur ein Fall: Antiphon mit Psalmversen und Stichwort, b nur in der Mediante der Verse → dorisch (`clIsD1Psalm`; NOH 241 und 243, Pueri Hebraeorum auf F mit 3♭). **Klanglich nicht geprüft.**
 
 ## 18. Grundton bei Stücken mit Psalmvers (Build 536, 01.01.2027)
 

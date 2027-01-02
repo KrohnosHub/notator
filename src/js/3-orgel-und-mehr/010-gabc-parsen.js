@@ -400,6 +400,9 @@ function clBaseKeyFifths(gabc, parsed) {
   // Finalis E (Modus III/IV): b ist dort nur Nebenton. Mit 1♭ läge über der Finalis eine verminderte Quinte («E lokrisch»), der Satz hätte kein h mehr.
   // Die NOH notiert Credo I (alle 16 b/h-Töne sind b) auf Fis mit 2♯ und einzelnen Auflösungszeichen (Build 514). Ein b im Schlüssel gilt weiter.
   if (clMod(clFinalis(parsed).D, 7) === 2 && !clFinalis(parsed).alt) return clefBase;
+  // Antiphon im Modus I mit Psalmversen (Stichwort nach den Versen): Das b steht nur in der Mediante des Psalmtons, einmal je Vers. Viele Verse
+  // machten daraus «klare Mehrheit» und die ganze Antiphon äolisch. Die NOH notiert sie dorisch (Pueri Hebraeorum I und II auf F: 3♭) – Build 541
+  if (flat >= 3 && !nat && clIsD1Psalm(gabc, parsed)) return clefBase;
   if (flat >= 3 && flat > 2 * nat) return -1;
   if (nat >= 3 && nat > 2 * flat) return 0;
   // Modus II (Finalis D) ohne h in der Melodie: 1♭, auch wenn die Stufe nur einzeln als b oder gar nicht vorkommt (Build 531, Sanctus XII: auf Fis 3♯ statt 4♯).
@@ -410,6 +413,13 @@ function clBaseKeyFifths(gabc, parsed) {
   // Ist ein anderer Modus angegeben, endet das Stück nur zufällig auf F (Ausschnitt, Psalmton-Differenz): dann nicht
   if (clIsF56(parsed) && (nat === 0 || flat > nat)) return -1;
   return clefBase;
+}
+
+// Modus I angegeben, Finalis D, Antiphon mit Versen und kein b in der Antiphon selbst
+function clIsD1Psalm(gabc, parsed) {
+  const f = clFinalis(parsed); if (clModeNumber(parsed) !== 1 || clMod(f.D, 7) !== 1 || f.alt || typeof ntAntPlan !== 'function') return false;
+  const p = ntAntPlan(gabc); if (!p) return false;
+  return !parsed.events.filter(e => e.k === 'note').slice(0, p.parts[0].eb).some(e => clMod(e.D, 7) === 6);
 }
 
 // Modus II: Finalis D und der Modus ist angegeben (ohne Angabe nicht von Modus I zu unterscheiden)
