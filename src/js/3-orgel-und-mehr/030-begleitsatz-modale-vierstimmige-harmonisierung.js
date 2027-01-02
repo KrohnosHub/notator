@@ -123,6 +123,20 @@ function clVoicings(seg, ch, inv, opt, relaxed) {
   return res.slice(0, 24);
 }
 
+// Akkord über einen Zeilenwechsel (Build 538): für das Notenbild je Zeile ein Teil, mit Bindebogen verbunden. nt._low = Teil, der an dieser Note beginnt.
+// Nach dem Dehnen für die Wiedergabe aufrufen (Dauer = Summe der Noten).
+function clLowParts(segs) {
+  const parts = [];
+  segs.forEach(sg => {
+    let p = null;
+    sg.notes.forEach(nt => {
+      if (!p || p.li !== nt._li) { p = { key: sg.key, voicing: sg.voicing, pulses: 0, li: nt._li, sg }; nt._low = p; parts.push(p); } else nt._low = null;
+      p.pulses += nt.dur;
+    });
+  });
+  parts.forEach((p, i) => { p.next = parts[i + 1]; p.tieNext = !!p.next && (p.next.sg === p.sg || !!p.sg.tieNext); });
+}
+
 // Stimmen-Kopf des Begleitsatzes: 2 Systeme (Manual) oder Orgelsatz mit Pedal
 function clAbcScoreHeader(pedal) {
   return pedal
@@ -395,8 +409,6 @@ function clTransCost(p, s, spPrev, sCur, cSeg, pSeg) {
   const pv = p.v, cv = s.v;
   if (!pv.A || !cv.A) return 2;
   const sameVoicing = pv.A.s === cv.A.s && pv.T.s === cv.T.s && pv.B.s === cv.B.s;
-  // Rezitation läuft über den Zeilenumbruch weiter: derselbe Akkord
-  if (cSeg && cSeg.recCont) c += sameVoicing ? -1 : 3;
   // Wechsel sind erwünscht (Nutzervorgabe): Liegenlassen kostet etwas, Wechsel
   // im Quint-/Quartabstand nichts, Terz wenig, Sekunde etwas mehr.
   if (p.ch.root === s.ch.root) c += p.inv === s.inv ? (sameVoicing ? 0.35 : 0.5) : 0.4;
@@ -690,7 +702,11 @@ function clGabcToAbc(gabcList, opts) {
             nt._anchor = ki + ':' + a + (noteSeen[a] > 1 ? '#' + noteSeen[a] : '');
             nt._anchorOld = ki + ':' + aOld + (noteSeen['~' + aOld] > 1 ? '#' + noteSeen['~' + aOld] : '');
             if (brk[nt._anchor] == null && brk[nt._anchorOld] != null) { brk[nt._anchor] = brk[nt._anchorOld]; delete brk[nt._anchorOld]; }
-            const hard = !cur || lineStart; // Anfang / neue Zeile: immer neuer Akkord
+            nt._li = li;
+            // Anfang oder nach einem Trennstrich: immer neuer Akkord. Ein Zeilenwechsel allein ist keiner (Build 538, Meldung Matthias, Victimae paschali):
+            // der Akkord klingt über die Zeile weiter, gezeichnet wird er in Teilen (clLowParts). Nur Stücke mit Vorgaben nach laufender Nummer zählen wie früher.
+            const hard = !cur || (oldKeys && lineStart);
+            const eigen = lineStart && !hard && brk[nt._anchor] !== false && hasOv(nt);   // bis Build 537 begann hier immer ein Akkord: eine eigene Wahl an dieser Stelle bleibt
             // Mögliche Akkordwechsel (2026-10-13, Nutzervorgabe): ein Akkord dauert
             // mindestens 2 Achtel; Wechsel bevorzugt an Wort-/Melismenbeginn, auf
             // Vierteln und längeren Noten, nach Sprüngen (ab kleiner Terz), am
@@ -698,16 +714,16 @@ function clGabcToAbc(gabcList, opts) {
             // gewechselt wird, entscheidet die Harmonisierung (gleicher Akkord = liegen lassen).
             // Achtel direkt vor einer längeren Note: lieber als Durchgang zum
             // vorigen Akkord nehmen und auf der langen Note wechseln
-            if (!hard && nt.dur >= 2 && cur && cur.pulses === 1 && cur.notes.length === 1 && segs.length >= 2 && brk[cur.key] !== true && !cur.notes[0]._recCh) {
+            if (!hard && nt.dur >= 2 && cur && cur.pulses === 1 && cur.notes.length === 1 && segs.length >= 2 && brk[cur.key] !== true && !cur.eigen && !cur.notes[0]._recCh) {
               const pv = segs[segs.length - 2];
-              if (pv && !pv.endBar && pv.line === cur.line && pv === segs[segs.length - 2]) {
+              if (pv && !pv.endBar && (pv.line === cur.line || !oldKeys)) {
                 const mv = cur.notes[0]; pv.notes.push(mv); pv.pulses += mv.dur; mv._seg = pv; segs.pop(); cur = pv;
                 mv._autoBoundary = false;   // sonst hielt das Menü den Wechsel hier für automatisch und «Neuer Akkord ab dieser Note» bewirkte nichts (Build 533)
               }
             }
             const leap = lastNt ? Math.abs(clSemi(nt.pitch.D, nt.pitch.alt) - clSemi(lastNt.pitch.D, lastNt.pitch.alt)) : 0;
             // Rezitation: Akkord liegt; in der Kadenz danach Wechsel vor dem Schluss, an Neumen und auf langen Tönen. Eigene Vorgaben bleiben gültig.
-            const auto = hard || (nt._recHold || nt._tail || nt._recCh ? !!(nt._recCh || hasOv(nt) || (nt._tail && cur.pulses >= 2 && ((k === 0 && u.notes.length > 1) || nt.dur >= 2 || nt._cadence)))
+            const auto = hard || (lineStart && hasOv(nt)) || (nt._recHold || nt._tail || nt._recCh ? !!(nt._recCh || hasOv(nt) || (nt._tail && cur.pulses >= 2 && ((k === 0 && u.notes.length > 1) || nt.dur >= 2 || nt._cadence)))
               : cur.pulses >= 2 && (nt._recStart || (k === 0 && (wordStart || u.notes.length > 1)) || nt.dur >= 2 || leap >= 3 || cur.pulses >= 4 || nt._cadence));
             const boundary = hard || brk[nt._anchor] === true || (auto && brk[nt._anchor] !== false);
             nt._mergeable = !hard;
@@ -715,7 +731,7 @@ function clGabcToAbc(gabcList, opts) {
             if (boundary) {
               let oa = aOld; anchorSeen[oa] = (anchorSeen[oa] || 0) + 1;
               if (anchorSeen[oa] > 1) oa += '#' + anchorSeen[oa];
-              cur = { notes: [], pulses: 0, line: li, key: nt._anchor, legacyKeys: [nt._anchorOld, ki + ':' + oa, ki + ':' + segs.length], recCont: !!nt._recHold && lineStart }; segs.push(cur);
+              cur = { notes: [], pulses: 0, line: li, key: nt._anchor, legacyKeys: [nt._anchorOld, ki + ':' + oa, ki + ':' + segs.length], eigen }; segs.push(cur);
             }
             cur.notes.push(nt); cur.pulses += nt.dur; nt._seg = cur;
             lineStart = false; lastNt = nt;
@@ -757,7 +773,7 @@ function clGabcToAbc(gabcList, opts) {
       clHarmonize(segs, hctx(ovs));
       segs.forEach((sg, i) => {
         const nx = segs[i + 1];
-        sg.tieNext = !!(nx && !sg.endBar && nx.line === sg.line);
+        sg.tieNext = !!(nx && !sg.endBar);
         sg.next = nx;
         segInfo[sg.key] = {
           candidates: (sg.candidates || []).map(c => ({ deg: clMod(c.root - tgt.step, 7), name: clChordName(c), pcs: c.pcs.slice(),
@@ -797,6 +813,8 @@ function clGabcToAbc(gabcList, opts) {
         }
       }));
     }
+
+    if (opts.accomp) clLowParts(segs);
 
     // ABC-Text
     let head = 'X:' + (si + 1) + '\n';
@@ -892,7 +910,7 @@ function clGabcToAbc(gabcList, opts) {
           if (multi) music += '(';
           const sylStartPos = music.length;
           u.notes.forEach((nt, k) => {
-            if (opts.accomp && nt._seg && nt._seg.notes[0] === nt) emitLow(nt._seg);
+            if (opts.accomp && nt._low) emitLow(nt._low);
             const noteStart = music.length;
             const key = String(nt.pitch.D);
             const shown = key in measureAcc ? measureAcc[key] : keyAlt[clMod(nt.pitch.D, 7)];

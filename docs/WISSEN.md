@@ -649,6 +649,9 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 - **Gehäufte Episemata (Build 526, 01.01.2027, Meldung Matthias, Vidérunt omnes):** exsurge verteilt «fhg___» rückwärts auf so viele Noten, wie «_» stehen (bis zur letzten Trennung «/», «!», Leerzeichen); `clParseGabc` las sie nur an der letzten Note. Notators Export behält diese Schreibweise (`gabcSuf`), anders als bei der Mora («ed..» → «e.d.»).
   **Offen:** «gfe..» verliert beim Einlesen einen Mora-Punkt («gf/e.»), weil exsurge dort zwei Neumen bildet und der Import nur innerhalb einer Neume zurückverteilt.
 
+- **Zeilenwechsel ≠ Akkordwechsel (Build 538, 02.01.2027, Entscheid Matthias, Victimae paschali):** Der Begleitsatz darf nie von Zeilen oder Blattbreite abhängen (`tests/begleitsatz.test.js` prüft jeden Fall bei vier Breiten). `nt._seg` ist der ganze Akkord (Menü, Wiedergabe, Strophen),
+  `nt._low` der je Zeile gezeichnete Teil (Notenbild, MusicXML) – beim Zeichnen nie `_seg.notes[0]` verwenden. Ausnahme: Stücke mit Akkordvorgaben nach laufender Nummer (`0:12`) zählen wie früher. Regelwerk, Abschnitt 20.
+
 - **Modus III/IV auf H (Build 537, 01.01.2027, Meldung Matthias, Kyrie XVIII):** Die Vorzeichnung ohne fis ist gewollt (NOH Kyrie XV auf Fis: 1♯). **Lehre:** erst die NOH ansehen, dann die Tonart «korrigieren» – die naheliegende Vermutung «2♯» war falsch. Regelwerk, Abschnitt 19.
 - **Text ohne Noten im Choral (Build 537):** exsurge zentriert jeden Text am Vokal über seiner Notation, auch ohne Note; nach einem Trennstrich lag der Anfang deshalb links davon. Patch in `positionNotationElement`. Text **unter** dem Strich («Repetitur.(::)») bleibt zentriert.
 

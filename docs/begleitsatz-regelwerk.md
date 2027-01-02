@@ -10,7 +10,7 @@ Kennzeichnung: **[sicher]** = allgemeines Lehrbuchwissen · **[Vorschlag]** = me
 | Bereich | Regel heute | Zeile |
 |---|---|---|
 | Modus | nur Leitertyp aus letztem Ton + Schlüssel-b (ionisch … lokrisch); kein authentisch/plagal, kein Tenor. Kopffeld `mode:` wird gelesen, aber nicht benutzt | 17008, 17023, 16832 |
-| Abschnitte | möglicher Wechsel: Zeilenanfang, Wort-/Melismenbeginn, lange Note, Sprung ≥ kl. Terz, spätestens nach 4 Achteln, Schlusston; mind. 2 Achtel | 17596–17619 |
+| Abschnitte | möglicher Wechsel: Anfang und nach Trennstrichen (Zeilenanfang seit Build 538 nicht mehr), Wort-/Melismenbeginn, lange Note, Sprung ≥ kl. Terz, spätestens nach 4 Achteln, Schlusston; mind. 2 Achtel | 17596–17619 |
 | Akkordvorrat | leitereigene Dur-/Molldreiklänge, Grundstellung oder Sextakkord; erster Melodieton muss Akkordton sein | 17171–17190 |
 | b/h | lokale Leiter = Vorzeichnung + Alterationen im Abschnitt; andere b/h-Form als Zusatzkandidat (+2.5), wenn die Stufe im Abschnitt fehlt | 17174–17177, 17260–17263, 17282 |
 | Lagen | B < T < A < tiefster Melodieton; A–T ≤ Oktave, T–B ≤ Duodezime, S–A ≤ Oktave (nur am 1. Ton); Grundton + Terz Pflicht; Quinte fehlt +0.8, Terzverdopplung +1.5; nur die 24 günstigsten Lagen je Akkord | 17192–17221 |
@@ -426,3 +426,11 @@ Anlass: Matthias, Kyrie XVIII auf Fis: «Tonart und Akkorde passen nicht so rich
 Die bewegliche Stufe für Zusatzvorschläge im Akkordmenü ist bei Finalis H f/fis statt h/b.
 
 **Wirkung** (286 Stücke im Modus IV): auf E 444 von 12 288 Akkorden anders, auf H 35 von 391; andere Modi unverändert. **Klanglich nicht geprüft.**
+
+## 20. Zeilenwechsel ist kein Akkordwechsel (Build 538, 02.01.2027)
+
+Anlass: Matthias, Victimae paschali: «Ich will nicht, dass ein Zeilenwechsel automatisch zu einem neuen Akkord führt.» Bisher begann jede Zeile fest mit einem neuen Akkord, der sich nicht anbinden liess; der Satz hing damit von der Blattbreite ab.
+
+Jetzt zählt für die Einteilung nur die Musik (Anfang, Trennstriche, Wörter, Notenlängen). Ein Akkord über zwei Zeilen wird in Teilen gezeichnet (`clLowParts`, `nt._low`), mit Bindebogen am Zeilenende und -anfang; Wiedergabe und MusicXML halten ihn durch. Eine eigene Akkordwahl am Zeilenanfang aus älteren Ständen behält ihren Akkordbeginn.
+
+**Wirkung** (414 GregoBase-Stücke): Akkordwechsel auf einer einzelnen Achtel 2.48 → 1.36 je 100 Akkorde, lange akkordfremde Töne 0.49 → 0.21; übrige Werte praktisch gleich. Ohne Zeilenumbruch ist der Satz in allen Testfällen unverändert. **Klanglich nicht geprüft.**

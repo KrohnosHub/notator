@@ -421,9 +421,23 @@ function unitTests(env) {
     return !!sg && cl.clMod(sg.chord.root - r.hctx.finalisStep, 7) === 5 || 'Vorgabe nicht befolgt';
   });
   t('Alte Vorgaben mit laufender Nummer: Abschnitte unverändert gezählt', () => { const r = harmonize(env, M8 + 'Vir(j)gam(j) vir(j)tú(j)tis(j) tu(j)æ(j) e(j)mít(j)tet(j) Si(i)on.(h.) (::)', { chordOverrides: { '0:1': 3 } }); return r.segs.length > 3 || r.segs.length + ' Abschnitte'; });
-  t('Rezitation über den Zeilenumbruch: derselbe Akkord', () => {
-    const r = harmonize(env, M8 + 'Vir(j)gam(j) vir(j)tú(j)tis(j) tu(j)æ(j) e(j)mít(j)tet(j) Dó(j)mi(j)nus(j) ex(i) Si(j)on.(h.) (::)', { charsPerLine: 20 });
-    const c = r.segs.filter(x => x.recCont); return c.length > 0 && c.every(x => { const p = r.segs[r.segs.indexOf(x) - 1]; return p.voicing.B.s === x.voicing.B.s && p.voicing.T.s === x.voicing.T.s; }) || c.length + ' Fortsetzungen';
+  // Ein Zeilenwechsel ist kein Akkordwechsel (Build 538, Meldung Matthias, Victimae paschali)
+  require('./begleitsatz-fixtures.js').forEach(f => t('Zeilenwechsel ändert den Satz nicht: ' + f.id, () => {
+    const k = w => JSON.stringify(harmonize(env, f.gabc, Object.assign({}, f.opts, { charsPerLine: w })).segs.map(s => [s.key, s.pulses, cl.clChordName(s.chord), ['A', 'T', 'B'].map(v => s.voicing[v] && s.voicing[v].D)])), a = k(99999);
+    return [60, 40, 20].every(w => k(w) === a) || 'Akkorde hängen von der Zeilenlänge ab';
+  }));
+  t('Akkord über den Zeilenwechsel: in beiden Zeilen gezeichnet, mit Bindebogen, Menü «Neuer Akkord»', () => {
+    const g = M8 + 'Vir(j)gam(j) vir(j)tú(j)tis(j) tu(j)æ(j) e(j)mít(j)tet(j) Dó(j)mi(j)nus(j) ex(i) Si(j)on.(h.) (::)', r = harmonize(env, g, { charsPerLine: 20 }), sg = r.segs.find(s => new Set(s.notes.map(n => n._li)).size > 1);
+    if (!sg) return 'kein Akkord über den Zeilenwechsel';
+    const teil = sg.notes.filter(n => n._low).map(n => n._low);
+    if (teil.length < 2 || teil.reduce((a, p) => a + p.pulses, 0) !== sg.pulses || !teil.slice(0, -1).every(p => p.tieNext)) return 'Teile: ' + JSON.stringify(teil.map(p => [p.pulses, p.tieNext]));
+    const rg = r.res.segRanges.find(x => x.note && x.note.anchor === teil[1].sg.notes.find(n => n._low === teil[1])._anchor);
+    return !rg.note.segStart && rg.note.mergeable && rg.key === sg.key || JSON.stringify(rg);
+  });
+  t('Eigener Akkord am Zeilenanfang (vor Build 538 gesetzt) bleibt und lässt sich anbinden', () => {
+    const g = M8 + 'Vir(j)gam(j) vir(j)tú(j)tis(j) tu(j)æ(j) e(j)mít(j)tet(j) Dó(j)mi(j)nus(j) ex(i) Si(j)on.(h.) (::)', o = { charsPerLine: 20 }, sg = harmonize(env, g, o).segs.find(s => s.notes.filter(n => n._low).length > 1), n = sg.notes.filter(x => x._low)[1]._anchor;
+    const ov = { [n]: { d: 2, i: null } }, a = harmonize(env, g, { ...o, chordOverrides: ov }), b = harmonize(env, g, { ...o, chordOverrides: ov, chordBreaks: { [n]: false } }), s = a.segs.find(x => x.key === n);
+    return s && cl.clMod(s.chord.root - a.hctx.finalisStep, 7) === 2 && !b.segs.some(x => x.key === n) || 'Vorgabe verloren oder nicht anbindbar';
   });
   t('Vier gleiche Töne sind noch keine Rezitation', () => harmonize(env, HD + 'A(f)ve(h) ma(h)ris(h) stel(h)la(g) De(f)i(d.) (::)').segs.every(x => !x.notes.some(n => n._recHold)) || 'fälschlich erkannt');
   t('Modusangabe lesen', () => eq(['8', '8 G', 'VIII', 'IV E', '1.', 'per.', 'Intr. 2', '', 'Vidi'].map(m => cl.clModeNumber({ mode: '', annotation: m })), [8, 8, 8, 4, 1, 0, 0, 0, 0]));

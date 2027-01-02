@@ -78,8 +78,8 @@ function clBuildMusicXml(models) {
             artic: nt.ten ? '<tenuto/>' : '', lyric,
           }));
           cur.dur += nt.dur;
-          if (accomp && nt._seg && nt._seg.notes[0] === nt) {
-            const sg = nt._seg, vc = sg.voicing || {};
+          if (accomp && nt._low) {
+            const sg = nt._low, vc = sg.voicing || {};
             ['A', 'T', 'B'].forEach(v => {
               const n = vc[v] || null;
               const nn = sg.next && sg.next.voicing && sg.next.voicing[v];
