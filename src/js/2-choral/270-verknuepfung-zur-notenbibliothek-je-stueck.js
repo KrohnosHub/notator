@@ -180,7 +180,6 @@ function gregMobileSetEditMode(on) {
 }
 function gregMobileToggleEditMode() { gregSetMode((window._gregMode || 'view') === 'view' ? 'edit' : 'view'); }
 function gregMobileDetails(on) { gregSetMode(on ? 'details' : 'edit'); }
-function gregSideToggle(force) { const on = force !== undefined ? !!force : (window._gregMode !== 'edit'); gregSetMode(on ? 'edit' : 'details'); }
 // Datei-Menü (Kopfleiste Choral und Orgel)
 function ntFileMenu(btn) {
   const old = document.getElementById('nt-file-pop'); if (old) { old.remove(); return; }

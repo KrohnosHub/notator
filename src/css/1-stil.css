@@ -226,3 +226,13 @@ input[type=file]{display:none}
 .nt-net{min-height:20px;padding:2px 10px;font-size:11px;font-weight:600;white-space:nowrap;margin-right:6px;border:1px solid currentColor;border-radius:999px;background:transparent}
 .b.nt-net.on{border-color:#6fd49b;color:#6fd49b;background:#16332a}
 .b.nt-net.off{border-color:#ff8a80;color:#ff8a80;background:#3d1b18}
+
+/* Tablet (Finger, kein Handy): Knöpfe und Auswahlfelder mindestens 34 px hoch, Kästchen grösser (Build 540) */
+@media (pointer:coarse) and (min-width:701px){
+  button.b,select.b,a.b,.nt-tab{min-height:34px;padding-top:5px;padding-bottom:5px}
+  select.b{height:34px}
+  select{min-height:34px}
+  #greg-input-panel input[type=text],#greg-input-panel select,#cl-toolbar select,#cl-toolbar input[type=text],#cl-toolbar input[type=number]{min-height:34px}
+  #hdr-right > .b{min-height:34px !important}
+  #greg-input-panel input[type=checkbox],#cl-toolbar input[type=checkbox],#modal input[type=checkbox]{width:19px !important;height:19px !important}
+}

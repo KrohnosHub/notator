@@ -361,7 +361,7 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   exsurge escaped Liedtext in `<tspan>` selbst. CSP: script-src nur genaue Pfade; **bei einem Versionswechsel von pdf.js, jsPDF oder abcjs
   den Pfad in `src/shell.html` mit anpassen** (`tests/csp.test.js` meldet es). pdf.js lädt seinen Worker als Blob mit `importScripts` –
   dafür gilt script-src, der Worker-Pfad muss dort stehen. Lokal sind die CDNs gesperrt: `--libs DIR` mit den npm-Paketen
-  (`npm pack pdfjs-dist@3.11.174 jspdf@2.5.1 abcjs@6.7.1`, entpackt). NOH (`noh/`, gleiche Origin, gleiches Google-Token) hat seit
+  (`npm pack pdfjs-dist@3.11.174 jspdf@4.2.1 abcjs@6.7.1`, entpackt). NOH (`noh/`, gleiche Origin, gleiches Google-Token) hat seit
   Build 456 (03.12.2026, Auftrag Matthias) eine CSP ohne `'unsafe-inline'` für Skripte: Daten in `noh/data.js` (mit der Marke `__FILEMAP__` für das
   Apps-Script – falls es NOH neu erzeugt, schreibt es womöglich wieder in `index.html`; dann neu auslagern), Programm in `noh/app.js`, Klicks über
   `data-act` und einen zentralen Listener. Test `tests/noh.test.js` liefert die Seiten über einen abgefangenen Ursprung aus (file:// hat keinen
@@ -834,6 +834,10 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   Grundlage ist das **offene Stück des Tabs** (`ntBasis`), nicht der Bibliothekseintrag: den können andere Tabs oder der Offline-Abgleich unterdessen erneuert haben. Wer ein Stück in den Editor lädt oder einen Eintrag schreibt, muss `ntBasisSetzen` bzw. `lr`/`ntAbgleich` setzen. Nach einem Upload nie den alten Eintrag zurückschreiben (`gregLibNachUpload`).
   `sentSig`: Die Antwort auf einen Upload kann ausbleiben, obwohl Drive gespeichert hat – sonst hielte man die eigene Fassung für fremd. Nur mit nachgebildetem Drive geprüft; ob Drive `headRevisionId` immer liefert, ist nicht belegt (fehlt sie, entscheidet der Inhalt).
 - **Service Worker (Build 539):** Bibliotheken und Klänge liegen in `notator-libs-v1`, der Updates übersteht; der App-Cache `notator-vN` wechselt je Build. Bei einem Versionswechsel einer Bibliothek `LIB_URLS` in `sw.js` mit anpassen (`tests/offline-sw.test.js` vergleicht mit dem Programm).
+
+- **jsPDF 4 (Build 540):** kommt von jsDelivr (npm-Fassung), nicht mehr von cdnjs. Unterschied zu 2.5.1 bei Notators Bildern: keine leere Transparenzmaske mehr – in verkleinerter Ansicht minimal andere Kantenglättung, das eingebettete Bild ist bildpunktgleich.
+- **GregoBase-Proxy (Build 540):** Der laufende Code liegt nur bei Cloudflare; im Repo steht eine neu geschriebene Ersatzfassung gleicher Schnittstelle (`docs/gregobase-proxy.md`).
+- **Testlehre NOH (Build 540):** Die Seite setzt 50 ms nach dem Öffnen den Fokus in ein anderes Feld; ein Test, der sofort tippt, schlägt zufällig fehl. Auf den Fokus warten.
 
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 

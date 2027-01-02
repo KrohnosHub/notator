@@ -39,6 +39,7 @@ const TYP = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg
 
   await p.click('#list [data-act="openNote"]');
   pruefe('Notiz öffnet', await show('#overlay'));
+  await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'noteText');   // die Seite setzt den Fokus nach 50 ms; sonst geht «Enter» ins falsche Feld
   await p.fill('#tagInput', 'probe'); await p.press('#tagInput', 'Enter');
   pruefe('Tag gesetzt', (await p.$$('#myTags [data-act="delTag"]')).length === 1);
   await p.click('#myTags [data-act="delTag"]');

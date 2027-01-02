@@ -7,11 +7,11 @@
 //    sie, und ohne Netz fehlten Orgelansicht, Klang und PDF). Die Adressen
 //    enthalten die Version, der Inhalt ändert sich nie: kein Neuladen.
 //  - Google-Anmeldung/Drive, GregoBase-Proxy, KI-Schnittstelle: nie cachen.
-const CACHE = 'notator-v312';
+const CACHE = 'notator-v313';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 const LIBS = 'notator-libs-v1';
 // müssen auch ohne vorherigen Besuch der Orgelansicht offline da sein (bei einem Versionswechsel mit anpassen, tests/offline-sw.test.js prüft es)
-const LIB_URLS = ['https://cdn.jsdelivr.net/npm/abcjs@6.7.1/dist/abcjs-basic-min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+const LIB_URLS = ['https://cdn.jsdelivr.net/npm/abcjs@6.7.1/dist/abcjs-basic-min.js', 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'];
 const CDN_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'paulrosen.github.io'];
 

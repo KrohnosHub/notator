@@ -23,3 +23,6 @@ jobs:
           npx playwright install --with-deps chromium
       - name: GregoBase-Suche und -Download über den Proxy
         run: node tests/gregobase-live.test.js
+      - name: Ersatzfassung des Proxys gegen das echte GregoBase
+        if: always()
+        run: node tests/gregobase-proxy.test.js --live

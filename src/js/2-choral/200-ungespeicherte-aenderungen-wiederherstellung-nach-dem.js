@@ -9,8 +9,21 @@
 const NT_REC = { greg: 'notatorRecovery_v1', kl: 'notatorKlRecovery_v1' }, NT_TAB_ID = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), NT_LOCK = 'notator-tab:';
 let _ntVorTab = null; if (!window._ntUeben) try { _ntVorTab = sessionStorage.getItem('notatorTabId'); sessionStorage.setItem('notatorTabId', NT_TAB_ID); } catch (e) {}
 const ntRecKey = (k, id) => NT_REC[k] + ':' + (id || NT_TAB_ID);
-function ntRecPut(k, rec) { try { localStorage.setItem(ntRecKey(k), rec); } catch (e) { ntRecTidy(true); try { localStorage.setItem(ntRecKey(k), rec); } catch (x) {} } }
-function ntRecDel(k) { try { localStorage.removeItem(ntRecKey(k)); } catch (e) {} }
+// Ist der Browserspeicher voll, zuerst alte Sicherungen entfernen und nochmals versuchen; geht es auch dann nicht, sagt es eine Leiste (Build 540, vorher still)
+const _ntRecVoll = {};
+function ntRecPut(k, rec) {
+  try { localStorage.setItem(ntRecKey(k), rec); ntRecVoll(k, false); }
+  catch (e) { ntRecTidy(true).then(() => { try { localStorage.setItem(ntRecKey(k), rec); ntRecVoll(k, false); } catch (x) { ntRecVoll(k, true); } }); }
+}
+function ntRecVoll(k, voll) {
+  if (!!_ntRecVoll[k] === voll) return; _ntRecVoll[k] = voll;
+  const alt = document.getElementById('nt-voll-bar'); if (!voll) { if (alt && !_ntRecVoll.greg && !_ntRecVoll.kl) alt.remove(); return; }
+  if (alt) return;
+  const bar = document.createElement('div'); bar.id = 'nt-voll-bar'; bar.className = 'kl-rec nt-rec'; const t = document.createElement('div');
+  t.textContent = '⚠️ Der Speicher dieses Browsers ist voll: Ungespeicherte Änderungen werden nicht mehr gesichert. Bitte jetzt speichern.';
+  bar.append(t, klBtn('💾 Speichern', '', () => { if (window._ntTab === 'klassisch') klSave(); else gregLibSaveCurrent(); }), klBtn('Ausblenden', '', () => bar.remove())); document.body.appendChild(bar);
+}
+function ntRecDel(k) { try { localStorage.removeItem(ntRecKey(k)); } catch (e) {} ntRecVoll(k, false); }
 const _ntSperre = (navigator.locks && navigator.locks.request) ? new Promise(ok => { navigator.locks.request(NT_LOCK + NT_TAB_ID, () => { ok(); return new Promise(() => {}); }).catch(ok); }) : Promise.resolve();
 async function ntOffeneTabs() { await _ntSperre; try { const q = await navigator.locks.query(); return new Set((q.held || []).map(l => l.name).filter(n => n.startsWith(NT_LOCK)).map(n => n.slice(NT_LOCK.length))); } catch (e) { return null; } }
 // alle Sicherungen im Browser: [{ k, id, key, rec }], neueste zuerst

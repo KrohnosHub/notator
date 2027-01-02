@@ -1,7 +1,7 @@
 // CSP-Test (Build 452): script-src erlaubt nur die genauen Pfade der verwendeten Bibliotheken.
 // 1. Statisch: jede im Code fest eingetragene externe Skript-URL muss von script-src gedeckt sein
 //    (sonst blockiert der Browser sie nach einem Versionswechsel still).
-// 2. Im Browser (nur mit --libs DIR, Ordner mit den npm-Paketen pdfjs-dist@3.11.174, jspdf@2.5.1, abcjs@6.7.1
+// 2. Im Browser (nur mit --libs DIR, Ordner mit den npm-Paketen pdfjs-dist@3.11.174, jspdf@4.2.1, abcjs@6.7.1
 //    entpackt als <name>-<version>/package/…): CDN-Adressen werden auf die lokalen Dateien umgeleitet;
 //    geprüft wird, dass pdf.js samt Worker, jsPDF, abcjs und die Google-Anmeldung laden und eine fremde
 //    jsdelivr-Adresse blockiert wird.
@@ -40,7 +40,7 @@ if (li < 0 && !LIVE) { console.log(fehler ? fehler + ' Fehler' : 'Statisch ok (B
 const LIBS = LIVE ? null : process.argv[li + 1];
 const MAP = {
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/': 'pdfjs-dist-3.11.174/package/build/',
-  'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/': 'jspdf-2.5.1/package/dist/',
+  'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/': 'jspdf-4.2.1/package/dist/',
   'https://cdn.jsdelivr.net/npm/abcjs@6.7.1/': 'abcjs-6.7.1/package/',
 };
 const { chromium } = require('playwright');

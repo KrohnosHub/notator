@@ -290,9 +290,16 @@ function gregLibList() {
   });
 }
 
+// Drive-ID → Eintrag. Alle Stücke zu lesen dauert bei einer grossen Bibliothek lang (400 Stücke ~0.35 s, der Offline-Abgleich sucht bis 300-mal);
+// deshalb ein Verzeichnis im Speicher, dessen Treffer am Eintrag nachgeprüft werden. Ein Fehltreffer gilt 5 s, dann wird neu gelesen (Build 540)
+let _libIdx = null, _libIdxT = 0;
 function gregLibFindByDriveId(driveId) {
-  return gregLibAll().then(function(all) { return all.find(function(r) { return r.driveId === driveId; }) || null; });
+  const lesen = () => gregLibAll().then(all => { _libIdx = new Map(); all.forEach(r => { if (r.driveId && !_libIdx.has(r.driveId)) _libIdx.set(r.driveId, r.id); }); _libIdxT = Date.now(); return all.find(r => r.driveId === driveId) || null; });
+  if (!_libIdx || (!_libIdx.has(driveId) && Date.now() - _libIdxT > 5000)) return lesen();
+  if (!_libIdx.has(driveId)) return Promise.resolve(null);
+  return gregLibGet(_libIdx.get(driveId)).then(r => r && r.driveId === driveId ? r : lesen());
 }
+const gregLibIdxMerken = r => { if (_libIdx && r && r.driveId && r.id != null) _libIdx.set(r.driveId, r.id); };
 
 // Lädt einen lokalen Eintrag nach Drive hoch (neu oder Überschreiben) und
 // markiert ihn als synchron. interactive: darf das Anmeldefenster öffnen.

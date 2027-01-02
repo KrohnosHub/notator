@@ -967,7 +967,7 @@ function gregExportPDF() {
   const {jsPDF}=window.jspdf||{};
   if(!jsPDF){
     gregGst('jsPDF lädt…');
-    loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',function(){
+    loadScript('https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js',function(){
       gregGst('jsPDF geladen — nochmals klicken');
     });
     return;

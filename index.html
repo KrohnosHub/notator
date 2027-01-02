@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-Whn/cx7Vo2JWG+HqsCAgZTcRSN2TNGMBv6ChJ/LCHbw=' 'sha256-lrs365J4wyx9OYap/VkssNOSIKMg4Sy/N9Gbrb1t0MQ=' 'sha256-CbnUje1bMcSQCl/JGTwVaEayUJmv0LYt3M0rDi99wBQ=' 'sha256-Kqf3WReK7Z1nn75hsWi2i0AAyFZ2cZg8PUHvnVWE0/A='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-QS0NB2/MaR/ZxrK1fH2N4TsmUd4uxQbCy+Z2t8//Zew=' 'sha256-yI3mbGKdGBDkIQ+dK7RRhui8zez1B7n82vicMKSLzZM=' 'sha256-lrs365J4wyx9OYap/VkssNOSIKMg4Sy/N9Gbrb1t0MQ=' 'sha256-0U0C0JmTfrSMgFNcOlcX+9vXilsF1I3MKONcd/NUAi4=' 'sha256-2FxE4q5Ga3iMgqe3nwTurs0pwsKAHW1+cnJQEID/0W4='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -251,6 +251,16 @@ input[type=file]{display:none}
 .nt-net{min-height:20px;padding:2px 10px;font-size:11px;font-weight:600;white-space:nowrap;margin-right:6px;border:1px solid currentColor;border-radius:999px;background:transparent}
 .b.nt-net.on{border-color:#6fd49b;color:#6fd49b;background:#16332a}
 .b.nt-net.off{border-color:#ff8a80;color:#ff8a80;background:#3d1b18}
+
+/* Tablet (Finger, kein Handy): Knöpfe und Auswahlfelder mindestens 34 px hoch, Kästchen grösser (Build 540) */
+@media (pointer:coarse) and (min-width:701px){
+  button.b,select.b,a.b,.nt-tab{min-height:34px;padding-top:5px;padding-bottom:5px}
+  select.b{height:34px}
+  select{min-height:34px}
+  #greg-input-panel input[type=text],#greg-input-panel select,#cl-toolbar select,#cl-toolbar input[type=text],#cl-toolbar input[type=number]{min-height:34px}
+  #hdr-right > .b{min-height:34px !important}
+  #greg-input-panel input[type=checkbox],#cl-toolbar input[type=checkbox],#modal input[type=checkbox]{width:19px !important;height:19px !important}
+}
 </style>
 <style>
 /* ── Bearbeiten an der Note / Werkzeugleiste / Komfort (Build 317) ── */
@@ -1095,7 +1105,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc=
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   });
-  loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  loadScript('https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js');
   setTimeout(() => switchTab('greg'), 100);
 });
 // ── Ansicht «Üben» (Build 528): Notator nur zum Anhören und Mitsingen ──
@@ -9616,7 +9626,7 @@ function gregExportPDF() {
   const {jsPDF}=window.jspdf||{};
   if(!jsPDF){
     gregGst('jsPDF lädt…');
-    loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',function(){
+    loadScript('https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js',function(){
       gregGst('jsPDF geladen — nochmals klicken');
     });
     return;
@@ -10146,7 +10156,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '539';
+const NOTATOR_BUILD_ID = '540';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
@@ -10227,8 +10237,21 @@ function gregAutosaveNow() {
 const NT_REC = { greg: 'notatorRecovery_v1', kl: 'notatorKlRecovery_v1' }, NT_TAB_ID = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), NT_LOCK = 'notator-tab:';
 let _ntVorTab = null; if (!window._ntUeben) try { _ntVorTab = sessionStorage.getItem('notatorTabId'); sessionStorage.setItem('notatorTabId', NT_TAB_ID); } catch (e) {}
 const ntRecKey = (k, id) => NT_REC[k] + ':' + (id || NT_TAB_ID);
-function ntRecPut(k, rec) { try { localStorage.setItem(ntRecKey(k), rec); } catch (e) { ntRecTidy(true); try { localStorage.setItem(ntRecKey(k), rec); } catch (x) {} } }
-function ntRecDel(k) { try { localStorage.removeItem(ntRecKey(k)); } catch (e) {} }
+// Ist der Browserspeicher voll, zuerst alte Sicherungen entfernen und nochmals versuchen; geht es auch dann nicht, sagt es eine Leiste (Build 540, vorher still)
+const _ntRecVoll = {};
+function ntRecPut(k, rec) {
+  try { localStorage.setItem(ntRecKey(k), rec); ntRecVoll(k, false); }
+  catch (e) { ntRecTidy(true).then(() => { try { localStorage.setItem(ntRecKey(k), rec); ntRecVoll(k, false); } catch (x) { ntRecVoll(k, true); } }); }
+}
+function ntRecVoll(k, voll) {
+  if (!!_ntRecVoll[k] === voll) return; _ntRecVoll[k] = voll;
+  const alt = document.getElementById('nt-voll-bar'); if (!voll) { if (alt && !_ntRecVoll.greg && !_ntRecVoll.kl) alt.remove(); return; }
+  if (alt) return;
+  const bar = document.createElement('div'); bar.id = 'nt-voll-bar'; bar.className = 'kl-rec nt-rec'; const t = document.createElement('div');
+  t.textContent = '⚠️ Der Speicher dieses Browsers ist voll: Ungespeicherte Änderungen werden nicht mehr gesichert. Bitte jetzt speichern.';
+  bar.append(t, klBtn('💾 Speichern', '', () => { if (window._ntTab === 'klassisch') klSave(); else gregLibSaveCurrent(); }), klBtn('Ausblenden', '', () => bar.remove())); document.body.appendChild(bar);
+}
+function ntRecDel(k) { try { localStorage.removeItem(ntRecKey(k)); } catch (e) {} ntRecVoll(k, false); }
 const _ntSperre = (navigator.locks && navigator.locks.request) ? new Promise(ok => { navigator.locks.request(NT_LOCK + NT_TAB_ID, () => { ok(); return new Promise(() => {}); }).catch(ok); }) : Promise.resolve();
 async function ntOffeneTabs() { await _ntSperre; try { const q = await navigator.locks.query(); return new Set((q.held || []).map(l => l.name).filter(n => n.startsWith(NT_LOCK)).map(n => n.slice(NT_LOCK.length))); } catch (e) { return null; } }
 // alle Sicherungen im Browser: [{ k, id, key, rec }], neueste zuerst
@@ -10521,6 +10544,8 @@ function gregApplyLoadedState(state) {
   gregSelectedIndices.clear(); window._gregBlockPick = false; window._gregBlockRange = 0;
   window._ntTrashedOpen = false;
   if (state) {
+    if (!Array.isArray(state.entries)) state.entries = [];                                              // beschädigte oder fremd erzeugte Dateien (Build 540)
+    if (Array.isArray(state.sections)) { state.sections = state.sections.filter(s => s && typeof s === 'object'); state.sections.forEach(s => { if (!Array.isArray(s.entries)) s.entries = []; }); } else state.sections = null;
     // Seitenbreite des Stücks übernehmen (ältere Dateien: gespeicherte Notenbreite; Handy-Breiten < 600 ignorieren)
     { const pw = +state.pageW || ((+state.canvasWidth >= 600) ? +state.canvasWidth : 0); window._gregPageW = (pw && Math.abs(pw - GREG_PAPER_A4) >= 4) ? Math.max(NT_PAPER_MIN, Math.min(NT_PAPER_MAX, Math.round(pw))) : null; }
     gregFixDoubleAsterisk(state.entries);
@@ -10666,7 +10691,7 @@ function gregLibPut(record) {
   return gregLibTx('readwrite').then(function(store) {
     return new Promise(function(resolve, reject) {
       const req = store.put(record);
-      req.onsuccess = function(e) { resolve(e.target.result); }; // returns the id
+      req.onsuccess = function(e) { gregLibIdxMerken(Object.assign({}, { driveId: record.driveId, id: e.target.result })); resolve(e.target.result); }; // returns the id
       req.onerror = function(e) { reject(e.target.error); };
     });
   });
@@ -10977,9 +11002,16 @@ function gregLibList() {
   });
 }
 
+// Drive-ID → Eintrag. Alle Stücke zu lesen dauert bei einer grossen Bibliothek lang (400 Stücke ~0.35 s, der Offline-Abgleich sucht bis 300-mal);
+// deshalb ein Verzeichnis im Speicher, dessen Treffer am Eintrag nachgeprüft werden. Ein Fehltreffer gilt 5 s, dann wird neu gelesen (Build 540)
+let _libIdx = null, _libIdxT = 0;
 function gregLibFindByDriveId(driveId) {
-  return gregLibAll().then(function(all) { return all.find(function(r) { return r.driveId === driveId; }) || null; });
+  const lesen = () => gregLibAll().then(all => { _libIdx = new Map(); all.forEach(r => { if (r.driveId && !_libIdx.has(r.driveId)) _libIdx.set(r.driveId, r.id); }); _libIdxT = Date.now(); return all.find(r => r.driveId === driveId) || null; });
+  if (!_libIdx || (!_libIdx.has(driveId) && Date.now() - _libIdxT > 5000)) return lesen();
+  if (!_libIdx.has(driveId)) return Promise.resolve(null);
+  return gregLibGet(_libIdx.get(driveId)).then(r => r && r.driveId === driveId ? r : lesen());
 }
+const gregLibIdxMerken = r => { if (_libIdx && r && r.driveId && r.id != null) _libIdx.set(r.driveId, r.id); };
 
 // Lädt einen lokalen Eintrag nach Drive hoch (neu oder Überschreiben) und
 // markiert ihn als synchron. interactive: darf das Anmeldefenster öffnen.
@@ -11448,7 +11480,7 @@ function ntBasisHolen(k, id, b, savedAt) { ntBasis[k] = id == null ? null : b &&
 function gregLibPatch(id, fn) {
   return gregLibTx('readwrite').then(store => new Promise((ok, no) => {
     const g = store.get(id); g.onerror = e => no(e.target.error);
-    g.onsuccess = () => { const neu = fn(g.result); if (!neu) { ok(g.result); return; } const p = store.put(neu); p.onsuccess = () => ok(neu); p.onerror = e => no(e.target.error); };
+    g.onsuccess = () => { const neu = fn(g.result); if (!neu) { ok(g.result); return; } const p = store.put(neu); p.onsuccess = () => { gregLibIdxMerken(neu); ok(neu); }; p.onerror = e => no(e.target.error); };
   }));
 }
 // Nach dem Hochladen: Wurde der Eintrag unterdessen neu gespeichert, bleibt der neuere Stand samt «noch nicht in Drive» erhalten
@@ -12362,7 +12394,6 @@ function gregMobileSetEditMode(on) {
 }
 function gregMobileToggleEditMode() { gregSetMode((window._gregMode || 'view') === 'view' ? 'edit' : 'view'); }
 function gregMobileDetails(on) { gregSetMode(on ? 'details' : 'edit'); }
-function gregSideToggle(force) { const on = force !== undefined ? !!force : (window._gregMode !== 'edit'); gregSetMode(on ? 'edit' : 'details'); }
 // Datei-Menü (Kopfleiste Choral und Orgel)
 function ntFileMenu(btn) {
   const old = document.getElementById('nt-file-pop'); if (old) { old.remove(); return; }
@@ -25714,7 +25745,7 @@ function clExportPDF() {
   const {jsPDF} = window.jspdf || {};
   if (!jsPDF) {
     gregGst('jsPDF lädt…');
-    loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', function() { clExportPDF(); });
+    loadScript('https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js', function() { clExportPDF(); });
     return;
   }
   // Auf schmalen Bildschirmen (Handy) mit automatischer Breite würde das
@@ -28633,7 +28664,7 @@ function klPdfPairs(sc) {
   } finally { host.remove(); }
 }
 function klExportPDF() {
-  if (!(window.jspdf || {}).jsPDF) { klGst('jsPDF lädt…'); loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', klExportPDF); return; }
+  if (!(window.jspdf || {}).jsPDF) { klGst('jsPDF lädt…'); loadScript('https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js', klExportPDF); return; }
   if (!klHasNotes(kl.sc)) { window._ntPdfBusy = 0; klGst('PDF: keine Noten vorhanden'); return; }
   clEnsureAbcjs(() => { klGst('PDF wird erstellt…'); gregAssemblePdf(klPdfPairs(kl.sc), klFileBase() + '.pdf'); });
 }

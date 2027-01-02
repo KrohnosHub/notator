@@ -100,6 +100,8 @@ function gregApplyLoadedState(state) {
   gregSelectedIndices.clear(); window._gregBlockPick = false; window._gregBlockRange = 0;
   window._ntTrashedOpen = false;
   if (state) {
+    if (!Array.isArray(state.entries)) state.entries = [];                                              // beschädigte oder fremd erzeugte Dateien (Build 540)
+    if (Array.isArray(state.sections)) { state.sections = state.sections.filter(s => s && typeof s === 'object'); state.sections.forEach(s => { if (!Array.isArray(s.entries)) s.entries = []; }); } else state.sections = null;
     // Seitenbreite des Stücks übernehmen (ältere Dateien: gespeicherte Notenbreite; Handy-Breiten < 600 ignorieren)
     { const pw = +state.pageW || ((+state.canvasWidth >= 600) ? +state.canvasWidth : 0); window._gregPageW = (pw && Math.abs(pw - GREG_PAPER_A4) >= 4) ? Math.max(NT_PAPER_MIN, Math.min(NT_PAPER_MAX, Math.round(pw))) : null; }
     gregFixDoubleAsterisk(state.entries);

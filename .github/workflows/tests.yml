@@ -86,6 +86,10 @@ jobs:
         run: node tests/konflikte.test.js
       - name: Offline nach einem Update
         run: node tests/offline-sw.test.js
+      - name: Voller Speicher, beschädigte Dateien, grosse Bibliothek, Tablet
+        run: node tests/robust.test.js
+      - name: GregoBase-Proxy (Ersatzfassung)
+        run: node tests/gregobase-proxy.test.js
       - name: Markierung der bearbeiteten Note
         run: node tests/markierung.test.js
       - name: Bereich «Klassisch»

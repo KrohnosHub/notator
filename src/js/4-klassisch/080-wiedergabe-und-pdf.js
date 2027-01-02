@@ -59,7 +59,7 @@ function klPdfPairs(sc) {
   } finally { host.remove(); }
 }
 function klExportPDF() {
-  if (!(window.jspdf || {}).jsPDF) { klGst('jsPDF lädt…'); loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', klExportPDF); return; }
+  if (!(window.jspdf || {}).jsPDF) { klGst('jsPDF lädt…'); loadScript('https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js', klExportPDF); return; }
   if (!klHasNotes(kl.sc)) { window._ntPdfBusy = 0; klGst('PDF: keine Noten vorhanden'); return; }
   clEnsureAbcjs(() => { klGst('PDF wird erstellt…'); gregAssemblePdf(klPdfPairs(kl.sc), klFileBase() + '.pdf'); });
 }

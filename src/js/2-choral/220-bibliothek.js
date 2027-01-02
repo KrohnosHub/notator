@@ -46,7 +46,7 @@ function gregLibPut(record) {
   return gregLibTx('readwrite').then(function(store) {
     return new Promise(function(resolve, reject) {
       const req = store.put(record);
-      req.onsuccess = function(e) { resolve(e.target.result); }; // returns the id
+      req.onsuccess = function(e) { gregLibIdxMerken(Object.assign({}, { driveId: record.driveId, id: e.target.result })); resolve(e.target.result); }; // returns the id
       req.onerror = function(e) { reject(e.target.error); };
     });
   });

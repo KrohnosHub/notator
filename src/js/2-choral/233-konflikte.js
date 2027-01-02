@@ -28,7 +28,7 @@ function ntBasisHolen(k, id, b, savedAt) { ntBasis[k] = id == null ? null : b &&
 function gregLibPatch(id, fn) {
   return gregLibTx('readwrite').then(store => new Promise((ok, no) => {
     const g = store.get(id); g.onerror = e => no(e.target.error);
-    g.onsuccess = () => { const neu = fn(g.result); if (!neu) { ok(g.result); return; } const p = store.put(neu); p.onsuccess = () => ok(neu); p.onerror = e => no(e.target.error); };
+    g.onsuccess = () => { const neu = fn(g.result); if (!neu) { ok(g.result); return; } const p = store.put(neu); p.onsuccess = () => { gregLibIdxMerken(neu); ok(neu); }; p.onerror = e => no(e.target.error); };
   }));
 }
 // Nach dem Hochladen: Wurde der Eintrag unterdessen neu gespeichert, bleibt der neuere Stand samt «noch nicht in Drive» erhalten
