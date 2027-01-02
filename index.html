@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-l0M9Yvy21p/8YMs9ILJVK31S0FuDqlOcN3eVdzbXu3Q=' 'sha256-lrs365J4wyx9OYap/VkssNOSIKMg4Sy/N9Gbrb1t0MQ=' 'sha256-CbnUje1bMcSQCl/JGTwVaEayUJmv0LYt3M0rDi99wBQ=' 'sha256-QkIa/vapEEYWUVcPtfygFarx6AgZirp4mQdpMCDsals='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-+wNUsyl8UC4dWejMatDPtQVY/BXsaXLWXNFlJZlPQqY=' 'sha256-Whn/cx7Vo2JWG+HqsCAgZTcRSN2TNGMBv6ChJ/LCHbw=' 'sha256-lrs365J4wyx9OYap/VkssNOSIKMg4Sy/N9Gbrb1t0MQ=' 'sha256-CbnUje1bMcSQCl/JGTwVaEayUJmv0LYt3M0rDi99wBQ=' 'sha256-Kqf3WReK7Z1nn75hsWi2i0AAyFZ2cZg8PUHvnVWE0/A='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -10146,7 +10146,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '538';
+const NOTATOR_BUILD_ID = '539';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
@@ -10181,7 +10181,7 @@ function ntUpdateReload(newId) {
   const doReload = () => {
     try {
       const st = gregBuildStateObject();
-      const rec = JSON.stringify({ savedAt: Date.now(), state: st, libId: gregLibCurrentId });
+      const rec = JSON.stringify({ savedAt: Date.now(), state: st, libId: gregLibCurrentId, basis: ntBasis.greg });
       sessionStorage.setItem('notatorGregAutosave_v1_' + newId, rec);
       sessionStorage.setItem(NOTATOR_AUTOSAVE_KEY, rec);
       sessionStorage.setItem('notatorForceRestore', '1');
@@ -10207,7 +10207,7 @@ function gregAutosaveNow() {
   try {
     const state = gregBuildStateObject();
     if (!window._ntMappeBusy) ntRecoveryWrite(state);
-    sessionStorage.setItem(NOTATOR_AUTOSAVE_KEY, JSON.stringify({ savedAt: Date.now(), state, libId: gregLibCurrentId }));
+    sessionStorage.setItem(NOTATOR_AUTOSAVE_KEY, JSON.stringify({ savedAt: Date.now(), state, libId: gregLibCurrentId, basis: ntBasis.greg }));
   } catch (err) {
     // Best-effort only — e.g. Safari private browsing throws on setItem,
     // or sessionStorage may be disabled/full. Silently skip; this must never
@@ -10244,7 +10244,7 @@ async function ntRecVorgaenger(k) { if (!_ntVorTab) return; const offen = await 
 // Sicherung in diesen Tab laden; sie bleibt liegen, bis die eigene geschrieben ist
 function ntRecLaden(x) {
   if (x.k === 'kl') { window._ntIncomingHandled = true; closeModal(); switchTab('klassisch'); klRecPut(x.rec); klSetMode('edit'); klAutosaveNow(); klGst('Nicht gespeicherten Stand wiederhergestellt – bitte speichern.'); }
-  else { window._ntIncomingHandled = true; if (window._ntTab === 'klassisch') switchTab('greg'); gregApplyLoadedState(x.rec.state); gregLibCurrentId = null; ntRestoreLibId(x.rec.libId); gregRefreshList(); gregRender(); gregGst('Nicht gespeicherten Stand wiederhergestellt – bitte speichern.'); gregAutosaveNow(); }
+  else { window._ntIncomingHandled = true; if (window._ntTab === 'klassisch') switchTab('greg'); gregApplyLoadedState(x.rec.state); gregLibCurrentId = null; ntRestoreLibId(x.rec.libId, x.rec); gregRefreshList(); gregRender(); gregGst('Nicht gespeicherten Stand wiederhergestellt – bitte speichern.'); gregAutosaveNow(); }
   if (x.k === 'kl' ? klIsDirty() : ntIsDirty()) try { localStorage.removeItem(x.key); } catch (e) {}
 }
 // Der Browser legt unbenutzte Tabs schlafen («Memory Saver»): Der Tab bleibt sichtbar, verliert aber seine Sperre – ohne «pagehide». Nur beim wirklichen
@@ -10337,14 +10337,14 @@ function ntPieceTitle(state) {
   const s0 = state && state.sections && state.sections[0];
   return ((s0 && s0.title) || (state && state.title) || 'Unbenanntes Stück').trim() || 'Unbenanntes Stück';
 }
-function ntRestoreLibId(id) {
+function ntRestoreLibId(id, sicherung) {
   if (id == null || typeof gregLibGet !== 'function') return;
-  gregLibCurrentId = id;
+  gregLibCurrentId = id; ntBasisHolen('greg', id, sicherung && sicherung.basis, sicherung && sicherung.savedAt);
   gregLibGet(id).then(r => { if (!r && gregLibCurrentId === id) gregLibCurrentId = null; }).catch(() => {});
 }
 function ntRecoveryWrite(st) {
   try {
-    if (ntIsDirty(st)) ntRecPut('greg', JSON.stringify({ savedAt: Date.now(), state: st, libId: gregLibCurrentId })); else ntRecDel('greg');
+    if (ntIsDirty(st)) ntRecPut('greg', JSON.stringify({ savedAt: Date.now(), state: st, libId: gregLibCurrentId, basis: ntBasis.greg })); else ntRecDel('greg');
   } catch (e) {}
 }
 window.addEventListener('beforeunload', e => {
@@ -10409,7 +10409,7 @@ function gregTryRestoreAutosave() {
     let sauber = false; try { sauber = ntStateSig(state) === sessionStorage.getItem('notatorBaseSig'); } catch (e) {}   // vor dem Anpassen an die neue Fassung prüfen (Build 515)
     gregApplyLoadedState(state);
     gregRefreshList();
-    ntRestoreLibId(saved.libId);
+    ntRestoreLibId(saved.libId, saved);
     const when = saved.savedAt ? new Date(saved.savedAt).toLocaleTimeString('de-CH', {hour:'2-digit', minute:'2-digit'}) : '';
     gregGst('Letzter Stand automatisch wiederhergestellt' + (when ? ' (' + when + ' Uhr)' : '') + ' — bei Bedarf über "Neu" oder "Öffnen" verwerfen');
     return sauber ? 'sauber' : true;
@@ -10896,9 +10896,9 @@ function gdUploadRaw(name, stateObj, id, folderId, untrash, origin) {
   const boundary = 'notator' + Date.now();
   const body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) +
     '\r\n--' + boundary + '\r\nContent-Type: application/json\r\n\r\n' + JSON.stringify(stateObj, null, 2) + '\r\n--' + boundary + '--';
-  const url = 'https://www.googleapis.com/upload/drive/v3/files' + (id ? '/' + encodeURIComponent(id) : '') + '?uploadType=multipart&fields=id,name,modifiedTime';
+  const url = 'https://www.googleapis.com/upload/drive/v3/files' + (id ? '/' + encodeURIComponent(id) : '') + '?uploadType=multipart&fields=id,name,modifiedTime,headRevisionId';
   return gdFetch(url, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body }, false)
-    .then(r => r.json()).then(j => j.id);
+    .then(r => r.json()).then(j => { _gdKopf[j.id] = ntKopfVon(j); return j.id; });
 }
 
 function gdPatchOwn(id, body, interactive) {
@@ -10971,7 +10971,7 @@ function gregLibAll() {
 
 function gregLibList() {
   return gregLibAll().then(function(all) {
-    const out = all.map(function(v) { return { id: v.id, title: v.title, savedAt: v.savedAt, updatedAt: v.updatedAt, driveId: v.driveId || null, pending: !!v.pending, driveGone: !!v.driveGone, kl: klIsState(v.state), meta: (v.state && v.state.meta) || null }; });
+    const out = all.map(function(v) { return { id: v.id, title: v.title, savedAt: v.savedAt, updatedAt: v.updatedAt, driveId: v.driveId || null, pending: !!v.pending, konflikt: !!v.konflikt, driveGone: !!v.driveGone, kl: klIsState(v.state), meta: (v.state && v.state.meta) || null }; });
     out.sort(function(a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
     return out;
   });
@@ -10991,21 +10991,28 @@ function gregLibPushToDrive(rec, interactive, onlyPending) {
   const k = rec.id, prev = k != null ? _gdPushing[k] : null;
   const p = !prev ? gregLibPushNow(rec, interactive) : prev.catch(() => {}).then(() => gregLibGet(k)).then(cur => {
     if (cur && onlyPending && !cur.pending && cur.driveId) return cur;
-    if (cur && cur.driveId) { rec.driveId = cur.driveId; if (cur.origin) { rec.origin = cur.origin; rec.title = cur.title; } }
+    if (cur && cur.driveId) { ['driveId', 'driveRev', 'driveT', 'driveSig', 'sentSig'].forEach(x => { rec[x] = cur[x]; }); if (cur.origin || cur.title !== rec.title) { if (cur.origin) rec.origin = cur.origin; rec.title = cur.title; } }
     return gregLibPushNow(rec, interactive);
   });
   if (k != null) { _gdPushing[k] = p; const done = () => { if (_gdPushing[k] === p) delete _gdPushing[k]; }; p.then(done, done); }
   return p;
 }
 function gregLibPushNow(rec, interactive) {
+  const sig = ntInhaltSig(rec.state);
   const doUpload = function(targetId) {
-    return gdUpload(gdFileName(rec.title), rec.state, targetId, interactive, !!rec._untrash).then(function(newId) {
-      if (rec._untrash) { delete rec._untrash; rec.driveGone = false; if (gregLibCurrentId === rec.id) ntSetTrashedOpen(false); }
-      rec.driveId = newId; rec.pending = false;
-      return gregLibPut(rec).then(function() { return rec; });
+    const merken = rec.id != null ? gregLibPatch(rec.id, cur => cur && (cur.lr || null) === (rec.lr || null) ? Object.assign(cur, { sentSig: sig }) : null) : Promise.resolve();
+    return merken.then(() => gdUpload(gdFileName(rec.title), rec.state, targetId, interactive, !!rec._untrash)).then(function(newId) {
+      const patch = Object.assign({ driveId: newId, title: rec.title, konflikt: false }, ntAbgleich(_gdKopf[newId], sig));
+      if (rec._untrash) { patch.driveGone = false; if (gregLibCurrentId === rec.id) ntSetTrashedOpen(false); }
+      return gregLibNachUpload(rec, patch);
     });
   };
-  if (rec.driveId) return ntFileOwnership(rec.driveId, interactive).then(info => info.own ? doUpload(rec.driveId) : ntCopyForeign(rec, info, interactive));
+  if (rec.driveId) return ntFileOwnership(rec.driveId, interactive).then(info => !info.own ? ntCopyForeign(rec, info, interactive) : ntVorUpload(rec, interactive).then(w => {
+    if (w === 'geladen') return rec;
+    if (w !== 'kopie') return doUpload(rec.driveId);
+    rec.title = ntFassungsTitel(rec.title); delete rec._untrash;
+    return doUpload(null).then(r => { rec._fassung = true; if (gregLibCurrentId === rec.id) ntFileTitleRefresh(true); return r; });
+  }));
   // Neu: gleichnamige Datei im Drive-Ordner? -> überschreiben nur nach Rückfrage
   return ntHomeFolder(interactive).then(home => gdListFolder(home, false)).then(function(files) {
     const same = files.find(function(f) { return f.name.toLowerCase() === gdFileName(rec.title).toLowerCase(); });
@@ -11036,13 +11043,14 @@ function gregLibSaveCurrent() {
     state.meta = m; gregMeta = Object.assign({}, m);
   } catch (e) {}
   const now = Date.now();
-  const finish = function(base) {
-    const record = Object.assign({}, base || {}, { updatedAt: now, state: state, pending: true });
+  const finish = function(base) { ntSpeicherGrundlage('greg', base || {}).then(b => { if (b) ablegen(b); else { gregGst('Nicht gespeichert.'); _done(false); } }).catch(err => { gregGst('Bibliothek-Speicherfehler: ' + err.message); _done(false); }); };
+  const ablegen = function(base) {
+    const record = Object.assign({}, base, { updatedAt: now, state: state, pending: true, lr: ntLrNeu() });
     if (window._ntTrashedOpen && record.driveId) record._untrash = true;
     if (!record.savedAt) record.savedAt = now;
     gregLibPut(record).then(function(newId) {
       record.id = newId;
-      gregLibCurrentId = newId;
+      gregLibCurrentId = newId; ntBasisSetzen('greg', record);
       ntMarkClean(state);
       _done(true);
       if (!gdConfigured()) {
@@ -11052,12 +11060,10 @@ function gregLibSaveCurrent() {
       }
       gregGst('Speichere "' + record.title + '" in Google Drive …');
       gregLibPushToDrive(record, true).then(function() {
-        const o = record._copied; delete record._copied;
-        gregGst(o ? 'Fremdes Stück' + (o.owner ? ' von ' + o.owner : '') + ' – als eigene Kopie gespeichert: "' + gdFileName(record.title) + '". Das Original ist unverändert.'
-          : 'In Google Drive gespeichert: "' + gdFileName(record.title) + '"');
+        gregGst(ntGespeichertText(record));
         if (document.getElementById('modal-bg').classList.contains('open')) gregLibShowModal();
       }).catch(function(err) {
-        gregGst('Lokal gespeichert, Drive-Upload fehlgeschlagen (' + err.message + ') – wird beim nächsten Öffnen der Bibliothek nachgeholt.');
+        gregGst(ntUploadFehlerText(err));
         if (document.getElementById('modal-bg').classList.contains('open')) gregLibShowModal();
       });
     }).catch(function(err) { gregGst('Bibliothek-Speicherfehler: ' + err.message); _done(false); });
@@ -11136,7 +11142,7 @@ function gregLibApplyRecord(rec, sourceLabel, trashed, foreign) {
   gregPush(); // Undo zurück zum vorherigen Stand erlauben
   gregApplyLoadedState(rec.state);
   window._ntTrashedOpen = !!(trashed || rec.driveGone);
-  gregLibCurrentId = rec.id;
+  gregLibCurrentId = rec.id; ntBasisSetzen('greg', rec);
   gregRefreshList();
   closeModal();
   if (typeof gregMobileSetEditMode === 'function' && ntStartsInView()) gregMobileSetEditMode(false); // Handy, Tablet: frisch geladenes Stück erst in der Ansicht zeigen
@@ -11162,14 +11168,15 @@ function gregLibLoadDrive(file, onFail, _ok) {
   const klKnown = !!(file.appProperties && file.appProperties.kind === 'klassisch');   // anderer Editor: das offene Choralstück bleibt
   if (!_ok && !klKnown && ntIsDirty()) { return ntConfirmDiscard().then(ok => { if (ok) return gregLibLoadDrive(file, onFail, true); }); }
   gregGst('Lade "' + file.name + '" aus Google Drive …');
-  return Promise.all([gdDownload(file.id, true), gregLibFindByDriveId(file.id), gdFileStatus(file.id), ntFileOwnership(file.id, true).catch(() => null)]).then(function(res) {
+  return Promise.all([gdDownload(file.id, true), gregLibFindByDriveId(file.id), gdFileStatus(file.id), ntFileOwnership(file.id, true).catch(() => null), gdKopf(file.id).catch(() => null)]).then(function(res) {
     const state = res[0], local = res[1], trashed = res[2] === 'trashed', foreign = res[3] && !res[3].own ? res[3] : null;
     if (!state || !state.entries && !state.sections) throw new Error('keine gültige Notator-Datei');
+    const sig = ntInhaltSig(state);   // vor dem Ergänzen der Einordnung
     if (local && local.pending && !confirm('Die lokale Kopie von "' + local.title + '" enthält Änderungen, die noch nicht in Drive sind.\nOK = Drive-Version laden (lokale Änderungen verwerfen), Abbrechen = lokale Version laden.')) {
       gregLibApplyRecord(local, 'lokale Kopie'); return;
     }
     if (file.appProperties) state.meta = Object.assign(ntMetaFromAppProps(file.appProperties), { txt: (state.meta && state.meta.txt) || file.appProperties.txt || '' });
-    const rec = Object.assign({}, local || {}, { title: gdTitleFromName(file.name), state: state, driveId: file.id, pending: false, updatedAt: Date.parse(file.modifiedTime) || Date.now(), driveGone: trashed });
+    const rec = Object.assign({}, local || {}, { title: gdTitleFromName(file.name), state: state, driveId: file.id, pending: false, updatedAt: Date.parse(file.modifiedTime) || Date.now(), driveGone: trashed, konflikt: false, lr: ntLrNeu() }, ntAbgleich(res[4], sig));
     if (!rec.savedAt) rec.savedAt = rec.updatedAt;
     return gregLibPut(rec).then(function(id) { rec.id = id; gregLibApplyRecord(rec, trashed ? 'Google Drive – Papierkorb' : 'Google Drive', trashed, foreign);
       if (trashed) ntTrashedWarn(file, rec); });
@@ -11370,8 +11377,7 @@ function ntCopyForeign(rec, info, interactive) {
     while (used.has(gdFileName(t).toLowerCase())) { t = rec.title + (n === 1 ? ' (Kopie)' : ' (Kopie ' + n + ')'); n++; }
     const origin = { driveId: info.id, name: gdTitleFromName(info.name), owner: info.owner, date: new Date().toISOString().slice(0, 10) };
     return gdUpload(gdFileName(t), rec.state, null, interactive, false, origin).then(newId => {
-      rec.title = t; rec.driveId = newId; rec.pending = false; rec.driveGone = false; rec.origin = origin; delete rec._untrash;
-      return gregLibPut(rec).then(() => {
+      return gregLibNachUpload(rec, Object.assign({ title: t, driveId: newId, driveGone: false, origin, konflikt: false }, ntAbgleich(_gdKopf[newId], ntInhaltSig(rec.state)))).then(() => {
         rec._copied = origin;            // nur für die Meldung, nicht gespeichert
         if (gregLibCurrentId === rec.id) { ntSetTrashedOpen(false); ntFileTitleRefresh(true); }
         return rec;
@@ -11412,6 +11418,116 @@ function ntRevisionsShow() {
     });
   }).catch(err => gregGst('Frühere Fassungen nicht abrufbar: ' + err.message));
 }
+// ── Nichts Neueres überschreiben (Build 539, Gesamtprüfung 02.01.2027) ──
+// Früher ersetzte «Speichern» die Drive-Datei ungeprüft: Wer dasselbe Stück auf PC und Tablet offen hatte, verlor ohne Hinweis die Fassung des
+// anderen Geräts. Jetzt merkt sich jeder Eintrag, auf welcher Drive-Fassung er beruht, und vor dem Hochladen wird verglichen.
+//  rec.driveRev / driveT / driveSig  Fassung (headRevisionId), Änderungszeit und Prüfwert des Inhalts beim letzten Abgleich mit Drive
+//  rec.sentSig                       Prüfwert des letzten Hochladens, dessen Antwort vielleicht ausblieb (sonst hielte man die eigene Fassung für fremd)
+//  rec.lr                            Marke des letzten inhaltlichen Speicherns («Tab:Nummer»)
+//  ntBasis.greg / ntBasis.kl         worauf das OFFENE Stück dieses Tabs beruht – der Eintrag kann inzwischen von einem anderen Tab oder vom
+//                                    Offline-Abgleich stammen
+// Entschieden wird nach dem Inhalt: Umbenennen und Einordnen ändern die Zeit, aber nicht die Noten, und gelten nicht als neuere Fassung.
+const ntBasis = { greg: null, kl: null };
+const _gdKopf = {};                        // Drive-ID → { rev, t } aus der letzten Antwort von Drive
+let _ntLrN = 0;
+const ntLrNeu = () => NT_TAB_ID + ':' + (++_ntLrN);
+const ntInhaltSig = state => ntHash(JSON.stringify(state));
+const ntKopfVon = f => ({ rev: f.headRevisionId || null, t: Date.parse(f.modifiedTime) || 0, wer: (f.lastModifyingUser && f.lastModifyingUser.displayName) || '' });
+function gdKopf(id) {
+  return gdFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=id,name,trashed,modifiedTime,headRevisionId,lastModifyingUser(displayName)', {}, false)
+    .then(r => r.json()).then(f => (_gdKopf[id] = ntKopfVon(f)));
+}
+// Felder für einen Eintrag, der gerade mit Drive übereinstimmt
+const ntAbgleich = (kopf, sig) => ({ driveRev: (kopf && kopf.rev) || null, driveT: (kopf && kopf.t) || 0, driveSig: sig || null, sentSig: null });
+
+function ntBasisSetzen(k, rec) { ntBasis[k] = rec && rec.id != null ? { id: rec.id, lr: rec.lr || null, driveRev: rec.driveRev || null, driveT: rec.driveT || rec.updatedAt || 0, driveSig: rec.driveSig || null } : null; }
+// Nach dem Neuladen bzw. Wiederherstellen: gemerkte Grundlage; fehlt sie (ältere Sicherung), zählt der Zeitpunkt der Sicherung
+function ntBasisHolen(k, id, b, savedAt) { ntBasis[k] = id == null ? null : b && b.id === id ? b : { id, lr: null, driveRev: null, driveT: savedAt || 0, driveSig: null, alt: true }; }
+
+// Eintrag in einem Zug lesen und ändern (fn ändert cur und gibt ihn zurück)
+function gregLibPatch(id, fn) {
+  return gregLibTx('readwrite').then(store => new Promise((ok, no) => {
+    const g = store.get(id); g.onerror = e => no(e.target.error);
+    g.onsuccess = () => { const neu = fn(g.result); if (!neu) { ok(g.result); return; } const p = store.put(neu); p.onsuccess = () => ok(neu); p.onerror = e => no(e.target.error); };
+  }));
+}
+// Nach dem Hochladen: Wurde der Eintrag unterdessen neu gespeichert, bleibt der neuere Stand samt «noch nicht in Drive» erhalten
+function gregLibNachUpload(rec, patch) {
+  Object.assign(rec, patch); rec.pending = false; delete rec._untrash;
+  if (rec.id == null) return gregLibPut(rec).then(id => { rec.id = id; return rec; });
+  return gregLibPatch(rec.id, cur => {
+    if (!cur || (cur.lr || null) === (rec.lr || null)) return Object.assign({}, rec, { _copied: undefined });
+    if (String(cur.lr || '').split(':')[0] === NT_TAB_ID) return Object.assign(cur, patch);                 // derselbe Tab: baut auf dieser Fassung auf
+    if (!cur.driveId) cur.driveId = patch.driveId; return cur;                                             // anderer Tab: seine Grundlage bleibt, er wird beim Hochladen gefragt
+  }).then(() => rec);
+}
+
+// Grundlage für ein Speichern aus dem Editor k; existing = Eintrag in der Bibliothek. Liefert den neuen Eintrag oder null (abgebrochen)
+function ntSpeicherGrundlage(k, existing) {
+  const b = ntBasis[k], rec = Object.assign({}, existing);
+  if (!rec.driveRev && !rec.driveSig && !rec.driveT) rec.driveT = existing.updatedAt || 0;   // Eintrag von vor Build 539
+  if (existing.id == null || !b || b.id !== existing.id || (!b.alt && (b.lr || null) === (existing.lr || null))) return Promise.resolve(rec);
+  if (b.alt && existing.driveRev && existing.driveT <= b.driveT) return Promise.resolve(rec);
+  ['driveRev', 'driveT', 'driveSig'].forEach(x => { rec[x] = b[x]; });
+  if (b.alt || (!existing.pending && existing.driveId)) return Promise.resolve(rec);                        // die andere Fassung liegt in Drive: dort wird gefragt
+  return ntFrage('⚠️ In einem anderen Tab geändert', '«' + existing.title + '» wurde inzwischen in einem anderen Tab gespeichert und ist noch nicht in Google Drive. Was soll mit deiner Fassung hier geschehen?', [
+    ['kopie', '📄 Als Kopie speichern (beide behalten)'], ['ueber', 'Andere Fassung überschreiben'], [null, 'Abbrechen']]).then(w => {
+    if (!w) return null;
+    if (w === 'ueber') return rec;
+    return { title: ntFassungsTitel(existing.title) };
+  });
+}
+const ntFassungsTitel = t => { const d = new Date(), p = n => String(n).padStart(2, '0'); return t + ' (Fassung ' + p(d.getDate()) + '.' + p(d.getMonth() + 1) + '. ' + p(d.getHours()) + '.' + p(d.getMinutes()) + ')'; };
+
+// Rückfrage mit Antwort; wird der Dialog anders geschlossen oder ersetzt, gilt das als Abbruch (null)
+function ntFrage(titel, text, wahl) {
+  return new Promise(ok => {
+    let fertig = false; const bg = document.getElementById('modal-bg'), box = document.getElementById('modal-btns');
+    const mo = new MutationObserver(() => { if (!bg.classList.contains('open') || !erster.isConnected) ende(null); });
+    const ende = w => { if (fertig) return; fertig = true; mo.disconnect(); ok(w); };
+    showModal(titel, text, wahl.map(([w, label]) => ({ label, fn: () => { ende(w); closeModal(); } })));
+    const erster = box.firstElementChild; mo.observe(bg, { attributes: true, attributeFilter: ['class'] }); mo.observe(box, { childList: true });
+  });
+}
+
+// Liegt in Drive eine andere Fassung als die, auf der rec beruht? → null oder { kopf, state }
+async function ntNeuereFassung(rec) {
+  const kopf = await gdKopf(rec.driveId);
+  if (rec.driveRev && kopf.rev === rec.driveRev) return null;
+  if (!rec.driveSig && !rec.sentSig && !(rec.driveRev && kopf.rev) && kopf.t <= (rec.driveT || rec.updatedAt || 0) + 3e5) return null;   // Eintrag von vor Build 539: nur die Zeit ist bekannt
+  const state = await gdDownload(rec.driveId, false), sig = ntInhaltSig(state);
+  if (sig === rec.driveSig || sig === rec.sentSig || sig === ntInhaltSig(rec.state)) return null;
+  if (ntStateSig(state) === ntStateSig(rec.state)) return null;
+  return { kopf, state, sig };
+}
+// Vor dem Überschreiben: 'hoch' (hochladen) | 'kopie' | 'geladen'; ohne Rückfragemöglichkeit oder bei «Später» ein Fehler mit .konflikt
+async function ntVorUpload(rec, interactive) {
+  const n = await ntNeuereFassung(rec);
+  if (!n) return 'hoch';
+  const w = interactive ? await ntFrage('⚠️ Neuere Fassung in Google Drive', '«' + rec.title + '» wurde inzwischen auf einem anderen Gerät oder in einem anderen Tab gespeichert (' + gregLibFormatDate(n.kopf.t) + (n.kopf.wer ? ', ' + n.kopf.wer : '')
+    + ').\n\nDeine Fassung ist auf diesem Gerät gesichert, aber noch nicht in Drive.', [
+    ['kopie', '📄 Meine Fassung als Kopie speichern (beide behalten)'], ['laden', '📂 Neuere Fassung laden, meine verwerfen'], ['hoch', 'Neuere Fassung mit meiner überschreiben'], [null, 'Später entscheiden']]) : null;
+  if (w === 'laden') { await ntNeuereLaden(rec, n); return 'geladen'; }
+  if (w) return w;
+  const e = new Error('in Google Drive liegt eine neuere Fassung'); e.konflikt = true;
+  if (rec.id != null) gregLibPatch(rec.id, cur => cur && Object.assign(cur, { konflikt: true })).catch(() => {});
+  throw e;
+}
+async function ntNeuereLaden(rec, n) {
+  const offenG = gregLibCurrentId === rec.id, offenK = kl.libId === rec.id;
+  Object.assign(rec, { state: n.state, pending: false, lr: ntLrNeu(), updatedAt: n.kopf.t || Date.now(), konflikt: false }, ntAbgleich(n.kopf, n.sig)); delete rec._untrash;
+  await gregLibPut(rec); rec._geladen = true;
+  if (offenK && klIsState(n.state)) { klPush(); kl.sc = klNorm(n.state.klassisch); kl.p = 0; kl.v = 0; kl.cur = kl.sel = kl.last = null; klToolbar(); klChanged(); ntBasisSetzen('kl', rec); klMarkClean(); }
+  else if (offenG && !klIsState(n.state)) { gregPush(); gregApplyLoadedState(n.state); gregRefreshList(); gregRender(); if (window._ntTab === 'editor') clRender(); ntBasisSetzen('greg', rec); ntMarkClean(); gregScheduleAutosave(); }
+}
+// Meldung nach dem Speichern in Drive, gleich für Choral und «Klassisch»
+function ntGespeichertText(rec) {
+  const o = rec._copied, g = rec._geladen, f = rec._fassung; delete rec._copied; delete rec._geladen; delete rec._fassung;
+  return g ? 'Neuere Fassung aus Google Drive geladen – «Rückgängig» holt deine Fassung zurück.' : f ? 'Deine Fassung ist als Kopie gespeichert: "' + gdFileName(rec.title) + '". Du arbeitest jetzt in der Kopie; die neuere Fassung ist unverändert.'
+    : o ? 'Fremdes Stück' + (o.owner ? ' von ' + o.owner : '') + ' – als eigene Kopie gespeichert: "' + gdFileName(rec.title) + '". Das Original ist unverändert.' : 'In Google Drive gespeichert: "' + gdFileName(rec.title) + '"';
+}
+const ntUploadFehlerText = err => err.konflikt ? 'Auf diesem Gerät gespeichert, aber nicht in Drive: Dort liegt eine neuere Fassung. Beim nächsten Speichern wirst du wieder gefragt.'
+  : 'Lokal gespeichert, Drive-Upload fehlgeschlagen (' + err.message + ') – wird beim nächsten Öffnen der Bibliothek nachgeholt.';
 // Netzstatus (grün/rot) und automatische Offline-Kopie der Notator-Dateien, die der Schola-Planer braucht.
 // Der Planer (gleiche Origin) schreibt die Liste «sp.needNt» (Termine der nächsten 4 Wochen + alle Messen) in den localStorage.
 const NT_NET = { ok: true, shown: false };
@@ -11441,6 +11557,7 @@ async function ntNetCheck() {
     NT_NET.ok = ok; NT_NET.shown = true; ntNetShow();
     if (ok) {
       setTimeout(() => { try { ntOffAuto(); } catch (e) {} }, 8000);
+      setTimeout(() => { ntOffKlang().catch(() => {}); }, 20000);
       try { if (typeof gregLibSyncPending === 'function' && GD.cached()) gregLibSyncPending(false).catch(() => {}); } catch (e) {}
     }
   }
@@ -11467,14 +11584,15 @@ async function ntOffSync() {
       try {
         const local = await gregLibFindByDriveId(x.id);
         if (local && local.pending) { have++; continue; }
-        const meta = await (await gdFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(x.id) + '?fields=id,name,modifiedTime,trashed,appProperties', {}, false)).json();
+        const meta = await (await gdFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(x.id) + '?fields=id,name,modifiedTime,headRevisionId,trashed,appProperties', {}, false)).json();
         if (meta.trashed) continue;
         const mt = Date.parse(meta.modifiedTime) || 0;
         if (local && (local.updatedAt || 0) >= mt) { have++; continue; }
         const state = await gdDownload(x.id, false);
         if (!state || (!state.entries && !state.sections)) { fail++; continue; }
+        const sig = ntInhaltSig(state);
         if (meta.appProperties && typeof ntMetaFromAppProps === 'function') state.meta = Object.assign(ntMetaFromAppProps(meta.appProperties), { txt: (state.meta && state.meta.txt) || meta.appProperties.txt || '' });
-        const rec = Object.assign({}, local || {}, { title: gdTitleFromName(meta.name), state: state, driveId: x.id, pending: false, updatedAt: mt || Date.now(), driveGone: false });
+        const rec = Object.assign({}, local || {}, { title: gdTitleFromName(meta.name), state: state, driveId: x.id, pending: false, updatedAt: mt || Date.now(), driveGone: false, lr: ntLrNeu() }, ntAbgleich(ntKopfVon(meta), sig));
         if (!rec.savedAt) rec.savedAt = rec.updatedAt;
         await gregLibPut(rec); got++;
       } catch (e) { fail++; }
@@ -11493,6 +11611,18 @@ async function ntOffAuto() {
     if (Date.now() - (ntOffState().ms || 0) < 6 * 3600 * 1000) return;
     await ntOffSync();
   } catch (e) {}
+}
+// Klänge des gewählten Instruments vorab holen (rund 2 MB, einmalig): sonst spielt Notator offline nur Töne, die schon einmal erklungen sind (Build 539).
+// Der Service Worker legt sie ab; was schon da ist, wird nicht nochmals geladen.
+async function ntOffKlang() {
+  if (!window.caches || !navigator.serviceWorker || !navigator.serviceWorker.controller || localStorage.getItem('notator-offline-auto') === '0') return 0;
+  const instr = ntPlayPrefs().instr, eigen = instr === 1074, prog = ntPlayProgram(instr), name = NT_SF_NAMES[prog]; if (!name) return 0;
+  const basis = eigen ? new URL('sf/', location.href).href : NT_SF_URL; let n = 0, fehl = 0;
+  for (let m = eigen ? 36 : 33; m <= 84 && fehl < 3; m++) {
+    const u = basis + name + '-mp3/' + NT_SF_TON[m % 12] + (Math.floor(m / 12) - 1) + '.mp3';
+    try { if (await caches.match(u)) continue; const r = await fetch(u); if (r.ok) { await r.arrayBuffer(); n++; } else fehl++; } catch (e) { fehl++; }
+  }
+  return n;
 }
 function ntNetClick() {
   const s = ntOffState(), need = ntOffNeeded().length;
@@ -11604,7 +11734,7 @@ function gregLibCollect(withDrive) {
       const loc = locals.find(l => l.driveId === f.id);
       return { kind: 'drive', file: f, title: gdTitleFromName(f.name), date: Date.parse(f.modifiedTime),
         meta: f.appProperties ? ntMetaFromAppProps(f.appProperties) : ntMetaNorm(loc && loc.meta), local: loc || null, kl: f.appProperties && f.appProperties.kind ? f.appProperties.kind === 'klassisch' : !!(loc && loc.kl),
-        foreign: !!f.foreign, badge: (f.foreign ? '🔒 von ' + (f.ownerName || 'jemand anderem') : '') + (loc && loc.pending ? (f.foreign ? ' · ' : '') + '⏫ lokale Änderung' : '') };
+        foreign: !!f.foreign, badge: (f.foreign ? '🔒 von ' + (f.ownerName || 'jemand anderem') : '') + (loc && loc.pending ? (f.foreign ? ' · ' : '') + (loc.konflikt ? '⚠ zwei Fassungen: öffnen und speichern' : '⏫ lokale Änderung') : '') };
     });
     // Lokale Kopien, deren Drive-Datei gelöscht (Papierkorb) oder weg ist: ausblenden und merken
     locals.forEach(l => { if (!l.driveId) return; const gone = !files.some(f => f.id === l.driveId);
@@ -28189,7 +28319,7 @@ function klAutosaveNow() {
   if (window._ntUeben) return;
   clearTimeout(_klAutoT);
   try {
-    const rec = JSON.stringify({ savedAt: Date.now(), state: klState(), libId: kl.libId, base: kl.base, tab: window._ntTab === 'klassisch' });
+    const rec = JSON.stringify({ savedAt: Date.now(), state: klState(), libId: kl.libId, basis: ntBasis.kl, base: kl.base, tab: window._ntTab === 'klassisch' });
     sessionStorage.setItem(KL_AUTO, rec);
     if (klIsDirty()) ntRecPut('kl', rec); else ntRecDel('kl');
   } catch (e) {}
@@ -28215,7 +28345,7 @@ function klNew() {
 function klApplyRecord(rec, label, trashed, foreign) {
   return klConfirmDiscard().then(ok => {
     if (!ok) return; if (window._ntTab !== 'klassisch') switchTab('klassisch'); closeModal();
-    klLoadScore(rec.state.klassisch, { libId: rec.id, file: rec.title, meta: rec.state.meta || rec.meta, foreign, trashed: trashed || rec.driveGone }); klSetMode(klHasNotes(kl.sc) ? 'view' : 'edit'); klMarkClean();
+    klLoadScore(rec.state.klassisch, { libId: rec.id, file: rec.title, meta: rec.state.meta || rec.meta, foreign, trashed: trashed || rec.driveGone }); klSetMode(klHasNotes(kl.sc) ? 'view' : 'edit'); ntBasisSetzen('kl', rec); klMarkClean();
     klGst('Geladen (' + label + '): "' + rec.title + '"' + (foreign ? ' – Stück von ' + (foreign.owner || 'jemand anderem') + ': «Speichern» legt eine eigene Kopie an' : ''));
   });
 }
@@ -28223,16 +28353,17 @@ function klSave(newName) {
   let done; const res = new Promise(r => { done = r; }); const st = klState();
   try { const c = ntAutoClassify(st.title, st.meta.txt, ''), m = ntMetaNorm(st.meta); if (!m.season && c.season) m.season = c.season; if (!m.genre && c.genre) m.genre = c.genre; st.meta = m; kl.meta = Object.assign({}, m); } catch (e) {}
   const state = JSON.parse(JSON.stringify(st)), sig = klSig(kl.sc);
-  const finish = base => {
-    const rec = Object.assign({}, base, { updatedAt: Date.now(), state, pending: true }); if (!rec.savedAt) rec.savedAt = rec.updatedAt; if (kl.trashed && rec.driveId) rec._untrash = true;
+  const finish = base => { ntSpeicherGrundlage('kl', base).then(b => { if (b) ablegen(b); else { klGst('Nicht gespeichert.'); done(false); } }).catch(err => { klGst('Bibliothek-Speicherfehler: ' + err.message); done(false); }); };
+  const ablegen = base => {
+    const rec = Object.assign({}, base, { updatedAt: Date.now(), state, pending: true, lr: ntLrNeu() }); if (!rec.savedAt) rec.savedAt = rec.updatedAt; if (kl.trashed && rec.driveId) rec._untrash = true;
     gregLibPut(rec).then(id => {
-      rec.id = id; kl.libId = id; kl.file = rec.title; kl.base = sig; try { localStorage.setItem('notatorKlSet', kl.sc.set); } catch (e) {} klAutosaveNow(); klTitle(); done(true);
+      rec.id = id; kl.libId = id; kl.file = rec.title; kl.base = sig; ntBasisSetzen('kl', rec); try { localStorage.setItem('notatorKlSet', kl.sc.set); } catch (e) {} klAutosaveNow(); klTitle(); done(true);
       if (!gdConfigured()) { klGst('In Bibliothek gespeichert (nur lokal – Google Drive noch nicht eingerichtet): "' + rec.title + '"'); return; }
       klGst('Speichere "' + rec.title + '" in Google Drive …');
       gregLibPushToDrive(rec, true).then(() => {
-        const o = rec._copied; delete rec._copied; if (kl.libId === rec.id) { kl.file = rec.title; kl.trashed = false; if (o) kl.foreign = null; klTitle(); }
-        klGst(o ? 'Fremdes Stück' + (o.owner ? ' von ' + o.owner : '') + ' – als eigene Kopie gespeichert: "' + gdFileName(rec.title) + '". Das Original ist unverändert.' : 'In Google Drive gespeichert: "' + gdFileName(rec.title) + '"');
-      }).catch(err => klGst('Lokal gespeichert, Drive-Upload fehlgeschlagen (' + err.message + ') – wird beim nächsten Öffnen der Bibliothek nachgeholt.'));
+        const o = rec._copied; if (kl.libId === rec.id) { kl.file = rec.title; kl.trashed = false; if (o) kl.foreign = null; klTitle(); }
+        klGst(ntGespeichertText(rec));
+      }).catch(err => klGst(ntUploadFehlerText(err)));
     }).catch(err => { klGst('Bibliothek-Speicherfehler: ' + err.message); done(false); });
   };
   const ask = () => { const t = newName || prompt('Titel für die Bibliothek:', kl.file || kl.sc.title || 'Unbenanntes Stück'); if (t === null) { done(false); return; } finish({ title: String(t).trim() || 'Unbenanntes Stück' }); };
@@ -28325,7 +28456,7 @@ function klBlattStart() {
 
 // ── Start: nach dem Neuladen dort weiter, wo man war (Sicherungen geschlossener Tabs bietet ntRecLeiste an) ──
 function klRecPut(r) { const sauber = !!r.base && klSig(r.state.klassisch) === r.base; klLoadScore(r.state.klassisch, { meta: r.state.meta }); kl.base = sauber ? klSig(kl.sc) : r.base || null;   // gespeichert bleibt gespeichert, auch wenn eine neue Fassung Felder ergänzt (Build 515)
-  if (r.libId != null) { kl.libId = r.libId; gregLibGet(r.libId).then(x => { if (kl.libId !== r.libId) return; if (x) kl.file = x.title; else kl.libId = null; klTitle(); }).catch(() => {}); } }
+  if (r.libId != null) { kl.libId = r.libId; ntBasisHolen('kl', r.libId, r.basis, r.savedAt); gregLibGet(r.libId).then(x => { if (kl.libId !== r.libId) return; if (x) kl.file = x.title; else kl.libId = null; klTitle(); }).catch(() => {}); } }
 function klStart() {
   if (window._ntUeben) return;
   let nav = null; try { nav = performance.getEntriesByType('navigation')[0]; } catch (e) {}

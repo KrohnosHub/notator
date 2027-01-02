@@ -830,6 +830,11 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   die der Satz in der Vorlage automatisch wählt. Automatische Akkorde der übrigen Stellen bleiben je Strophe eigen (Wortbetonung). Eigene Akkorde der anderen
   Strophen bleiben, wo die Vorlage nichts Eigenes hat. Text untereinander braucht das nicht (ein Notensystem). Nicht bei «Quelltext» von Hand.
 
+- **Speichern ohne Überschreiben (Build 539, 02.01.2027, Gesamtprüfung, Auftrag Matthias):** `233-konflikte.js`. Vor jedem Überschreiben einer Drive-Datei vergleicht `ntVorUpload` die Fassung (`headRevisionId`), bei Abweichung den Inhalt (`driveSig`) – Umbenennen und Einordnen sind keine neue Fassung.
+  Grundlage ist das **offene Stück des Tabs** (`ntBasis`), nicht der Bibliothekseintrag: den können andere Tabs oder der Offline-Abgleich unterdessen erneuert haben. Wer ein Stück in den Editor lädt oder einen Eintrag schreibt, muss `ntBasisSetzen` bzw. `lr`/`ntAbgleich` setzen. Nach einem Upload nie den alten Eintrag zurückschreiben (`gregLibNachUpload`).
+  `sentSig`: Die Antwort auf einen Upload kann ausbleiben, obwohl Drive gespeichert hat – sonst hielte man die eigene Fassung für fremd. Nur mit nachgebildetem Drive geprüft; ob Drive `headRevisionId` immer liefert, ist nicht belegt (fehlt sie, entscheidet der Inhalt).
+- **Service Worker (Build 539):** Bibliotheken und Klänge liegen in `notator-libs-v1`, der Updates übersteht; der App-Cache `notator-vN` wechselt je Build. Bei einem Versionswechsel einer Bibliothek `LIB_URLS` in `sw.js` mit anpassen (`tests/offline-sw.test.js` vergleicht mit dem Programm).
+
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 
 Allgemein

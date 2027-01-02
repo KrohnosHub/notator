@@ -82,6 +82,10 @@ jobs:
         run: node tests/ki-proxy.test.js
       - name: Schutz fremder Stücke, eigener Ordner je Nutzer
         run: node tests/eigene-ablage.test.js
+      - name: Speichern überschreibt keine neuere Fassung
+        run: node tests/konflikte.test.js
+      - name: Offline nach einem Update
+        run: node tests/offline-sw.test.js
       - name: Markierung der bearbeiteten Note
         run: node tests/markierung.test.js
       - name: Bereich «Klassisch»

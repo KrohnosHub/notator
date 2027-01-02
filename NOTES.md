@@ -1,4 +1,4 @@
-# Notator – Stand Build 538 (02.01.2027)
+# Notator – Stand Build 539 (02.01.2027)
 
 Live: https://krohnoshub.github.io/notator/ (GitHub Pages, Repo KrohnosHub/notator). Arbeitsweise: `CLAUDE.md`;
 Lehren, Entscheidungen von Matthias und exsurge-Eigenheiten: `docs/WISSEN.md`; Orgel-Begleitsatz: `docs/begleitsatz-regelwerk.md`.
@@ -11,6 +11,12 @@ Diese Datei gibt nur den Überblick; Einzelheiten stehen im Git-Log (`Build NNN:
 - Content-Security-Policy mit Skript-Hashes (setzt `build.py`), keine Inline-Handler (`tools/handlers.py`).
 - Google-Drive-Kern `shared/gd-core.js`, gemeinsam mit dem Schola-Planer.
 - GregoBase über eigenen Proxy (Cloudflare Worker).
+
+## Build 539 (02.01.2027)
+- **Speichern überschreibt keine neuere Fassung mehr** (Choral und «Klassisch»): Wurde das Stück auf einem anderen Gerät oder in einem anderen Tab gespeichert, fragt Notator: als Kopie speichern, neuere laden, überschreiben oder später. Der automatische Abgleich überschreibt dann nicht, die Bibliothek zeigt «⚠ zwei Fassungen».
+- Zweimal rasch speichern: Scheitert der zweite Upload, bleibt der letzte Stand lokal erhalten und wird nachgeholt (vorher ging er verloren).
+- **Offline nach einem Update:** Orgelansicht, PDF und Klänge bleiben verfügbar; Bibliotheken und die Klänge des gewählten Instruments werden vorab geladen.
+- Tests `tests/konflikte.test.js`, `tests/offline-sw.test.js`.
 
 ## Build 538 (02.01.2027)
 - Orgel: **Ein Zeilenwechsel führt nicht mehr zu einem neuen Akkord.** Der Akkord klingt über die Zeile weiter und wird mit Bindebogen in beiden Zeilen gezeichnet; «Akkord der vorigen Note weiterklingen» und «Neuer Akkord ab dieser Note» stehen auch am Zeilenanfang.

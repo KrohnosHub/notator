@@ -88,7 +88,7 @@ function gregLibCollect(withDrive) {
       const loc = locals.find(l => l.driveId === f.id);
       return { kind: 'drive', file: f, title: gdTitleFromName(f.name), date: Date.parse(f.modifiedTime),
         meta: f.appProperties ? ntMetaFromAppProps(f.appProperties) : ntMetaNorm(loc && loc.meta), local: loc || null, kl: f.appProperties && f.appProperties.kind ? f.appProperties.kind === 'klassisch' : !!(loc && loc.kl),
-        foreign: !!f.foreign, badge: (f.foreign ? '🔒 von ' + (f.ownerName || 'jemand anderem') : '') + (loc && loc.pending ? (f.foreign ? ' · ' : '') + '⏫ lokale Änderung' : '') };
+        foreign: !!f.foreign, badge: (f.foreign ? '🔒 von ' + (f.ownerName || 'jemand anderem') : '') + (loc && loc.pending ? (f.foreign ? ' · ' : '') + (loc.konflikt ? '⚠ zwei Fassungen: öffnen und speichern' : '⏫ lokale Änderung') : '') };
     });
     // Lokale Kopien, deren Drive-Datei gelöscht (Papierkorb) oder weg ist: ausblenden und merken
     locals.forEach(l => { if (!l.driveId) return; const gone = !files.some(f => f.id === l.driveId);

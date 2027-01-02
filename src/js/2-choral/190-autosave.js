@@ -20,7 +20,7 @@
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '538';
+const NOTATOR_BUILD_ID = '539';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
@@ -55,7 +55,7 @@ function ntUpdateReload(newId) {
   const doReload = () => {
     try {
       const st = gregBuildStateObject();
-      const rec = JSON.stringify({ savedAt: Date.now(), state: st, libId: gregLibCurrentId });
+      const rec = JSON.stringify({ savedAt: Date.now(), state: st, libId: gregLibCurrentId, basis: ntBasis.greg });
       sessionStorage.setItem('notatorGregAutosave_v1_' + newId, rec);
       sessionStorage.setItem(NOTATOR_AUTOSAVE_KEY, rec);
       sessionStorage.setItem('notatorForceRestore', '1');
@@ -81,7 +81,7 @@ function gregAutosaveNow() {
   try {
     const state = gregBuildStateObject();
     if (!window._ntMappeBusy) ntRecoveryWrite(state);
-    sessionStorage.setItem(NOTATOR_AUTOSAVE_KEY, JSON.stringify({ savedAt: Date.now(), state, libId: gregLibCurrentId }));
+    sessionStorage.setItem(NOTATOR_AUTOSAVE_KEY, JSON.stringify({ savedAt: Date.now(), state, libId: gregLibCurrentId, basis: ntBasis.greg }));
   } catch (err) {
     // Best-effort only — e.g. Safari private browsing throws on setItem,
     // or sessionStorage may be disabled/full. Silently skip; this must never

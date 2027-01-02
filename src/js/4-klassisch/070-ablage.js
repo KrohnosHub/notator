@@ -14,7 +14,7 @@ function klAutosaveNow() {
   if (window._ntUeben) return;
   clearTimeout(_klAutoT);
   try {
-    const rec = JSON.stringify({ savedAt: Date.now(), state: klState(), libId: kl.libId, base: kl.base, tab: window._ntTab === 'klassisch' });
+    const rec = JSON.stringify({ savedAt: Date.now(), state: klState(), libId: kl.libId, basis: ntBasis.kl, base: kl.base, tab: window._ntTab === 'klassisch' });
     sessionStorage.setItem(KL_AUTO, rec);
     if (klIsDirty()) ntRecPut('kl', rec); else ntRecDel('kl');
   } catch (e) {}
@@ -40,7 +40,7 @@ function klNew() {
 function klApplyRecord(rec, label, trashed, foreign) {
   return klConfirmDiscard().then(ok => {
     if (!ok) return; if (window._ntTab !== 'klassisch') switchTab('klassisch'); closeModal();
-    klLoadScore(rec.state.klassisch, { libId: rec.id, file: rec.title, meta: rec.state.meta || rec.meta, foreign, trashed: trashed || rec.driveGone }); klSetMode(klHasNotes(kl.sc) ? 'view' : 'edit'); klMarkClean();
+    klLoadScore(rec.state.klassisch, { libId: rec.id, file: rec.title, meta: rec.state.meta || rec.meta, foreign, trashed: trashed || rec.driveGone }); klSetMode(klHasNotes(kl.sc) ? 'view' : 'edit'); ntBasisSetzen('kl', rec); klMarkClean();
     klGst('Geladen (' + label + '): "' + rec.title + '"' + (foreign ? ' – Stück von ' + (foreign.owner || 'jemand anderem') + ': «Speichern» legt eine eigene Kopie an' : ''));
   });
 }
@@ -48,16 +48,17 @@ function klSave(newName) {
   let done; const res = new Promise(r => { done = r; }); const st = klState();
   try { const c = ntAutoClassify(st.title, st.meta.txt, ''), m = ntMetaNorm(st.meta); if (!m.season && c.season) m.season = c.season; if (!m.genre && c.genre) m.genre = c.genre; st.meta = m; kl.meta = Object.assign({}, m); } catch (e) {}
   const state = JSON.parse(JSON.stringify(st)), sig = klSig(kl.sc);
-  const finish = base => {
-    const rec = Object.assign({}, base, { updatedAt: Date.now(), state, pending: true }); if (!rec.savedAt) rec.savedAt = rec.updatedAt; if (kl.trashed && rec.driveId) rec._untrash = true;
+  const finish = base => { ntSpeicherGrundlage('kl', base).then(b => { if (b) ablegen(b); else { klGst('Nicht gespeichert.'); done(false); } }).catch(err => { klGst('Bibliothek-Speicherfehler: ' + err.message); done(false); }); };
+  const ablegen = base => {
+    const rec = Object.assign({}, base, { updatedAt: Date.now(), state, pending: true, lr: ntLrNeu() }); if (!rec.savedAt) rec.savedAt = rec.updatedAt; if (kl.trashed && rec.driveId) rec._untrash = true;
     gregLibPut(rec).then(id => {
-      rec.id = id; kl.libId = id; kl.file = rec.title; kl.base = sig; try { localStorage.setItem('notatorKlSet', kl.sc.set); } catch (e) {} klAutosaveNow(); klTitle(); done(true);
+      rec.id = id; kl.libId = id; kl.file = rec.title; kl.base = sig; ntBasisSetzen('kl', rec); try { localStorage.setItem('notatorKlSet', kl.sc.set); } catch (e) {} klAutosaveNow(); klTitle(); done(true);
       if (!gdConfigured()) { klGst('In Bibliothek gespeichert (nur lokal – Google Drive noch nicht eingerichtet): "' + rec.title + '"'); return; }
       klGst('Speichere "' + rec.title + '" in Google Drive …');
       gregLibPushToDrive(rec, true).then(() => {
-        const o = rec._copied; delete rec._copied; if (kl.libId === rec.id) { kl.file = rec.title; kl.trashed = false; if (o) kl.foreign = null; klTitle(); }
-        klGst(o ? 'Fremdes Stück' + (o.owner ? ' von ' + o.owner : '') + ' – als eigene Kopie gespeichert: "' + gdFileName(rec.title) + '". Das Original ist unverändert.' : 'In Google Drive gespeichert: "' + gdFileName(rec.title) + '"');
-      }).catch(err => klGst('Lokal gespeichert, Drive-Upload fehlgeschlagen (' + err.message + ') – wird beim nächsten Öffnen der Bibliothek nachgeholt.'));
+        const o = rec._copied; if (kl.libId === rec.id) { kl.file = rec.title; kl.trashed = false; if (o) kl.foreign = null; klTitle(); }
+        klGst(ntGespeichertText(rec));
+      }).catch(err => klGst(ntUploadFehlerText(err)));
     }).catch(err => { klGst('Bibliothek-Speicherfehler: ' + err.message); done(false); });
   };
   const ask = () => { const t = newName || prompt('Titel für die Bibliothek:', kl.file || kl.sc.title || 'Unbenanntes Stück'); if (t === null) { done(false); return; } finish({ title: String(t).trim() || 'Unbenanntes Stück' }); };
@@ -150,7 +151,7 @@ function klBlattStart() {
 
 // ── Start: nach dem Neuladen dort weiter, wo man war (Sicherungen geschlossener Tabs bietet ntRecLeiste an) ──
 function klRecPut(r) { const sauber = !!r.base && klSig(r.state.klassisch) === r.base; klLoadScore(r.state.klassisch, { meta: r.state.meta }); kl.base = sauber ? klSig(kl.sc) : r.base || null;   // gespeichert bleibt gespeichert, auch wenn eine neue Fassung Felder ergänzt (Build 515)
-  if (r.libId != null) { kl.libId = r.libId; gregLibGet(r.libId).then(x => { if (kl.libId !== r.libId) return; if (x) kl.file = x.title; else kl.libId = null; klTitle(); }).catch(() => {}); } }
+  if (r.libId != null) { kl.libId = r.libId; ntBasisHolen('kl', r.libId, r.basis, r.savedAt); gregLibGet(r.libId).then(x => { if (kl.libId !== r.libId) return; if (x) kl.file = x.title; else kl.libId = null; klTitle(); }).catch(() => {}); } }
 function klStart() {
   if (window._ntUeben) return;
   let nav = null; try { nav = performance.getEntriesByType('navigation')[0]; } catch (e) {}

@@ -85,8 +85,7 @@ function ntCopyForeign(rec, info, interactive) {
     while (used.has(gdFileName(t).toLowerCase())) { t = rec.title + (n === 1 ? ' (Kopie)' : ' (Kopie ' + n + ')'); n++; }
     const origin = { driveId: info.id, name: gdTitleFromName(info.name), owner: info.owner, date: new Date().toISOString().slice(0, 10) };
     return gdUpload(gdFileName(t), rec.state, null, interactive, false, origin).then(newId => {
-      rec.title = t; rec.driveId = newId; rec.pending = false; rec.driveGone = false; rec.origin = origin; delete rec._untrash;
-      return gregLibPut(rec).then(() => {
+      return gregLibNachUpload(rec, Object.assign({ title: t, driveId: newId, driveGone: false, origin, konflikt: false }, ntAbgleich(_gdKopf[newId], ntInhaltSig(rec.state)))).then(() => {
         rec._copied = origin;            // nur für die Meldung, nicht gespeichert
         if (gregLibCurrentId === rec.id) { ntSetTrashedOpen(false); ntFileTitleRefresh(true); }
         return rec;

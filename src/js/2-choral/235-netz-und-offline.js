@@ -27,6 +27,7 @@ async function ntNetCheck() {
     NT_NET.ok = ok; NT_NET.shown = true; ntNetShow();
     if (ok) {
       setTimeout(() => { try { ntOffAuto(); } catch (e) {} }, 8000);
+      setTimeout(() => { ntOffKlang().catch(() => {}); }, 20000);
       try { if (typeof gregLibSyncPending === 'function' && GD.cached()) gregLibSyncPending(false).catch(() => {}); } catch (e) {}
     }
   }
@@ -53,14 +54,15 @@ async function ntOffSync() {
       try {
         const local = await gregLibFindByDriveId(x.id);
         if (local && local.pending) { have++; continue; }
-        const meta = await (await gdFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(x.id) + '?fields=id,name,modifiedTime,trashed,appProperties', {}, false)).json();
+        const meta = await (await gdFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(x.id) + '?fields=id,name,modifiedTime,headRevisionId,trashed,appProperties', {}, false)).json();
         if (meta.trashed) continue;
         const mt = Date.parse(meta.modifiedTime) || 0;
         if (local && (local.updatedAt || 0) >= mt) { have++; continue; }
         const state = await gdDownload(x.id, false);
         if (!state || (!state.entries && !state.sections)) { fail++; continue; }
+        const sig = ntInhaltSig(state);
         if (meta.appProperties && typeof ntMetaFromAppProps === 'function') state.meta = Object.assign(ntMetaFromAppProps(meta.appProperties), { txt: (state.meta && state.meta.txt) || meta.appProperties.txt || '' });
-        const rec = Object.assign({}, local || {}, { title: gdTitleFromName(meta.name), state: state, driveId: x.id, pending: false, updatedAt: mt || Date.now(), driveGone: false });
+        const rec = Object.assign({}, local || {}, { title: gdTitleFromName(meta.name), state: state, driveId: x.id, pending: false, updatedAt: mt || Date.now(), driveGone: false, lr: ntLrNeu() }, ntAbgleich(ntKopfVon(meta), sig));
         if (!rec.savedAt) rec.savedAt = rec.updatedAt;
         await gregLibPut(rec); got++;
       } catch (e) { fail++; }
@@ -79,6 +81,18 @@ async function ntOffAuto() {
     if (Date.now() - (ntOffState().ms || 0) < 6 * 3600 * 1000) return;
     await ntOffSync();
   } catch (e) {}
+}
+// Klänge des gewählten Instruments vorab holen (rund 2 MB, einmalig): sonst spielt Notator offline nur Töne, die schon einmal erklungen sind (Build 539).
+// Der Service Worker legt sie ab; was schon da ist, wird nicht nochmals geladen.
+async function ntOffKlang() {
+  if (!window.caches || !navigator.serviceWorker || !navigator.serviceWorker.controller || localStorage.getItem('notator-offline-auto') === '0') return 0;
+  const instr = ntPlayPrefs().instr, eigen = instr === 1074, prog = ntPlayProgram(instr), name = NT_SF_NAMES[prog]; if (!name) return 0;
+  const basis = eigen ? new URL('sf/', location.href).href : NT_SF_URL; let n = 0, fehl = 0;
+  for (let m = eigen ? 36 : 33; m <= 84 && fehl < 3; m++) {
+    const u = basis + name + '-mp3/' + NT_SF_TON[m % 12] + (Math.floor(m / 12) - 1) + '.mp3';
+    try { if (await caches.match(u)) continue; const r = await fetch(u); if (r.ok) { await r.arrayBuffer(); n++; } else fehl++; } catch (e) { fehl++; }
+  }
+  return n;
 }
 function ntNetClick() {
   const s = ntOffState(), need = ntOffNeeded().length;

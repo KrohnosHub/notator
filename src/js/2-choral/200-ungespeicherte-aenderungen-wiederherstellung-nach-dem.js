@@ -26,7 +26,7 @@ async function ntRecVorgaenger(k) { if (!_ntVorTab) return; const offen = await 
 // Sicherung in diesen Tab laden; sie bleibt liegen, bis die eigene geschrieben ist
 function ntRecLaden(x) {
   if (x.k === 'kl') { window._ntIncomingHandled = true; closeModal(); switchTab('klassisch'); klRecPut(x.rec); klSetMode('edit'); klAutosaveNow(); klGst('Nicht gespeicherten Stand wiederhergestellt – bitte speichern.'); }
-  else { window._ntIncomingHandled = true; if (window._ntTab === 'klassisch') switchTab('greg'); gregApplyLoadedState(x.rec.state); gregLibCurrentId = null; ntRestoreLibId(x.rec.libId); gregRefreshList(); gregRender(); gregGst('Nicht gespeicherten Stand wiederhergestellt – bitte speichern.'); gregAutosaveNow(); }
+  else { window._ntIncomingHandled = true; if (window._ntTab === 'klassisch') switchTab('greg'); gregApplyLoadedState(x.rec.state); gregLibCurrentId = null; ntRestoreLibId(x.rec.libId, x.rec); gregRefreshList(); gregRender(); gregGst('Nicht gespeicherten Stand wiederhergestellt – bitte speichern.'); gregAutosaveNow(); }
   if (x.k === 'kl' ? klIsDirty() : ntIsDirty()) try { localStorage.removeItem(x.key); } catch (e) {}
 }
 // Der Browser legt unbenutzte Tabs schlafen («Memory Saver»): Der Tab bleibt sichtbar, verliert aber seine Sperre – ohne «pagehide». Nur beim wirklichen
@@ -119,14 +119,14 @@ function ntPieceTitle(state) {
   const s0 = state && state.sections && state.sections[0];
   return ((s0 && s0.title) || (state && state.title) || 'Unbenanntes Stück').trim() || 'Unbenanntes Stück';
 }
-function ntRestoreLibId(id) {
+function ntRestoreLibId(id, sicherung) {
   if (id == null || typeof gregLibGet !== 'function') return;
-  gregLibCurrentId = id;
+  gregLibCurrentId = id; ntBasisHolen('greg', id, sicherung && sicherung.basis, sicherung && sicherung.savedAt);
   gregLibGet(id).then(r => { if (!r && gregLibCurrentId === id) gregLibCurrentId = null; }).catch(() => {});
 }
 function ntRecoveryWrite(st) {
   try {
-    if (ntIsDirty(st)) ntRecPut('greg', JSON.stringify({ savedAt: Date.now(), state: st, libId: gregLibCurrentId })); else ntRecDel('greg');
+    if (ntIsDirty(st)) ntRecPut('greg', JSON.stringify({ savedAt: Date.now(), state: st, libId: gregLibCurrentId, basis: ntBasis.greg })); else ntRecDel('greg');
   } catch (e) {}
 }
 window.addEventListener('beforeunload', e => {
@@ -191,7 +191,7 @@ function gregTryRestoreAutosave() {
     let sauber = false; try { sauber = ntStateSig(state) === sessionStorage.getItem('notatorBaseSig'); } catch (e) {}   // vor dem Anpassen an die neue Fassung prüfen (Build 515)
     gregApplyLoadedState(state);
     gregRefreshList();
-    ntRestoreLibId(saved.libId);
+    ntRestoreLibId(saved.libId, saved);
     const when = saved.savedAt ? new Date(saved.savedAt).toLocaleTimeString('de-CH', {hour:'2-digit', minute:'2-digit'}) : '';
     gregGst('Letzter Stand automatisch wiederhergestellt' + (when ? ' (' + when + ' Uhr)' : '') + ' — bei Bedarf über "Neu" oder "Öffnen" verwerfen');
     return sauber ? 'sauber' : true;
