@@ -6,7 +6,7 @@
 //   Abschnitt{ t: Titel, key: Quinten −7…7, mt: [Zähler, Nenner] | null (ohne Takt), pu: Auftakt in Einheiten, pb, ms[] }
 //   Takt     { v: [Ereignisse je Stimme], bar: Strich danach, br: Zeilenumbruch danach, rs: Wiederholung beginnt }
 //   Ereignis { d: 0|1|2|4|8|16|32 (0 = Doppelganze), dt: Punkte, tu: Triole, r: Pause, p: [{ s: Stufe, a: Vorzeichen }],
-//              tie: Haltebogen, sl: Bindebogen zur nächsten Note, fm: Fermate, br: Atem danach (1 ’ · 2 kleine · 3 grosse Divisio · 9 keine Pause), nb: Balken trennen,
+//              tie: Haltebogen, sl: Bindebogen zur nächsten Note, fm: Fermate, br: Atem danach (1 ’ · 2 kleine · 3 grosse Divisio · 9 keine Pause), nb: Balken trennen, vb: Balken mit der vorigen Note verbinden (Melisma aus der Orgelfassung),
 //              q: unsicher gelesen (Notenleser), an: Text darüber (anu: darunter), ak: Akkord über dem System (deutsch: B = b, H = h), dy: Lautstärke (KL_DYN), ly: [Silbe je Strophe, «Tan-» = Wort geht weiter],
 //              ga: ab hier gemeinsamer Text aller Strophen (geschweifte Klammer; steht in ly[0]) }
 // Stufe s = 7 × Oktave + (c d e f g a h = 0…6), c′ = 28. a = klingende Erhöhung (−2…2), unabhängig von der Vorzeichnung.
@@ -119,7 +119,7 @@ function klNormEvent(e) {
   if (e.tu) o.tu = 1; if (e.lb) o.lb = +e.lb === 2 ? 2 : 1;   // lb: fester Umbruch vor dieser Note mitten im Takt (2 = neue Seite)
   const p = Array.isArray(e.p) ? e.p.slice(0, 6).map(x => x && { s: klInt(x.s, 7, 55, null), a: klInt(x.a, -2, 2, 0) }).filter(x => x && x.s != null) : [];
   if (e.r || !p.length) { o.r = 1; if (e.hid) o.hid = 1; } else o.p = p;
-  if (!o.r) ['tie', 'sl', 'nb'].forEach(k => { if (e[k]) o[k] = 1; });
+  if (!o.r) ['tie', 'sl', 'nb', 'vb'].forEach(k => { if (e[k]) o[k] = 1; });
   ['fm', 'q'].forEach(k => { if (e[k]) o[k] = 1; }); if (e.br) o.br = [1, 2, 3, 9].indexOf(+e.br) >= 0 ? +e.br : 1;
   if (Array.isArray(e.xp) && e.xp.length === 3) { const q = [klInt(e.xp[0], 0, 99, -1), klInt(e.xp[1], 0, 99, -1), klInt(e.xp[2], 0, 9999, -1)]; if (q.every(z => z >= 0)) o.xp = q; }   // Lage im gelesenen Blatt [Seite, System, x]
   const an = klTxt(e.an, 80).trim(); if (an) { o.an = an; if (e.anu) o.anu = 1; }

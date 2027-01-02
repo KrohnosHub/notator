@@ -14,7 +14,7 @@ function klAutosaveNow() {
   if (window._ntUeben) return;
   clearTimeout(_klAutoT);
   try {
-    const rec = JSON.stringify({ savedAt: Date.now(), state: klState(), libId: kl.libId, basis: ntBasis.kl, base: kl.base, tab: window._ntTab === 'klassisch' });
+    const rec = JSON.stringify({ savedAt: Date.now(), state: klState(), libId: kl.libId, vorschlag: kl.vorschlag || undefined, basis: ntBasis.kl, base: kl.base, tab: window._ntTab === 'klassisch' });
     sessionStorage.setItem(KL_AUTO, rec);
     if (klIsDirty()) ntRecPut('kl', rec); else ntRecDel('kl');
   } catch (e) {}
@@ -28,7 +28,7 @@ function klConfirmDiscard() {
 // Stück in den Editor laden (Undo beginnt neu); o: { libId, file, meta, foreign, trashed }
 function klLoadScore(sc, o) {
   if (typeof ntPlayStop === 'function') ntPlayStop();
-  o = o || {}; kl.sc = klNorm(sc); kl.libId = o.libId != null ? o.libId : null; kl.file = o.file || null; kl.foreign = o.foreign || null; kl.trashed = !!o.trashed; kl.meta = ntMetaNorm(o.meta);
+  o = o || {}; kl.sc = klNorm(sc); kl.libId = o.libId != null ? o.libId : null; kl.file = o.file || null; kl.vorschlag = null; kl.foreign = o.foreign || null; kl.trashed = !!o.trashed; kl.meta = ntMetaNorm(o.meta);
   kl.p = 0; kl.v = 0; kl.cur = null; kl.sel = null; kl.last = null; kl.acc = null; kl.hist = []; kl.redo = []; for (let i = 0; i < KL_MAXST; i++) kl['v' + i] = null; kl.verse = 0; kl.blk = null; kl.pick = null; klPopClose(); klBlkBar(); klToolbar(); klTitle(); klRender();
 }
 function klTitle() { const el = document.getElementById('kl-vb-title'); if (!el) return; el.textContent = (kl.trashed ? '🗑 gelöscht · ' : '📄 ') + (kl.file || 'Neu – nicht gespeichert'); el.style.color = kl.trashed ? '#ff6b6b' : '#c0d890'; el.title = kl.file ? 'Datei: ' + kl.file : 'Noch nicht in der Bibliothek gespeichert'; }
@@ -61,12 +61,12 @@ function klSave(newName) {
       }).catch(err => klGst(ntUploadFehlerText(err)));
     }).catch(err => { klGst('Bibliothek-Speicherfehler: ' + err.message); done(false); });
   };
-  const ask = () => { const t = newName || prompt('Titel für die Bibliothek:', kl.file || kl.sc.title || 'Unbenanntes Stück'); if (t === null) { done(false); return; } finish({ title: String(t).trim() || 'Unbenanntes Stück' }); };
+  const ask = () => { const t = newName || prompt('Titel für die Bibliothek:', kl.file || kl.vorschlag || kl.sc.title || 'Unbenanntes Stück'); if (t === null) { done(false); return; } finish({ title: String(t).trim() || 'Unbenanntes Stück' }); };
   if (kl.libId != null && !newName) gregLibGet(kl.libId).then(r => r ? finish(r) : ask()).catch(() => done(false)); else ask();
   return res;
 }
 function klSaveAsName(name) { if (kl.file && name.toLowerCase() === kl.file.toLowerCase()) return klSave(); return klSave(name).then(ok => { if (ok) { kl.trashed = false; kl.foreign = null; klTitle(); klGst('Gespeichert unter «' + name + '» – du arbeitest jetzt in dieser Datei; das Original ist unverändert.'); } return ok; }); }
-function klSaveUnder() { ntLoadLocalDir().then(() => ntPdfDialog({ kind: 'notator', kl: true, name: ntSanitizeName(kl.file || kl.sc.title || 'Stueck', '.notator'), dest: ntPdfPrefs().destNotator || 'lib' })); }
+function klSaveUnder() { ntLoadLocalDir().then(() => ntPdfDialog({ kind: 'notator', kl: true, name: ntSanitizeName(kl.file || kl.vorschlag || kl.sc.title || 'Stueck', '.notator'), dest: ntPdfPrefs().destNotator || 'lib' })); }
 function klEditMeta() { ntMetaDialog(klFileBase(), kl.meta, [], m => { kl.meta = ntMetaNorm(m); closeModal(); klSave(); }, () => closeModal()); }
 
 // ── Menüs der Kopfleiste ──
@@ -150,7 +150,7 @@ function klBlattStart() {
 }
 
 // ── Start: nach dem Neuladen dort weiter, wo man war (Sicherungen geschlossener Tabs bietet ntRecLeiste an) ──
-function klRecPut(r) { const sauber = !!r.base && klSig(r.state.klassisch) === r.base; klLoadScore(r.state.klassisch, { meta: r.state.meta }); kl.base = sauber ? klSig(kl.sc) : r.base || null;   // gespeichert bleibt gespeichert, auch wenn eine neue Fassung Felder ergänzt (Build 515)
+function klRecPut(r) { const sauber = !!r.base && klSig(r.state.klassisch) === r.base; klLoadScore(r.state.klassisch, { meta: r.state.meta }); kl.vorschlag = klTxt(r.vorschlag, 200) || null; kl.base = sauber ? klSig(kl.sc) : r.base || null;   // gespeichert bleibt gespeichert, auch wenn eine neue Fassung Felder ergänzt (Build 515)
   if (r.libId != null) { kl.libId = r.libId; ntBasisHolen('kl', r.libId, r.basis, r.savedAt); gregLibGet(r.libId).then(x => { if (kl.libId !== r.libId) return; if (x) kl.file = x.title; else kl.libId = null; klTitle(); }).catch(() => {}); } }
 function klStart() {
   if (window._ntUeben) return;

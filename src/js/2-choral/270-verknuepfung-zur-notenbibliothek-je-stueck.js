@@ -216,6 +216,7 @@ function ntFileMenu(btn) {
     add('🔗 Teilen …', 'Link zu Notator oder nur PDF', () => ntShareShow(tab));
   });
   sep();
+  if (tab === 'cl') item('🎶 In «Klassisch» weiterbearbeiten …', 'Den Orgelsatz als eigenes Stück übernehmen, in dem sich jede Stimme einzeln ändern lässt', () => klAusOrgelStart());
   item('📑 Mappe …', 'Gottesdienst-Mappe: mehrere Stücke zu einem PDF', () => ntMappeShow());
   document.body.appendChild(d);
   const close = e => { if (!d.contains(e.target) && e.target !== btn && !btn.contains(e.target)) { d.remove(); document.removeEventListener('pointerdown', close, true); } };

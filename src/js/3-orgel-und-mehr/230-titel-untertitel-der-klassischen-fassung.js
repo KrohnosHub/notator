@@ -95,6 +95,7 @@ function clExportMenu(btn) {
   const rc = btn.getBoundingClientRect();
   d.style.top = (rc.bottom + 4) + 'px'; d.style.left = Math.max(8, Math.min(rc.left, window.innerWidth - 246)) + 'px';
   const item = (label, title, fn) => { const b = document.createElement('button'); b.className = 'b'; b.textContent = label; b.title = title; b.style.cssText = 'text-align:left;font-size:12px;padding:5px 8px'; b.onclick = () => { d.remove(); fn(); }; d.appendChild(b); };
+  item('🎶 In «Klassisch» weiterbearbeiten …', 'Den Orgelsatz als eigenes Stück übernehmen, in dem sich jede Stimme einzeln ändern lässt. Choral und Orgelfassung bleiben unverändert.', () => klAusOrgelStart());
   item('↓ MusicXML (.musicxml)', 'MuseScore, Sibelius, Finale, Dorico …', () => clDownloadMusicXml());
   item('↓ ABC (.abc)', 'u.a. für MuseScore, EasyABC, abcjs', () => clDownloadAbc());
   document.body.appendChild(d);

@@ -727,7 +727,7 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
   - **abcjs-Eigenheiten:** Untertitel zählen als Zeile (Klasse `abcjs-l<N>` verschoben); Pausen in zweistimmigen Systemen setzt es weit weg, bis in den Text (`klTidy` rückt sie zurecht); stumme Stimmen (`voicesOff`) bleiben in der Tonfolge mit Lautstärke 0;
     `treble-8` wird eine Oktave höher geschrieben, als es klingt.
   - **Notenleser bleibt eine eigene Seite** (`klassisch-test/`, AGPL): Übergabe als MusicXML über `localStorage` (seit Build 508 `notatorKlBlatt_<Nummer>` an genau einen neuen Tab, siehe unten), unsichere Noten über das Attribut `color`. So bleiben Lizenz, COOP/COEP und 160 MB Modelle ausserhalb der App.
-  - Offen: Übernahme aus der Orgelfassung, Klammern «1./2. Mal», Orgel- oder Basssystem. Tablet und Handy hat Matthias geprüft (27.12.2026): alles in Ordnung; das Lesen von Blättern braucht einen starken PC, das ist so gewollt.
+  - Offen: Klammern «1./2. Mal», Orgel- oder Basssystem. Tablet und Handy hat Matthias geprüft (27.12.2026): alles in Ordnung; das Lesen von Blättern braucht einen starken PC, das ist so gewollt.
 - **Notenleser, gemischte Seiten (Build 493, 24.12.2026, Meldung Matthias «nur 6 Seiten», «Heute ist uns der Heiland geboren»):** Die Seitengrenze war fest gesetzt, kein Lesefehler. Am Blatt gefunden: Bei wechselnder
   Besetzung hängt homr alle Systeme in einer Stimme hintereinander; `systemeOrdnen` (`klassisch-test/app.js`) legt Violin- und Bassschlüssel-System wieder zusammen (Schlüssel, Reihenfolge, Abstand). Bei verschieden vielen
   Taktstrichen oben/unten gelten nur jene, die laut Bildposition in beiden stehen (handschriftliche Striche fallen so weg). Fehlt ein System in einer von zwei Stimmen, wird nach der Höhe eingereiht. Grenzen: Brevis (Rezitationston)
@@ -844,6 +844,10 @@ nachtragen** (kurz, mit Datum oder Build), damit alle Sitzungen – claude.ai un
 
 - **Registrierung (Build 542, 02.01.2027, Wunsch Matthias):** `255-registrierung.js`. Felder `reg`/`hint` (je Abschnitt, `clCfg`) und `regAt` (Silbenanker wie `lineBreaks`) fehlen, solange sie leer sind – Vorgabewerte in `clNormalizeState` liessen alle gespeicherten Stücke als geändert erscheinen. Der Block wird nach abcjs gezeichnet:
   Der Kopf rückt nach oben (viewBox wächst), die Noten behalten ihre Koordinaten. Hinweise über der Note sind abcjs-Anmerkungen mit `CL_MARK_REG`; `clPlaceLyricAnnotations` schiebt alle anderen Anmerkungen in die Textzeile.
+
+- **Orgelfassung → «Klassisch» (Build 543, 02.01.2027, Wunsch Matthias):** `092-aus-der-orgelfassung.js`, aus `clBuild().models` (ganze Akkorde `_seg`, nicht die je Zeile geteilten `_low`). Die Stufe `D` der Orgel und `s` in «Klassisch» zählen gleich (c′ = 28). Einmalige Übernahme, keine Verbindung danach. `e.vb` verbindet Balken eines Melismas über die Zählzeit hinweg; nur die Übernahme setzt es.
+  `kl.vorschlag` schlägt «… – Orgelsatz» als Namen vor: Unter dem Namen des Chorals bot Speichern sonst an, dessen Datei zu überschreiben.
+- **Verworfen (Entscheid Matthias 02.01.2027):** Blättern per Bluetooth-Pedal, Anzeige «Bereit für offline», MIDI-Keyboard – nicht erneut vorschlagen.
 
 ## 5. Entscheidungen von Matthias (gelten, bis er sie ändert)
 

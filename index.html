@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- Content-Security-Policy: Inline-Skripte nur per Hash (build.py trägt sie ein), keine Inline-Handler (data-on…, siehe tools/handlers.py).
      Neue externe Hosts hier bewusst ergänzen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-/YU/M9ksiTfvcmsFoiOqHM2AlW3+h9tA2jHl5BACl0c=' 'sha256-sptybqQjtsdk7oXlUP+WbxfLF+NB2dJFpBfDbwW3jF4=' 'sha256-lrs365J4wyx9OYap/VkssNOSIKMg4Sy/N9Gbrb1t0MQ=' 'sha256-G8WlVJvU6Rw2pXrTQZOBfBGsgTl+mWgDHfDGtO09pD0=' 'sha256-2FxE4q5Ga3iMgqe3nwTurs0pwsKAHW1+cnJQEID/0W4='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/ https://cdn.jsdelivr.net/npm/abcjs@6.7.1/ https://accounts.google.com/gsi/ 'sha256-/YU/M9ksiTfvcmsFoiOqHM2AlW3+h9tA2jHl5BACl0c=' 'sha256-CKPbPttNbOTXQ+tshH4dOgzTVmoYptap0efTDUGaDeI=' 'sha256-lrs365J4wyx9OYap/VkssNOSIKMg4Sy/N9Gbrb1t0MQ=' 'sha256-+lwnxYSBbFptpsD2/S3euOr3gHHdHcOaZjGM/E0d26g=' 'sha256-uN02qE3mxfNQdwKHW/Z2gzbQriMUFrgKVZs7gCfqwM4='; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https://gregobase.selapa.net; media-src 'self' data: blob:; connect-src 'self' https://krohnoshub.github.io https://www.googleapis.com https://accounts.google.com https://api.anthropic.com https://notator-gregobase-proxy.matthias-krohn.workers.dev https://notator-ki-proxy.matthias-krohn.workers.dev https://paulrosen.github.io https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' https://accounts.google.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Notator hat ein eigenes (dunkles) Bedien-Design und weisse Notenblätter.
      Ohne diese Angaben färben Handy-Browser im Dunkelmodus (z.B. Samsung
@@ -10157,7 +10157,7 @@ function gregDownloadGABC() {
 // key per-file: without it, reloading a DIFFERENT (older/newer) Notator
 // build in the same tab would incorrectly restore a previous build's
 // content (originally reported by user, Runde 56).
-const NOTATOR_BUILD_ID = '542';
+const NOTATOR_BUILD_ID = '543';
 { const n = document.getElementById('hdr-build'); if (n) { n.innerHTML = '<span>Build </span>'; n.append(NOTATOR_BUILD_ID); } }   // immer sichtbar (Wunsch Matthias 29.12.2026)
 const NOTATOR_AUTOSAVE_KEY = 'notatorGregAutosave_v1_' + NOTATOR_BUILD_ID;
 
@@ -12431,6 +12431,7 @@ function ntFileMenu(btn) {
     add('🔗 Teilen …', 'Link zu Notator oder nur PDF', () => ntShareShow(tab));
   });
   sep();
+  if (tab === 'cl') item('🎶 In «Klassisch» weiterbearbeiten …', 'Den Orgelsatz als eigenes Stück übernehmen, in dem sich jede Stimme einzeln ändern lässt', () => klAusOrgelStart());
   item('📑 Mappe …', 'Gottesdienst-Mappe: mehrere Stücke zu einem PDF', () => ntMappeShow());
   document.body.appendChild(d);
   const close = e => { if (!d.contains(e.target) && e.target !== btn && !btn.contains(e.target)) { d.remove(); document.removeEventListener('pointerdown', close, true); } };
@@ -25286,6 +25287,7 @@ function clExportMenu(btn) {
   const rc = btn.getBoundingClientRect();
   d.style.top = (rc.bottom + 4) + 'px'; d.style.left = Math.max(8, Math.min(rc.left, window.innerWidth - 246)) + 'px';
   const item = (label, title, fn) => { const b = document.createElement('button'); b.className = 'b'; b.textContent = label; b.title = title; b.style.cssText = 'text-align:left;font-size:12px;padding:5px 8px'; b.onclick = () => { d.remove(); fn(); }; d.appendChild(b); };
+  item('🎶 In «Klassisch» weiterbearbeiten …', 'Den Orgelsatz als eigenes Stück übernehmen, in dem sich jede Stimme einzeln ändern lässt. Choral und Orgelfassung bleiben unverändert.', () => klAusOrgelStart());
   item('↓ MusicXML (.musicxml)', 'MuseScore, Sibelius, Finale, Dorico …', () => clDownloadMusicXml());
   item('↓ ABC (.abc)', 'u.a. für MuseScore, EasyABC, abcjs', () => clDownloadAbc());
   document.body.appendChild(d);
@@ -26242,7 +26244,7 @@ if (window._ntUeben) {
 //   Abschnitt{ t: Titel, key: Quinten −7…7, mt: [Zähler, Nenner] | null (ohne Takt), pu: Auftakt in Einheiten, pb, ms[] }
 //   Takt     { v: [Ereignisse je Stimme], bar: Strich danach, br: Zeilenumbruch danach, rs: Wiederholung beginnt }
 //   Ereignis { d: 0|1|2|4|8|16|32 (0 = Doppelganze), dt: Punkte, tu: Triole, r: Pause, p: [{ s: Stufe, a: Vorzeichen }],
-//              tie: Haltebogen, sl: Bindebogen zur nächsten Note, fm: Fermate, br: Atem danach (1 ’ · 2 kleine · 3 grosse Divisio · 9 keine Pause), nb: Balken trennen,
+//              tie: Haltebogen, sl: Bindebogen zur nächsten Note, fm: Fermate, br: Atem danach (1 ’ · 2 kleine · 3 grosse Divisio · 9 keine Pause), nb: Balken trennen, vb: Balken mit der vorigen Note verbinden (Melisma aus der Orgelfassung),
 //              q: unsicher gelesen (Notenleser), an: Text darüber (anu: darunter), ak: Akkord über dem System (deutsch: B = b, H = h), dy: Lautstärke (KL_DYN), ly: [Silbe je Strophe, «Tan-» = Wort geht weiter],
 //              ga: ab hier gemeinsamer Text aller Strophen (geschweifte Klammer; steht in ly[0]) }
 // Stufe s = 7 × Oktave + (c d e f g a h = 0…6), c′ = 28. a = klingende Erhöhung (−2…2), unabhängig von der Vorzeichnung.
@@ -26355,7 +26357,7 @@ function klNormEvent(e) {
   if (e.tu) o.tu = 1; if (e.lb) o.lb = +e.lb === 2 ? 2 : 1;   // lb: fester Umbruch vor dieser Note mitten im Takt (2 = neue Seite)
   const p = Array.isArray(e.p) ? e.p.slice(0, 6).map(x => x && { s: klInt(x.s, 7, 55, null), a: klInt(x.a, -2, 2, 0) }).filter(x => x && x.s != null) : [];
   if (e.r || !p.length) { o.r = 1; if (e.hid) o.hid = 1; } else o.p = p;
-  if (!o.r) ['tie', 'sl', 'nb'].forEach(k => { if (e[k]) o[k] = 1; });
+  if (!o.r) ['tie', 'sl', 'nb', 'vb'].forEach(k => { if (e[k]) o[k] = 1; });
   ['fm', 'q'].forEach(k => { if (e[k]) o[k] = 1; }); if (e.br) o.br = [1, 2, 3, 9].indexOf(+e.br) >= 0 ? +e.br : 1;
   if (Array.isArray(e.xp) && e.xp.length === 3) { const q = [klInt(e.xp[0], 0, 99, -1), klInt(e.xp[1], 0, 99, -1), klInt(e.xp[2], 0, 9999, -1)]; if (q.every(z => z >= 0)) o.xp = q; }   // Lage im gelesenen Blatt [Seite, System, x]
   const an = klTxt(e.an, 80).trim(); if (an) { o.an = an; if (e.anu) o.anu = 1; }
@@ -26574,7 +26576,7 @@ function klPartAbc(sc, pi, lines, o) {
           // Balken: Leerzeichen trennt – an jeder Zählzeit, vor/nach Pausen und längeren Noten
           const pe = evs[i - 1], short = nom < KL_Q && !e.r, pShort = pe && !pe.r && klNominal(pe) < KL_Q;
           const inTup = tupPos != null && i < tupPos;
-          if (i && !(short && pShort && !e.nb && (inTup || Math.abs(pos % beat) > 0.01))) t += ' ';
+          if (i && !(short && pShort && !e.nb && (inTup || e.vb || Math.abs(pos % beat) > 0.01))) t += ' ';
           if (tup[i]) { t += '(3:2:' + tup[i]; tupPos = i + tup[i]; }
           if (e.sl && !slur[v]) { t += '('; slur[v] = 'neu'; }
           const hold = !e.r && e.ly ? klHoldTokens(klTextHold(sc, v, e.ly, (lay.add || {})[v + '|' + m + '|' + i])) : null; if (hold) t += hold.r;
@@ -28449,7 +28451,7 @@ function klAutosaveNow() {
   if (window._ntUeben) return;
   clearTimeout(_klAutoT);
   try {
-    const rec = JSON.stringify({ savedAt: Date.now(), state: klState(), libId: kl.libId, basis: ntBasis.kl, base: kl.base, tab: window._ntTab === 'klassisch' });
+    const rec = JSON.stringify({ savedAt: Date.now(), state: klState(), libId: kl.libId, vorschlag: kl.vorschlag || undefined, basis: ntBasis.kl, base: kl.base, tab: window._ntTab === 'klassisch' });
     sessionStorage.setItem(KL_AUTO, rec);
     if (klIsDirty()) ntRecPut('kl', rec); else ntRecDel('kl');
   } catch (e) {}
@@ -28463,7 +28465,7 @@ function klConfirmDiscard() {
 // Stück in den Editor laden (Undo beginnt neu); o: { libId, file, meta, foreign, trashed }
 function klLoadScore(sc, o) {
   if (typeof ntPlayStop === 'function') ntPlayStop();
-  o = o || {}; kl.sc = klNorm(sc); kl.libId = o.libId != null ? o.libId : null; kl.file = o.file || null; kl.foreign = o.foreign || null; kl.trashed = !!o.trashed; kl.meta = ntMetaNorm(o.meta);
+  o = o || {}; kl.sc = klNorm(sc); kl.libId = o.libId != null ? o.libId : null; kl.file = o.file || null; kl.vorschlag = null; kl.foreign = o.foreign || null; kl.trashed = !!o.trashed; kl.meta = ntMetaNorm(o.meta);
   kl.p = 0; kl.v = 0; kl.cur = null; kl.sel = null; kl.last = null; kl.acc = null; kl.hist = []; kl.redo = []; for (let i = 0; i < KL_MAXST; i++) kl['v' + i] = null; kl.verse = 0; kl.blk = null; kl.pick = null; klPopClose(); klBlkBar(); klToolbar(); klTitle(); klRender();
 }
 function klTitle() { const el = document.getElementById('kl-vb-title'); if (!el) return; el.textContent = (kl.trashed ? '🗑 gelöscht · ' : '📄 ') + (kl.file || 'Neu – nicht gespeichert'); el.style.color = kl.trashed ? '#ff6b6b' : '#c0d890'; el.title = kl.file ? 'Datei: ' + kl.file : 'Noch nicht in der Bibliothek gespeichert'; }
@@ -28496,12 +28498,12 @@ function klSave(newName) {
       }).catch(err => klGst(ntUploadFehlerText(err)));
     }).catch(err => { klGst('Bibliothek-Speicherfehler: ' + err.message); done(false); });
   };
-  const ask = () => { const t = newName || prompt('Titel für die Bibliothek:', kl.file || kl.sc.title || 'Unbenanntes Stück'); if (t === null) { done(false); return; } finish({ title: String(t).trim() || 'Unbenanntes Stück' }); };
+  const ask = () => { const t = newName || prompt('Titel für die Bibliothek:', kl.file || kl.vorschlag || kl.sc.title || 'Unbenanntes Stück'); if (t === null) { done(false); return; } finish({ title: String(t).trim() || 'Unbenanntes Stück' }); };
   if (kl.libId != null && !newName) gregLibGet(kl.libId).then(r => r ? finish(r) : ask()).catch(() => done(false)); else ask();
   return res;
 }
 function klSaveAsName(name) { if (kl.file && name.toLowerCase() === kl.file.toLowerCase()) return klSave(); return klSave(name).then(ok => { if (ok) { kl.trashed = false; kl.foreign = null; klTitle(); klGst('Gespeichert unter «' + name + '» – du arbeitest jetzt in dieser Datei; das Original ist unverändert.'); } return ok; }); }
-function klSaveUnder() { ntLoadLocalDir().then(() => ntPdfDialog({ kind: 'notator', kl: true, name: ntSanitizeName(kl.file || kl.sc.title || 'Stueck', '.notator'), dest: ntPdfPrefs().destNotator || 'lib' })); }
+function klSaveUnder() { ntLoadLocalDir().then(() => ntPdfDialog({ kind: 'notator', kl: true, name: ntSanitizeName(kl.file || kl.vorschlag || kl.sc.title || 'Stueck', '.notator'), dest: ntPdfPrefs().destNotator || 'lib' })); }
 function klEditMeta() { ntMetaDialog(klFileBase(), kl.meta, [], m => { kl.meta = ntMetaNorm(m); closeModal(); klSave(); }, () => closeModal()); }
 
 // ── Menüs der Kopfleiste ──
@@ -28585,7 +28587,7 @@ function klBlattStart() {
 }
 
 // ── Start: nach dem Neuladen dort weiter, wo man war (Sicherungen geschlossener Tabs bietet ntRecLeiste an) ──
-function klRecPut(r) { const sauber = !!r.base && klSig(r.state.klassisch) === r.base; klLoadScore(r.state.klassisch, { meta: r.state.meta }); kl.base = sauber ? klSig(kl.sc) : r.base || null;   // gespeichert bleibt gespeichert, auch wenn eine neue Fassung Felder ergänzt (Build 515)
+function klRecPut(r) { const sauber = !!r.base && klSig(r.state.klassisch) === r.base; klLoadScore(r.state.klassisch, { meta: r.state.meta }); kl.vorschlag = klTxt(r.vorschlag, 200) || null; kl.base = sauber ? klSig(kl.sc) : r.base || null;   // gespeichert bleibt gespeichert, auch wenn eine neue Fassung Felder ergänzt (Build 515)
   if (r.libId != null) { kl.libId = r.libId; ntBasisHolen('kl', r.libId, r.basis, r.savedAt); gregLibGet(r.libId).then(x => { if (kl.libId !== r.libId) return; if (x) kl.file = x.title; else kl.libId = null; klTitle(); }).catch(() => {}); } }
 function klStart() {
   if (window._ntUeben) return;
@@ -29342,5 +29344,70 @@ let _klLogFehler = 0;
 window.addEventListener('error', e => { if (window._ntTab === 'klassisch' && ++_klLogFehler < 6) klLog('programmfehler', { text: e.message, wo: String((e.error && e.error.stack) || e.filename + ':' + e.lineno).slice(0, 600) }); });
 window.addEventListener('unhandledrejection', e => { if (window._ntTab === 'klassisch' && ++_klLogFehler < 6) klLog('programmfehler', { text: String((e.reason && e.reason.message) || e.reason), wo: String((e.reason && e.reason.stack) || '').slice(0, 600) }); });
 setTimeout(() => { klLogLeser(); }, 5000);
+// ── Klassisch: Orgelfassung übernehmen (Build 543, Wunsch Matthias 02.01.2027) ──
+// Macht aus dem gezeichneten Orgelsatz (clBuild().models) ein eigenes Stück in moderner Notation, in dem sich jede Stimme frei bearbeiten
+// lässt. Choral und Orgelfassung bleiben unverändert; spätere Änderungen dort kommen nicht nach.
+// Übernommen werden Noten, Stimmen, Bindebögen, Strophen, Striche, Kopfzeile, Registrierung, Hinweise und von Hand gesetzte Umbrüche.
+// Ohne Entsprechung im Modell und deshalb weg: kleine Noten (Liqueszenz) und Episem-Striche; freie Notizen hängen am alten Blatt.
+function klAusOrgel(r) {
+  const M = r.models, acc = M.some(m => m.accomp), ped = acc && M.some(m => m.pedal), sc = klNewScore(acc ? 'satb' : 's1');
+  if (ped) { sc.voices[2].stem = sc.voices[3].stem = 'auto'; sc.voices[3].st = 2; sc.voices[3].n = 'Pedal'; sc.voices[3].k = 'Ped.'; }
+  const nv = sc.voices.length, zeichen = t => String(t || '').replace(/\bR\s*\/\.?/g, '℟.').replace(/\bV\s*\/\.?/g, '℣.').replace(/_/g, '').trim(), ton = n => ({ s: n.D, a: n.alt });
+  // Dauer in Achteln → Notenwerte, durch Haltebögen verbunden; der letzte trägt «weiter»
+  const werte = (dur, p, weiter) => klSplitLen(dur * 24).map((w, i, l) => p ? Object.assign({}, w, { p: p.map(x => Object.assign({}, x)) }, i < l.length - 1 ? { tie: 1 } : weiter) : Object.assign({}, w, { r: 1 }));
+  sc.parts = M.map((m, mi) => {
+    const part = { t: mi ? m.title : '', key: m.sigFifths, mt: null, pu: 0, ms: [klMeasure(nv)] }, units = [].concat(...m.lines);
+    const letzteStr = units.reduce((a, u, i) => u.verses ? i : a, -1), nStr = units.reduce((a, u) => Math.max(a, (u.verses || []).length, (u.vshort || []).length), 0);
+    let ms = part.ms[0], vor = [], silbe = null, gem = false;
+    const anhang = t => { if (silbe && t) silbe.ly[0] = (silbe.ly[0].replace(/-$/, '') + ' ' + t).trim(); else if (t) vor.push(t); };
+    units.forEach((u, ui) => {
+      const ann = (u.ann || []).map(zeichen).filter(Boolean).join(' ');
+      if (u.kind === 'bar') {
+        anhang(ann);
+        const S = ms.v[0]; if (!S.length) return;
+        if (u.t === 'minima' && !u.final) { S[S.length - 1].br = 1; return; }
+        ms.bar = u.final ? '|]' : u.t === 'minor' ? '|' : '||';
+        if (units.slice(ui + 1).some(x => x.kind === 'syl')) part.ms.push(ms = klMeasure(nv));
+        return;
+      }
+      if (u.kind !== 'syl') {
+        if (u.vtext && silbe) u.verses.forEach((v, k) => { if (v.text) silbe.ly[k + 1] = ((silbe.ly[k + 1] || '').replace(/-$/, '') + ' ' + zeichen(v.text)).trim(); });
+        else if (ann) { if (units.slice(ui + 1).some(x => x.kind === 'syl')) vor.push(ann); else anhang(ann); }
+        return;
+      }
+      if (ann) vor.push(ann);
+      u.notes.forEach((nt, k) => {
+        const ev = werte(nt.dur, [ton(nt.pitch)], k < u.notes.length - 1 ? { sl: 1 } : {}), e = ev[0];
+        if (k) e.vb = 1; else {
+          e.nb = 1; if (u.hint) e.an = u.hint; if (u.lbWant) e.lb = u.pbWant ? 2 : 1;
+          const txt = (x, h) => x ? zeichen(x) + (h ? '-' : '') : '', ly = [[].concat(vor, txt(u.text, u.hyphen)).filter(Boolean).join(' ')].concat((u.verses || u.vshort || []).map(v => v ? txt(v.text, v.hyphen) : '')); vor = [];
+          if (ly.some(Boolean)) { e.ly = ly; silbe = e; if (nStr && letzteStr >= 0 && ui > letzteStr && !u.vshort && !gem) { e.ga = 1; gem = true; } }   // gemeinsamer Schluss nach den Strophen («Amen»)
+        }
+        ms.v[0].push(...ev);
+        const sg = nt._seg; if (!acc || !sg || sg.notes[0] !== nt) return;
+        const dur = sg.notes.reduce((a, n) => a + n.dur, 0), jetzt = sg.voicing || {}, dann = sg.next && sg.tieNext && sg.next.voicing || {};
+        ['A', 'T', 'B'].forEach((v, i) => { const n = jetzt[v], q = dann[v]; ms.v[i + 1].push(...werte(dur, n ? [ton(n)] : null, n && q && q.D === n.D && q.alt === n.alt ? { tie: 1 } : {})); });
+      });
+    });
+    { const l = part.ms.length; if (l > 1 && klEmptyM(part.ms[l - 1])) part.ms.pop(); }
+    return part;
+  });
+  const k = M[0]; sc.title = k.title || ''; sc.le = k.left || ''; sc.comp = k.right || '';
+  sc.sub = [k.subtitle, k.reg && 'Registrierung: ' + k.reg].filter(Boolean).join('\n');
+  sc.size = Math.round(clScoreWidth()); sc.tempo = Math.round(ntPlayPrefs().tempo / 2);
+  const out = klNorm(sc); out.parts.forEach(p => klLbNorm(p)); return out;
+}
+function klAusOrgelStart() {
+  const r = clBuild(); if (!r || !r.models.length) { gregGst('Keine Noten vorhanden – zuerst im Choral ein Stück erfassen oder öffnen.'); return; }
+  const los = () => klConfirmDiscard().then(ok => {
+    if (!ok) return;
+    let sc; try { sc = klAusOrgel(r); } catch (e) { console.error(e); gregGst('Übernahme nicht möglich: ' + e.message); return; }
+    const name = ntFileBaseName(), meta = Object.assign({}, gregMeta);
+    switchTab('klassisch'); klLoadScore(sc, { meta }); kl.base = null; kl.vorschlag = name + ' – Orgelsatz'; klSetMode('edit'); klAutosaveNow();
+    klGst('Orgelfassung übernommen, noch nicht gespeichert. Jede Stimme lässt sich jetzt einzeln ändern; Choral und Orgelfassung bleiben, wie sie sind.');
+  });
+  if (clState[clMK()]) showModal('Orgelfassung nach «Klassisch»', 'Diese Orgelfassung hat einen von Hand bearbeiteten Quelltext. Übernommen wird die automatisch erzeugte Fassung, ohne die Änderungen im Quelltext.', [{ label: 'Trotzdem übernehmen', fn: () => { closeModal(); los(); } }, { label: 'Abbrechen', fn: closeModal }]);
+  else los();
+}
 </script>
 </body></html>

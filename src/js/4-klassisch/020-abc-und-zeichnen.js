@@ -70,7 +70,7 @@ function klPartAbc(sc, pi, lines, o) {
           // Balken: Leerzeichen trennt – an jeder Zählzeit, vor/nach Pausen und längeren Noten
           const pe = evs[i - 1], short = nom < KL_Q && !e.r, pShort = pe && !pe.r && klNominal(pe) < KL_Q;
           const inTup = tupPos != null && i < tupPos;
-          if (i && !(short && pShort && !e.nb && (inTup || Math.abs(pos % beat) > 0.01))) t += ' ';
+          if (i && !(short && pShort && !e.nb && (inTup || e.vb || Math.abs(pos % beat) > 0.01))) t += ' ';
           if (tup[i]) { t += '(3:2:' + tup[i]; tupPos = i + tup[i]; }
           if (e.sl && !slur[v]) { t += '('; slur[v] = 'neu'; }
           const hold = !e.r && e.ly ? klHoldTokens(klTextHold(sc, v, e.ly, (lay.add || {})[v + '|' + m + '|' + i])) : null; if (hold) t += hold.r;

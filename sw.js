@@ -7,7 +7,7 @@
 //    sie, und ohne Netz fehlten Orgelansicht, Klang und PDF). Die Adressen
 //    enthalten die Version, der Inhalt ändert sich nie: kein Neuladen.
 //  - Google-Anmeldung/Drive, GregoBase-Proxy, KI-Schnittstelle: nie cachen.
-const CACHE = 'notator-v315';
+const CACHE = 'notator-v316';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 const LIBS = 'notator-libs-v1';
 // müssen auch ohne vorherigen Besuch der Orgelansicht offline da sein (bei einem Versionswechsel mit anpassen, tests/offline-sw.test.js prüft es)

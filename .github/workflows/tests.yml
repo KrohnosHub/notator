@@ -72,6 +72,8 @@ jobs:
         run: node tests/akkorde-strophen.test.js
       - name: Orgel – Registrierung und Spielhinweise
         run: node tests/registrierung.test.js
+      - name: Orgelfassung nach «Klassisch» übernehmen
+        run: node tests/orgel-klassisch.test.js
       - name: Psalmton-Assistent (Kopffelder bleiben)
         run: node tests/psalmton-kopf.test.js
       - name: Wiedergabe (Tonlängen, Markierung im Choral)
